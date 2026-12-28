@@ -35,13 +35,14 @@ export async function until(read, want, message, ms = 8000) {
 
 /* ---------- the website the app comes from ---------- */
 const TYPES = {'.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png', '.webmanifest': 'application/manifest+json'};
-export const site = {edit: null};   // edit(name, bytes): lets a test serve a different release
+export const site = {edit: null, down: false};   // edit(name, bytes): lets a test serve a different release. down: no signal
 const server = http.createServer((q, r) => {
+  if (site.down) return q.socket.destroy();
   const u = new URL(q.url, 'http://x').pathname, name = u === base ? 'index.html' : u.replace(base, ''), f = path.join(docs, name);
   if (!u.startsWith(base) || !fs.existsSync(f)) { r.writeHead(404); return r.end(); }
   const b = fs.readFileSync(f); r.writeHead(200, {'content-type': TYPES[path.extname(f)] || 'application/octet-stream', 'cache-control': 'max-age=600'}); r.end(site.edit ? site.edit(name, b) : b);
 });
-export const dropConnections = () => server.closeAllConnections();
+export const loseSignal = () => { site.down = true; server.closeAllConnections(); };
 let browser, url;
 before(async () => { await new Promise(ok => server.listen(0, ok)); url = `http://localhost:${server.address().port}${base}`; browser = await playwright[engine].launch(); });
 after(async () => { await browser.close(); server.close(); server.closeAllConnections(); fs.rmSync(temp, {recursive: true, force: true}); });
@@ -81,7 +82,7 @@ class App {   // the app, open on a phone
 // it('does something', async ({phone, t}) => { const p = await phone(); const app = await p.open(); ... })
 export function it(name, options, fn = options) {
   test(name, {timeout: 60000, ...(typeof options === 'object' ? options : {})}, async t => {
-    const phones = [], errors = []; site.edit = null;
+    const phones = [], errors = []; site.edit = null; site.down = false;
     const phone = async (o = {}, init = fromIcon) => {
       const c = await browser.newContext({viewport: {width: 390, height: 760}, deviceScaleFactor: 2, isMobile: true, hasTouch: true, userAgent: IPHONE, ...o}); phones.push(c);
       await c.route(/fonts\.g/, r => r.abort()); if (init) await c.addInitScript(init);
@@ -91,6 +92,6 @@ export function it(name, options, fn = options) {
     };
     try { await fn({phone, t, url}); assert.deepEqual(errors, [], 'script errors'); }
     catch (e) { if (process.env.SHOTS) for (const [i, p] of phones.flatMap(c => c.pages()).entries()) await p.screenshot({path: path.join(process.env.SHOTS, `${name.replace(/\W+/g, '-')}-${i}.png`)}).catch(() => {}); throw e; }
-    finally { site.edit = null; for (const c of phones) await c.close(); }
+    finally { site.edit = null; site.down = false; for (const c of phones) await c.close(); }
   });
 }

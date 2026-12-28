@@ -1,12 +1,12 @@
 // No signal, new releases, and data saved by earlier releases.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {it, until, site, VERSION, fixture, tempFile, dropConnections, pause} from './phone.js';
+import {it, until, site, VERSION, fixture, tempFile, loseSignal, pause} from './phone.js';
 const release = (v, page = b => b) => (name, b) => name === 'sw.js' ? String(b).replace(`'${VERSION}'`, `'${v}'`) : name === 'index.html' ? page(String(b).replace(`content="${VERSION}"`, `content="${v}"`)) : b;
 const kept = (app, v) => until(() => app.page.evaluate(() => caches.keys()), k => k.includes(v), 'copy kept on the phone');
 
-it('opens and saves with no signal', async ({phone}) => {
-  const p = await phone(); let app = await p.open(); await kept(app, VERSION); await app.close(); await p.setOffline(true); dropConnections();
+it('opens and saves with no signal', async ({phone, url}) => {
+  const p = await phone(); let app = await p.open(); await kept(app, VERSION); await app.close(); loseSignal(); await assert.rejects(fetch(url), 'the website really is out of reach');
   app = await p.open(); assert.equal((await app.rows()).length, 88); assert.equal(await app.$('.co').count(), 88); await app.mark('39053', 'No bars here'); await app.close(); app = await p.open(); await app.count(1); await app.tap('#nearon'); await app.$('#town').fill('lima'); await app.tap('#hits li >> nth=0'); await app.see('#found', /of Lima/);
 });
 it('a new release is offered, and visits and friends stay', async ({phone}) => {
