@@ -1,0 +1,36 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {planMerge, mergedText, oldPhotos, mains, joined, tidyName} from '../../docs/logic.js';
+import {by, jpeg, file, plainFile} from './made-up.js';
+const two = [{fips: '39001', visitedOn: '2026-01-02', notes: 'Hi', photos: [{id: 'p-abc123', file: 'photos/a.jpg'}]}, {fips: '39041', visitedOn: '2026-01-03', secondBuilding: {seenOn: '2026-01-04'}}];
+
+test("a friend's file becomes a list of its own", async () => {
+  const p = planMerge(await file(two, {'photos/a.jpg': jpeg(1)}), by, 'f-1234');
+  assert.deepEqual(p.visits, {39001: {visitedOn: '2026-01-02', notes: 'Hi', photoIds: ['f-1234-p-abc123']}, 39041: {visitedOn: '2026-01-03', notes: '', photoIds: []}, '39041-2': {visitedOn: '2026-01-04', notes: '', photoIds: []}});
+  assert.equal(p.missing, 0); assert.deepEqual(mains(p.visits), ['39001', '39041']);
+});
+test("a friend's photo can never replace one of yours", async () => {
+  const {photos} = planMerge(await file(two, {'photos/a.jpg': jpeg(1)}), by, 'f-1234');
+  assert.deepEqual(photos.map(p => p.id), ['f-1234-p-abc123']);
+});
+test("odd things in a friend's file are left out", async () => {
+  const p = planMerge(await file([null, {fips: '99999', visitedOn: '2026-01-01'}, {fips: '39001', visitedOn: '2199-01-01'}, {fips: '39161', visitedOn: '2026-01-01', notes: 5, photos: [{id: 'p-abc123', file: 'photos/none.jpg'}]}, {fips: '39001', secondBuilding: {seenOn: '2026-01-01'}}]), by, 'f-1');
+  assert.deepEqual(p.visits, {39161: {visitedOn: '2026-01-01', notes: '', photoIds: []}}); assert.equal(p.missing, 1);
+  assert.equal(planMerge(plainFile([{fips: '39001', visitedOn: '2026-01-02', notes: 'x'.repeat(6000)}]), by, 'f-1').visits['39001'].notes.length, 5000);
+});
+test('a newer file from the same friend drops the photos it no longer has', () => {
+  const old = {visits: {39001: {photoIds: ['f-1-a', 'f-1-b']}, 39041: {photoIds: ['f-1-c']}}};
+  assert.deepEqual(oldPhotos(old, [{id: 'f-1-b'}]), ['f-1-a', 'f-1-c']); assert.deepEqual(oldPhotos(undefined, []), []);
+});
+test('the message after merging', () => {
+  const v = {39001: {}, 39041: {}, '39041-2': {}};
+  assert.equal(mergedText('Sam', undefined, v, 0), "Merged Sam's file: 2 visits.");
+  assert.equal(mergedText('Sam', {visits: {39001: {}, 39161: {}}}, v, 0), "Merged Sam's file: 2 visits, 1 new, 1 removed.");
+  assert.equal(mergedText('Sam', {visits: v}, v, 0), "Merged Sam's file: 2 visits, 0 new.");
+  assert.equal(mergedText('Sam', undefined, {39001: {}}, 1), "Merged Sam's file: 1 visit. 1 photo was missing from it.");
+  assert.equal(mergedText('Sam', undefined, {39001: {}}, 3), "Merged Sam's file: 1 visit. 3 photos were missing from it.");
+});
+test('names', () => {
+  assert.deepEqual([[], ['Sam'], ['Sam', 'Alex'], ['Sam', 'Alex', 'Kit']].map(joined), ['', 'Sam', 'Sam and Alex', 'Sam and 2 others']);
+  assert.equal(tidyName('  Sam   Lee '), 'Sam Lee'); assert.equal(tidyName('x'.repeat(60)).length, 40); assert.equal(tidyName('   '), '');
+});

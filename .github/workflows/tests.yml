@@ -1,0 +1,30 @@
+name: Tests
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  tests:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {name: Chrome, browser: chromium}
+          - {name: Safari engine, browser: webkit}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: {node-version: 22}
+      - run: npm install --no-package-lock
+      - run: npm run test:unit
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
+      - name: Whole-app tests
+        run: |
+          npm run test:integration -- --test-reporter=tap 2>&1 | tee result.txt; code=${PIPESTATUS[0]}
+          awk '/^not ok/{t=$0} /^  error:/{getline n; print "::error::" t " | " $0 " " n}' result.txt
+          grep -E '^# (tests|pass|fail|skipped)' result.txt | tr '\n' ' ' | sed 's/^/::notice::/'
+          exit $code
+        env:
+          BROWSER: ${{ matrix.browser }}

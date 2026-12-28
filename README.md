@@ -12,11 +12,27 @@ Open the address on a phone, add it to the home screen, and use it from the icon
 
 - `docs/` is the app, served by GitHub Pages
 - `src/` holds the courthouse, county and town lists, and the scripts that check them and write the JSON files in `docs/`
-- `tests/` holds the browser tests: `NODE_LIBS=<folder with playwright> node tests/app.mjs`
+- `tests/unit/` checks the rules, the data and the release files, in about a second
+- `tests/integration/` runs the whole app at phone size in a browser, in about a minute
+
+`docs/index.html` is the screen, and `docs/logic.js` holds the rules it follows.
+
+## Tests
+
+```
+npm install && npx playwright install chromium
+npm test                  # everything
+npm run test:unit
+npm run test:integration  # BROWSER=webkit for Safari's engine
+```
+
+GitHub also runs them after every push (the Actions tab). They don't hold back a release: the app is published from `main` either way, so run them first.
+
+## Releasing
 
 To release a change, set a new version in both `docs/sw.js` (`VERSION`) and `docs/index.html` (`app-version`). Phones pick it up the next time the app is opened with a signal.
 
-Nothing personal belongs in this repository. Tests use made-up visits and the Statehouse as the location.
+Nothing personal belongs in this repository. Tests use made-up visits and public places, and a unit test looks for private details.
 
 ## Where the data comes from
 

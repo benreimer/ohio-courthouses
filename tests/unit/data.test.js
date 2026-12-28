@@ -1,0 +1,37 @@
+// The county, courthouse and town lists that the app ships with.
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import {gap} from '../../docs/logic.js';
+const read = f => JSON.parse(fs.readFileSync(new URL('../../docs/' + f, import.meta.url)));
+const counties = read('counties.json'), sites = read('courthouses.json'), towns = read('towns.json'), site = new Map(sites.map(s => [s.fips, s]));
+const inOhio = (lat, lng) => lat > 38.3 && lat < 42 && lng > -84.9 && lng < -80.5;
+const inside = ([x, y], ring) => ring.reduce((odd, [x1, y1], i) => { const [x2, y2] = ring[(i + 1) % ring.length]; return (y1 > y) !== (y2 > y) && x < (x2 - x1) * (y - y1) / (y2 - y1) + x1 ? !odd : odd; }, false);
+
+test('all 88 counties, once each, with a courthouse', () => {
+  const codes = Array.from({length: 88}, (_, i) => String(39001 + i * 2));
+  assert.deepEqual(counties.map(c => c.fips), codes); assert.deepEqual(sites.map(c => c.fips), codes);
+  assert.equal(new Set(counties.map(c => c.county)).size, 88);
+});
+test('every building has a name and a full address', () => {
+  for (const s of sites) for (const b of [s.main, ...(s.also || [])]) {
+    assert.ok(b.name && b.street && b.city, s.fips); assert.match(b.zip, /^4[3-5]\d{3}$/, b.name); assert.ok(b.built || b.use, b.name);
+  }
+});
+test('every courthouse is in its own county', () => {
+  for (const c of counties) {
+    const [lat, lng] = site.get(c.fips).main.at; assert.ok(inOhio(lat, lng), c.county);
+    // the outlines are simplified, so a courthouse near the county line may sit just outside
+    assert.ok(c.rings.some(r => inside([lng, lat], r) || r.some(([x, y]) => gap(lat, lng, y, x) < 3)), `${c.county} courthouse is outside the county`);
+  }
+});
+test('every county has an outline and a place for its name', () => {
+  for (const c of counties) { assert.ok(c.rings.length && c.rings.every(r => r.length >= 3 && r.every(([x, y]) => gap(40.2, -82.7, y, x) < 200)), c.county); assert.ok(inOhio(c.center[1], c.center[0]), c.county); }
+});
+test('the 13 counties with a second building have just one', () => {
+  assert.deepEqual(sites.filter(s => s.also).map(s => s.also.length), Array(13).fill(1));
+});
+test('towns are in Ohio, listed once, and include every county seat', () => {
+  assert.equal(new Set(towns.map(t => t[0])).size, towns.length); for (const [n, lat, lng] of towns) assert.ok(n && inOhio(lat, lng), n);
+  const names = new Set(towns.map(t => t[0])); assert.deepEqual(counties.map(c => c.seat).filter(s => !names.has(s)), []);
+});

@@ -1,0 +1,55 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import {it, until, day, fixture, tempFile, statehouse} from './phone.js';
+import {readBackup} from '../../docs/logic.js';
+const open = f => { const b = fs.readFileSync(f); return readBackup(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)); };
+async function filled(app) {   // two visits, one with a note and two photos, and a second building
+  await app.mark('39049'); await app.mark('39097', 'Clock tower, "Lady Justice"\n=great'); await app.county('39097'); await app.addPhotos('pic1.jpg', 'pic2.jpg'); await app.tap('#x');
+  await app.county('39041'); await app.tap('#seen'); await until(() => app.visit('39041-2'), Boolean); await app.tap('#x');
+}
+it('a backup holds visits, notes, second buildings and photos, but no location', async ({phone}) => {
+  const app = await (await phone({permissions: ['geolocation'], geolocation: statehouse})).open(); assert.equal(await app.$('#zip').isDisabled(), true, 'nothing to back up yet'); await filled(app);
+  await app.tap('#nearon'); await app.see('#found', /where you are/); await app.tap('#nearoff'); await app.see('#kept', 'No backup yet.');
+  const {data, zip, owner} = open(await app.backup()), v = f => data.visits.find(v => v.fips === f);
+  assert.match(owner, /^u-/); assert.deepEqual(data.visits.map(v => v.fips), ['39041', '39049', '39097']); assert.equal(v('39097').notes, 'Clock tower, "Lady Justice"\n=great'); assert.equal(v('39041').secondBuilding.seenOn, day);
+  assert.equal(zip.size, 3); for (const p of v('39097').photos) assert.ok(zip.get(p.file).length > 1000); assert.doesNotMatch(JSON.stringify(data), /lat|lng|near|39\.96/);
+  await app.see('#told', `Made ohio-courthouse-backup-${day}.zip.`); await app.see('#kept', /^Last backup today at .+ Nothing has changed since\.$/); await app.mark('39001'); await app.see('#kept', /1 visit has changed since\.$/);
+});
+it('closing the share sheet is not a backup, and a slow one asks for another tap', async ({phone}) => {
+  const app = await (await phone()).open(); await app.mark('39049'); const fail = n => app.page.evaluate(n => { self.shareFails = n; }, n);
+  await fail('AbortError'); await app.tap('#zip'); await app.see('#told', 'Nothing was saved.'); await app.see('#kept', 'No backup yet.');
+  await fail('NotAllowedError'); await app.tap('#zip'); await app.see('#zip', 'Save backup file'); await app.tap('#zip'); await app.see('#told', /^Made /); await app.see('#zip', 'Back up');
+});
+it('five visits without a backup brings a reminder', async ({phone}) => {
+  const app = await (await phone()).open(); for (const f of ['39001', '39003', '39005', '39007']) await app.mark(f); await app.see('#note', '84 to go.'); await app.mark('39009'); await app.see('#note', /^5 visits aren't backed up\./);
+  await app.tap('#backup'); await until(() => app.$('#zip').evaluate(e => { const r = e.getBoundingClientRect(); return r.top > 0 && r.bottom < innerHeight; }), true, 'Back up is on screen'); await app.backup(); await app.see('#note', '83 to go.');
+});
+it('the spreadsheet', async ({phone}) => {
+  const app = await (await phone()).open(); await app.mark('39097', 'Clock tower, "Lady Justice"\n=great'); await app.tap('#csv'); await app.see('#told', `Made ohio-courthouse-visits-${day}.csv.`);
+  const t = (await app.shared()).toString(); assert.match(t, /^\ufeffCounty,Courthouse,/); assert.ok(t.includes(`Madison,Madison County Courthouse,"1 N Main St, London, OH 43140",${day},"Clock tower, ""Lady Justice""\n=great",0,,`), t);
+});
+it('a new phone gets everything back', async ({phone}) => {
+  const a = await (await phone()).open(); await filled(a); const f = await a.backup(), app = await (await phone()).open();
+  await app.give('#old', f); await app.see('#told', /^That backup was made on another phone\. Whose is it\?/); await app.count(0); await app.tap('#ismine'); await app.see('#told', '2 visits added.'); await app.count(2);
+  assert.deepEqual(await app.stored('visits'), await a.stored('visits')); assert.deepEqual((await app.stored('photos')).map(p => [p.id, p.size]), (await a.stored('photos')).map(p => [p.id, p.size]));
+  await app.county('39097'); await until(() => app.pictures('#pics'), 2); await app.tap('#x'); assert.equal(open(await app.backup()).owner, open(f).owner, 'it carries on as the same person');
+});
+it('restoring only adds what is missing', async ({phone}) => {
+  const app = await (await phone()).open(); await filled(app); const f = await app.backup(); await app.county('39097'); await app.tap('#drop'); await app.tap('#yes'); await app.count(1); await app.tap('#x');
+  await app.give('#old', f); await app.see('#told', '1 visit added, 1 visit already here.'); await app.count(2); assert.equal((await app.stored('photos')).length, 2); const all = await app.stored('visits');
+  await app.give('#old', f); await app.see('#told', '2 visits already here.'); assert.deepEqual(await app.stored('visits'), all);
+});
+it('files from the Claude version work, and the newer copy of a visit wins', async ({phone}) => {
+  const app = await (await phone()).open(); await app.mark('39097', 'Mine'); await app.county('39097'); await app.addPhotos('pic1.jpg'); await app.tap('#x');
+  await app.give('#old', tempFile('claude.json', {format: 1, visits: [{fips: '39097', visitedOn: '2020-01-01', notes: 'older', photoIds: []}, {fips: '39011', visitedOn: '2026-02-14', notes: '', photoIds: ['photo-0001']}, {fips: '99999', visitedOn: '2026-01-01'}, {fips: '39001', visitedOn: '2199-01-01'}, {fips: '39035', visitedOn: null, secondBuilding: {seenOn: '2025-06-01'}}]}));
+  await app.see('#told', '1 visit added, 1 visit already here. 1 photo wasn’t in the file, so add it again.'); assert.equal((await app.visit('39097')).notes, 'Mine'); assert.deepEqual((await app.stored('visits')).map(v => v.id), ['39011', '39035-2', '39097']);
+  await app.give('#old', tempFile('newer.json', {visits: [{fips: '39097', visitedOn: '2026-01-05', notes: 'newer', updatedAt: '2199-01-01T00:00:00.000Z', photos: []}]})); await app.see('#told', '1 visit updated.'); assert.equal((await app.visit('39097')).notes, 'newer'); assert.deepEqual(await app.stored('photos'), []);
+});
+it('a file that is not a backup changes nothing', async ({phone}) => {
+  const app = await (await phone()).open(); await app.mark('39049'); const all = await app.stored('visits');
+  await app.give('#old', fixture('pic2.jpg')); await app.see('#told', "“pic2.jpg” isn't a backup this app can read. Nothing was changed."); assert.deepEqual(await app.stored('visits'), all);
+});
+it('when the phone is full, nothing is half restored', async ({phone}) => {
+  const app = await (await phone()).open(); await app.page.evaluate(() => { let n = 0; const real = IDBObjectStore.prototype.put; IDBObjectStore.prototype.put = function (x) { if (this.name === 'visits' && ++n === 2) { this.transaction.abort(); throw new DOMException('full', 'QuotaExceededError'); } return real.call(this, x); }; });
+  await app.give('#old', tempFile('two.json', {visits: [{fips: '39001', visitedOn: '2026-01-05'}, {fips: '39003', visitedOn: '2026-01-05'}]})); await app.see('#told', 'The phone is out of storage, so nothing was restored.'); await app.count(0); assert.deepEqual(await app.stored('visits'), []);
+});

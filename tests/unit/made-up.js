@@ -1,0 +1,20 @@
+// Made-up counties, visits and backup files for the unit tests.
+import {makeZip} from '../../docs/zip.js';
+import {readBackup, rec} from '../../docs/logic.js';
+
+const building = (name, city) => ({name, street: '1 Main St', city, zip: '43000', built: '1900', at: [40, -83]});
+export const adams = {fips: '39001', county: 'Adams', seat: 'West Union', main: building('Adams County Courthouse', 'West Union')};
+export const delaware = {fips: '39041', county: 'Delaware', seat: 'Delaware', main: building('Delaware County Courthouse', 'Delaware'), also: [{name: 'Current courthouse', street: '2 Main St', city: 'Delaware', zip: '43001', use: 'Courts'}]};
+export const vanWert = {fips: '39161', county: 'Van Wert', seat: 'Van Wert', main: building('Van Wert County Courthouse', 'Van Wert')};
+export const counties = [adams, delaware, vanWert], by = new Map(counties.map(c => [c.fips, c]));
+
+export const early = '2026-01-01T10:00:00.000Z', late = '2026-02-01T10:00:00.000Z';
+export const me = 'u-0123456789abcdef';
+export const jpeg = (...rest) => new Uint8Array([0xff, 0xd8, 0xff, ...rest]);
+export const visit = (day, notes = '', photos = [], at = early) => rec(day, notes, photos, at);
+export const bytes = x => new TextEncoder().encode(typeof x === 'string' ? x : JSON.stringify(x));
+export const zipped = files => makeZip(files).arrayBuffer();
+
+// A backup file as the app would read it. files: {name in the ZIP: bytes}
+export const file = async (visits, files = {}, owner = me) => readBackup(await zipped([['visits.json', bytes({owner, visits})], ...Object.entries(files)]));
+export const plainFile = visits => readBackup(bytes({visits}).buffer);

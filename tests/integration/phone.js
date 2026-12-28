@@ -1,0 +1,96 @@
+// Runs the real app at iPhone size in a browser, with a real on-device database and service worker.
+//   BROWSER=webkit       use Safari's engine instead of Chrome's
+//   NODE_LIBS=<folder>   where to find playwright, if it isn't in node_modules
+//   SHOTS=<folder>       save a picture of the screen when a test fails
+import {test, before, after} from 'node:test';
+import assert from 'node:assert/strict';
+import {createRequire} from 'node:module';
+import {isDeepStrictEqual} from 'node:util';
+import {fileURLToPath} from 'node:url';
+import http from 'node:http';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+
+const playwright = createRequire(process.env.NODE_LIBS || import.meta.url)('playwright');
+export const engine = process.env.BROWSER || 'chromium';
+const here = path.dirname(fileURLToPath(import.meta.url)), docs = path.join(here, '../../docs'), base = '/ohio-courthouses/';
+export const fixture = f => path.join(here, '../fixtures', f);
+export const VERSION = fs.readFileSync(path.join(docs, 'sw.js'), 'utf8').match(/VERSION = '([^']+)'/)[1];
+const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'courthouses-'));
+let made = 0;
+export const tempFile = (name, data) => { const f = path.join(temp, `${++made}-${name}`);   // numbered, so one file never overwrites another
+  fs.writeFileSync(f, typeof data === 'object' && !Buffer.isBuffer(data) ? JSON.stringify(data) : data); return f; };
+export const statehouse = {latitude: 39.9612, longitude: -82.9988, accuracy: 12};
+export const day = (() => { const d = new Date(); return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(n => String(n).padStart(2, '0')).join('-'); })();
+export const pause = ms => new Promise(ok => setTimeout(ok, ms));
+
+// Reads something again and again until it is what we want, so tests don't depend on how fast the computer is.
+export async function until(read, want, message, ms = 8000) {
+  const end = Date.now() + ms, good = x => want instanceof RegExp ? want.test(x) : typeof want === 'function' ? want(x) : isDeepStrictEqual(x, want); let got;
+  do { try { got = await read(); if (good(got)) return got; } catch (e) { got = e; } await pause(30); } while (Date.now() < end);
+  if (got instanceof Error) throw got;
+  if (want instanceof RegExp) assert.match(String(got), want, message); if (typeof want === 'function') assert.fail(`${message || 'not what was wanted'}: ${JSON.stringify(got)}`); assert.deepEqual(got, want, message);
+}
+
+/* ---------- the website the app comes from ---------- */
+const TYPES = {'.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png', '.webmanifest': 'application/manifest+json'};
+export const site = {edit: null};   // edit(name, bytes): lets a test serve a different release
+const server = http.createServer((q, r) => {
+  const u = new URL(q.url, 'http://x').pathname, name = u === base ? 'index.html' : u.replace(base, ''), f = path.join(docs, name);
+  if (!u.startsWith(base) || !fs.existsSync(f)) { r.writeHead(404); return r.end(); }
+  const b = fs.readFileSync(f); r.writeHead(200, {'content-type': TYPES[path.extname(f)] || 'application/octet-stream', 'cache-control': 'max-age=600'}); r.end(site.edit ? site.edit(name, b) : b);
+});
+export const dropConnections = () => server.closeAllConnections();
+let browser, url;
+before(async () => { await new Promise(ok => server.listen(0, ok)); url = `http://localhost:${server.address().port}${base}`; browser = await playwright[engine].launch(); });
+after(async () => { await browser.close(); server.close(); server.closeAllConnections(); fs.rmSync(temp, {recursive: true, force: true}); });
+
+/* ---------- phones ---------- */
+export const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1';
+export const ANDROID = 'Mozilla/5.0 (Linux; Android 16; Pixel 10)';
+const fromIcon = () => {   // opened from the home screen, with a share sheet that keeps what it is given
+  Object.defineProperty(navigator, 'standalone', {value: true}); self.shared = [];
+  Object.defineProperty(navigator, 'canShare', {value: d => !!d.files, configurable: true});
+  Object.defineProperty(navigator, 'share', {value: async d => { if (self.shareFails) { const n = self.shareFails; self.shareFails = ''; throw new DOMException('x', n); } self.shared.push(d.files[0]); }, configurable: true});
+};
+class App {   // the app, open on a phone
+  constructor(page) { this.page = page; }
+  $(s) { return this.page.locator(s); }
+  text(s) { return this.$(s).innerText(); }
+  see(s, want, message) { return until(() => this.text(s), want, message || s); }
+  count(n) { return until(async () => parseInt(await this.text('#count')), n, 'courthouses counted'); }
+  tap(s) { return this.$(s).tap(); }
+  county(f) { return this.tap(`#rows button[data-f="${f}"]`); }
+  line(f) { return this.text(`#rows button[data-f="${f}"]`); }
+  color(f) { return this.$(`path[data-f="${f}"]`).getAttribute('class'); }
+  rows() { return this.page.evaluate(() => [...document.querySelectorAll('#rows li:not([hidden])')].map(l => (l.querySelector('b').textContent + ' ' + l.querySelector('em').textContent).trim())); }
+  give(s, files) { return this.$(s).setInputFiles(files); }
+  async mark(f, note) { await this.county(f); await this.tap('#mark'); await this.see('#say', 'Saved.'); if (note) { await this.$('#notes').fill(note); await this.$('#notes').blur(); } await this.tap('#x'); await until(() => this.visit(f), v => v && v.notes === (note || ''), 'visit saved'); }
+  stored(store) {   // what is really in the phone's database
+    return this.page.evaluate(store => new Promise((ok, no) => { const r = indexedDB.open('courthouses'); r.onerror = () => no(r.error); r.onsuccess = () => { if (!r.result.objectStoreNames.contains(store)) { r.result.close(); return no(new Error('the database has no ' + store)); } const q = r.result.transaction(store).objectStore(store).getAll(); q.onsuccess = () => { r.result.close(); ok(q.result.map(x => { if (!x.data) return x; const b = new Uint8Array(x.data); return {...x, data: undefined, size: b.length, start: [b[0], b[1]], exif: new TextDecoder('latin1').decode(b.slice(0, 4000)).includes('Exif')}; })); }; }; }), store);
+  }
+  async visit(id) { return (await this.stored('visits')).find(v => v.id === id); }
+  pictures(s) { return this.page.evaluate(s => [...document.querySelectorAll(s + ' img')].filter(i => i.naturalWidth > 0).length, s); }
+  async addPhotos(...names) { const n = (await this.stored('photos')).length; await this.give('#file', names.map(fixture)); await until(async () => (await this.stored('photos')).length, n + names.filter(x => !x.startsWith('not')).length, 'photos saved'); }
+  async shared(i = -1) { return Buffer.from(await this.page.evaluate(async i => [...new Uint8Array(await self.shared.at(i).arrayBuffer())], i)); }
+  async backup(name = 'backup.zip') { const n = await this.page.evaluate(() => self.shared.length); await this.tap('#zip'); await until(() => this.page.evaluate(() => self.shared.length), n + 1, 'backup shared'); await this.see('#told', /^Made /); return tempFile(name, await this.shared()); }
+  async merge(file, name) { await this.give('#pal', file); if (name) { await this.$('#palname').fill(name); await this.tap('#palok'); } await this.see('#met', /^Merged /); return this.text('#met'); }
+  close() { return this.page.close(); }
+}
+// it('does something', async ({phone, t}) => { const p = await phone(); const app = await p.open(); ... })
+export function it(name, options, fn = options) {
+  test(name, {timeout: 60000, ...(typeof options === 'object' ? options : {})}, async t => {
+    const phones = [], errors = []; site.edit = null;
+    const phone = async (o = {}, init = fromIcon) => {
+      const c = await browser.newContext({viewport: {width: 390, height: 760}, deviceScaleFactor: 2, isMobile: true, hasTouch: true, userAgent: IPHONE, ...o}); phones.push(c);
+      await c.route(/fonts\.g/, r => r.abort()); if (init) await c.addInitScript(init);
+      c.setDefaultTimeout(15000);
+      c.open = async (ready = true) => { const page = await c.newPage(); page.on('pageerror', e => errors.push(e.message)); await page.goto(url); const a = new App(page); if (ready) await a.see('#count', /^\d/, 'visits loaded'); return a; };
+      return c;
+    };
+    try { await fn({phone, t, url}); assert.deepEqual(errors, [], 'script errors'); }
+    catch (e) { if (process.env.SHOTS) for (const [i, p] of phones.flatMap(c => c.pages()).entries()) await p.screenshot({path: path.join(process.env.SHOTS, `${name.replace(/\W+/g, '-')}-${i}.png`)}).catch(() => {}); throw e; }
+    finally { site.edit = null; for (const c of phones) await c.close(); }
+  });
+}

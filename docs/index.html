@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Ohio courthouses</title>
 <meta name="description" content="Track your visits to Ohio's 88 county courthouses.">
-<meta name="app-version" content="app-2">
+<meta name="app-version" content="app-3">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#1b3f95">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -257,23 +257,13 @@ body.open{padding-bottom:0}body.open .list{padding-bottom:calc(var(--card-h,260p
 </section>
 
 <script type="module">
-import {makeZip, readZip} from './zip.js';
+import {makeZip} from './zip.js';
+import {today, nice, when, isStamp, isDate, okDate, known, full, about, APPS, route, isId, random, newId, rec, row, notKept, num, clean, gap, far, mi, cap, nearest, findTowns,
+  logged, csv, photoFile, entry, backupText, readBackup, planRestore, restoredText, joined, tidyName, mains, planMerge, oldPhotos, mergedText} from './logic.js';   // the rules, tested in tests/unit
 const $ = id => document.getElementById(id), NS = 'http://www.w3.org/2000/svg';
 const still = matchMedia('(prefers-reduced-motion:reduce)');
-const pad = n => String(n).padStart(2, '0');
-const today = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
-const nice = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString('en-US', {month: 'short', day: 'numeric', year: 'numeric'}); };
-const isStamp = s => typeof s === 'string' && /^\d{4}-\d\d-\d\dT/.test(s) && !isNaN(Date.parse(s));
-const isDate = s => typeof s === 'string' && /^\d{4}-\d\d-\d\d$/.test(s);
-
-const known = id => by.has(id) || (id.endsWith('-2') && by.has(id.slice(0, -2)));
 const iPhone = /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent);
-const full = b => `${b.street}, ${b.city}, OH ${b.zip}`;
-// Which maps app Directions opens.
-const APPS = {apple: 'https://maps.apple.com/?daddr=', google: 'https://www.google.com/maps/dir/?api=1&destination=', waze: 'https://waze.com/ul?navigate=yes&q='};
 let app = iPhone ? 'apple' : 'google';
-const route = b => APPS[app] + encodeURIComponent(full(b));
-const about = b => [b.built && 'Built ' + b.built, b.use].filter(Boolean).join('. ') + '.';
 let counties = [], by = new Map(), rows = new Map(), shapes = new Map(), labels = new Map();
 let sel = null, edited = false, tab = 'all', undo = null, from = null;
 
@@ -287,11 +277,6 @@ let sel = null, edited = false, tab = 'all', undo = null, from = null;
 const saved = new Map(), friends = new Map();
 let me = '', goal = 'mine';   // me: a random id that marks this phone's backups, so a friend's app knows whose they are
 let ready = false, trouble = '', lastBackup = '';
-const isPic = x => typeof x === 'string' && /^[\w-]{6,80}$/.test(x);
-const isId = x => typeof x === 'string' && /^u-[0-9a-f]{16}$/.test(x);
-const random = n => [...crypto.getRandomValues(new Uint8Array(n))].map(b => b.toString(16).padStart(2, '0')).join('');
-const rec = (d, n, p, at) => ({d, n: typeof n === 'string' ? n.slice(0, 5000) : '', p: Array.isArray(p) ? p.filter(isPic) : [], at: typeof at === 'string' ? at : ''});
-const row = (id, v) => ({id, visitedOn: v.d, notes: v.n, photoIds: v.p, updatedAt: v.at});
 const now = f => saved.get(f) || null;
 const palsAt = f => [...friends.values()].filter(p => Object.hasOwn(p.visits, f));
 const together = () => goal === 'all' && friends.size > 0;
@@ -339,7 +324,7 @@ addEventListener('pagehide', () => commitNote());
 
 async function load() {
   const [visits, settings, pals] = await Promise.all(['visits', 'settings', 'friends'].map(n => disk([n], 'readonly', s => s.getAll())));
-  for (const v of visits) if (known(v.id) && isDate(v.visitedOn)) saved.set(v.id, rec(v.visitedOn, v.notes, v.photoIds, v.updatedAt));
+  for (const v of visits) if (known(v.id, by) && isDate(v.visitedOn)) saved.set(v.id, rec(v.visitedOn, v.notes, v.photoIds, v.updatedAt));
   const get = Object.fromEntries(settings.map(s => [s.id, s.value]));
   if (Object.hasOwn(APPS, get.mapsApp)) app = $('app').value = get.mapsApp;
   if (isStamp(get.lastBackup)) lastBackup = get.lastBackup;
@@ -462,7 +447,6 @@ $('date').addEventListener('change', () => {
   const d = $('date').value, v = now(sel);
   if (v && okDate(d) && d !== v.d) save(sel, {...v, d}); else paint();
 });
-const okDate = v => isDate(v) && v <= today() && v >= '1900-01-01';
 $('mark').onclick = () => {
   if (!edited) $('date').value = today();
   if (!okDate($('date').value)) return paint();
@@ -518,7 +502,6 @@ async function shrink(file) {
     return blob.arrayBuffer();
   } finally { URL.revokeObjectURL(url); }
 }
-const newId = () => 'p-' + Date.now().toString(36) + '-' + random(6);
 const urls = new Map();   // photo id -> address of the picture in memory, for the open card only
 async function picture(id) {
   if (urls.has(id)) return urls.get(id);
@@ -568,26 +551,17 @@ function paintPics(v) {
 }
 
 /* ---------- backup, restore and spreadsheet ---------- */
-const logged = () => counties.map(c => ({c, v: now(c.fips), w: now(c.fips + '-2')})).filter(x => x.v || x.w);
-const notKept = () => [...saved.values()].filter(v => v.at > lastBackup).length;
-function csv() {
-  const cell = x => { let t = String(x ?? ''); if (/^[=+\-@]/.test(t)) t = ' ' + t; return /[",\r\n]|^ /.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
-  const out = [['County', 'Courthouse', 'Address', 'Date visited', 'Notes', 'Photos', 'Second building', 'Second building seen']];
-  for (const {c, v, w} of logged()) out.push([c.county, c.main.name, full(c.main), v && v.d, v && v.n, v ? v.p.length : 0, c.also && c.also[0].name, w && w.d]);
-  return '\ufeff' + out.map(r => r.map(cell).join(',')).join('\r\n') + '\r\n';
-}
 async function backup() {
   const files = [], visits = [];
-  for (const {c, v, w} of logged()) {
-    const photos = [];
+  for (const x of logged(counties, saved)) {
+    const {c, v} = x, photos = [];
     for (const id of v ? v.p : []) {
       const p = await disk(['photos'], 'readonly', s => s.get(id)); if (!p) continue;
-      const file = `photos/${c.county.replace(/ /g, '-')}-${v.d}-${id}.jpg`; files.push([file, new Uint8Array(p.data)]); photos.push({id, file});
+      const file = photoFile(c, v, id); files.push([file, new Uint8Array(p.data)]); photos.push({id, file});
     }
-    visits.push({fips: c.fips, county: c.county, courthouse: c.main.name, address: full(c.main), visitedOn: v ? v.d : null, notes: v ? v.n : '', updatedAt: v ? v.at : '', photos,
-      ...(c.also ? {secondBuilding: {name: c.also[0].name, address: full(c.also[0]), seenOn: w ? w.d : null, updatedAt: w ? w.at : ''}} : {})});
+    visits.push(entry(x, photos));
   }
-  const text = JSON.stringify({from: 'Ohio courthouses', format: 2, owner: me, madeAt: new Date().toISOString(), visits}, null, 2);
+  const text = backupText(me, visits, new Date().toISOString());
   return makeZip([['visits.json', new TextEncoder().encode(text)], ...files]);
 }
 const tell = t => put($('told'), t);
@@ -617,41 +591,14 @@ $('zip').onclick = async () => {
   packing = false; paint();
 };
 let waitingAt = '';
-$('csv').onclick = async () => { commitNote(); tell(''); const name = `ohio-courthouse-visits-${today()}.csv`; if (await give(new File([csv()], name, {type: 'text/csv'}))) tell(`Made ${name}.`); waiting = null; put($('zip'), 'Back up'); };
+$('csv').onclick = async () => { commitNote(); tell(''); const name = `ohio-courthouse-visits-${today()}.csv`; if (await give(new File([csv(logged(counties, saved))], name, {type: 'text/csv'}))) tell(`Made ${name}.`); waiting = null; put($('zip'), 'Back up'); };
 
-// Reads a backup from this app (ZIP with photos) or from the Claude version (JSON, no photos). Nothing already here is lost:
-// a visit in the file is used only if this phone doesn't have it, or if the file's copy is newer.
-async function readBackup(file) {
-  const bytes = await file.arrayBuffer(), zip = new Uint8Array(bytes, 0, Math.min(2, bytes.byteLength)).join() === '80,75' ? readZip(bytes) : null;
-  const data = JSON.parse(new TextDecoder().decode(zip ? zip.get('visits.json') : bytes)); if (!data || !Array.isArray(data.visits)) throw new Error('not a backup');
-  return {data, zip, owner: isId(data.owner) ? data.owner : ''};
-}
-const okDay = d => isDate(d) && d >= '1900-01-01' && d <= today();
-const isJpeg = b => b && b.length > 2 && b[0] === 0xff && b[1] === 0xd8;
-async function restore({data, zip, owner}) {
-  const take = [], photos = [], drop = []; let added = 0, newer = 0, same = 0, missing = 0;
-  const weigh = (id, v, pics) => {
-    const old = now(id); if (old && !(v.at > old.at)) return void (id.endsWith('-2') || same++);
-    if (old) drop.push(...old.p.filter(p => !v.p.includes(p)));
-    if (!id.endsWith('-2')) old ? newer++ : added++;
-    take.push([id, v]); photos.push(...pics);
-  };
-  for (const x of data.visits) {
-    if (!x || !by.has(x.fips)) continue;
-    if (okDay(x.visitedOn)) {
-      const pics = [];
-      for (const p of Array.isArray(x.photos) ? x.photos : []) { const b = zip && p && isPic(p.id) && zip.get(p.file); if (isJpeg(b)) pics.push({id: p.id, type: 'image/jpeg', data: b.slice().buffer}); else missing++; }
-      if (Array.isArray(x.photoIds)) missing += x.photoIds.length;
-      weigh(x.fips, rec(x.visitedOn, x.notes, pics.map(p => p.id), isStamp(x.updatedAt) ? x.updatedAt : ''), pics);
-    }
-    const two = x.secondBuilding; if (two && okDay(two.seenOn) && by.get(x.fips).also) weigh(x.fips + '-2', rec(two.seenOn, '', [], isStamp(two.updatedAt) ? two.updatedAt : ''), []);
-  }
+async function restore(b) {
+  const plan = planRestore(b, by, saved), {take, photos, drop} = plan;
   await disk(['visits', 'photos'], 'readwrite', (vs, ps) => { for (const [id, v] of take) vs.put(row(id, v)); for (const p of photos) ps.put(p); for (const id of drop) ps.delete(id); });
   for (const [id, v] of take) saved.set(id, v);
-  if (owner && owner !== me && !lastBackup) setting('me', me = owner);   // a new phone carries on as the same person
-  const many = (n, w) => `${n} ${n === 1 ? 'visit' : 'visits'} ${w}`;
-  return [added && many(added, 'added'), newer && many(newer, 'updated'), same && many(same, 'already here')].filter(Boolean).join(', ').replace(/^$/, 'No visits in that file').concat('.')
-    + (missing ? ` ${missing === 1 ? '1 photo wasn’t' : missing + ' photos weren’t'} in the file, so add ${missing === 1 ? 'it' : 'them'} again.` : '');
+  if (b.owner && b.owner !== me && !lastBackup) setting('me', me = b.owner);   // a new phone carries on as the same person
+  return restoredText(plan);
 }
 let asked = null;   // a backup from another phone, waiting for "mine" or "a friend's"
 async function bring(b) {
@@ -663,7 +610,7 @@ async function bring(b) {
 $('old').addEventListener('change', async () => {
   const f = $('old').files[0]; $('old').value = ''; if (!f) return;
   commitNote(); asked = null; let b;
-  try { b = await readBackup(f); } catch { return tell(`“${f.name}” isn't a backup this app can read. Nothing was changed.`); }
+  try { b = readBackup(await f.arrayBuffer()); } catch { return tell(`“${f.name}” isn't a backup this app can read. Nothing was changed.`); }
   if (b.owner && b.owner !== me) { asked = b; return line($('told'), 'That backup was made on another phone. Whose is it?', 'ismine', 'Mine', 'istheirs', "A friend's"); }
   bring(b);
 });
@@ -676,7 +623,6 @@ $('told').addEventListener('click', e => {
 const say = t => put($('met'), t);
 let form = null;   // what the name form is for: {b: a file to merge} or {id: a friend to rename}
 const named = n => [...friends.values()].find(p => p.name.toLowerCase() === n.toLowerCase());
-const joined = a => a.length < 2 ? a.join('') : a.length === 2 ? a.join(' and ') : `${a[0]} and ${a.length - 1} others`;
 function meet(b) {   // known by the id in the file, or else by the name you type
   if (b.owner && b.owner === me) return say("That's your own backup. Use Restore for that one.");
   const p = b.owner && [...friends.values()].find(p => p.owner === b.owner);
@@ -685,39 +631,25 @@ function meet(b) {   // known by the id in the file, or else by the name you typ
   put($('palhint'), friends.size ? `To replace a list you already have, type the same name: ${[...friends.values()].map(p => p.name).join(', ')}.` : 'Next time, this app will know the file is theirs.');
   paint(); $('palname').focus();
 }
-async function merge({data, zip, owner}, old, name) {
-  const id = old ? old.id : 'f-' + random(4), visits = {}, photos = []; let missing = 0;
-  for (const x of data.visits) {
-    if (!x || !by.has(x.fips)) continue;
-    if (okDay(x.visitedOn)) {
-      const ids = [];
-      for (const p of Array.isArray(x.photos) ? x.photos : []) {
-        const b = zip && p && isPic(p.id) && p.id.length < 60 && zip.get(p.file);
-        if (isJpeg(b)) { ids.push(id + '-' + p.id); photos.push({id: id + '-' + p.id, type: 'image/jpeg', data: b.slice().buffer}); } else missing++;
-      }
-      visits[x.fips] = {visitedOn: x.visitedOn, notes: typeof x.notes === 'string' ? x.notes.slice(0, 5000) : '', photoIds: ids};
-    }
-    const two = x.secondBuilding; if (two && okDay(two.seenOn) && by.get(x.fips).also) visits[x.fips + '-2'] = {visitedOn: two.seenOn, notes: '', photoIds: []};
-  }
-  const main = v => Object.keys(v).filter(f => !f.endsWith('-2')), n = main(visits).length;
-  if (!n && !Object.keys(visits).length) return say('There are no visits in that file, so nothing was merged.');
-  const p = {id, name: old ? old.name : name, owner: owner || (old ? old.owner : ''), mergedAt: new Date().toISOString(), visits};
-  const have = new Set(photos.map(x => x.id)), gone = old ? Object.values(old.visits).flatMap(v => v.photoIds).filter(x => !have.has(x)) : [];
+async function merge(b, old, name) {
+  const id = old ? old.id : 'f-' + random(4), {visits, photos, missing} = planMerge(b, by, id);
+  if (!Object.keys(visits).length) return say('There are no visits in that file, so nothing was merged.');
+  const p = {id, name: old ? old.name : name, owner: b.owner || (old ? old.owner : ''), mergedAt: new Date().toISOString(), visits};
+  const gone = oldPhotos(old, photos);
   try { await disk(['friends', 'photos'], 'readwrite', (fs, ps) => { fs.put(p); for (const x of photos) ps.put(x); for (const x of gone) ps.delete(x); }); }
   catch (e) { return say(e && e.name === 'QuotaExceededError' ? 'The phone is out of storage, so nothing was merged.' : "That didn't save. Close the app, open it again and retry."); }
   friends.set(id, p); forget();
-  const added = old ? main(visits).filter(f => !old.visits[f]).length : n, left = old ? main(old.visits).filter(f => !visits[f]).length : 0;
-  say(`Merged ${p.name}'s file: ${n === 1 ? '1 visit' : n + ' visits'}` + (old ? `, ${added} new` + (left ? `, ${left} removed` : '') : '') + '.' + (missing ? ` ${missing === 1 ? '1 photo was' : missing + ' photos were'} missing from it.` : ''));
+  say(mergedText(p.name, old, visits, missing));
   paint();
 }
 $('pal').addEventListener('change', async () => {
   const f = $('pal').files[0]; $('pal').value = ''; if (!f) return;
   commitNote(); form = null; say('Reading the file…'); paint();
-  let b; try { b = await readBackup(f); } catch { return say(`“${f.name}” isn't a backup this app can read. Nothing was changed.`); }
+  let b; try { b = readBackup(await f.arrayBuffer()); } catch { return say(`“${f.name}” isn't a backup this app can read. Nothing was changed.`); }
   meet(b);
 });
 $('whose').addEventListener('submit', async e => {
-  e.preventDefault(); const n = $('palname').value.trim().replace(/\s+/g, ' ').slice(0, 40), f = form; if (!f) return;
+  e.preventDefault(); const n = tidyName($('palname').value), f = form; if (!f) return;
   if (!n) return $('palname').focus();
   $('palname').blur();
   if (f.b) { form = null; paint(); return merge(f.b, named(n), n); }
@@ -745,7 +677,7 @@ function paintFriends(mine) {
   put($('g-mine'), `${mine} yours`); put($('g-all'), `${all} together`); for (const b of [$('g-mine'), $('g-all')]) b.setAttribute('aria-pressed', String(b.dataset.g === (together() ? 'all' : 'mine')));
   const list = [...friends.values()].sort((a, b) => a.name.localeCompare(b.name)), key = JSON.stringify(list.map(p => [p.id, p.name, p.mergedAt])) + sure; if ($('pallist').dataset.key === key) return; $('pallist').dataset.key = key; $('pallist').textContent = '';
   for (const p of list) {
-    const li = document.createElement('li'), s = document.createElement('span'), b = document.createElement('b'), m = document.createElement('small'), n = Object.keys(p.visits).filter(f => !f.endsWith('-2')).length;
+    const li = document.createElement('li'), s = document.createElement('span'), b = document.createElement('b'), m = document.createElement('small'), n = mains(p.visits).length;
     b.textContent = p.name; m.textContent = `${n === 1 ? '1 visit' : n + ' visits'}, merged ${when(p.mergedAt)}`; s.append(b, m); li.append(s);
     for (const [what, text] of [['name', 'Rename'], ['drop', sure === p.id ? 'Remove for good' : 'Remove']]) { const x = document.createElement('button'); x.dataset.do = what; x.dataset.p = p.id; x.textContent = text; x.setAttribute('aria-label', `${text} ${p.name}`); li.append(x); }
     $('pallist').append(li);
@@ -773,20 +705,6 @@ let near = {on: false, miles: 50}, away = new Map(), towns = [], finding = false
 const nearing = () => near.on && near.lat !== undefined;
 const drawn = () => nearing() && !picking;   // the map goes plain while waiting for a tap
 const within = f => away.get(f) <= near.miles;
-const num = (v, lo, hi) => typeof v === 'number' && v >= lo && v <= hi;
-function clean(v) {
-  if (!v || typeof v !== 'object') return null;
-  const o = {on: v.on === true, miles: num(v.miles, 1, 300) ? Math.round(v.miles) : 50};
-  if (num(v.lat, 36, 45) && num(v.lng, -90, -75)) Object.assign(o, {lat: v.lat, lng: v.lng, label: typeof v.label === 'string' && v.label ? v.label.slice(0, 80) : 'your spot', gps: v.gps === true, setAt: isStamp(v.setAt) ? v.setAt : ''});
-  return o;
-}
-function gap(a, b, c, d) {   // straight-line miles between two points
-  const r = Math.PI / 180, h = Math.sin((c - a) * r / 2) ** 2 + Math.cos(a * r) * Math.cos(c * r) * Math.sin((d - b) * r / 2) ** 2;
-  return 7917.6 * Math.asin(Math.sqrt(h));
-}
-const far = n => n < 1 ? 'Less than a mile' : Math.round(n) === 1 ? '1 mile' : Math.round(n) + ' miles';
-const mi = n => n < 1 ? 'Under 1 mi' : Math.round(n) + ' mi';
-const cap = s => s[0].toUpperCase() + s.slice(1);
 
 function measure() {   // after any change to the point or the distance
   away = new Map(near.lat === undefined ? [] : counties.map(c => [c.fips, gap(near.lat, near.lng, ...c.main.at)]));
@@ -814,7 +732,6 @@ function change(part, refit = true) {
   clearTimeout(keepT); keepT = setTimeout(() => setting('near', near), 400);
   measure(); if (refit) fit(); paint();
 }
-const nearest = (lat, lng) => towns.reduce((b, t) => { const d = gap(lat, lng, t[1], t[2]); return d < b[1] ? [t[0], d] : b; }, ['', 1e9])[0];
 
 function locate(quiet) {   // asks the phone where it is; quiet means don't show a failure, because nobody tapped anything
   if (finding) return;
@@ -845,10 +762,8 @@ $('miles').addEventListener('change', () => { const n = Math.round(+$('miles').v
 $('miles').addEventListener('keydown', e => { if (e.key === 'Enter') $('miles').blur(); });
 $('miles').addEventListener('focus', () => $('miles').select());
 
-const plain = s => s.toLowerCase().trim().replace(/^saint\b/, 'st').replace(/^(mt|ft)\b/, m => m === 'mt' ? 'mount' : 'fort').replace(/,?\s*(oh|ohio)$/, '').replace(/[^a-z]/g, '');
 function suggest() {
-  const q = plain($('town').value), at0 = t => plain(t[0]).startsWith(q);
-  hits = q ? towns.filter(t => plain(t[0]).includes(q)).sort((a, b) => at0(b) - at0(a) || a[0].length - b[0].length).slice(0, 5) : [];
+  const found = findTowns(towns, $('town').value), q = !!found; hits = found || [];
   hi = 0; $('hits').textContent = '';
   hits.forEach((t, i) => { const li = document.createElement('li'); li.id = 'hit' + i; li.setAttribute('role', 'option'); li.textContent = t[0]; $('hits').append(li); });
   if (q && !hits.length) { const li = document.createElement('li'); li.className = 'no'; li.textContent = 'No town by that name here. Try a bigger one nearby, or use the map.'; $('hits').append(li); }
@@ -882,14 +797,9 @@ $('spot').onclick = () => aim(!picking);
 $('note').addEventListener('click', e => { if (e.target.id === 'nopick') aim(false); });
 function drop(x, y) {
   const lat = +unY((y - ty) / k).toFixed(4), lng = +unX((x - tx) / k).toFixed(4);
-  const town = nearest(lat, lng);
+  const town = nearest(towns, lat, lng);
   picking = false; document.querySelector('.map').classList.remove('picking');
   startAt(lat, lng, town ? 'your spot near ' + town : 'your spot');
-}
-function when(iso) {
-  const d = new Date(iso); if (isNaN(d)) return '';
-  const t = d.toLocaleTimeString('en-US', {hour: 'numeric', minute: '2-digit'});
-  return (d.toDateString() === new Date().toDateString() ? 'today' : d.toLocaleDateString('en-US', {month: 'short', day: 'numeric'})) + ' at ' + t;
 }
 let order = '';
 function paintNear() {
@@ -901,7 +811,7 @@ function paintNear() {
   if (document.activeElement !== $('town')) $('town').value = near.label ? cap(near.label) : '';
   if (document.activeElement !== $('miles')) $('miles').value = near.miles;
   $('slide').value = near.miles; $('slide').setAttribute('aria-valuetext', near.miles + ' miles');
-  put($('hint'), snag || (finding ? '' : !on ? 'Use your location, tap your spot on the map, or type a town.' : near.gps ? `Near ${nearest(near.lat, near.lng)}${when(near.setAt) ? ', found ' + when(near.setAt) : ''}.` : ''));
+  put($('hint'), snag || (finding ? '' : !on ? 'Use your location, tap your spot on the map, or type a town.' : near.gps ? `Near ${nearest(towns, near.lat, near.lng)}${when(near.setAt) ? ', found ' + when(near.setAt) : ''}.` : ''));
   $('hint').hidden = !$('hint').textContent; $('crow').hidden = !on;
   if (!on) return put($('found'), '');
   const n = list.filter(c => within(c.fips)), left = n.filter(c => !been(c.fips)).length, m = near.miles === 1 ? '1 mile' : near.miles + ' miles';
@@ -941,7 +851,7 @@ function paint() {
   if (!shown && nr) put($('none'), tab === 'done' ? 'No visits in this range yet.' : next ? `Nothing left to visit in this range. The closest one left is ${next.county} County, ${far(away.get(next.fips)).toLowerCase()} away.` : 'Every courthouse is visited.');
   else if (!shown) put($('none'), q ? `No county or county seat matches “${$('q').value.trim()}”.` : tab === 'done' ? (ready ? 'No visits yet. Tap a county to log your first one.' : 'Your visits have not loaded yet.') : 'Every courthouse is visited.');
 
-  const mine = counties.reduce((t, c) => t + saved.has(c.fips), 0), n = counties.reduce((t, c) => t + been(c.fips), 0), loose = notKept();
+  const mine = counties.reduce((t, c) => t + saved.has(c.fips), 0), n = counties.reduce((t, c) => t + been(c.fips), 0), loose = notKept(saved, lastBackup);
   paintFriends(mine);
   const c = $('count'); if (c.dataset.n !== String(ready ? n : '')) { c.dataset.n = ready ? n : ''; c.firstChild.data = (ready ? n : '–') + ' '; }
   if (picking) line($('note'), 'Tap the map where you are.', 'nopick', 'Cancel');
@@ -958,11 +868,11 @@ function paint() {
   if (!sel) return;
   const c1 = by.get(sel), my = now(sel), on = !!my, v = $('date').value;
   paintPals();
-  put($('who'), c1.main.name); put($('where'), `${c1.main.street}, ${c1.main.city}`); put($('fact'), about(c1.main) + (nr ? ` ${far(away.get(sel))} from ${near.label}.` : '')); $('go').href = route(c1.main);
+  put($('who'), c1.main.name); put($('where'), `${c1.main.street}, ${c1.main.city}`); put($('fact'), about(c1.main) + (nr ? ` ${far(away.get(sel))} from ${near.label}.` : '')); $('go').href = route(app, c1.main);
   const two = c1.also && c1.also[0], two2 = now(sel + '-2'), on2 = !!two2;
   $('also').hidden = !two;
   if (two) {
-    put($('name2'), two.name); put($('where2'), `${two.street}, ${two.city}`); put($('fact2'), about(two)); $('go2').href = route(two);
+    put($('name2'), two.name); put($('where2'), `${two.street}, ${two.city}`); put($('fact2'), about(two)); $('go2').href = route(app, two);
     $('seen').setAttribute('aria-pressed', String(on2)); $('seen').disabled = !ready;
     put($('seen'), on2 ? 'Seen ' + nice(two2.d) : 'Mark this one seen');
   }
