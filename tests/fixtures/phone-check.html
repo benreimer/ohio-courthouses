@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Ohio courthouses: phone check</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#1b3f95">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Courthouses">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<style>
+:root{color-scheme:light dark;--field:light-dark(#1b3f95,#10255c);--bg:light-dark(#fff,#0c1222);--ink:light-dark(#131a2c,#eef2ff);--dim:light-dark(#515b73,#a8b3cf);--line:light-dark(#d9deea,#28324d);--good:light-dark(#1d6f3d,#7fd39b);--bad:light-dark(#b3172a,#ff8a92)}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 system-ui,sans-serif;padding-bottom:env(safe-area-inset-bottom)}
+header{background:var(--field);color:#fff;padding:calc(env(safe-area-inset-top) + 20px) 18px 20px}
+h1{font-size:26px;line-height:1.15;margin:0 0 4px}header p{margin:0;color:#d5e0fb}
+main{padding:6px 18px 40px;max-width:640px;margin:auto}
+h2{font-size:18px;margin:0}p{margin:0}
+ol{list-style:none;margin:0;padding:0}
+li{border-bottom:1px solid var(--line);padding:16px 0;display:grid;gap:8px}
+li>div{display:flex;justify-content:space-between;gap:12px;align-items:baseline}
+li b{white-space:nowrap;font-size:15px;color:var(--dim)}li.pass b{color:var(--good)}li.fail b{color:var(--bad)}
+li p{font-size:15px;color:var(--dim)}
+button,.b{font:inherit;font-weight:600;min-height:48px;padding:0 18px;border-radius:10px;border:1.5px solid var(--ink);background:none;color:var(--ink);justify-self:start;display:inline-grid;place-items:center;text-decoration:none;position:relative;overflow:hidden;cursor:pointer}
+.b input{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px;cursor:pointer}
+:focus-visible,.b:focus-within{outline:3px solid #ff5a64;outline-offset:2px}
+#copy{background:var(--field);border-color:var(--field);color:#fff;width:100%;margin-top:20px}
+#said{margin-top:8px;color:var(--dim);font-size:15px;min-height:1.45em}
+#pic{width:96px;height:96px;object-fit:cover;border-radius:10px}
+#first{padding:20px 0;display:grid;gap:14px}#first ol{list-style:decimal;padding-left:1.3em;display:grid;gap:8px}#first li{display:list-item;border:0;padding:0}
+textarea{width:100%;height:220px;margin-top:12px;font:14px/1.4 ui-monospace,monospace;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px}
+</style>
+</head>
+<body>
+<header><h1>Phone check</h1><p id="sum">Starting…</p></header>
+<main>
+  <section id="first" hidden>
+    <h2>Add this page to your home screen first</h2>
+    <ol><li>Tap the Share button. In some layouts it's under the ••• button.</li><li>Tap <strong>Add to Home Screen</strong>. If you see <strong>Open as Web App</strong>, leave it on.</li><li>Open <strong>Courthouses</strong> from the new icon.</li></ol>
+    <p>The checks only count when the page is opened from the icon.</p>
+    <button id="anyway">Run them here anyway</button>
+  </section>
+  <section id="all" hidden>
+    <ol>
+      <li id="c-icon"><div><h2>Opens from the icon</h2><b></b></div><p></p></li>
+      <li id="c-loc"><div><h2>Location</h2><b></b></div><p>Tap Allow when the phone asks. Your position isn't shown, saved or sent.</p><button id="loc">Use my location</button></li>
+      <li id="c-photo"><div><h2>Photo</h2><b></b></div><p>Pick any photo. It stays on this phone.</p><img id="pic" alt="The photo you picked" hidden><label class="b">Choose a photo<input id="photo" type="file" accept="image/*"></label></li>
+      <li id="c-share"><div><h2>Save a backup file</h2><b></b></div><p>When the share sheet opens, choose <strong>Save to Files</strong>.</p><button id="share">Save a test file</button></li>
+      <li id="c-open"><div><h2>Open the backup file</h2><b></b></div><p>Pick the test file you just saved.</p><label class="b">Open the test file<input id="open" type="file" accept=".zip,.json,application/zip,application/json"></label></li>
+      <li id="c-maps"><div><h2>Directions</h2><b></b></div><p>This should open your maps app. Come back here afterwards.</p><a class="b" id="maps" target="_blank" rel="noopener" href="https://maps.apple.com/?daddr=1%20Courthouse%20Square%2C%20Bowling%20Green%2C%20OH%2043402">Directions to Bowling Green</a></li>
+      <li id="c-keep"><div><h2>Keeps saved data</h2><b></b></div><p>Close the app completely, then open it again from the icon.</p></li>
+      <li id="c-off"><div><h2>Opens with no signal</h2><b></b></div><p>Do this last. Turn on Airplane Mode, make sure Wi-Fi is off, close the app completely, then open it from the icon.</p></li>
+    </ol>
+    <button id="copy">Copy results</button><p id="said" role="status"></p><textarea id="text" readonly hidden aria-label="Results"></textarea>
+  </section>
+</main>
+<script type="module">
+import {makeZip, readZip} from './zip.js';
+const $ = id => document.getElementById(id), NAMES = ['icon', 'loc', 'photo', 'share', 'open', 'maps', 'keep', 'off'];
+const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const results = {}; let extra = {}, db = null;
+
+/* a small database, separate from the one the app will use */
+const ask = r => new Promise((ok, no) => { r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
+const connect = () => { const r = indexedDB.open('phone-check', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); return ask(r); };
+const get = k => ask(db.transaction('kv').objectStore('kv').get(k));
+const put = (k, v) => new Promise((ok, no) => { const t = db.transaction('kv', 'readwrite'); t.objectStore('kv').put(v, k); t.oncomplete = () => ok(); t.onerror = t.onabort = () => no(t.error); });
+const why = e => e && (e.name ? e.name + (e.message ? ': ' + e.message : '') : String(e));
+
+function set(n, ok, note) {
+  // a pass from the icon is never replaced by a later miss, or by a run in the browser
+  const old = results[n]; if (old && old.ok && old.icon && !(ok && standalone)) return paint();
+  results[n] = {ok, note, icon: standalone}; paint(); if (db) put('results', results).catch(() => {});
+}
+function paint() {
+  let done = 0;
+  for (const n of NAMES) {
+    const li = $('c-' + n), r = results[n]; if (r && r.ok) done++;
+    li.className = r ? r.ok ? 'pass' : 'fail' : ''; li.querySelector('b').textContent = r ? r.ok ? 'Works' : 'Didn’t work' : 'Not yet';
+    if (r) li.querySelector('p').textContent = r.note;
+  }
+  $('sum').textContent = done === NAMES.length ? 'All 8 checks work. Copy the results and paste them in the chat.' : `${done} of 8 checks work.`;
+}
+
+async function start() {
+  $('first').hidden = standalone; $('all').hidden = !standalone;
+  try {
+    db = await connect(); Object.assign(results, await get('results'));
+    const seen = await get('seen') || {first: Date.now(), opens: 0};
+    if (standalone) { seen.opens++; await put('seen', seen); }
+    if (standalone && seen.opens > 1) set('keep', true, `Data saved ${new Date(seen.first).toLocaleString('en-US', {month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'})} is still here. Opened ${seen.opens} times.`);
+    const pic = await get('photo'); if (pic) showPic(pic);
+  } catch (e) { set('keep', false, 'Saving failed. ' + why(e)); }
+  if (standalone) set('icon', true, 'Full screen, from the home screen.');
+  paint();
+  try { extra.protected = navigator.storage && navigator.storage.persist ? await navigator.storage.persist() : 'not offered'; } catch (e) { extra.protected = why(e); }
+  if (!('serviceWorker' in navigator)) return set('off', false, 'This browser can’t keep a copy of the page.');
+  try { const r = await navigator.serviceWorker.register('sw.js'); await navigator.serviceWorker.ready; r.update().catch(() => {});   // look for a newer version on every open
+     extra.copy = true; } catch (e) { return set('off', false, 'The phone couldn’t keep a copy of the page. ' + why(e)); }
+  // the copy never answers ?ping, so this only gets through when there is a signal
+  const online = await fetch('manifest.webmanifest?ping=' + Date.now(), {cache: 'no-store'}).then(r => r.ok, () => false);
+  if (!online && navigator.serviceWorker.controller) set('off', true, 'Opened from the copy on the phone, with no signal.');
+}
+
+$('loc').onclick = () => {
+  if (!navigator.geolocation) return set('loc', false, 'This browser has no location feature.');
+  const li = $('c-loc').querySelector('p'); li.textContent = 'Waiting for the phone…';
+  let over = false; const t0 = Date.now(), end = (ok, note) => { if (over) return; over = true; clearTimeout(t); set('loc', ok, note); };
+  const t = setTimeout(() => end(false, 'The phone never answered (45 seconds).'), 45000);
+  navigator.geolocation.getCurrentPosition(p => end(true, `Got a position, accurate to about ${Math.round(p.coords.accuracy * 3.281)} feet, in ${((Date.now() - t0) / 1000).toFixed(1)} seconds.`),
+    e => end(false, ['', 'Permission was refused', 'The phone couldn’t find a position', 'It took too long'][e.code] + ` (code ${e.code}${e.message ? ': ' + e.message : ''}).`), {enableHighAccuracy: true, timeout: 15000, maximumAge: 0});
+};
+
+const showPic = b => { $('pic').src = URL.createObjectURL(b); $('pic').hidden = false; };
+$('photo').onchange = async () => {
+  const f = $('photo').files[0]; if (!f) return; const url = URL.createObjectURL(f);
+  try {
+    const img = new Image(); img.src = url; await img.decode();
+    const s = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement('canvas');
+    c.width = Math.round(img.naturalWidth * s); c.height = Math.round(img.naturalHeight * s); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    const small = await new Promise(ok => c.toBlob(ok, 'image/jpeg', .82));
+    await put('photo', small); const back = await get('photo'); if (!back || back.size !== small.size) throw new Error('read back differently');
+    showPic(back); set('photo', true, `Shrunk to ${c.width} × ${c.height} and saved on the phone (${Math.round(back.size / 1024)} KB).`);
+  } catch (e) { set('photo', false, 'The photo couldn’t be saved. ' + why(e)); } finally { URL.revokeObjectURL(url); $('photo').value = ''; }
+};
+
+const TEST = 'Ohio courthouses test file';
+$('share').onclick = async () => {
+  const json = !!(navigator.canShare && navigator.canShare({files: [new File(['{}'], 'test.json', {type: 'application/json'})]}));
+  const file = new File([makeZip([['visits.json', new TextEncoder().encode(JSON.stringify({test: TEST}))]])], 'courthouse-test.zip', {type: 'application/zip'});
+  if (!navigator.canShare || !navigator.canShare({files: [file]})) return set('share', false, `This phone won’t share a ZIP file from the page. ${json ? 'It would share a JSON file.' : 'It won’t share a JSON file either.'}`);
+  try { await navigator.share({files: [file]}); set('share', true, 'The share sheet took the file.'); }
+  catch (e) { set('share', false, e && e.name === 'AbortError' ? 'The share sheet was closed without saving. Try again.' : 'Sharing failed. ' + why(e)); }
+};
+$('open').onchange = async () => {
+  const f = $('open').files[0]; if (!f) return;
+  try {
+    const got = JSON.parse(new TextDecoder().decode(readZip(await f.arrayBuffer()).get('visits.json'))); if (got.test !== TEST) throw new Error('not the test file');
+    set('open', true, 'Read the test file back correctly.');
+  } catch (e) { set('open', false, `Couldn’t read “${f.name}”. ` + why(e)); } finally { $('open').value = ''; }
+};
+
+let left = 0;
+$('maps').onclick = () => { left = Date.now(); };
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) { if (db) put('results', results).catch(() => {}); return; }   // in case the save was cut off by leaving
+  if (left && Date.now() - left < 8000) { left = 0; set('maps', true, 'Left for the maps app and came back.'); }
+});
+
+$('anyway').onclick = () => { $('first').hidden = true; $('all').hidden = false; };
+$('copy').onclick = async () => {
+  const text = ['Courthouse phone check, ' + new Date().toLocaleString('en-US'), `Opened from the icon now: ${standalone ? 'yes' : 'no'}`,
+    ...NAMES.map(n => { const r = results[n]; return `${$('c-' + n).querySelector('h2').textContent}: ${r ? (r.ok ? 'works' : 'DID NOT WORK') + (r.icon ? '' : ' (in the browser)') + '. ' + r.note : 'not tried'}`; }),
+    `Storage protected: ${extra.protected}`, navigator.userAgent].join('\n');
+  try { await navigator.clipboard.writeText(text); $('said').textContent = 'Copied. Paste it in the Claude chat.'; }
+  catch { $('text').value = text; $('text').hidden = false; $('text').select(); $('said').textContent = 'Copy the text below and paste it in the Claude chat.'; }
+};
+start();
+</script>
+</body>
+</html>

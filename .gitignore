@@ -1,0 +1,5 @@
+# personal data never goes in this public repository
+*courthouse-visits*
+*courthouse-backup*
+*.zip
+node_modules/

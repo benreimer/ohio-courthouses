@@ -1,0 +1,1002 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Ohio courthouses</title>
+<meta name="description" content="Track your visits to Ohio's 88 county courthouses.">
+<meta name="app-version" content="app-2">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#1b3f95">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Courthouses">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" media="print" onload="this.media='all'" crossorigin href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;600;700&family=Zilla+Slab:wght@600&display=swap">
+<style>
+:root{color-scheme:light dark;--field:light-dark(#1b3f95,#10255c);--land:light-dark(#5b7fd4,#38569f);--lit:light-dark(#ffffff,#eef2ff);--soft:light-dark(#d5e0fb,#b9c8ee);--pal:light-dark(#f3c24b,#dcab3f);
+--bg:light-dark(#ffffff,#0c1222);--ink:light-dark(#131a2c,#eef2ff);--dim:light-dark(#515b73,#a8b3cf);--line:light-dark(#d9deea,#28324d);--card:light-dark(#ffffff,#18213a);--red:#c01f2e;--ring:light-dark(#ff5a64,#ff6b74)}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html{background:var(--field)}body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--field);z-index:4}
+body{margin:0;min-height:100vh;min-height:100dvh;background:var(--bg);color:var(--ink);font:16px/1.5 "Public Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Zilla Slab",Rockwell,Georgia,serif;font-weight:600;line-height:1.05;margin:0}
+p{margin:0}button,input{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:3px solid var(--ring);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<p id="install" hidden><b>Add this to your home screen before you start.</b> Tap Share, then Add to Home Screen, and open it from the icon. Visits saved here in the browser won't show up in the app.</p>
+<main>
+<style>
+.top{background:var(--field);color:#fff;padding:calc(18px + env(safe-area-inset-top,0px)) 16px 14px;display:flex;flex-direction:column;gap:10px}
+.top header{display:flex;justify-content:space-between;align-items:end;gap:16px}
+.top h1{font-size:26px}
+#count{font:600 44px/0.9 "Zilla Slab",Rockwell,Georgia,serif;white-space:nowrap;font-variant-numeric:lining-nums}
+#count small{font-size:20px;color:var(--soft)}
+#note{color:var(--soft);min-height:1.5em}
+#note button{background:none;border:0;padding:10px 6px;margin:-10px 0;color:#fff;font-weight:700;text-decoration:underline}
+#goal{display:flex;align-items:center;gap:12px;font-size:14px;color:var(--soft)}
+#goal div{display:flex;border:1px solid var(--land);border-radius:10px;overflow:hidden}
+#goal button{min-height:44px;padding:0 12px;border:0;background:none;color:#fff;font-size:15px}#goal button+button{border-left:1px solid var(--land)}
+#goal [aria-pressed=true]{background:#fff;color:#1b3f95;font-weight:700}
+#goal i{display:inline-block;width:13px;height:13px;border-radius:3px;background:var(--pal);vertical-align:-1px;margin-right:6px}
+.map{position:relative}
+#map{display:block;width:100%;height:auto;max-height:68vh;overflow:hidden;touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+#map path,#map circle{vector-effect:non-scaling-stroke}
+.co{fill:var(--land);stroke:var(--field);stroke-width:1.25;stroke-linejoin:round;cursor:pointer;transition:fill .2s}
+.co.lit{fill:var(--lit)}.co.pal{fill:var(--pal)}
+#pick{fill:none;stroke:var(--ring);stroke-width:3.5;stroke-linejoin:round;pointer-events:none}
+#names{pointer-events:none;font-weight:600;text-anchor:middle}
+#names text{fill:#fff;dominant-baseline:central}#names .lit,#names .pal{fill:#1b3f95}
+.co.far{opacity:.38}
+#reachback{fill:none;stroke:#1b3f95;stroke-width:4;opacity:.7;pointer-events:none}
+#reachline{fill:none;stroke:#fff;stroke-width:2;stroke-dasharray:7 5;pointer-events:none}
+.dot{fill:#fff;stroke:#1b3f95;stroke-width:1.5;pointer-events:none}.dot.lit,.dot.pal{fill:#1b3f95;stroke:#fff}
+#you{fill:var(--red);stroke:#fff;stroke-width:3;pointer-events:none}
+.picking #map{cursor:crosshair;outline:3px dashed #fff;outline-offset:-2px;border-radius:8px}
+.zoom{position:absolute;right:0;bottom:0;display:grid;gap:6px}
+.zoom button{width:44px;height:44px;border-radius:10px;border:1px solid var(--land);background:var(--field);color:#fff;display:grid;place-items:center}
+.zoom button:disabled{opacity:.45;cursor:default}
+.zoom svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.25;stroke-linecap:round;stroke-linejoin:round}
+</style>
+<section class="top" aria-label="Map">
+  <header><h1>Ohio courthouses</h1><p id="count" aria-live="polite">&ndash; <small>of 88</small></p></header>
+  <p id="note" role="status">Loading your visits&hellip;</p>
+  <div id="goal" hidden><div role="group" aria-label="Which visits count"><button id="g-mine" data-g="mine"></button><button id="g-all" data-g="all"></button></div><span><i></i>Friends only</span></div>
+  <div class="map">
+    <svg id="map" role="img" aria-label="Map of Ohio's 88 counties. The list below has the same counties."></svg>
+    <div class="zoom">
+      <button id="zin" aria-label="Zoom in"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M4 10h12"/></svg></button>
+      <button id="zout" aria-label="Zoom out" disabled><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h12"/></svg></button>
+    </div>
+  </div>
+</section>
+
+<style>
+#install{background:var(--red);color:#fff;padding:calc(12px + env(safe-area-inset-top,0px)) 16px 12px;font-size:15px}
+.list{padding:18px 16px calc(32px + env(safe-area-inset-bottom,0px))}
+#nearon{width:100%;min-height:48px;margin-bottom:12px;border-radius:10px;border:1.5px solid var(--ink);background:none;font-weight:600}
+#nearin:focus{outline:0}#nearin{display:grid;gap:12px;margin-bottom:16px}
+#nearin header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:-8px 0 -10px}#nearin h2{font-size:24px}
+#nearoff{min-height:44px;background:none;border:0;padding:0 2px;font-weight:600;text-decoration:underline;white-space:nowrap}
+.from{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.from label,.reach label{font-size:14px;font-weight:600}.from label,.from input{grid-column:1/-1}.from label{margin-bottom:-4px}
+#town{height:48px;width:100%;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);font-size:16px}
+#town::placeholder{color:var(--dim);opacity:1}
+#me{height:48px;padding:0 8px;border-radius:10px;border:0;background:light-dark(#1b3f95,#3a5cb3);color:#fff;font-weight:600}#me:disabled{opacity:.7;cursor:default}
+#spot{height:48px;padding:0 14px;border-radius:10px;border:1.5px solid var(--line);background:none;font-weight:600;white-space:nowrap}
+#hits{position:absolute;z-index:3;left:0;right:0;top:100%;margin:4px 0 0;padding:4px 0;list-style:none;background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgb(8 16 44/.28)}
+#hits li{min-height:44px;padding:10px 12px;cursor:pointer}#hits li[aria-selected=true]{background:var(--field);color:#fff}#hits .no{color:var(--dim);cursor:default}
+.reach{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:10px;align-items:center}
+#slide{width:100%;height:44px;margin:0;accent-color:light-dark(#1b3f95,#8fabf0)}
+#miles{width:68px;height:48px;padding:0 6px;text-align:center;border:1px solid var(--line);border-radius:10px;background:var(--card);font-size:16px;font-weight:600;-moz-appearance:textfield;appearance:textfield}
+#miles::-webkit-inner-spin-button,#miles::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+#found{font-weight:600}#hint,#crow{font-size:14px;color:var(--dim)}#crow{margin-top:2px}
+.find{display:grid;gap:12px;margin-bottom:6px}
+.find input{width:100%;height:48px;padding:0 14px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+.find input::placeholder{color:var(--dim);opacity:1}
+.tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.tabs button{min-height:44px;border:0;background:none;padding:0 4px}
+.tabs button+button{border-left:1px solid var(--line)}
+.tabs [aria-pressed=true]{background:var(--field);color:#fff;font-weight:600}
+#rows{list-style:none;margin:0;padding:0}
+#rows button{width:100%;min-height:60px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:center;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:9px 2px}
+#rows b{display:block;font-weight:600}#rows i{display:block;font-style:normal;color:var(--dim);font-size:14px}
+#rows span:last-child{color:var(--dim);font-size:14px;text-align:right}
+#rows .lit span:last-child{color:var(--ink);font-weight:600}
+#rows em{display:block;font-style:normal;font-size:16px;font-weight:600;color:var(--ink)}#rows em:empty{display:none}#rows .near.lit u{font-weight:400;color:var(--dim)}#rows u{text-decoration:none}
+#none{padding:28px 0;color:var(--dim)}
+#export,#friends{margin-top:28px;display:grid;gap:10px}#export h2,#friends h2{font-size:24px}#export p,#friends p{color:var(--dim);max-width:60ch}
+#export div,#friends div{display:flex;flex-wrap:wrap;gap:10px}#export button,#friends button,.pick{min-height:48px;padding:0 16px;border-radius:10px;border:1.5px solid var(--ink);background:none;font-weight:600;display:grid;place-items:center}
+.pick{position:relative;overflow:hidden;cursor:pointer}.pick input{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px;cursor:pointer}.pick:focus-within{outline:3px solid var(--ring);outline-offset:2px}
+#export p button,#friends li button{min-height:44px;border:0;padding:0 8px;text-decoration:underline;display:inline-block}
+#pallist{list-style:none;margin:0;padding:0}#pallist li{display:flex;flex-wrap:wrap;align-items:center;gap:0 8px;border-bottom:1px solid var(--line);padding:6px 0}#pallist span{flex:1 1 100%}#friends li button{padding:0 16px 0 0}#pallist b{display:block;font-weight:600}#pallist small{font-size:14px;color:var(--dim)}
+#whose{display:grid;gap:8px;border:1px solid var(--line);border-radius:12px;padding:14px}#whose label{font-weight:600}#whose p{font-size:14px}
+#palname{height:48px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);font-size:16px}
+#export #zip,#friends #palok{background:light-dark(#1b3f95,#3a5cb3);border-color:transparent;color:#fff}
+</style>
+<section class="list" aria-label="County list">
+  <button id="nearon" hidden>Show courthouses near me</button>
+  <div id="nearin" role="group" aria-label="Courthouses near you" tabindex="-1" hidden>
+    <header><h2>Near you</h2><button id="nearoff">Show all of Ohio</button></header>
+    <div class="from">
+      <label for="town">From</label>
+      <button id="me">Use my location</button>
+      <button id="spot">Tap the map</button>
+      <input id="town" type="text" placeholder="Or type an Ohio town" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="hits" aria-describedby="hint">
+      <ul id="hits" role="listbox" aria-label="Towns" hidden></ul>
+    </div>
+    <p id="hint" role="status"></p>
+    <div class="reach">
+      <label for="miles">Within</label>
+      <input id="slide" type="range" min="5" max="200" step="5" aria-label="Distance in miles">
+      <input id="miles" type="number" inputmode="numeric" min="1" max="300">
+      <span>miles</span>
+    </div>
+    <div><p id="found" role="status"></p><p id="crow">Straight-line miles. The drive is longer.</p></div>
+  </div>
+  <div class="find">
+    <input id="q" type="search" placeholder="Search county or county seat" aria-label="Search county or county seat" autocomplete="off">
+    <div class="tabs" id="tabs" role="group" aria-label="Show">
+      <button id="t-all" data-t="all" aria-pressed="true">All</button>
+      <button id="t-todo" data-t="todo" aria-pressed="false">Not visited</button>
+      <button id="t-done" data-t="done" aria-pressed="false">Visited</button>
+    </div>
+  </div>
+  <ul id="rows"></ul>
+  <p id="none" hidden></p>
+  <div id="export">
+    <h2>Backup</h2>
+    <p>Your visits are only on this phone. A backup file holds your visits, notes and photos, so keep one somewhere else.</p>
+    <p id="kept"></p>
+    <div><button id="zip">Back up</button><label class="pick" for="old">Restore<input id="old" type="file" accept=".zip,.json,application/zip,application/json"></label><button id="csv">Spreadsheet (CSV)</button></div>
+    <p id="told" role="status"></p>
+  </div>
+  <div id="friends">
+    <h2>Friends</h2>
+    <p>Merge a friend's backup file to see their visits on your map in gold. Your own visits don't change.</p>
+    <ul id="pallist"></ul>
+    <form id="whose" hidden>
+      <label for="palname" id="palask">Whose file is this?</label>
+      <input id="palname" type="text" maxlength="40" autocomplete="off" autocapitalize="words" enterkeyhint="done" placeholder="Their name">
+      <p id="palhint"></p>
+      <div><button id="palok">Merge</button><button type="button" id="palno">Cancel</button></div>
+    </form>
+    <div><label class="pick" for="pal">Merge a friend's file<input id="pal" type="file" accept=".zip,.json,application/zip,application/json"></label></div>
+    <p id="met" role="status"></p>
+    <p>To share yours, tap Back up and send them the file. It holds your notes and photos, but not your friends' visits or your location.</p>
+  </div>
+</section>
+</main>
+
+<style>
+#card{position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--card);border-radius:18px 18px 0 0;padding:18px 16px max(18px,env(safe-area-inset-bottom,0px));box-shadow:0 -6px 28px rgb(8 16 44/.32);display:grid;gap:12px}
+#card:focus{outline:0}
+#card{max-height:78vh;overflow-y:auto;overscroll-behavior:contain}
+#card h2{font-size:25px;padding-right:44px;margin-bottom:-4px}#fact{color:var(--dim);font-size:14px}
+.site{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:end}
+.site .go{align-self:center}.go{display:grid;place-items:center;min-height:44px;padding:0 14px;border:1.5px solid var(--line);border-radius:10px;color:var(--ink);font-weight:600;text-decoration:none;white-space:nowrap}
+.app{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--dim)}
+#app{font:inherit;font-size:16px;font-weight:600;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;height:44px;padding:0 8px}
+#also{border-top:1px solid var(--line);padding-top:12px;display:grid;gap:10px}
+#also h3{font-size:14px;margin:0;font-weight:600}#also b{font-weight:600}#also p+p{font-size:14px;color:var(--dim)}
+#also .two{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+#seen{min-height:44px;padding:0 14px;border:1.5px solid var(--line);border-radius:10px;background:none;font-weight:600}
+#seen[aria-pressed=true]{background:var(--field);border-color:var(--field);color:#fff}#seen:disabled{opacity:.5}
+#pals{border-top:1px solid var(--line);padding-top:12px;display:grid;gap:12px}#pals h3{font-size:14px;margin:0;font-weight:600}
+#pals article{display:grid;gap:6px;border-left:4px solid var(--pal);padding-left:10px}#pals p{white-space:pre-wrap;overflow-wrap:anywhere}#pals p+p{font-size:15px;color:var(--dim)}
+.shots{display:flex;gap:8px;overflow-x:auto;padding:3px}.shots button{flex:none;width:72px;height:72px;border:0;padding:0;border-radius:10px;overflow:hidden;background:var(--line);font-size:12px}.shots img{width:100%;height:100%;object-fit:cover;display:block}
+#x{position:absolute;top:8px;right:8px;width:44px;height:44px;border:0;background:none;display:grid;place-items:center}
+#x svg{width:20px;height:20px;stroke:currentColor;stroke-width:2.25;stroke-linecap:round}
+.act{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:end}
+.act label{display:grid;gap:4px;font-size:14px;font-weight:600}
+#date{-webkit-appearance:none;appearance:none;width:100%;height:48px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font-size:16px;font-weight:400;text-align:left}
+#date::-webkit-date-and-time-value{text-align:left}
+.act button{height:48px;border-radius:10px;font-weight:700;padding:0 8px}
+#mark{background:var(--red);color:#fff;border:0}#mark:disabled{opacity:.5;cursor:default}
+#drop{background:none;border:1.5px solid var(--ink)}
+#say{min-height:1.5em;font-size:14px;color:var(--dim)}
+#say button{background:none;border:0;padding:12px 8px;margin:-12px 0;font-weight:700;text-decoration:underline;color:var(--ink)}
+#more{display:grid;gap:12px}#more label.t{display:grid;gap:4px;font-size:14px;font-weight:600}
+#notes{width:100%;min-height:76px;max-height:220px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font:inherit;font-size:16px;font-weight:400;resize:none;field-sizing:content}
+#pics{display:flex;gap:8px;overflow-x:auto;padding:3px}
+#pics>*{flex:none;width:88px;height:88px;border-radius:10px;overflow:hidden;border:0;padding:0;background:var(--line);position:relative}
+#pics img{width:100%;height:100%;object-fit:cover;display:block}
+#pics .up img{opacity:.35}#pics em{position:absolute;inset:0;display:grid;place-items:center;text-align:center;font-style:normal;font-weight:600;font-size:13px;line-height:1.25;padding:4px;color:var(--ink)}
+#add{border:1.5px dashed var(--dim)!important;background:none!important;display:grid;place-items:center;text-align:center;font-weight:600;font-size:14px;line-height:1.25;cursor:pointer}
+#add input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:16px}#add:focus-within{outline:3px solid var(--ring);outline-offset:2px}
+#big{position:fixed;inset:0;z-index:9;background:#070d1f;color:#fff;display:grid;grid-template-rows:minmax(0,1fr) auto;padding-bottom:env(safe-area-inset-bottom,0px)}
+#big img{width:100%;height:100%;object-fit:contain;min-height:0}
+#big{padding-top:env(safe-area-inset-top,0px)}#big div{display:flex;justify-content:space-between;gap:12px;padding:12px 16px}
+#big button{min-height:48px;padding:0 18px;border-radius:10px;border:1.5px solid #fff;background:none;font-weight:600}#big .sure{background:var(--red);border-color:var(--red)}
+body.open{padding-bottom:var(--card-h,260px)}
+@media(min-width:860px){
+main{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(320px,.85fr)}
+.top{position:sticky;top:0;height:100vh;padding:28px 32px}.top h1{font-size:36px}#count{font-size:60px}#count small{font-size:26px}
+.map{flex:1;min-height:0}#map{height:100%;max-height:none}
+.list{padding:28px 32px 48px}
+#card{left:auto;right:32px;bottom:24px;width:min(420px,40vw);border-radius:18px;padding-bottom:18px}
+body.open{padding-bottom:0}body.open .list{padding-bottom:calc(var(--card-h,260px) + 24px)}}
+</style>
+<section id="card" tabindex="-1" aria-labelledby="who" hidden>
+  <button id="x" aria-label="Close"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15"/></svg></button>
+  <h2 id="who"></h2>
+  <div class="site">
+    <div><p id="where"></p><p id="fact"></p></div>
+    <a class="go" id="go" target="_blank" rel="noopener">Directions</a>
+  </div>
+  <label class="app" for="app">Directions open in
+    <select id="app"><option value="apple">Apple Maps</option><option value="google">Google Maps</option><option value="waze">Waze</option></select>
+  </label>
+  <div class="act">
+    <label for="date">Date visited<input id="date" type="date"></label>
+    <button id="mark">Mark visited</button>
+    <button id="drop" hidden>Remove visit</button>
+  </div>
+  <p id="say" role="status"></p>
+  <div id="more" hidden>
+    <label class="t" for="notes">Notes<textarea id="notes" rows="2" maxlength="5000" placeholder="What stood out?"></textarea></label>
+    <div id="pics" role="group" aria-label="Photos"><label id="add" for="file">Add photos<input id="file" type="file" accept="image/*" multiple></label></div>
+    <p id="oops" role="status" hidden></p>
+  </div>
+  <div id="also" hidden>
+    <h3>Also in this county (doesn't change your count)</h3>
+    <div><p><b id="name2"></b>, <span id="where2"></span></p><p id="fact2"></p></div>
+    <p id="seenby"></p>
+    <div class="two"><button id="seen" aria-pressed="false"></button><a class="go" id="go2" target="_blank" rel="noopener">Directions</a></div>
+  </div>
+  <div id="pals" hidden></div>
+</section>
+
+<section id="big" role="dialog" aria-modal="true" aria-label="Photo" tabindex="-1" hidden>
+  <img id="bigimg" alt="">
+  <div><button id="bin">Delete photo</button><button id="shut">Close</button></div>
+</section>
+
+<script type="module">
+import {makeZip, readZip} from './zip.js';
+const $ = id => document.getElementById(id), NS = 'http://www.w3.org/2000/svg';
+const still = matchMedia('(prefers-reduced-motion:reduce)');
+const pad = n => String(n).padStart(2, '0');
+const today = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
+const nice = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString('en-US', {month: 'short', day: 'numeric', year: 'numeric'}); };
+const isStamp = s => typeof s === 'string' && /^\d{4}-\d\d-\d\dT/.test(s) && !isNaN(Date.parse(s));
+const isDate = s => typeof s === 'string' && /^\d{4}-\d\d-\d\d$/.test(s);
+
+const known = id => by.has(id) || (id.endsWith('-2') && by.has(id.slice(0, -2)));
+const iPhone = /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent);
+const full = b => `${b.street}, ${b.city}, OH ${b.zip}`;
+// Which maps app Directions opens.
+const APPS = {apple: 'https://maps.apple.com/?daddr=', google: 'https://www.google.com/maps/dir/?api=1&destination=', waze: 'https://waze.com/ul?navigate=yes&q='};
+let app = iPhone ? 'apple' : 'google';
+const route = b => APPS[app] + encodeURIComponent(full(b));
+const about = b => [b.built && 'Built ' + b.built, b.use].filter(Boolean).join('. ') + '.';
+let counties = [], by = new Map(), rows = new Map(), shapes = new Map(), labels = new Map();
+let sel = null, edited = false, tab = 'all', undo = null, from = null;
+
+/* ---------- saved on this phone, in IndexedDB ----------
+   visits:   {id: county FIPS code (or code-2 for a second building), visitedOn, notes, photoIds, updatedAt}
+   photos:   {id, type, data: the JPEG's bytes}
+   friends:  {id, name, owner: the id in their backup files, mergedAt, visits: {code: {visitedOn, notes, photoIds}}}
+             a copy of what a friend's last file said; their photos are in photos, with the friend's id in front
+   settings: {id: 'near' | 'mapsApp' | 'lastBackup' | 'goal' | 'me', value}
+   In memory a visit is {d: date, n: notes, p: photo ids, at: when it last changed}. */
+const saved = new Map(), friends = new Map();
+let me = '', goal = 'mine';   // me: a random id that marks this phone's backups, so a friend's app knows whose they are
+let ready = false, trouble = '', lastBackup = '';
+const isPic = x => typeof x === 'string' && /^[\w-]{6,80}$/.test(x);
+const isId = x => typeof x === 'string' && /^u-[0-9a-f]{16}$/.test(x);
+const random = n => [...crypto.getRandomValues(new Uint8Array(n))].map(b => b.toString(16).padStart(2, '0')).join('');
+const rec = (d, n, p, at) => ({d, n: typeof n === 'string' ? n.slice(0, 5000) : '', p: Array.isArray(p) ? p.filter(isPic) : [], at: typeof at === 'string' ? at : ''});
+const row = (id, v) => ({id, visitedOn: v.d, notes: v.n, photoIds: v.p, updatedAt: v.at});
+const now = f => saved.get(f) || null;
+const palsAt = f => [...friends.values()].filter(p => Object.hasOwn(p.visits, f));
+const together = () => goal === 'all' && friends.size > 0;
+const been = f => !!now(f) || (together() && palsAt(f).length > 0);   // counts toward the goal that is switched on
+
+let opening = null;
+const dbOpen = () => opening ||= new Promise((ok, no) => {
+  const r = indexedDB.open('courthouses', 2);
+  r.onupgradeneeded = () => { for (const n of ['visits', 'photos', 'settings', 'friends']) if (!r.result.objectStoreNames.contains(n)) r.result.createObjectStore(n, {keyPath: 'id'}); };
+  r.onsuccess = () => { const d = r.result; d.onclose = () => { opening = null; }; d.onversionchange = () => { d.close(); opening = null; }; ok(d); };
+  r.onerror = () => { opening = null; no(r.error); };
+});
+// Runs fn with the stores. Settles only once the phone has written everything, or nothing.
+async function disk(names, mode, fn, again = true) {
+  try {
+    const d = await dbOpen();
+    return await new Promise((ok, no) => {
+      const t = d.transaction(names, mode), q = fn(...names.map(n => t.objectStore(n)));
+      t.oncomplete = () => ok(q && q.result); t.onabort = () => no(t.error || new Error('The save was stopped'));
+    });
+  } catch (e) {
+    if (!again || (e && e.name === 'QuotaExceededError')) throw e;
+    opening = null; return disk(names, mode, fn, false);   // iOS can drop the database while the app is in the background
+  }
+}
+const setting = (id, value) => disk(['settings'], 'readwrite', s => s.put({id, value})).catch(() => {});
+const lost = e => e && e.name === 'QuotaExceededError' ? "That didn't save: the phone is out of storage." : "That didn't save. Close the app, open it again and retry.";
+
+let chain = Promise.resolve();
+function save(f, v, purge = [], add = []) {   // shown at once, and taken back if the phone can't write it
+  const old = saved.get(f); if (v) v = {...v, at: new Date().toISOString()};
+  if (v) saved.set(f, v); else saved.delete(f);
+  trouble = ''; paint();
+  return chain = chain.then(() => disk(['visits', 'photos'], 'readwrite', (vs, ps) => {
+    if (v) vs.put(row(f, v)); else vs.delete(f);
+    for (const id of purge) ps.delete(id);
+    for (const p of add) ps.put(p);
+  })).then(() => true, e => {
+    if (saved.get(f) === (v || undefined)) { if (old) saved.set(f, old); else saved.delete(f); }
+    trouble = lost(e); paint(); return false;
+  });
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden) commitNote(); else { paint(); follow(); } });
+addEventListener('pagehide', () => commitNote());
+
+async function load() {
+  const [visits, settings, pals] = await Promise.all(['visits', 'settings', 'friends'].map(n => disk([n], 'readonly', s => s.getAll())));
+  for (const v of visits) if (known(v.id) && isDate(v.visitedOn)) saved.set(v.id, rec(v.visitedOn, v.notes, v.photoIds, v.updatedAt));
+  const get = Object.fromEntries(settings.map(s => [s.id, s.value]));
+  if (Object.hasOwn(APPS, get.mapsApp)) app = $('app').value = get.mapsApp;
+  if (isStamp(get.lastBackup)) lastBackup = get.lastBackup;
+  near = clean(get.near) || near;
+  for (const p of pals) friends.set(p.id, p);
+  if (get.goal === 'all') goal = 'all';
+  me = isId(get.me) ? get.me : ''; if (!me) setting('me', me = 'u-' + random(8));
+}
+
+/* ---------- drawing ---------- */
+const W = 1000; let H = 1000, k = 1, tx = 0, ty = 0;
+const merc = lat => Math.log(Math.tan(Math.PI / 4 + lat * Math.PI / 360)) * 180 / Math.PI;
+const map = $('map');
+const el = (n, a, p) => { const e = document.createElementNS(NS, n); for (const i in a) e.setAttribute(i, a[i]); p.append(e); return e; };
+let world, pick, names, ring, back, you, X, Y, unX, unY;
+const dots = new Map();
+
+function build() {
+  const pts = counties.flatMap(c => c.rings.flat()), xs = pts.map(p => p[0]), ys = pts.map(p => merc(p[1]));
+  const x0 = Math.min(...xs), y1 = Math.max(...ys), m = 6, s = (W - 2 * m) / (Math.max(...xs) - x0);
+  X = x => m + (x - x0) * s; Y = lat => m + (y1 - merc(lat)) * s;
+  unX = x => x0 + (x - m) / s; unY = y => (Math.atan(Math.exp((y1 - (y - m) / s) * Math.PI / 180)) - Math.PI / 4) * 360 / Math.PI;
+  H = Math.round((y1 - Math.min(...ys)) * s + 2 * m);
+  map.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  world = el('g', {}, map);
+  for (const c of counties) {
+    const d = c.rings.map(r => 'M' + r.map(p => X(p[0]).toFixed(1) + ' ' + Y(p[1]).toFixed(1)).join('L') + 'Z').join('');
+    shapes.set(c.fips, el('path', {d, class: 'co', 'data-f': c.fips, 'fill-rule': 'evenodd'}, world));
+  }
+  pick = el('path', {id: 'pick', d: ''}, world);
+  back = el('path', {id: 'reachback', d: ''}, world); ring = el('path', {id: 'reachline', d: ''}, world);
+  for (const c of counties) dots.set(c.fips, el('circle', {class: 'dot', cx: X(c.main.at[1]).toFixed(1), cy: Y(c.main.at[0]).toFixed(1), r: 1}, world));
+  you = el('circle', {id: 'you', r: 1}, world);
+  names = el('g', {id: 'names'}, world);
+  for (const c of counties) { const t = el('text', {x: X(c.center[0]).toFixed(1), y: Y(c.center[1]).toFixed(1)}, names); t.textContent = c.county; labels.set(c.fips, t); }
+  for (const c of counties) {
+    const li = document.createElement('li'), b = document.createElement('button'), l = document.createElement('span'), r = document.createElement('span'), n = document.createElement('b'), i = document.createElement('i'), m = document.createElement('em'), u = document.createElement('u');
+    n.textContent = c.county; i.textContent = c.seat; l.append(n, i); r.append(m, u); b.append(l, r); b.dataset.f = c.fips; li.append(b); $('rows').append(li);
+    rows.set(c.fips, {li, b, r: u, i, m});
+  }
+  new ResizeObserver(place).observe(map);
+}
+
+const unit = () => { const r = map.getBoundingClientRect(); return Math.min(r.width / W, r.height / H) || .36; };
+function place() {
+  tx = Math.min(0, Math.max(W * (1 - k), tx)); ty = Math.min(0, Math.max(H * (1 - k), ty));
+  world.setAttribute('transform', `translate(${tx} ${ty}) scale(${k})`);
+  const u = unit() * k;
+  names.style.display = u >= .8 ? '' : 'none';
+  names.setAttribute('font-size', (13 / u).toFixed(2));
+  const on = drawn(), yx = on ? X(near.lng) : 0, yy = on ? Y(near.lat) : 0; for (const e of [you, ring, back]) e.style.display = on ? '' : 'none';
+  if (on) you.setAttribute('r', (8 / u).toFixed(2));
+  for (const c of counties) {   // a county's name sits above its courthouse dot when the dot is showing
+    const f = c.fips, d = dots.get(f), t = labels.get(f), show = on && within(f), dy = show && Y(c.main.at[0]), by = show && Math.abs(X(c.main.at[1]) - yx) < 45 / u && yy < dy + 4 / u && yy > dy - 32 / u, y = show ? (by ? yy - 18 / u : dy - 15 / u) : Y(c.center[1]);
+    d.style.display = show ? '' : 'none'; if (show) d.setAttribute('r', (5 / u).toFixed(2));
+    t.setAttribute('x', (show ? X(c.main.at[1]) : X(c.center[0])).toFixed(1)); t.setAttribute('y', y.toFixed(1));
+    t.style.opacity = on && !show ? .5 : '';
+  }
+  map.style.touchAction = k > 1.01 ? 'none' : 'pan-y';
+  $('zout').disabled = k <= 1.01; $('zin').disabled = k >= 7.99;
+}
+function zoom(to, cx = W / 2, cy = H / 2) {
+  to = Math.min(8, Math.max(1, to));
+  tx = cx - (cx - tx) * to / k; ty = cy - (cy - ty) * to / k; k = to; place();
+}
+const at = (x, y) => { const r = map.getBoundingClientRect(), u = unit(); return [(x - r.left - (r.width - W * u) / 2) / u, (y - r.top - (r.height - H * u) / 2) / u]; };
+function centred() {
+  if (!sel) return [W / 2, H / 2];
+  const b = pick.getBBox(); return [(b.x + b.width / 2) * k + tx, (b.y + b.height / 2) * k + ty];
+}
+$('zin').onclick = () => zoom(k * 1.8, ...centred());
+$('zout').onclick = () => zoom(k / 1.8);
+
+const fingers = new Map(); let moved = false, start = null;
+map.addEventListener('pointerdown', e => { if (!fingers.size) { moved = false; start = [e.clientX, e.clientY]; } fingers.set(e.pointerId, [e.clientX, e.clientY]); });
+map.addEventListener('pointermove', e => {
+  const old = fingers.get(e.pointerId); if (!old) return;
+  const cur = [e.clientX, e.clientY];
+  if (fingers.size === 1) {
+    if (!moved && Math.hypot(cur[0] - start[0], cur[1] - start[1]) > 7) { moved = true; if (k > 1) try { map.setPointerCapture(e.pointerId); } catch {} }
+    if (moved && k > 1) { const u = unit(); tx += (cur[0] - old[0]) / u; ty += (cur[1] - old[1]) / u; place(); }
+  } else if (fingers.size === 2) {
+    moved = true;
+    const other = [...fingers].find(([id]) => id !== e.pointerId)[1];
+    const a = Math.hypot(old[0] - other[0], old[1] - other[1]), b = Math.hypot(cur[0] - other[0], cur[1] - other[1]);
+    const p = at((old[0] + other[0]) / 2, (old[1] + other[1]) / 2), q = at((cur[0] + other[0]) / 2, (cur[1] + other[1]) / 2);
+    if (a > 10) { zoom(k * b / a, ...p); tx += q[0] - p[0]; ty += q[1] - p[1]; place(); }
+  }
+  fingers.set(e.pointerId, cur);
+});
+for (const n of ['pointerup', 'pointercancel']) addEventListener(n, e => fingers.delete(e.pointerId));
+map.addEventListener('touchmove', e => { if (e.touches.length > 1) e.preventDefault(); }, {passive: false});
+map.addEventListener('wheel', e => { if (e.ctrlKey || e.metaKey) { e.preventDefault(); zoom(k * Math.exp(-e.deltaY / 180), ...at(e.clientX, e.clientY)); } }, {passive: false});
+map.addEventListener('click', e => { if (moved) return; if (picking) return drop(...at(e.clientX, e.clientY)); const f = e.target.dataset && e.target.dataset.f; if (f) open(f, 'map'); });
+
+/* ---------- card ---------- */
+let ask = false;   // waiting for a yes before removing a visit that has photos
+function open(f, via) {
+  commitNote(); if (f !== sel) forget();
+  const v = now(f);
+  sel = f; undo = null; edited = false; ask = false; from = via; $('card').scrollTop = 0;
+  $('date').value = v ? v.d : today(); $('notes').value = v ? v.n : ''; $('oops').hidden = true;
+  paint(); grow();
+  if (via === 'list') $('card').focus({preventScroll: true});
+  if (via === 'map' && innerWidth < 860) {
+    const over = pick.getBoundingClientRect().bottom + 12 - $('card').getBoundingClientRect().top;
+    if (over > 0) scrollBy({top: over, behavior: still.matches ? 'auto' : 'smooth'});
+  }
+}
+function close() {
+  commitNote(); forget();
+  const f = sel; sel = null; undo = null; ask = false; paint();
+  if (from === 'list' && f) rows.get(f).b.focus({preventScroll: true});
+}
+$('x').onclick = close;
+addEventListener('keydown', e => { if (e.key !== 'Escape' || e.defaultPrevented) return; if (picking) aim(false); else if (!$('big').hidden) shut(); else if (sel) close(); });
+$('date').addEventListener('input', () => { edited = true; });
+$('date').addEventListener('change', () => {
+  edited = true; undo = null; commitNote();
+  const d = $('date').value, v = now(sel);
+  if (v && okDate(d) && d !== v.d) save(sel, {...v, d}); else paint();
+});
+const okDate = v => isDate(v) && v <= today() && v >= '1900-01-01';
+$('mark').onclick = () => {
+  if (!edited) $('date').value = today();
+  if (!okDate($('date').value)) return paint();
+  undo = null; $('notes').value = ''; save(sel, rec($('date').value));
+};
+$('drop').onclick = () => {
+  commitNote();
+  if (now(sel).p.length) { ask = true; return paint(); }
+  remove();
+};
+function remove() {
+  const v = now(sel); ask = false; edited = false; $('date').value = today();
+  undo = v.p.length ? null : v;
+  save(sel, null, v.p);
+}
+$('app').value = app;
+$('app').addEventListener('change', () => { app = $('app').value; setting('mapsApp', app); paint(); });
+$('seen').onclick = () => { const id = sel + '-2'; save(id, now(id) ? null : rec(today())); };
+new ResizeObserver(() => document.body.style.setProperty('--card-h', $('card').offsetHeight + 'px')).observe($('card'));
+$('say').addEventListener('click', e => {
+  if (e.target.id === 'back') { const v = undo; undo = null; $('date').value = v.d; $('notes').value = v.n; edited = true; save(sel, v); grow(); }
+  if (e.target.id === 'yes') remove();
+  if (e.target.id === 'no') { ask = false; paint(); }
+});
+$('note').addEventListener('click', e => {
+  if (e.target.id === 'fresh') { commitNote(); chain.then(() => location.reload()); }
+  if (e.target.id === 'backup') { $('export').scrollIntoView({behavior: still.matches ? 'auto' : 'smooth'}); $('zip').focus({preventScroll: true}); }
+});
+
+/* ---------- notes: saved a moment after typing stops, or as soon as the card or page closes ---------- */
+let typing = 0, typedIn = null;
+const grow = () => { const t = $('notes'); t.style.height = 'auto'; t.style.height = Math.min(220, t.scrollHeight + 2) + 'px'; };
+$('notes').addEventListener('input', () => { grow(); typedIn = sel; clearTimeout(typing); typing = setTimeout(commitNote, 1200); });
+$('notes').addEventListener('blur', () => commitNote());
+function commitNote() {
+  if (!typing) return;
+  clearTimeout(typing); typing = 0;
+  const v = now(typedIn), n = $('notes').value;
+  if (v && n !== v.n) save(typedIn, {...v, n});
+}
+
+/* ---------- photos: shrunk to a JPEG, which also drops location data, and saved with the visit ---------- */
+let working = 0;
+async function shrink(file) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = new Image(); img.src = url; await img.decode();
+    const s = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(img.naturalWidth * s)); c.height = Math.max(1, Math.round(img.naturalHeight * s));
+    const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, 0, 0, c.width, c.height);
+    const blob = await new Promise(ok => c.toBlob(ok, 'image/jpeg', .82));
+    if (!blob) throw 0;
+    return blob.arrayBuffer();
+  } finally { URL.revokeObjectURL(url); }
+}
+const newId = () => 'p-' + Date.now().toString(36) + '-' + random(6);
+const urls = new Map();   // photo id -> address of the picture in memory, for the open card only
+async function picture(id) {
+  if (urls.has(id)) return urls.get(id);
+  const p = await disk(['photos'], 'readonly', s => s.get(id)); if (!p) throw 0;
+  if (!urls.has(id)) urls.set(id, URL.createObjectURL(new Blob([p.data], {type: 'image/jpeg'})));
+  return urls.get(id);
+}
+const forget = () => { for (const u of urls.values()) URL.revokeObjectURL(u); urls.clear(); };
+const oops = t => { $('oops').textContent = t; $('oops').hidden = !t; };
+$('file').addEventListener('change', async () => {
+  const f = sel, files = [...$('file').files]; $('file').value = ''; oops(''); commitNote();
+  let bad = 0; working += files.length; paint();
+  for (const file of files) {
+    let data = null; try { data = await shrink(file); } catch { bad++; }
+    const v = now(f), id = newId(); working--;
+    if (data && v) await save(f, {...v, p: [...v.p, id]}, [], [{id, type: 'image/jpeg', data}]); else paint();
+  }
+  if (bad && sel === f) oops(bad === 1 ? "One photo couldn't be read. Try saving it as a JPEG first." : `${bad} photos couldn't be read. Try saving them as JPEGs first.`);
+});
+async function view(e) {
+  const b = e.target.closest('button'); if (!b || !b.dataset.p) return;
+  shown = b.dataset.p; viewer = b; $('bigimg').alt = b.getAttribute('aria-label'); $('bin').hidden = e.currentTarget.id !== 'pics'; $('bin').textContent = 'Delete photo'; $('bin').className = ''; $('big').hidden = false; $('big').focus();
+  try { $('bigimg').src = await picture(shown); } catch {}
+}
+let viewer = null;
+$('pics').addEventListener('click', view); $('pals').addEventListener('click', view);
+let shown = null;
+const shut = () => { $('big').hidden = true; $('bigimg').removeAttribute('src'); shown = null; (viewer && viewer.isConnected ? viewer : $('card')).focus({preventScroll: true}); };
+$('shut').onclick = shut;
+$('bin').onclick = () => {
+  if (!$('bin').className) { $('bin').className = 'sure'; $('bin').textContent = 'Delete for good'; return; }
+  const v = now(sel), id = shown;
+  if (v) save(sel, {...v, p: v.p.filter(p => p !== id)}, [id]);
+  shut();
+};
+function paintPics(v) {
+  const key = sel + v.p.join() + '|' + working;
+  if ($('pics').dataset.key === key) return;
+  $('pics').dataset.key = key;
+  for (const b of [...$('pics').children]) if (b.id !== 'add') b.remove();
+  const words = (b, t) => { const m = document.createElement('em'); m.textContent = t; b.append(m); };
+  v.p.forEach((id, n) => {
+    const b = document.createElement('button'), i = document.createElement('img'); i.alt = ''; b.dataset.p = id; b.setAttribute('aria-label', `Photo ${n + 1} of ${v.p.length}`); b.append(i); $('pics').append(b);
+    const gone = () => { i.remove(); words(b, 'Photo not available'); }; i.onerror = gone; picture(id).then(u => { i.src = u; }, gone);
+  });
+  if (working) { const b = document.createElement('span'); words(b, 'Saving…'); $('pics').append(b); }
+}
+
+/* ---------- backup, restore and spreadsheet ---------- */
+const logged = () => counties.map(c => ({c, v: now(c.fips), w: now(c.fips + '-2')})).filter(x => x.v || x.w);
+const notKept = () => [...saved.values()].filter(v => v.at > lastBackup).length;
+function csv() {
+  const cell = x => { let t = String(x ?? ''); if (/^[=+\-@]/.test(t)) t = ' ' + t; return /[",\r\n]|^ /.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
+  const out = [['County', 'Courthouse', 'Address', 'Date visited', 'Notes', 'Photos', 'Second building', 'Second building seen']];
+  for (const {c, v, w} of logged()) out.push([c.county, c.main.name, full(c.main), v && v.d, v && v.n, v ? v.p.length : 0, c.also && c.also[0].name, w && w.d]);
+  return '\ufeff' + out.map(r => r.map(cell).join(',')).join('\r\n') + '\r\n';
+}
+async function backup() {
+  const files = [], visits = [];
+  for (const {c, v, w} of logged()) {
+    const photos = [];
+    for (const id of v ? v.p : []) {
+      const p = await disk(['photos'], 'readonly', s => s.get(id)); if (!p) continue;
+      const file = `photos/${c.county.replace(/ /g, '-')}-${v.d}-${id}.jpg`; files.push([file, new Uint8Array(p.data)]); photos.push({id, file});
+    }
+    visits.push({fips: c.fips, county: c.county, courthouse: c.main.name, address: full(c.main), visitedOn: v ? v.d : null, notes: v ? v.n : '', updatedAt: v ? v.at : '', photos,
+      ...(c.also ? {secondBuilding: {name: c.also[0].name, address: full(c.also[0]), seenOn: w ? w.d : null, updatedAt: w ? w.at : ''}} : {})});
+  }
+  const text = JSON.stringify({from: 'Ohio courthouses', format: 2, owner: me, madeAt: new Date().toISOString(), visits}, null, 2);
+  return makeZip([['visits.json', new TextEncoder().encode(text)], ...files]);
+}
+const tell = t => put($('told'), t);
+let waiting = null;   // a finished file the phone wants a fresh tap for
+async function give(file) {
+  const phone = iPhone || /Android/.test(navigator.userAgent);
+  if (phone && navigator.canShare && navigator.canShare({files: [file]})) {
+    try { await navigator.share({files: [file]}); return true; }
+    catch (e) {
+      if (e && e.name === 'AbortError') { tell('Nothing was saved.'); return false; }
+      if (e && e.name === 'NotAllowedError' && waiting !== file) { waiting = file; tell('Your backup is ready. Tap Save backup file.'); put($('zip'), 'Save backup file'); return false; }
+    }
+  }
+  const a = document.createElement('a'), u = URL.createObjectURL(file); a.href = u; a.download = file.name; a.click(); setTimeout(() => URL.revokeObjectURL(u), 60000);
+  return true;
+}
+let packing = false;
+$('zip').onclick = async () => {
+  if (packing) return; packing = true; commitNote(); tell(waiting ? '' : 'Making your backup…');
+  try {
+    await chain;
+    const file = waiting || new File([await backup()], `ohio-courthouse-backup-${today()}.zip`, {type: 'application/zip'}), at = waiting ? waitingAt : new Date().toISOString(); waitingAt = at;
+    if (await give(file)) { lastBackup = at; setting('lastBackup', at); tell(`Made ${file.name}.`); waiting = null; }
+    else if (waiting !== file) waiting = null;
+    if (!waiting) put($('zip'), 'Back up');
+  } catch { tell("The backup couldn't be made. Close the app, open it again and retry."); }
+  packing = false; paint();
+};
+let waitingAt = '';
+$('csv').onclick = async () => { commitNote(); tell(''); const name = `ohio-courthouse-visits-${today()}.csv`; if (await give(new File([csv()], name, {type: 'text/csv'}))) tell(`Made ${name}.`); waiting = null; put($('zip'), 'Back up'); };
+
+// Reads a backup from this app (ZIP with photos) or from the Claude version (JSON, no photos). Nothing already here is lost:
+// a visit in the file is used only if this phone doesn't have it, or if the file's copy is newer.
+async function readBackup(file) {
+  const bytes = await file.arrayBuffer(), zip = new Uint8Array(bytes, 0, Math.min(2, bytes.byteLength)).join() === '80,75' ? readZip(bytes) : null;
+  const data = JSON.parse(new TextDecoder().decode(zip ? zip.get('visits.json') : bytes)); if (!data || !Array.isArray(data.visits)) throw new Error('not a backup');
+  return {data, zip, owner: isId(data.owner) ? data.owner : ''};
+}
+const okDay = d => isDate(d) && d >= '1900-01-01' && d <= today();
+const isJpeg = b => b && b.length > 2 && b[0] === 0xff && b[1] === 0xd8;
+async function restore({data, zip, owner}) {
+  const take = [], photos = [], drop = []; let added = 0, newer = 0, same = 0, missing = 0;
+  const weigh = (id, v, pics) => {
+    const old = now(id); if (old && !(v.at > old.at)) return void (id.endsWith('-2') || same++);
+    if (old) drop.push(...old.p.filter(p => !v.p.includes(p)));
+    if (!id.endsWith('-2')) old ? newer++ : added++;
+    take.push([id, v]); photos.push(...pics);
+  };
+  for (const x of data.visits) {
+    if (!x || !by.has(x.fips)) continue;
+    if (okDay(x.visitedOn)) {
+      const pics = [];
+      for (const p of Array.isArray(x.photos) ? x.photos : []) { const b = zip && p && isPic(p.id) && zip.get(p.file); if (isJpeg(b)) pics.push({id: p.id, type: 'image/jpeg', data: b.slice().buffer}); else missing++; }
+      if (Array.isArray(x.photoIds)) missing += x.photoIds.length;
+      weigh(x.fips, rec(x.visitedOn, x.notes, pics.map(p => p.id), isStamp(x.updatedAt) ? x.updatedAt : ''), pics);
+    }
+    const two = x.secondBuilding; if (two && okDay(two.seenOn) && by.get(x.fips).also) weigh(x.fips + '-2', rec(two.seenOn, '', [], isStamp(two.updatedAt) ? two.updatedAt : ''), []);
+  }
+  await disk(['visits', 'photos'], 'readwrite', (vs, ps) => { for (const [id, v] of take) vs.put(row(id, v)); for (const p of photos) ps.put(p); for (const id of drop) ps.delete(id); });
+  for (const [id, v] of take) saved.set(id, v);
+  if (owner && owner !== me && !lastBackup) setting('me', me = owner);   // a new phone carries on as the same person
+  const many = (n, w) => `${n} ${n === 1 ? 'visit' : 'visits'} ${w}`;
+  return [added && many(added, 'added'), newer && many(newer, 'updated'), same && many(same, 'already here')].filter(Boolean).join(', ').replace(/^$/, 'No visits in that file').concat('.')
+    + (missing ? ` ${missing === 1 ? '1 photo wasn’t' : missing + ' photos weren’t'} in the file, so add ${missing === 1 ? 'it' : 'them'} again.` : '');
+}
+let asked = null;   // a backup from another phone, waiting for "mine" or "a friend's"
+async function bring(b) {
+  tell('Restoring…');
+  try { await chain; tell(await restore(b)); trouble = ''; }
+  catch (e) { tell(e && e.name === 'QuotaExceededError' ? 'The phone is out of storage, so nothing was restored.' : "That file couldn't be restored. Nothing was changed."); }
+  if (sel) { const v = now(sel); if (v) { $('date').value = v.d; $('notes').value = v.n; } } paint();
+}
+$('old').addEventListener('change', async () => {
+  const f = $('old').files[0]; $('old').value = ''; if (!f) return;
+  commitNote(); asked = null; let b;
+  try { b = await readBackup(f); } catch { return tell(`“${f.name}” isn't a backup this app can read. Nothing was changed.`); }
+  if (b.owner && b.owner !== me) { asked = b; return line($('told'), 'That backup was made on another phone. Whose is it?', 'ismine', 'Mine', 'istheirs', "A friend's"); }
+  bring(b);
+});
+$('told').addEventListener('click', e => {
+  const b = asked; if (!b || !/^is(mine|theirs)$/.test(e.target.id)) return; asked = null; tell('');
+  if (e.target.id === 'ismine') bring(b); else { $('friends').scrollIntoView({behavior: still.matches ? 'auto' : 'smooth'}); meet(b); }
+});
+
+/* ---------- friends: a copy of each friend's last backup file, never mixed into your own visits ---------- */
+const say = t => put($('met'), t);
+let form = null;   // what the name form is for: {b: a file to merge} or {id: a friend to rename}
+const named = n => [...friends.values()].find(p => p.name.toLowerCase() === n.toLowerCase());
+const joined = a => a.length < 2 ? a.join('') : a.length === 2 ? a.join(' and ') : `${a[0]} and ${a.length - 1} others`;
+function meet(b) {   // known by the id in the file, or else by the name you type
+  if (b.owner && b.owner === me) return say("That's your own backup. Use Restore for that one.");
+  const p = b.owner && [...friends.values()].find(p => p.owner === b.owner);
+  if (p) return merge(b, p);
+  say(''); form = {b}; put($('palask'), 'Whose file is this?'); put($('palok'), 'Merge'); $('palname').value = '';
+  put($('palhint'), friends.size ? `To replace a list you already have, type the same name: ${[...friends.values()].map(p => p.name).join(', ')}.` : 'Next time, this app will know the file is theirs.');
+  paint(); $('palname').focus();
+}
+async function merge({data, zip, owner}, old, name) {
+  const id = old ? old.id : 'f-' + random(4), visits = {}, photos = []; let missing = 0;
+  for (const x of data.visits) {
+    if (!x || !by.has(x.fips)) continue;
+    if (okDay(x.visitedOn)) {
+      const ids = [];
+      for (const p of Array.isArray(x.photos) ? x.photos : []) {
+        const b = zip && p && isPic(p.id) && p.id.length < 60 && zip.get(p.file);
+        if (isJpeg(b)) { ids.push(id + '-' + p.id); photos.push({id: id + '-' + p.id, type: 'image/jpeg', data: b.slice().buffer}); } else missing++;
+      }
+      visits[x.fips] = {visitedOn: x.visitedOn, notes: typeof x.notes === 'string' ? x.notes.slice(0, 5000) : '', photoIds: ids};
+    }
+    const two = x.secondBuilding; if (two && okDay(two.seenOn) && by.get(x.fips).also) visits[x.fips + '-2'] = {visitedOn: two.seenOn, notes: '', photoIds: []};
+  }
+  const main = v => Object.keys(v).filter(f => !f.endsWith('-2')), n = main(visits).length;
+  if (!n && !Object.keys(visits).length) return say('There are no visits in that file, so nothing was merged.');
+  const p = {id, name: old ? old.name : name, owner: owner || (old ? old.owner : ''), mergedAt: new Date().toISOString(), visits};
+  const have = new Set(photos.map(x => x.id)), gone = old ? Object.values(old.visits).flatMap(v => v.photoIds).filter(x => !have.has(x)) : [];
+  try { await disk(['friends', 'photos'], 'readwrite', (fs, ps) => { fs.put(p); for (const x of photos) ps.put(x); for (const x of gone) ps.delete(x); }); }
+  catch (e) { return say(e && e.name === 'QuotaExceededError' ? 'The phone is out of storage, so nothing was merged.' : "That didn't save. Close the app, open it again and retry."); }
+  friends.set(id, p); forget();
+  const added = old ? main(visits).filter(f => !old.visits[f]).length : n, left = old ? main(old.visits).filter(f => !visits[f]).length : 0;
+  say(`Merged ${p.name}'s file: ${n === 1 ? '1 visit' : n + ' visits'}` + (old ? `, ${added} new` + (left ? `, ${left} removed` : '') : '') + '.' + (missing ? ` ${missing === 1 ? '1 photo was' : missing + ' photos were'} missing from it.` : ''));
+  paint();
+}
+$('pal').addEventListener('change', async () => {
+  const f = $('pal').files[0]; $('pal').value = ''; if (!f) return;
+  commitNote(); form = null; say('Reading the file…'); paint();
+  let b; try { b = await readBackup(f); } catch { return say(`“${f.name}” isn't a backup this app can read. Nothing was changed.`); }
+  meet(b);
+});
+$('whose').addEventListener('submit', async e => {
+  e.preventDefault(); const n = $('palname').value.trim().replace(/\s+/g, ' ').slice(0, 40), f = form; if (!f) return;
+  if (!n) return $('palname').focus();
+  $('palname').blur();
+  if (f.b) { form = null; paint(); return merge(f.b, named(n), n); }
+  const other = named(n); if (other && other.id !== f.id) return put($('palhint'), `You already have a friend called ${other.name}.`);
+  const p = {...friends.get(f.id), name: n}; form = null;
+  try { await disk(['friends'], 'readwrite', s => s.put(p)); friends.set(p.id, p); } catch { say("That didn't save. Close the app, open it again and retry."); } paint();
+});
+$('palno').onclick = () => { form = null; paint(); };
+let sure = '';   // the friend whose Remove was tapped once
+$('pallist').addEventListener('click', async e => {
+  const b = e.target.closest('button'); if (!b) return; const p = friends.get(b.dataset.p), what = b.dataset.do; say('');
+  if (what === 'name') { form = {id: p.id}; put($('palask'), 'New name'); put($('palok'), 'Save'); put($('palhint'), ''); $('palname').value = p.name; paint(); return $('palname').focus(); }
+  if (what === 'drop' && sure !== p.id) { sure = p.id; return paint(); }
+  sure = '';
+  if (what === 'drop') try {
+    await disk(['friends', 'photos'], 'readwrite', (fs, ps) => { fs.delete(p.id); for (const v of Object.values(p.visits)) for (const x of v.photoIds) ps.delete(x); });
+    friends.delete(p.id); forget(); say(`Removed ${p.name}'s visits. Yours are unchanged.`);
+  } catch { say("That didn't save. Close the app, open it again and retry."); }
+  paint();
+});
+$('goal').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { goal = b.dataset.g; setting('goal', goal); paint(); } });
+function paintFriends(mine) {
+  $('goal').hidden = !friends.size; $('whose').hidden = !form;
+  const all = counties.reduce((t, c) => t + (!!now(c.fips) || palsAt(c.fips).length > 0), 0);
+  put($('g-mine'), `${mine} yours`); put($('g-all'), `${all} together`); for (const b of [$('g-mine'), $('g-all')]) b.setAttribute('aria-pressed', String(b.dataset.g === (together() ? 'all' : 'mine')));
+  const list = [...friends.values()].sort((a, b) => a.name.localeCompare(b.name)), key = JSON.stringify(list.map(p => [p.id, p.name, p.mergedAt])) + sure; if ($('pallist').dataset.key === key) return; $('pallist').dataset.key = key; $('pallist').textContent = '';
+  for (const p of list) {
+    const li = document.createElement('li'), s = document.createElement('span'), b = document.createElement('b'), m = document.createElement('small'), n = Object.keys(p.visits).filter(f => !f.endsWith('-2')).length;
+    b.textContent = p.name; m.textContent = `${n === 1 ? '1 visit' : n + ' visits'}, merged ${when(p.mergedAt)}`; s.append(b, m); li.append(s);
+    for (const [what, text] of [['name', 'Rename'], ['drop', sure === p.id ? 'Remove for good' : 'Remove']]) { const x = document.createElement('button'); x.dataset.do = what; x.dataset.p = p.id; x.textContent = text; x.setAttribute('aria-label', `${text} ${p.name}`); li.append(x); }
+    $('pallist').append(li);
+  }
+}
+function paintPals() {   // friends' visits on the open card
+  const who = palsAt(sel), key = sel + who.map(p => p.id + p.name + p.mergedAt).join(); $('pals').hidden = !who.length;
+  const two = palsAt(sel + '-2'); put($('seenby'), two.length ? `Seen by ${joined(two.map(p => p.name))}.` : '');
+  if ($('pals').dataset.key === key) return; $('pals').dataset.key = key; $('pals').textContent = '';
+  const h = document.createElement('h3'); h.textContent = who.length === 1 ? "A friend's visit" : "Friends' visits"; $('pals').append(h);
+  for (const p of who) {
+    const v = p.visits[sel], a = document.createElement('article'), t = document.createElement('p'), b = document.createElement('b'); b.textContent = p.name; t.append(b, ', ' + nice(v.visitedOn)); a.append(t);
+    if (v.notes) { const n = document.createElement('p'); n.textContent = v.notes; a.append(n); }
+    if (v.photoIds.length) {
+      const d = document.createElement('div'); d.className = 'shots'; a.append(d);
+      v.photoIds.forEach((id, i) => { const x = document.createElement('button'), g = document.createElement('img'); g.alt = ''; x.dataset.p = id; x.setAttribute('aria-label', `${p.name}'s photo ${i + 1} of ${v.photoIds.length}`); x.append(g); d.append(x); const bad = () => { x.textContent = 'Not available'; }; g.onerror = bad; picture(id).then(u => { g.src = u; }, bad); });
+    }
+    $('pals').append(a);
+  }
+}
+
+/* ---------- near me: a starting point and a distance ----------
+   The starting point is the phone's own location, a town, or a tap on the map. It stays on this phone and is left out of backups. */
+let near = {on: false, miles: 50}, away = new Map(), towns = [], finding = false, snag = '', picking = false, hits = [], hi = 0;
+const nearing = () => near.on && near.lat !== undefined;
+const drawn = () => nearing() && !picking;   // the map goes plain while waiting for a tap
+const within = f => away.get(f) <= near.miles;
+const num = (v, lo, hi) => typeof v === 'number' && v >= lo && v <= hi;
+function clean(v) {
+  if (!v || typeof v !== 'object') return null;
+  const o = {on: v.on === true, miles: num(v.miles, 1, 300) ? Math.round(v.miles) : 50};
+  if (num(v.lat, 36, 45) && num(v.lng, -90, -75)) Object.assign(o, {lat: v.lat, lng: v.lng, label: typeof v.label === 'string' && v.label ? v.label.slice(0, 80) : 'your spot', gps: v.gps === true, setAt: isStamp(v.setAt) ? v.setAt : ''});
+  return o;
+}
+function gap(a, b, c, d) {   // straight-line miles between two points
+  const r = Math.PI / 180, h = Math.sin((c - a) * r / 2) ** 2 + Math.cos(a * r) * Math.cos(c * r) * Math.sin((d - b) * r / 2) ** 2;
+  return 7917.6 * Math.asin(Math.sqrt(h));
+}
+const far = n => n < 1 ? 'Less than a mile' : Math.round(n) === 1 ? '1 mile' : Math.round(n) + ' miles';
+const mi = n => n < 1 ? 'Under 1 mi' : Math.round(n) + ' mi';
+const cap = s => s[0].toUpperCase() + s.slice(1);
+
+function measure() {   // after any change to the point or the distance
+  away = new Map(near.lat === undefined ? [] : counties.map(c => [c.fips, gap(near.lat, near.lng, ...c.main.at)]));
+  if (!nearing()) return;
+  you.setAttribute('cx', X(near.lng).toFixed(1)); you.setAttribute('cy', Y(near.lat).toFixed(1));
+  const a = near.miles / 3958.8, r = Math.PI / 180, p = near.lat * r, d = [];
+  for (let i = 0; i < 72; i++) {
+    const t = i * 5 * r, q = Math.asin(Math.sin(p) * Math.cos(a) + Math.cos(p) * Math.sin(a) * Math.cos(t));
+    d.push([X(near.lng + Math.atan2(Math.sin(t) * Math.sin(a) * Math.cos(p), Math.cos(a) - Math.sin(p) * Math.sin(q)) / r), Y(q / r)]);
+  }
+  for (const e of [ring, back]) e.setAttribute('d', 'M' + d.map(v => v[0].toFixed(1) + ' ' + v[1].toFixed(1)).join('L') + 'Z');
+}
+function fit() {   // zoom so the circle fills the map, ignoring any part of it outside Ohio
+  k = 1; tx = ty = 0;
+  if (nearing()) {
+    const ys = [...ring.getAttribute('d').matchAll(/[ML]([-\d.]+) ([-\d.]+)/g)], xs = ys.map(m => +m[1]), zs = ys.map(m => +m[2]), pad = 24;
+    const l = Math.max(0, Math.min(...xs) - pad), r = Math.min(W, Math.max(...xs) + pad), t = Math.max(0, Math.min(...zs) - pad), b = Math.min(H, Math.max(...zs) + pad);
+    if (r > l && b > t) { k = Math.min(8, Math.max(1, Math.min(W / (r - l), H / (b - t)))); tx = W / 2 - (l + r) / 2 * k; ty = H / 2 - (t + b) / 2 * k; }
+  }
+  place();
+}
+let keepT = 0;
+function change(part, refit = true) {
+  near = clean({...near, ...part});
+  clearTimeout(keepT); keepT = setTimeout(() => setting('near', near), 400);
+  measure(); if (refit) fit(); paint();
+}
+const nearest = (lat, lng) => towns.reduce((b, t) => { const d = gap(lat, lng, t[1], t[2]); return d < b[1] ? [t[0], d] : b; }, ['', 1e9])[0];
+
+function locate(quiet) {   // asks the phone where it is; quiet means don't show a failure, because nobody tapped anything
+  if (finding) return;
+  if (!navigator.geolocation) { snag = "This browser can't read your location. Type a town or tap the map."; return paint(); }
+  finding = true; snag = ''; paint();
+  let over = false; const end = f => { if (over) return; over = true; clearTimeout(t); finding = false; f(); paint(); };
+  const fail = why => end(() => { if (!quiet) snag = why; });
+  const t = setTimeout(() => fail("The phone didn't answer. Try again, or type a town."), 45000);   // long, because the permission question may be on screen
+  navigator.geolocation.getCurrentPosition(p => {
+    const lat = +p.coords.latitude.toFixed(5), lng = +p.coords.longitude.toFixed(5);
+    if (!num(lat, 36, 45) || !num(lng, -90, -75)) return fail("You're a long way from Ohio. Type a town to start from instead.");
+    end(() => { const moved = near.lat === undefined || !near.gps || gap(lat, lng, near.lat, near.lng) > .25; change({on: true, lat, lng, label: 'where you are', gps: true, setAt: new Date().toISOString()}, moved); });
+  }, e => fail(e.code === 1 ? "The phone didn't allow it. Check Location Services in the phone's settings, or type a town." : "The phone couldn't find where you are. Try again outside, or type a town."),
+  {enableHighAccuracy: true, timeout: 12000, maximumAge: 0});
+}
+async function follow() {   // back in the app: refresh the position, but only if the phone won't have to ask again
+  if (!near.on || !near.gps || Date.now() - Date.parse(near.setAt || 0) < 60000) return;
+  try { if ((await navigator.permissions.query({name: 'geolocation'})).state === 'granted') locate(true); } catch {}
+}
+$('me').onclick = () => { aim(false); locate(); };
+
+const startAt = (lat, lng, label) => (snag = '', change({on: true, lat, lng, label, gps: false, setAt: ''}));
+$('nearon').onclick = () => { snag = ''; change({on: true}); $('nearin').focus({preventScroll: true}); if (near.lat === undefined || near.gps) locate(); };
+$('nearoff').onclick = () => { aim(false); change({on: false}); $('nearon').focus({preventScroll: true}); };
+$('slide').addEventListener('input', () => { $('miles').value = $('slide').value; change({miles: +$('slide').value}); });
+$('miles').addEventListener('input', () => { const n = Math.round(+$('miles').value); if (n >= 1 && n <= 300) change({miles: n}); });
+$('miles').addEventListener('change', () => { const n = Math.round(+$('miles').value); if ($('miles').value && n > 300) change({miles: 300}); $('miles').value = near.miles; });
+$('miles').addEventListener('keydown', e => { if (e.key === 'Enter') $('miles').blur(); });
+$('miles').addEventListener('focus', () => $('miles').select());
+
+const plain = s => s.toLowerCase().trim().replace(/^saint\b/, 'st').replace(/^(mt|ft)\b/, m => m === 'mt' ? 'mount' : 'fort').replace(/,?\s*(oh|ohio)$/, '').replace(/[^a-z]/g, '');
+function suggest() {
+  const q = plain($('town').value), at0 = t => plain(t[0]).startsWith(q);
+  hits = q ? towns.filter(t => plain(t[0]).includes(q)).sort((a, b) => at0(b) - at0(a) || a[0].length - b[0].length).slice(0, 5) : [];
+  hi = 0; $('hits').textContent = '';
+  hits.forEach((t, i) => { const li = document.createElement('li'); li.id = 'hit' + i; li.setAttribute('role', 'option'); li.textContent = t[0]; $('hits').append(li); });
+  if (q && !hits.length) { const li = document.createElement('li'); li.className = 'no'; li.textContent = 'No town by that name here. Try a bigger one nearby, or use the map.'; $('hits').append(li); }
+  $('hits').hidden = !q; mark();
+}
+function mark() {
+  [...$('hits').children].forEach((li, i) => hits.length && li.setAttribute('aria-selected', String(i === hi)));
+  $('town').setAttribute('aria-expanded', String(!$('hits').hidden));
+  if (!$('hits').hidden && hits.length) $('town').setAttribute('aria-activedescendant', 'hit' + hi); else $('town').removeAttribute('aria-activedescendant');
+}
+const shutHits = () => { $('hits').hidden = true; hits = []; mark(); };
+function choose(i) { const t = hits[i]; if (!t) return; shutHits(); $('town').blur(); startAt(t[1], t[2], t[0]); }
+$('town').addEventListener('focus', () => $('town').select());
+$('town').addEventListener('input', suggest);
+$('town').addEventListener('blur', () => { shutHits(); paint(); });
+$('town').addEventListener('keydown', e => {
+  if (e.key === 'Enter') { e.preventDefault(); choose(hi); }
+  else if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && hits.length) { e.preventDefault(); hi = (hi + (e.key === 'ArrowDown' ? 1 : hits.length - 1)) % hits.length; mark(); }
+  else if (e.key === 'Escape' && !$('hits').hidden) { e.preventDefault(); shutHits(); }
+});
+$('hits').addEventListener('mousedown', e => e.preventDefault());   // keep the keyboard focus in the box until a town is chosen
+$('hits').addEventListener('click', e => { const li = e.target.closest('li[role=option]'); if (li) choose([...$('hits').children].indexOf(li)); });
+
+function aim(on) {   // the next tap on the map sets the starting point
+  if (picking === on) return;
+  picking = on; document.querySelector('.map').classList.toggle('picking', on);
+  if (on) { close(); k = 1; tx = ty = 0; place(); scrollTo({top: 0, behavior: still.matches ? 'auto' : 'smooth'}); } else fit();
+  paint();
+}
+$('spot').onclick = () => aim(!picking);
+$('note').addEventListener('click', e => { if (e.target.id === 'nopick') aim(false); });
+function drop(x, y) {
+  const lat = +unY((y - ty) / k).toFixed(4), lng = +unX((x - tx) / k).toFixed(4);
+  const town = nearest(lat, lng);
+  picking = false; document.querySelector('.map').classList.remove('picking');
+  startAt(lat, lng, town ? 'your spot near ' + town : 'your spot');
+}
+function when(iso) {
+  const d = new Date(iso); if (isNaN(d)) return '';
+  const t = d.toLocaleTimeString('en-US', {hour: 'numeric', minute: '2-digit'});
+  return (d.toDateString() === new Date().toDateString() ? 'today' : d.toLocaleDateString('en-US', {month: 'short', day: 'numeric'})) + ' at ' + t;
+}
+let order = '';
+function paintNear() {
+  const on = nearing(), list = on ? [...counties].sort((a, b) => away.get(a.fips) - away.get(b.fips)) : counties, key = list.map(c => c.fips).join();
+  if (order !== key) { if (order || on) $('rows').append(...list.map(c => rows.get(c.fips).li)); order = key; }
+  $('nearon').hidden = near.on; $('nearin').hidden = !near.on; $('q').hidden = on;
+  if (!near.on) return;
+  put($('spot'), picking ? 'Cancel' : 'Tap the map'); put($('me'), finding ? 'Finding you…' : nearing() && near.gps ? 'Update my location' : 'Use my location'); $('me').disabled = finding;
+  if (document.activeElement !== $('town')) $('town').value = near.label ? cap(near.label) : '';
+  if (document.activeElement !== $('miles')) $('miles').value = near.miles;
+  $('slide').value = near.miles; $('slide').setAttribute('aria-valuetext', near.miles + ' miles');
+  put($('hint'), snag || (finding ? '' : !on ? 'Use your location, tap your spot on the map, or type a town.' : near.gps ? `Near ${nearest(near.lat, near.lng)}${when(near.setAt) ? ', found ' + when(near.setAt) : ''}.` : ''));
+  $('hint').hidden = !$('hint').textContent; $('crow').hidden = !on;
+  if (!on) return put($('found'), '');
+  const n = list.filter(c => within(c.fips)), left = n.filter(c => !been(c.fips)).length, m = near.miles === 1 ? '1 mile' : near.miles + ' miles';
+  put($('found'), n.length ? `${n.length === 1 ? '1 courthouse' : n.length + ' courthouses'} within ${m} of ${near.label}${!ready ? '' : left === n.length ? ', none visited yet' : left ? `, ${left} not visited` : n.length === 1 ? ', already visited' : ', all visited'}.`
+    : `No courthouses within ${m} of ${near.label}. The closest is ${list[0].county} County, ${far(away.get(list[0].fips)).toLowerCase()} away.`);
+}
+
+/* ---------- list ---------- */
+$('rows').addEventListener('click', e => { const b = e.target.closest('button'); if (b) open(b.dataset.f, 'list'); });
+$('q').addEventListener('input', () => paint());
+$('tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { tab = b.dataset.t; paint(); } });
+
+const put = (n, s) => { if (n.textContent !== s) n.textContent = s; };
+const line = (n, text, ...pairs) => {   // text, then any number of button id, label
+  const want = text + pairs.join(); if (n.dataset.s === want) return; n.dataset.s = want; n.textContent = text;
+  for (let i = 0; i < pairs.length; i += 2) { const b = document.createElement('button'); b.id = pairs[i]; b.textContent = pairs[i + 1]; n.append(' ', b); }
+};
+
+function paint() {
+  if (!counties.length) return;
+  const nr = nearing(), q = nr ? '' : $('q').value.trim().toLowerCase(); let shown = 0;
+  paintNear();
+  for (const c of counties) {
+    const f = c.fips, v = now(f), lit = !!v, row = rows.get(f), who = palsAt(f), tone = lit ? ' lit' : who.length ? ' pal' : '';
+    shapes.get(f).setAttribute('class', 'co' + tone + (drawn() && !within(f) ? ' far' : ''));
+    dots.get(f).setAttribute('class', 'dot' + tone);
+    labels.get(f).setAttribute('class', tone.trim());
+    row.b.className = (lit ? 'lit' : '') + (nr ? ' near' : ''); put(row.m, nr ? mi(away.get(f)) : '');
+    put(row.r, lit ? nice(v.d) : who.length ? joined(who.map(p => p.name)) : '');
+    put(row.i, [c.seat, v && v.n && 'notes', v && v.p.length && (v.p.length === 1 ? '1 photo' : v.p.length + ' photos'), lit && who.length && 'also ' + joined(who.map(p => p.name))].filter(Boolean).join(' · '));
+    const hit = (!q || c.county.toLowerCase().includes(q) || c.seat.toLowerCase().includes(q)) && (tab === 'all' || (tab === 'done') === been(f));
+    const see = hit && (!nr || within(f)); row.li.hidden = !see; shown += see;
+  }
+  for (const b of $('tabs').children) b.setAttribute('aria-pressed', String(b.dataset.t === tab));
+  $('none').hidden = shown > 0;
+  const next = nr && counties.filter(c => !been(c.fips)).sort((a, b) => away.get(a.fips) - away.get(b.fips))[0];
+  if (!shown && nr) put($('none'), tab === 'done' ? 'No visits in this range yet.' : next ? `Nothing left to visit in this range. The closest one left is ${next.county} County, ${far(away.get(next.fips)).toLowerCase()} away.` : 'Every courthouse is visited.');
+  else if (!shown) put($('none'), q ? `No county or county seat matches “${$('q').value.trim()}”.` : tab === 'done' ? (ready ? 'No visits yet. Tap a county to log your first one.' : 'Your visits have not loaded yet.') : 'Every courthouse is visited.');
+
+  const mine = counties.reduce((t, c) => t + saved.has(c.fips), 0), n = counties.reduce((t, c) => t + been(c.fips), 0), loose = notKept();
+  paintFriends(mine);
+  const c = $('count'); if (c.dataset.n !== String(ready ? n : '')) { c.dataset.n = ready ? n : ''; c.firstChild.data = (ready ? n : '–') + ' '; }
+  if (picking) line($('note'), 'Tap the map where you are.', 'nopick', 'Cancel');
+  else if (trouble) line($('note'), trouble);
+  else if (!ready) line($('note'), 'Loading your visits…');
+  else if (update) line($('note'), 'A new version is ready.', 'fresh', 'Reload');
+  else if (loose >= 5) line($('note'), `${loose} visits aren't backed up.`, 'backup', 'Back up');
+  else line($('note'), n === 88 ? (together() ? 'Together you have visited every one.' : 'You have visited every one.') : n ? `${88 - n} to go.` : "Tap a county once you've seen its courthouse.");
+
+  $('zip').disabled = $('csv').disabled = !saved.size; $('old').disabled = $('pal').disabled = !ready;
+  put($('kept'), !saved.size ? '' : !lastBackup ? 'No backup yet.' : `Last backup ${when(lastBackup)}.` + (loose ? ` ${loose === 1 ? '1 visit has' : loose + ' visits have'} changed since.` : ' Nothing has changed since.'));
+  $('card').hidden = !sel; document.body.classList.toggle('open', !!sel);
+  pick.setAttribute('d', sel ? shapes.get(sel).getAttribute('d') : '');
+  if (!sel) return;
+  const c1 = by.get(sel), my = now(sel), on = !!my, v = $('date').value;
+  paintPals();
+  put($('who'), c1.main.name); put($('where'), `${c1.main.street}, ${c1.main.city}`); put($('fact'), about(c1.main) + (nr ? ` ${far(away.get(sel))} from ${near.label}.` : '')); $('go').href = route(c1.main);
+  const two = c1.also && c1.also[0], two2 = now(sel + '-2'), on2 = !!two2;
+  $('also').hidden = !two;
+  if (two) {
+    put($('name2'), two.name); put($('where2'), `${two.street}, ${two.city}`); put($('fact2'), about(two)); $('go2').href = route(two);
+    $('seen').setAttribute('aria-pressed', String(on2)); $('seen').disabled = !ready;
+    put($('seen'), on2 ? 'Seen ' + nice(two2.d) : 'Mark this one seen');
+  }
+  $('date').max = today(); $('mark').hidden = on; $('drop').hidden = !on; $('mark').disabled = $('date').disabled = $('drop').disabled = !ready;
+  $('more').hidden = !on; $('notes').disabled = !ready;
+  if (on) { if (!typing && !trouble && document.activeElement !== $('notes') && $('notes').value !== my.n) { $('notes').value = my.n; grow(); } paintPics(my); }
+  if (!ready) line($('say'), trouble || 'Loading your visits…');
+  else if (ask) line($('say'), `Remove this visit and delete its ${my && my.p.length === 1 ? 'photo' : (my ? my.p.length : 0) + ' photos'} for good?`, 'yes', 'Remove', 'no', 'Keep');
+  else if (edited && !okDate(v)) line($('say'), v ? "Pick a date that isn't in the future." : 'Pick a date.');
+  else if (trouble) line($('say'), trouble);
+  else if (undo) line($('say'), 'Visit removed.', 'back', 'Undo');
+  else line($('say'), on ? 'Saved.' : '');
+}
+
+/* ---------- start ---------- */
+let update = false;
+const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+$('install').hidden = standalone || !/iPhone|iPad|iPod/.test(navigator.userAgent);
+const get = u => fetch(u).then(r => { if (!r.ok) throw 0; return r.json(); });
+try {
+  const [list, sites, places] = await Promise.all([get('counties.json'), get('courthouses.json'), get('towns.json').catch(() => [])]);
+  const site = new Map(sites.map(s => [s.fips, s]));
+  counties = list.map(c => ({...c, ...site.get(c.fips)})); by = new Map(counties.map(c => [c.fips, c])); towns = places;
+  build(); place(); paint();
+  try { await load(); ready = true; } catch { trouble = "This phone won't let the app save visits. Close it, open it again, and check that storage isn't full."; }
+  measure(); fit(); paint(); follow();
+} catch { $('note').textContent = "The map didn't load. Check your signal and open the app again."; }
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+try { indexedDB.deleteDatabase('phone-check'); } catch {}   // left over from the phone check
+if ('serviceWorker' in navigator) {
+  const had = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (had) { update = true; paint(); } });
+  navigator.serviceWorker.register('sw.js').then(r => r.update()).catch(() => {});
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,104 @@
+# fips-order rows: county|street|city|zip|built|use or note
+# "+" rows belong to the county above: +name|street|city|zip|built|use
+# Main row = the building that counts: the historic courthouse if it stands, else the current one.
+Adams|110 W Main St|West Union|45693|1911|
+Allen|301 N Main St|Lima|45801|1882|
++Allen County Justice Center|333 N Main St|Lima|45801||Common pleas court
+Ashland|142 W 2nd St|Ashland|44805|1929|
+Ashtabula|25 W Jefferson St|Jefferson|44047|1837|Now county offices
++Current courthouse|25 W Jefferson St|Jefferson|44047|1960|Behind the historic one; court is held here
+Athens|1 S Court St|Athens|45701|1880|
+Auglaize|201 S Willipie St|Wapakoneta|45895|1894|
+Belmont|101 W Main St|St. Clairsville|43950|1886|
+Brown|101 S Main St|Georgetown|45121|1851|
+Butler|101 High St|Hamilton|45011|1885–1889|Probate court and county offices
++Government Services Center|315 High St|Hamilton|45011|1999|Common pleas court
+Carroll|119 S Lisbon St|Carrollton|44615|1885|
+Champaign|200 N Main St|Urbana|43078|1956|
+Clark|101 N Limestone St|Springfield|45502|1918–1924|
+Clermont|270 E Main St|Batavia|45103|1936|
+Clinton|46 S South St|Wilmington|45177|1919|
+Columbiana|105 S Market St|Lisbon|44432|1871|
+Coshocton|318 Main St|Coshocton|43812|1873–1875|
+Crawford|112 E Mansfield St|Bucyrus|44820|1856|
+Cuyahoga|1 W Lakeside Ave|Cleveland|44113|1912|Appeals, probate and domestic relations courts
++Cuyahoga County Justice Center|1200 Ontario St|Cleveland|44113|1976|Common pleas court
+Darke|504 S Broadway|Greenville|45331|1874|
+Defiance|221 Clinton St|Defiance|43512|1873|
+Delaware|91 N Sandusky St|Delaware|43015|1869|Now county offices
++Current courthouse|117 N Union St|Delaware|43015|2017|Court is held here
+Erie|323 Columbus Ave|Sandusky|44870|1874|
+Fairfield|210 E Main St|Lancaster|43130|1872|Now county offices
++Fairfield County Hall of Justice|224 E Main St|Lancaster|43130|1975|Court is held here
+Fayette|110 E Court St|Washington Court House|43160|1885|
+Franklin|345 S High St|Columbus|43215|2011|The historic courthouse was torn down in 1974
++1991 courthouse complex|373 S High St|Columbus|43215|1991|Domestic relations and other courts
+Fulton|210 S Fulton St|Wauseon|43567|1872|
+Gallia|18 Locust St|Gallipolis|45631|1985|
+Geauga|100 Short Court St|Chardon|44024|1869|
+Greene|45 N Detroit St|Xenia|45385|1902|
+Guernsey|801 E Wheeling Ave|Cambridge|43725|1883|
+Hamilton|1000 Main St|Cincinnati|45202|1918|
+Hancock|300 S Main St|Findlay|45840|1888|
+Hardin|1 Courthouse Sq|Kenton|43326|1915|
+Harrison|100 W Market St|Cadiz|43907|1895|
+Henry|660 N Perry St|Napoleon|43545|1882|
+Highland|105 N High St|Hillsboro|45133|1835|
+Hocking|1 E Main St|Logan|43138|1923|
+Holmes|1 E Jackson St|Millersburg|44654|1886|
+Huron|2 E Main St|Norwalk|44857|1913|
+Jackson|226 E Main St|Jackson|45640|1953|
+Jefferson|301 Market St|Steubenville|43952|1874|
+Knox|111 E High St|Mount Vernon|43050|1890|
+Lake|47 N Park Pl|Painesville|44077|1909|
+Lawrence|111 S 4th St|Ironton|45638|1908|
+Licking|1 Courthouse Sq|Newark|43055|1878|
+Logan|101 S Main St|Bellefontaine|43311|1870|
+Lorain|308 2nd St|Elyria|44035|1881|Now county offices
++Lorain County Justice Center|225 Court St|Elyria|44035||Court is held here
+Lucas|700 Adams St|Toledo|43604|1894|
+Madison|1 N Main St|London|43140|1892|
+Mahoning|120 Market St|Youngstown|44503|1911|
+Marion|100 N Main St|Marion|43302|1884|
+Medina|93 Public Sq|Medina|44256|1841|
++Current courthouse|225 E Washington St|Medina|44256|2023|Behind the historic one; court is held here
+Meigs|100 E 2nd St|Pomeroy|45769|1848|
++Original courthouse|46450 OH-248|Chester|45720|1823|Museum; Ohio's oldest standing courthouse
+Mercer|101 N Main St|Celina|45822|1923|
+Miami|215 W Main St|Troy|45373|1888|Municipal court
++Miami County Safety Building|201 W Main St|Troy|45373||Common pleas court
+Monroe|101 N Main St|Woodsfield|43793|1908|
+Montgomery|21 N Main St|Dayton|45402|1850|No longer holds court
++Montgomery County Courts Building|41 N Perry St|Dayton|45422|1965|Court is held here
+Morgan|19 E Main St|McConnelsville|43756|1858|
+Morrow|48 E High St|Mount Gilead|43338|1854|
+Muskingum|401 Main St|Zanesville|43701|1877|
+Noble|350 Courthouse Sq|Caldwell|43724|1934|
+Ottawa|315 Madison St|Port Clinton|43452|1901|
+Paulding|115 N Williams St|Paulding|45879|1888|
+Perry|105 N Main St|New Lexington|43764|1888|
+Pickaway|207 S Court St|Circleville|43113|1890|
+Pike|100 E 2nd St|Waverly|45690|1866|
+Portage|203 W Main St|Ravenna|44266|1960|
+Preble|101 E Main St|Eaton|45320|1918|
+Putnam|245 E Main St|Ottawa|45875|1913|
+Richland|50 Park Ave E|Mansfield|44902|1968|
+Ross|2 N Paint St|Chillicothe|45601|1858|
+Sandusky|100 N Park Ave|Fremont|43420|1844|
+Scioto|602 7th St|Portsmouth|45662|1927|
+Seneca|103 E Market St|Tiffin|44883|2018|The 1884 courthouse was torn down in 2012|Seneca County Justice Center
+Shelby|100 E Court St|Sidney|45365|1883|
+Stark|115 Central Plaza N|Canton|44702|1895|
+Summit|209 S High St|Akron|44308|1908|
+Trumbull|161 High St NW|Warren|44481|1897|
+Tuscarawas|101 E High Ave|New Philadelphia|44663|1884|
+Union|215 W 5th St|Marysville|43040|1883|
+Van Wert|121 E Main St|Van Wert|45891|1876|
+Vinton|100 E Main St|McArthur|45651|1939|
+Warren|300 E Silver St|Lebanon|45036|1877|Now county offices
++Current courthouse|500 Justice Dr|Lebanon|45036|1980|Court is held here
+Washington|205 Putnam St|Marietta|45750|1902|
+Wayne|107 W Liberty St|Wooster|44691|1879|
+Williams|1 Courthouse Sq|Bryan|43506|1891|
+Wood|1 Courthouse Sq|Bowling Green|43402|1896|
+Wyandot|109 S Sandusky Ave|Upper Sandusky|43351|1900|
