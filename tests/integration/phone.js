@@ -45,7 +45,8 @@ const server = http.createServer((q, r) => {
 export const loseSignal = () => { site.down = true; server.closeAllConnections(); };
 let browser, url;
 before(async () => { await new Promise(ok => server.listen(0, ok)); url = `http://localhost:${server.address().port}${base}`; browser = await playwright[engine].launch(); });
-after(async () => { await browser.close(); server.close(); server.closeAllConnections(); fs.rmSync(temp, {recursive: true, force: true}); });
+const soon = (doing, ms = 10000) => Promise.race([doing.catch(() => {}), pause(ms)]);   // a stuck browser must not hang the whole run
+after(async () => { await soon(browser.close()); server.close(); server.closeAllConnections(); fs.rmSync(temp, {recursive: true, force: true}); });
 
 /* ---------- phones ---------- */
 export const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1';
@@ -90,8 +91,8 @@ export function it(name, options, fn = options) {
       c.open = async (ready = true) => { const page = await c.newPage(); page.on('pageerror', e => errors.push(e.message)); await page.goto(url); const a = new App(page); if (ready) await a.see('#count', /^\d/, 'visits loaded'); return a; };
       return c;
     };
-    try { await fn({phone, t, url}); assert.deepEqual(errors, [], 'script errors'); }
+    try { await Promise.race([fn({phone, t, url}), pause(50000).then(() => { throw new Error('stuck for 50 seconds'); })]); assert.deepEqual(errors, [], 'script errors'); }
     catch (e) { if (process.env.SHOTS) for (const [i, p] of phones.flatMap(c => c.pages()).entries()) await p.screenshot({path: path.join(process.env.SHOTS, `${name.replace(/\W+/g, '-')}-${i}.png`)}).catch(() => {}); throw e; }
-    finally { site.edit = null; site.down = false; for (const c of phones) await c.close(); }
+    finally { site.edit = null; site.down = false; for (const c of phones) await soon(c.close()); }
   });
 }

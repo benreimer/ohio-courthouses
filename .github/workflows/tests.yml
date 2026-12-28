@@ -2,11 +2,14 @@ name: Tests
 on: [push, pull_request, workflow_dispatch]
 permissions:
   contents: read
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   tests:
     name: ${{ matrix.name }}
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 12
     strategy:
       fail-fast: false
       matrix:
@@ -21,10 +24,14 @@ jobs:
       - run: npm run test:unit
       - run: npx playwright install --with-deps ${{ matrix.browser }}
       - name: Whole-app tests
-        run: |
-          npm run test:integration -- --test-reporter=tap 2>&1 | tee result.txt; code=${PIPESTATUS[0]}
-          awk '/^not ok/{t=$0} /^  error:/{getline n; print "::error::" t " | " $0 " " n}' result.txt
-          grep -E '^# (tests|pass|fail|skipped)' result.txt | tr '\n' ' ' | sed 's/^/::notice::/'
-          exit $code
+        timeout-minutes: 7
+        shell: bash   # stops the step when the tests fail, even though their output goes through tee
+        run: npm run test:integration -- --test-reporter=tap 2>&1 | tee result.txt
         env:
           BROWSER: ${{ matrix.browser }}
+      - name: Say what failed
+        if: always()
+        run: |
+          touch result.txt
+          awk '/^not ok/{t=$0} /^  error:/{a=$0; getline b; getline c; getline d; print "::error::" t " | " a b c d}' result.txt
+          echo "::notice::$(grep -cE '^ok' result.txt) passed, $(grep -cE '^not ok' result.txt) failed, $(grep -cE '^ok.*# SKIP' result.txt) of the passed were skipped"
