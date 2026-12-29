@@ -6,14 +6,21 @@ const load = () => import('../../app/nearView.ts'), find = async (...a) => (awai
 const answers = (latitude, longitude) => ({getCurrentPosition: ok => setTimeout(() => ok({coords: {latitude, longitude}}), 1)}), refuses = code => ({getCurrentPosition: (ok, no) => setTimeout(() => no({code}), 1)});
 const towns = [['Columbus', 39.9612, -82.9988], ['Findlay', 41.04, -83.65]], near = {on: true, miles: 50, lat: 39.96, lng: -83, label: 'where you are', gps: true, setAt: '2026-01-05T15:04:00.000Z'}, now = new Date('2026-01-07T12:00:00');
 const place = (county, miles, been = false) => ({id: county, county, seat: '', at: north([near.lat, near.lng], miles), visit: null, friends: [], been});
+const WHYS = ['slow', 'none', 'far', 'refused', 'lost'];
 
 test('where the phone is, to about three feet', async () => { assert.deepEqual(await find(answers(39.9612 + 3.4e-5, -82.9988 - 7.7e-5)), {lng: -82.99888, lat: 39.96123}); });
 test('asks for a fresh and exact place', async () => { let asked; await find({getCurrentPosition: (ok, no, how) => { asked = how; ok({coords: {latitude: 40, longitude: -83}}); }}); assert.deepEqual(asked, {enableHighAccuracy: true, timeout: 12000, maximumAge: 0}); });
-test('each way it can fail has its own words', async () => {
-  await assert.rejects(find(undefined), {message: "This browser can't read your location. Type a town or tap the map."}); await assert.rejects(find(refuses(1)), /didn't allow it/); await assert.rejects(find(refuses(2)), /couldn't find where you are/); await assert.rejects(find(refuses(3)), /couldn't find where you are/);
-  await assert.rejects(find(answers(28.5, -81.4)), /long way from Ohio/); await assert.rejects(find(answers(40, -70)), /long way from Ohio/); await assert.rejects(find({getCurrentPosition() {}}, 20), /didn't answer/);
+test('each way it can fail has its own reason, and no words', async () => {
+  assert.equal(await find(undefined), 'none'); assert.equal(await find(refuses(1)), 'refused'); assert.equal(await find(refuses(2)), 'lost'); assert.equal(await find(refuses(3)), 'lost');
+  assert.equal(await find(answers(28.5, -81.4)), 'far'); assert.equal(await find(answers(40, -70)), 'far'); assert.equal(await find({getCurrentPosition() {}}, 20), 'slow');
 });
-test('an answer that comes too late is ignored', async () => { let late; const job = find({getCurrentPosition: ok => { late = ok; }}, 10); await assert.rejects(job, /didn't answer/); late({coords: {latitude: 40, longitude: -83}}); await wait(5); });
+test('an answer that comes too late is ignored', async () => { let late; const job = find({getCurrentPosition: ok => { late = ok; }}, 10); assert.equal(await job, 'slow'); late({coords: {latitude: 40, longitude: -83}}); await wait(5); assert.equal(await job, 'slow'); });
+test('near me says why it could not find you, and what to do instead', async () => {
+  const {noSpotNear} = await load(); assert.deepEqual(Object.fromEntries(WHYS.map(why => [why, noSpotNear?.(why)])), {
+    slow: "The phone didn't answer. Try again, or type a town.", none: "This browser can't read your location. Type a town or tap the map.", far: "You're a long way from Ohio. Type a town to start from instead.",
+    refused: "The phone didn't allow it. Check Location Services in the phone's settings, or type a town.", lost: "The phone couldn't find where you are. Try again outside, or type a town.",
+  });
+});
 
 test('what was found, and what is left', async () => {
   const {foundLine} = await load(), say = (places, o = {}, ready = true) => foundLine({...near, ...o}, places, ready); assert.equal(foundLine({on: true, miles: 50}, [], true), '', 'no starting point yet');
@@ -22,7 +29,7 @@ test('what was found, and what is left', async () => {
   assert.equal(say([place('Adams', 60), place('Madison', 25.2)], {miles: 5, label: 'Lima'}), 'No courthouses within 5 miles of Lima. The closest is Madison County, 25 miles away.');
 });
 test('the hint: a problem first, then what to do, then where you were found', async () => {
-  const {hintLine} = await load(), say = o => hintLine({near, towns, finding: false, snag: '', now, ...o}); assert.match(say({}), /^Near Columbus, found Jan 5 at \d+:\d\d [AP]M\.$/); assert.equal(say({snag: 'No.'}), 'No.'); assert.equal(say({finding: true}), ''); assert.equal(say({near: {on: true, miles: 50}}), 'Use your location, tap your spot on the map, or type a town.'); assert.equal(say({near: {...near, gps: false}}), ''); assert.equal(say({near: {...near, setAt: ''}}), 'Near Columbus.');
+  const {hintLine} = await load(), say = o => hintLine({near, towns, finding: false, why: null, now, ...o}); assert.match(say({}), /^Near Columbus, found Jan 5 at \d+:\d\d [AP]M\.$/); assert.equal(say({why: 'slow'}), "The phone didn't answer. Try again, or type a town."); assert.equal(say({why: 'far', near: {on: true, miles: 50}}), "You're a long way from Ohio. Type a town to start from instead."); assert.equal(say({finding: true}), ''); assert.equal(say({near: {on: true, miles: 50}}), 'Use your location, tap your spot on the map, or type a town.'); assert.equal(say({near: {...near, gps: false}}), ''); assert.equal(say({near: {...near, setAt: ''}}), 'Near Columbus.');
 });
 test('only a real move is worth moving the map for', async () => { const {moved} = await load(); assert.equal(moved(near, {lat: 39.961, lng: -83}), false); assert.equal(moved(near, {lat: 39.97, lng: -83}), true); assert.equal(moved({...near, gps: false}, {lat: 39.96, lng: -83}), true, 'it was a town before'); assert.equal(moved({on: true, miles: 50}, {lat: 39.96, lng: -83}), true); });
 test('whether the starting point is still the one it was', async () => { const {sameStart} = await load(); assert.equal(sameStart(near, {...near, miles: 10}), true); for (const o of [{lat: 40}, {lng: -82}, {on: false}, {gps: false, label: 'Columbus'}]) assert.equal(sameStart(near, {...near, ...o}), false); });

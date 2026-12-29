@@ -65,7 +65,7 @@ test('the stop closest to you', async () => {
 test('what people are told about a trip', async () => {
   const {ABOUT, DRIVING, noStart} = await load(); assert.equal(DRIVING, "Driving time only. Traffic, stops and breaks aren't included."); const all = ABOUT.join(' ');
   for (const [what, words] of Object.entries({'the whole loop': /back to your first stop/, 'getting there': /Getting to the first stop isn't included/, 'visited stops': /already visited stay/, 'why hours are a range': /two route services/i, 'how old it is': /December 2026/, 'which building': /main courthouse/, 'the line': /doesn't follow the roads/, regions: /ServeOhio/})) assert.match(all, words, what);
-  for (const why of ['slow', 'none', 'far', 'refused', 'lost']) assert.match(noStart(why), /pick a stop/i, why); assert.doesNotMatch(['slow', 'none', 'far', 'refused', 'lost'].map(noStart).join(), /town/);
+  assert.deepEqual(['slow', 'none', 'far', 'refused', 'lost'].map(noStart), ["The phone didn't answer. Try again, or pick a stop.", "This browser can't read your location. Pick a stop instead.", "You're a long way from Ohio. Pick a stop to start from instead.", "The phone didn't allow it. Check Location Services in the phone's settings, or pick a stop.", "The phone couldn't find where you are. Try again outside, or pick a stop."]);
 });
 
 /* ---------- the six trips the app comes with ---------- */
