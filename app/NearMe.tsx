@@ -23,7 +23,7 @@ export function NearMe({near, places, towns, picking, ready, actions}: NearProps
     <div className="from">
       <label htmlFor="town">From</label>
       <button id="me" disabled={finding} onClick={() => { actions.aim(false); locate(); }}>{finding ? 'Finding you…' : on && near.gps ? 'Update my location' : 'Use my location'}</button>
-      <button id="spot" onClick={() => { actions.aim(!picking); if (!picking) scrollTo({top: 0, behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth'}); }}>{picking ? 'Cancel' : 'Tap the map'}</button>
+      <button id="spot" onClick={() => actions.aim(!picking)}>{picking ? 'Cancel' : 'Tap the map'}</button>
       <TownBox label={near.label ? cap(near.label) : ''} towns={towns} onTown={([label, lat, lng]) => { setSnag(''); actions.move({on: true, lat, lng, label, gps: false, setAt: ''}); }}/>
     </div>
     <p id="hint" role="status" hidden={!hint}>{hint}</p>
