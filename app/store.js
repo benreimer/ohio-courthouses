@@ -39,7 +39,7 @@ export async function loadAll() {
   const [visits, settings, friends] = await Promise.all(['visits', 'settings', 'friends'].map(all));
   return {visits, friends, settings: Object.fromEntries(settings.map(s => [s.id, s.value]))};
 }
-export const photo = id => disk(['photos'], 'readonly', s => s.get(id));   // undefined if it isn't there
+export const photo = id => queue.then(() => disk(['photos'], 'readonly', s => s.get(id)));   // after anything still being saved, so a photo just added is found. undefined if it isn't there
 
 /* ---------- saving ---------- */
 let queue = Promise.resolve();   // visits are written one at a time, in the order they were made

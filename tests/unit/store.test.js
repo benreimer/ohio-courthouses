@@ -15,6 +15,10 @@ test('a visit is saved with its photos, and read back', async () => {
   assert.deepEqual(visits, [{id: '39001', visitedOn: '2026-01-02', notes: 'Hi', photoIds: ['p-abc123'], updatedAt: '2026-01-01T10:00:00.000Z'}]); assert.deepEqual([friends, settings], [[], {}]);
   assert.equal((await store.photo('p-abc123')).id, 'p-abc123'); assert.equal(await store.photo('p-other1'), undefined);
 });
+test('a photo asked for while it is still being saved is found', async () => {
+  const job = store.saveVisit('39001', visit('2026-01-02', '', ['p-abc123']), {add: [pic('p-abc123')]}), asked = store.photo('p-abc123');
+  assert.equal((await asked)?.id, 'p-abc123'); await job;
+});
 test('removing a visit takes its photos with it', async () => {
   await store.saveVisit('39001', visit('2026-01-02', '', ['p-abc123']), {add: [pic('p-abc123')]}); await store.saveVisit('39001', null, {drop: ['p-abc123']});
   assert.deepEqual([db.rows('visits'), db.rows('photos')], [[], []]);

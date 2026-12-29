@@ -11,6 +11,11 @@ it('photos are shrunk, lose their location, and stay with the visit', async ({ph
   await until(() => app.pictures('#pics'), 2); await app.close(); app = await p.open(); assert.match(await app.line('39097'), /notes · 2 photos/); await app.county('39097'); await until(() => app.pictures('#pics'), 2);
   await app.tap('#pics button >> nth=0'); await until(() => app.page.evaluate(() => { const i = document.getElementById('bigimg'); return Math.max(i.naturalWidth, i.naturalHeight); }), 1600, 'long side of the picture'); await app.tap('#shut'); assert.equal(await app.$('#big').isVisible(), false);
 });
+it('a photo shows as soon as it is added, one at a time or several', async ({phone}) => {
+  const app = await (await phone()).open(); await app.mark('39049'); await app.county('39049');
+  await app.addPhotos('pic1.jpg'); await until(() => app.pictures('#pics'), 1, 'one photo shows'); await app.addPhotos('pic2.jpg', 'pic1.jpg'); await until(() => app.pictures('#pics'), 3, 'three photos show');
+  assert.doesNotMatch(await app.text('#pics'), /not available/); await app.tap('#x'); await app.county('39049'); await until(() => app.pictures('#pics'), 3, 'and again when the card is reopened');
+});
 it('deleting a photo asks first', async ({phone}) => {
   const app = await (await phone()).open(); await app.mark('39097'); await app.county('39097'); await app.addPhotos('pic1.jpg', 'pic2.jpg');
   await app.tap('#pics button >> nth=0'); await app.tap('#bin'); await app.see('#bin', 'Delete for good'); assert.equal((await app.stored('photos')).length, 2);

@@ -24,8 +24,9 @@ const been = f => !!now(f) || (together() && palsAt(f).length > 0);   // counts 
 function save(f, v, purge = [], add = []) {   // shown at once, and taken back if the phone can't write it
   const old = saved.get(f); if (v) v = {...v, at: new Date().toISOString()};
   if (v) saved.set(f, v); else saved.delete(f);
+  const job = store.saveVisit(f, v, {add, drop: purge});   // before drawing, so the card asks for a new photo after it is saved
   trouble = ''; paint();
-  return store.saveVisit(f, v, {add, drop: purge}).then(() => true, e => {
+  return job.then(() => true, e => {
     if (saved.get(f) === (v || undefined)) { if (old) saved.set(f, old); else saved.delete(f); }
     trouble = store.why(e); paint(); return false;
   });

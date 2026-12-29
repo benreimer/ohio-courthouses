@@ -16,13 +16,14 @@ test('the version is the same in both places', () => {
 });
 test('every file the app needs is kept for use with no signal', () => {
   for (const f of kept) assert.ok(f === './' || fs.existsSync(path.join(out, f)), `${f} is listed but missing`);
-  const needs = [...source.matchAll(/get\('([^']+)'\)/g), ...page.matchAll(/<link[^>]+href="(?!https?:)([^"]+)"/g)].map(m => m[1]).concat(manifest.icons.map(i => i.src));
-  assert.ok(needs.length >= 8); for (const f of needs) assert.ok(kept.includes(f), `${f} would be missing with no signal`);
+  const needs = [...source.matchAll(/get\('([^']+)'\)/g), ...page.matchAll(/<(?:link|script)[^>]+(?:href|src)="(?!https?:)([^"]+)"/g)].map(m => m[1]).concat(manifest.icons.map(i => i.src));
+  assert.ok(needs.length >= 9); for (const f of needs) assert.ok(kept.includes(f), `${f} would be missing with no signal`);
   assert.deepEqual(fs.readdirSync(out).filter(f => !['index.html', 'sw.js'].includes(f) && !kept.includes(f)), []);
 });
-test('the script is inside the page, whole, so an old one can never run with a new page', () => {
-  const scripts = [...page.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)]; assert.equal(scripts.length, 1); assert.equal(scripts[0][1], ' type="module"');
-  const js = scripts[0][2]; assert.ok(js.length > 150000, 'React and the app are both in it'); assert.doesNotMatch(js, /\bfrom ?"|\bimport\(|process\.env/, 'nothing is left to load'); assert.match(js, /Tap a county to log your first one/);
+test('the script is named after what is in it, so an old one can never run with a new page', async () => {
+  const [, name] = page.match(/<script type="module" src="(main-[0-9a-f]{10}\.js)"><\/script>/), js = read(name); assert.equal((page.match(/<script/g)).length, 1); assert.ok(kept.includes(name));
+  assert.doesNotMatch(js, /\bfrom ?"|\bimport\(|process\.env/, 'nothing is left to load'); assert.match(js, /Tap a county to log your first one/);
+  assert.doesNotMatch(page + sw, /["']main\.js/, 'no page or list still has the plain name'); assert.equal(fs.existsSync(path.join(await make(path.join(path.dirname(out), 'again')), name)), true, 'the same source gives the same name');
 });
 test('the app stays at one address, so saved visits stay with it', () => {
   assert.deepEqual([manifest.start_url, manifest.scope, manifest.id, manifest.display], ['./', './', './', 'standalone']);
