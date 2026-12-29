@@ -64,7 +64,7 @@ export function makeShared(store: typeof phone) {
         const {visits, friends, settings: s} = await store.loadAll(), mine = new Map<string, Visit>();
         for (const v of visits) if (known(v.id, now.byCode) && isDate(v.visitedOn)) mine.set(v.id, rec(v.visitedOn, v.notes, v.photoIds, v.updatedAt));
         const me = isId(s.me) ? s.me : 'u-' + random(8); if (me !== s.me) store.setSetting('me', me);
-        kept = mine; set({visits: mine, friends: new Map(friends.map((p: Friend) => [p.id, p])), me, goal: s.goal === 'all' ? 'all' : 'mine', mapsApp: Object.hasOwn(APPS, s.mapsApp) ? s.mapsApp : now.mapsApp, lastBackup: isStamp(s.lastBackup) ? s.lastBackup : '', near: clean(s.near) || now.near, ready: true});
+        const near = clean(s.near) || now.near; kept = mine; set({near, fit: now.fit + (near.on ? 1 : 0), visits: mine, friends: new Map(friends.map((p: Friend) => [p.id, p])), me, goal: s.goal === 'all' ? 'all' : 'mine', mapsApp: Object.hasOwn(APPS, s.mapsApp) ? s.mapsApp : now.mapsApp, lastBackup: isStamp(s.lastBackup) ? s.lastBackup : '', ready: true});
       } catch { set({trouble: "This phone won't let the app save visits. Close it, open it again, and check that storage isn't full."}); }
     },
 

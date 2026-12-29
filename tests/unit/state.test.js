@@ -20,7 +20,7 @@ test('before anything has loaded there is nothing to show, and nothing is claime
 test('opening reads everything the phone has, in one go', async () => {
   const near = {on: true, miles: 30, lat: 40, lng: -83, label: 'Lima', gps: false, setAt: ''}, s = await start({visits: [['39001', visit('2026-01-02', 'Hi', ['p-abc123'])], ['39041-2', visit('2026-01-03')]], friends: [sam], settings: {me, goal: 'all', mapsApp: 'waze', lastBackup: late, near}});
   const d = s.get(); assert.deepEqual([...d.visits], [['39001', visit('2026-01-02', 'Hi', ['p-abc123'])], ['39041-2', visit('2026-01-03')]]); assert.deepEqual([...d.friends.values()], [sam]); assert.deepEqual([d.me, d.goal, d.mapsApp, d.lastBackup, d.near, d.ready, d.trouble], [me, 'all', 'waze', late, near, true, '']); assert.deepEqual(kept, [], 'nothing had to be saved');
-  assert.equal(d.fit, 1, 'the map goes to near me'); assert.equal((await start({settings: {me}})).get().fit, 0, 'and stays when it is off');
+  assert.equal(d.fit, 1, 'the map goes to near me'); assert.equal((await start({settings: {me, near: {on: false, miles: 50}}})).get().fit, 0, 'and stays when it is off');
   const again = (await load()).makeShared(store); again.setPlaces(counties, towns); let told = 0; again.watch(() => told++); await again.load(); assert.equal(told, 1);
 });
 test('odd things on the phone are left out, and a phone with no id gets one that is kept', async () => {
