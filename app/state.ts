@@ -3,6 +3,7 @@
 // What only one screen needs, such as how far the map is zoomed in, stays with that screen.
 import * as phone from './store.js';
 import {APPS, clean, isDate, isId, isStamp, known, mergedText, newId, oldPhotos, planMerge, planRestore, random, rec, restoredText} from './logic.js';
+import {cleanTrip, type OpenTrip, type Trip} from './tripView.ts';
 import type {Visit} from './listView.ts';
 import type {Friend} from './friendsView.ts';
 import type {BackupFile} from './actions.ts';
@@ -14,7 +15,7 @@ export type Start = {lat: number; lng: number; label: string; gps: boolean; setA
 export type Near = {on: boolean; miles: number} & Partial<Start>;
 export type Open = {id: string; from: 'list' | 'map'; n: number};   // n is new every time, so opening the same county again starts its card over
 export type State = Readonly<{
-  counties: readonly County[]; byCode: ReadonlyMap<string, County>; towns: readonly Town[];   // these come with the app
+  counties: readonly County[]; byCode: ReadonlyMap<string, County>; towns: readonly Town[]; trips: readonly Trip[];   // these come with the app
   visits: ReadonlyMap<string, Visit>;     // yours, by county code, or code-2 for a second building
   friends: ReadonlyMap<string, Friend>;
   me: string;                             // a random id that marks this phone's backups, so a friend's app knows whose they are
@@ -23,8 +24,10 @@ export type State = Readonly<{
   trouble: string;                        // why the last save didn't work
   open: Open | null;                      // the county whose card is open
   adding: ReadonlyMap<string, number>;    // photos on their way in, by county code
+  planning: boolean;                      // the trips are listed, and none is chosen yet
+  trip: OpenTrip | null;                  // the trip that is open. Near me and trips are never on together
   picking: boolean;                       // waiting for a tap on the map, which will be the starting point
-  fit: number;                            // goes up each time the map should bring near me into view
+  fit: number;                            // goes up each time the map should bring near me or the trip into view
   update: boolean;                        // a new version of the app is ready
 }>;
 type Photo = {id: string; type: string; data: ArrayBuffer};
@@ -32,8 +35,8 @@ const NONE: State['adding'] = new Map();
 
 export function makeShared(store: typeof phone) {
   let now: State = {
-    counties: [], byCode: new Map(), towns: [], visits: new Map(), friends: new Map(), me: '', goal: 'mine', mapsApp: /iPhone|iPad|iPod|Macintosh/.test(globalThis.navigator?.userAgent ?? '') ? 'apple' : 'google', lastBackup: '',
-    near: {on: false, miles: 50}, ready: false, trouble: '', open: null, adding: NONE, picking: false, fit: 0, update: false,
+    counties: [], byCode: new Map(), towns: [], trips: [], visits: new Map(), friends: new Map(), me: '', goal: 'mine', mapsApp: /iPhone|iPad|iPod|Macintosh/.test(globalThis.navigator?.userAgent ?? '') ? 'apple' : 'google', lastBackup: '',
+    near: {on: false, miles: 50}, ready: false, trouble: '', open: null, adding: NONE, planning: false, trip: null, picking: false, fit: 0, update: false,
   };
   const watching = new Set<() => void>();
   function set(part: Partial<State>) {
@@ -54,18 +57,24 @@ export function makeShared(store: typeof phone) {
     }
   }
 
+  const leaveTrip = () => { if (now.trip) store.setSetting('trip', null); };
+  function clear(): Partial<State> {   // makes room for trips: near me goes off, the card closes, and the map goes to what comes next
+    const near = now.near.on ? {...now.near, on: false} : now.near; if (near !== now.near) { clearTimeout(slow); store.setSetting('near', near); }
+    return {near, open: null, picking: false, fit: now.fit + 1};
+  }
+
   return {
     get: () => now,
     watch: (tell: () => void) => { watching.add(tell); return () => { watching.delete(tell); }; },   // tell runs after every change. Returns how to stop
 
-    setPlaces(counties: County[], towns: Town[]) { set({counties, towns, byCode: new Map(counties.map(c => [c.fips, c]))}); },
+    setPlaces(counties: County[], towns: Town[], trips: readonly Trip[] = now.trips) { set({counties, towns, trips, byCode: new Map(counties.map(c => [c.fips, c]))}); },
     noPlaces() { set({trouble: "The map didn't load. Check your signal and open the app again."}); },
     async load() {   // what the phone has kept, with anything odd left out
       try {
         const {visits, friends, settings: s} = await store.loadAll(), mine = new Map<string, Visit>();
         for (const v of visits) if (known(v.id, now.byCode) && isDate(v.visitedOn)) mine.set(v.id, rec(v.visitedOn, v.notes, v.photoIds, v.updatedAt));
         const me = isId(s.me) ? s.me : 'u-' + random(8); if (me !== s.me) store.setSetting('me', me);
-        const near = clean(s.near) || now.near; kept = mine; set({near, fit: now.fit + (near.on ? 1 : 0), visits: mine, friends: new Map(friends.map((p: Friend) => [p.id, p])), me, goal: s.goal === 'all' ? 'all' : 'mine', mapsApp: Object.hasOwn(APPS, s.mapsApp) ? s.mapsApp : now.mapsApp, lastBackup: isStamp(s.lastBackup) ? s.lastBackup : '', ready: true});
+        const trip = cleanTrip(s.trip, now.trips), was = clean(s.near) || now.near, near = trip && was.on ? {...was, on: false} : was; kept = mine; set({near, trip, fit: now.fit + (near.on || trip ? 1 : 0), visits: mine, friends: new Map(friends.map((p: Friend) => [p.id, p])), me, goal: s.goal === 'all' ? 'all' : 'mine', mapsApp: Object.hasOwn(APPS, s.mapsApp) ? s.mapsApp : now.mapsApp, lastBackup: isStamp(s.lastBackup) ? s.lastBackup : '', ready: true});
       } catch { set({trouble: "This phone won't let the app save visits. Close it, open it again, and check that storage isn't full."}); }
     },
 
@@ -113,9 +122,14 @@ export function makeShared(store: typeof phone) {
     setGoal(goal: State['goal']) { set({goal}); store.setSetting('goal', goal); },
     useMapsApp(mapsApp: string) { set({mapsApp}); store.setSetting('mapsApp', mapsApp); },
     moveNear(part: Partial<Near>, refit = true) {   // written once the slider stops
-      set({near: clean({...now.near, ...part}) as Near, fit: now.fit + (refit ? 1 : 0), picking: now.picking && part.lat === undefined && part.on !== false}); clearTimeout(slow); slow = setTimeout(() => store.setSetting('near', now.near), 400);
+      if (part.on && now.trip) store.setSetting('trip', null);
+      set({...(part.on ? {planning: false, trip: null} : {}), near: clean({...now.near, ...part}) as Near, fit: now.fit + (refit ? 1 : 0), picking: now.picking && part.lat === undefined && part.on !== false}); clearTimeout(slow); slow = setTimeout(() => store.setSetting('near', now.near), 400);
     },
     aim(picking: boolean) { if (picking !== now.picking) set({picking, fit: now.fit + 1, open: picking ? null : now.open}); },   // the card makes way for the map
+    planTrip() { leaveTrip(); set({...clear(), planning: true, trip: null}); },
+    openTrip(id: string) { const trip = cleanTrip({id}, now.trips); if (trip) { set({...clear(), planning: false, trip}); store.setSetting('trip', trip); } },
+    startTripAt(from: string) { const trip = now.trip && cleanTrip({...now.trip, from}, now.trips); if (trip) { set({trip}); store.setSetting('trip', trip); } },
+    closeTrip() { leaveTrip(); set({planning: false, trip: null, fit: now.fit + 1}); },
     openCounty(id: string, from: Open['from']) { set({open: {id, from, n: ++opened}}); },
     closeCounty() { set({open: null}); },
     updateReady() { set({update: true}); },

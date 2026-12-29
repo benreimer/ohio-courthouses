@@ -7,8 +7,8 @@ const adams = place('39001', 'Adams', 'West Union'), franklin = place('39049', '
 const view = (places, search = {}) => { const {rows, empty} = listView(places, {tab: 'all', text: '', within: null, ready: true, ...search}); return [rows.map(r => r.name), empty]; };
 
 test('a row says what is known about the place', () => {
-  assert.deepEqual(rowOf(adams), {id: '39001', name: 'Adams', detail: 'West Union', distance: '', note: '', look: ''});
-  assert.deepEqual(rowOf({...adams, visit: visit('2026-01-02', 'Nice', ['p-abc123']), miles: 12.4}), {id: '39001', name: 'Adams', detail: 'West Union · notes · 1 photo', distance: '12 mi', note: 'Jan 2, 2026', look: 'lit near'});
+  assert.deepEqual(rowOf(adams), {id: '39001', name: 'Adams', detail: 'West Union', distance: '', note: '', look: '', stop: ''});
+  assert.deepEqual(rowOf({...adams, visit: visit('2026-01-02', 'Nice', ['p-abc123']), miles: 12.4}), {id: '39001', name: 'Adams', detail: 'West Union · notes · 1 photo', distance: '12 mi', note: 'Jan 2, 2026', look: 'lit near', stop: ''});
   assert.equal(rowOf({...adams, visit: visit('2026-01-02', '', ['p-abc123', 'p-abc124'])}).detail, 'West Union · 2 photos');
 });
 test('a friend is named where the date would be, or after your own visit', () => {

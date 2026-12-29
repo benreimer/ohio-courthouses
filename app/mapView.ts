@@ -32,11 +32,15 @@ export function pinched(v: View, was: readonly [XY, XY], now: readonly [XY, XY],
   const apart = ([a, b]: readonly [XY, XY]) => Math.hypot(a[0] - b[0], a[1] - b[1]), between = ([a, b]: readonly [XY, XY]): XY => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], p = between(was), q = between(now);
   return apart(was) > 10 ? shifted(zoomed(v, v.k * apart(now) / apart(was), p, H), q[0] - p[0], q[1] - p[1], H) : v;   // closer than that, the sum goes wild
 }
-export function fitted(points: readonly XY[], H: number): View {   // the part of them that is on the map, as large as it goes
+export function fitted(points: readonly XY[], H: number, corner: XY = [0, 0]): View {   // the part of them that is on the map, as large as it goes. corner: how much of the bottom right to keep them out of
   const xs = points.map(p => p[0]), ys = points.map(p => p[1]), room = 24;
   const left = Math.max(0, Math.min(...xs) - room), right = Math.min(W, Math.max(...xs) + room), top = Math.max(0, Math.min(...ys) - room), bottom = Math.min(H, Math.max(...ys) + room);
   if (!(right > left && bottom > top)) return HOME;
-  const k = Math.min(FARTHEST, Math.max(1, Math.min(W / (right - left), H / (bottom - top)))); return held(k, W / 2 - (left + right) / 2 * k, H / 2 - (top + bottom) / 2 * k, H);
+  const most = Math.min(FARTHEST, Math.max(1, Math.min(W / (right - left), H / (bottom - top)))), clear = ({k, x, y}: View) => !points.some(p => p[0] * k + x > W - corner[0] && p[1] * k + y > H - corner[1]);
+  for (let k = most; k > 1; k *= .97) {   // in the middle if that works, or else pushed up or to the left, or else a little smaller
+    const x = W / 2 - (left + right) / 2 * k, y = H / 2 - (top + bottom) / 2 * k, view = [held(k, x, y, H), held(k, x, -top * k, H), held(k, -left * k, y, H), held(k, -left * k, -top * k, H)].find(clear); if (view) return view;
+  }
+  return HOME;
 }
 
 /* ---------- near me ---------- */
@@ -47,8 +51,8 @@ export function circle({toMap}: Pick<Chart, 'toMap'>, {lat, lng, miles}: Pick<St
     const [x, y] = toMap(q / r, lng + Math.atan2(Math.sin(t) * Math.sin(a) * Math.cos(p), Math.cos(a) - Math.sin(p) * Math.sin(q)) / r); return [+tenth(x), +tenth(y)];   // as drawn
   });
 }
-export function nameSpot({middle, dot}: Shape, dotted: boolean, start: XY | null, u: number): XY {   // u: pixels to a map unit, so the gaps look the same at every size
+export function nameSpot({middle, dot}: Shape, dotted: boolean, start: XY | null, u: number, up = 15): XY {   // u: pixels to a map unit, so the gaps look the same at every size. up: how far above its dot
   if (!dotted) return middle;
   const inTheWay = start && Math.abs(dot[0] - start[0]) < 45 / u && start[1] < dot[1] + 4 / u && start[1] > dot[1] - 32 / u;
-  return [dot[0], inTheWay ? start[1] - 18 / u : dot[1] - 15 / u];
+  return [dot[0], inTheWay ? start[1] - 18 / u : dot[1] - up / u];
 }

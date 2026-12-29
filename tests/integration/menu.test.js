@@ -18,7 +18,7 @@ it('nothing behind the menu can be used, and Escape leaves the card open', async
 it('the menu fits a small phone, and × stays in reach', async ({phone}) => {
   const app = await (await phone({viewport: {width: 320, height: 568}})).open(); assert.ok(await app.page.evaluate(() => document.documentElement.scrollWidth) <= 320, 'with the longest message at the top'); await app.merge(friend(), 'A friend with quite a long name to fit');
   assert.deepEqual(await app.page.evaluate(() => ['html', '#menubox', '.top header'].filter(s => { const e = document.querySelector(s); return e.scrollWidth > e.clientWidth; })), [], 'nothing sticks out sideways');
-  assert.ok(await app.page.evaluate(() => { document.querySelector('#menubox').scrollTop = 0; const top = s => document.querySelector(s).getBoundingClientRect(); return top('#menuoff').top < top('#export h2').bottom && top('#menuoff').bottom > top('#export h2').top; }), '× is level with the first heading');
+  assert.ok(await app.page.evaluate(() => { document.querySelector('#menubox').scrollTop = 0; const top = s => document.querySelector(s).getBoundingClientRect(); return top('#menuoff').top < top('#menubox h2').bottom && top('#menuoff').bottom > top('#menubox h2').top; }), '× is level with the first heading');
   await app.$('#version').scrollIntoViewIfNeeded(); const at = s => app.$(s).evaluate(e => { const r = e.getBoundingClientRect(), hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return r.top >= 0 && r.bottom <= innerHeight && e.contains(hit); });
   assert.equal(await at('#version'), true, 'the end can be reached'); assert.equal(await at('#menuoff'), true, 'so can ×'); await app.$('#menuoff').tap(); await until(() => isOpen(app), false);
 });

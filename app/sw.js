@@ -1,8 +1,8 @@
 // Keeps a copy of the app on the phone so it opens with no signal.
 // The build puts in the real name of main.js.
 // Every release: change VERSION here and app-version in index.html to the same new value.
-const VERSION = '1.0.1';
-const FILES = ['./', 'main.js', 'counties.json', 'courthouses.json', 'towns.json', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
+const VERSION = '1.1.0';
+const FILES = ['./', 'main.js', 'counties.json', 'courthouses.json', 'towns.json', 'trips.json', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 const FONTS = 'fonts';
 
 self.addEventListener('install', e => e.waitUntil((async () => {

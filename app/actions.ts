@@ -19,6 +19,7 @@ export type FriendsActions = Typing & {
   remove(friend: Friend): Promise<string>;
 };
 export type SettingsActions = {useMapsApp(app: string): void};
+export type PlanActions = {plan(): void};   // leaves the menu for the trips
 export type CardActions = Typing & SettingsActions & {
   visitNow(id: string): Visit | null;   // your visit as it is this moment, with any note still being typed. Ask for this before changing it
   save(id: string, visit: Visit | null, pictures?: {drop?: string[]}): Promise<boolean>;   // null removes it, and drop deletes photos
@@ -31,6 +32,13 @@ export type NearActions = {
   nearNow(): Near;   // as it is this moment
   move(part: Partial<Near>, refit?: boolean): void;   // refit: bring near me into view on the map
   aim(on: boolean): void;   // wait for a tap on the map, or stop waiting
+};
+export type TripActions = {
+  open(id: string): void;       // one of the trips
+  startAt(stop: string): void;
+  see(id: string): void;        // that county's card
+  choose(): void;               // back to all the trips
+  close(): void;
 };
 export type HeaderActions = {stopPicking(): void; reload(): void; openBackup(): void};
 export type MapActions = {

@@ -1,10 +1,11 @@
-// The menu button at the top, and the sheet it opens: Backup, Friends and Settings.
+// The menu button at the top, and the sheet it opens: Plan a trip, Backup, Friends and Settings.
 import {useState, type MouseEvent} from 'react';
 import {Backup, type BackupProps} from './Backup.tsx';
 import {Friends, useFriends, type FriendsProps} from './Friends.tsx';
 import {Settings, type SettingsProps} from './Settings.tsx';
 import {Safe} from './Safe.tsx';
-export type MenuProps = BackupProps & FriendsProps & SettingsProps;
+import type {PlanActions} from './actions.ts';
+export type MenuProps = BackupProps & FriendsProps & SettingsProps & {canPlan: boolean; actions: PlanActions};
 
 const sheet = () => document.getElementById('menubox') as HTMLDialogElement;
 export function openMenu(at?: string) {   // at: the id of a button to go straight to
@@ -22,6 +23,7 @@ export function Menu(props: MenuProps) {
     <dialog id="menubox" aria-label="Menu" tabIndex={-1} onClick={outside} onClose={closed}>
       <div>
         <button id="menuoff" aria-label="Close" onClick={() => sheet().close()}><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15"/></svg></button>
+        <div id="trips-in"><h2>Trips</h2><p>Courthouses in driving order: all 88, or one region at a time.</p><button id="plan" disabled={!props.canPlan} onClick={() => { sheet().close(); props.actions.plan(); }}>Plan a trip</button></div>
         <Safe part="Backup"><Backup {...props} onFriendsFile={b => { document.getElementById('friends')?.scrollIntoView(); flow.meet(b); }}/></Safe>
         <Safe part="Friends"><Friends {...props} flow={flow}/></Safe>
         <Safe part="Settings"><Settings {...props} news={news} onNews={setNews}/></Safe>

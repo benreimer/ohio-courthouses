@@ -7,7 +7,7 @@ const pal = (id, name, ...codes) => [id, {id, name, owner: '', mergedAt: '', vis
 const data = o => ({counties, visits: new Map([['39001', visit('2026-01-02')], ['39041-2', visit('2026-01-03')]]), friends: new Map([pal('f-1', 'Sam', '39041', '39001'), pal('f-2', 'Alex', '39041', '39161-2')]), goal: 'mine', near: {on: false, miles: 50}, ...o});
 
 test('each county carries your visit, the friends who have been, and whether it counts', async () => {
-  const {placesOf} = await load(), [adams, delaware, vanWert] = placesOf(data()); assert.deepEqual(adams, {id: '39001', county: 'Adams', seat: 'West Union', visit: visit('2026-01-02'), friends: ['Sam'], been: true, miles: null});
+  const {placesOf} = await load(), [adams, delaware, vanWert] = placesOf(data()); assert.deepEqual(adams, {id: '39001', county: 'Adams', seat: 'West Union', visit: visit('2026-01-02'), friends: ['Sam'], been: true, miles: null, stop: null});
   assert.deepEqual([delaware.visit, delaware.friends, delaware.been], [null, ['Sam', 'Alex'], false], 'the second building is not the county'); assert.deepEqual([vanWert.friends, vanWert.been], [[], false]);
 });
 test('with the shared goal on, a friend counts, but only while there are friends', async () => {

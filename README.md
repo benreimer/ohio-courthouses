@@ -12,7 +12,7 @@ Open the address on a phone, add it to the home screen, and use it from the icon
 
 - `app/` is the app
 - `dist/` is what phones load. `npm run build` makes it from `app/`, and it isn't kept in the repository
-- `src/` holds the courthouse, county and town lists, and the scripts that check them and write the JSON files in `app/`
+- `src/` holds the courthouse, county, town and trip lists, and the scripts that check them and write the JSON files in `app/`
 - `tests/unit/` checks the rules, storage, the data and the release files, in a few seconds
 - `tests/integration/` runs the whole app at phone size in a browser, in about a minute
 
@@ -22,6 +22,7 @@ In `app/`, `logic.js` holds the rules. `state.ts` holds everything the screens s
 - `*.tsx` files draw it
 - `screens.tsx` is the whole screen, and the one place React starts. Each part there reads what it needs from `state.ts`, and is drawn again only when that changes
 - `places.ts` works out what the shared data says about each county, for the map, the list and the counts alike
+- `Trips.tsx` is "Plan a trip": the pre-built loops and the one that is open. `tripView.ts` has their order, which stop is next, and the words. The open trip stays on the phone and is left out of backups
 - `files.ts` makes the backup and the spreadsheet, and `share.ts` hands them over
 - `actions.ts` lists what each part of the screen can ask the rest of the app to do, so nothing on the screen saves by itself
 - `note.ts` saves the note being typed: after a pause, or at once when something can't wait
@@ -54,3 +55,4 @@ Nothing personal belongs in this repository. Tests use made-up visits and public
 - Courthouse names, addresses and years: the Ohio Supreme Court's courthouse page, checked against the Ohio Judicial Conference directory and county websites
 - County outlines: the State of Ohio's county boundary layer (maps.ohio.gov), simplified
 - Courthouse positions and towns: the U.S. Census Bureau
+- Trips: the stop order, miles and minutes come from [OpenStreetMap](https://www.openstreetmap.org/copyright) roads, through the OSRM and Valhalla route services, in December 2026. Regions follow ServeOhio's county list

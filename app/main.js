@@ -11,8 +11,8 @@ addEventListener('pagehide', () => { note.finish(); });
 const get = async file => { const r = await fetch(file); if (!r.ok) throw new Error(file); return r.json(); };
 async function start() {
   try {
-    const [counties, sites, towns] = await Promise.all([get('counties.json'), get('courthouses.json'), get('towns.json').catch(() => [])]), site = new Map(sites.map(s => [s.fips, s]));
-    shared.setPlaces(counties.map(c => ({...c, ...site.get(c.fips)})), towns);
+    const [counties, sites, towns, trips] = await Promise.all([get('counties.json'), get('courthouses.json'), get('towns.json').catch(() => []), get('trips.json').catch(() => [])]), site = new Map(sites.map(s => [s.fips, s]));
+    shared.setPlaces(counties.map(c => ({...c, ...site.get(c.fips)})), towns, trips);
   } catch { return shared.noPlaces(); }
   await shared.load();
 }

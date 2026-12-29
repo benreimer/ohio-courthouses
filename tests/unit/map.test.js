@@ -27,3 +27,8 @@ test("a name sits above its courthouse's dot, above the starting point if that i
 test('a name moves up a little more when its dot has a number in it', async () => {
   const {nameSpot} = await load(), shape = {id: 'a', name: 'A', outline: '', middle: [100, 200], dot: [110, 220]}; assert.deepEqual(nameSpot(shape, true, null, 1, 20), [110, 200]); assert.deepEqual(nameSpot(shape, true, null, 2, 20), [110, 210]); assert.deepEqual(nameSpot(shape, false, null, 1, 20), [100, 200]);
 });
+test('the view keeps every point out of a corner, zooming out no more than it has to', async () => {
+  const {fitted} = await load(), corner = [150, 270], at = (v, [x, y]) => [x * v.k + v.x, y * v.k + v.y], free = (v, points) => points.every(p => { const [x, y] = at(v, p); return x >= 0 && x <= 1000 && y >= 0 && y <= H && !(x > 1000 - corner[0] && y > H - corner[1]); });
+  const points = [[600, 60], [930, 80], [976, 480], [560, 470]], plain = fitted(points, H), clear = fitted(points, H, corner); assert.equal(free(plain, points), false, 'one is in the corner'); assert.equal(free(clear, points), true); assert.ok(clear.k < plain.k && clear.k > 1.5, `${clear.k}`);
+  const easy = [[100, 100], [300, 100], [100, 300]]; assert.deepEqual(fitted(easy, H, corner), fitted(easy, H), 'nothing in the way, nothing changes'); assert.deepEqual(fitted([], H, corner), fitted([], H)); const whole = fitted([[10, 10], [990, H - 10]], H, corner); assert.equal(whole.k, 1, 'when it cannot be avoided, the whole map');
+});

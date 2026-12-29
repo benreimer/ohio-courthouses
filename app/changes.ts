@@ -2,6 +2,12 @@
 // Every release adds its notes here. They are for the people who use the app, and anyone can read them, so nothing personal goes in.
 export type Change = {version: string; date: string; notes: string[]};
 export const CHANGES: Change[] = [
+  {version: '1.1.0', date: '2026-12-29', notes: [
+    'New: Plan a trip, in the Menu. Choose a ready-made loop of all 88 courthouses or of one region.',
+    'The list goes into driving order, with the miles and minutes between stops, and the map draws the loop.',
+    'The trip shows which stop is next, with directions. Marking a visit moves it on to the one after.',
+    'Times are for driving only and don’t include traffic. The route data is from OpenStreetMap.',
+  ]},
   {version: '1.0.1', date: '2026-12-29', notes: [
     'Removing a visit, a photo or a friend now asks in a box that covers the screen, and says what will be deleted.',
     'The question now mentions a visit’s note as well as its photos.',
