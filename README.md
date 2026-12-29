@@ -16,10 +16,13 @@ Open the address on a phone, add it to the home screen, and use it from the icon
 - `tests/unit/` checks the rules, storage, the data and the release files, in a few seconds
 - `tests/integration/` runs the whole app at phone size in a browser, in about a minute
 
-In `app/`, `logic.js` holds the rules, and `store.js` is the only file that saves. The screen is moving to React with TypeScript one part at a time: the list and the menu (Backup, Friends and Settings) have moved, and `main.js` still draws the rest.
+In `app/`, `logic.js` holds the rules. `state.ts` holds everything the screens share, and the only actions that can change it; it never changes anything where it is, but puts a new copy in its place. `store.js` writes it to the phone, and only `state.ts` asks it to. The screen is moving to React with TypeScript one part at a time: the list and the menu (Backup, Friends and Settings) have moved, and `main.js` still draws the rest.
 
 - `*View.ts` files work out what a part of the screen should say, with no screen in them
 - `*.tsx` files draw it
+- `screens.tsx` is the one place React starts. Each part there reads what it needs from `state.ts`, and is drawn again only when that changes
+- `places.ts` works out what the shared data says about each county, for the map, the list and the counts alike
+- `files.ts` makes the backup and the spreadsheet, and `share.ts` hands them over
 - `actions.ts` lists what the menu can ask the rest of the app to do, so nothing on the screen saves by itself
 - `Safe.tsx` keeps one failing part from taking the others with it
 

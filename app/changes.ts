@@ -2,6 +2,9 @@
 // Every release adds its notes here. They are for the people who use the app, and anyone can read them, so nothing personal goes in.
 export type Change = {version: string; date: string; notes: string[]};
 export const CHANGES: Change[] = [
+  {version: '0.0.10', date: '2026-12-29', notes: [
+    'Nothing should look different. The app now keeps what its screens share in one place, which makes room for new features.',
+  ]},
   {version: '0.0.9', date: '2026-12-29', notes: [
     'Tap the version number to see what changed in each version.',
   ]},

@@ -42,9 +42,11 @@ export async function loadAll() {
 export const photo = id => queue.then(() => disk(['photos'], 'readonly', s => s.get(id)));   // after anything still being saved, so a photo just added is found. undefined if it isn't there
 
 /* ---------- saving ---------- */
+/** @typedef {{add?: {id: string, type: string, data: ArrayBuffer}[], drop?: string[]}} Pictures   photos to write with a save, and ids of photos to delete */
 let queue = Promise.resolve();   // visits are written one at a time, in the order they were made
 export const settled = () => queue;
-export function saveVisit(id, visit, {add = [], drop = []} = {}) {   // visit: null removes it. add and drop are photos, and photo ids
+/** @param {string} id @param {any} visit null removes it @param {Pictures} pictures */
+export function saveVisit(id, visit, {add = [], drop = []} = {}) {
   const job = queue.then(() => write(['visits', 'photos'], (vs, ps) => {
     if (visit) vs.put(row(id, visit)); else vs.delete(id);
     for (const p of drop) ps.delete(p);
@@ -55,6 +57,7 @@ export function saveVisit(id, visit, {add = [], drop = []} = {}) {   // visit: n
 export const applyRestore = ({take, photos, drop}) => write(['visits', 'photos'], (vs, ps) => {
   for (const [id, v] of take) vs.put(row(id, v)); for (const p of photos) ps.put(p); for (const id of drop) ps.delete(id);
 });
+/** @param {any} friend @param {Pictures} pictures */
 export const saveFriend = (friend, {add = [], drop = []} = {}) => write(['friends', 'photos'], (fs, ps) => {
   fs.put(friend); for (const p of add) ps.put(p); for (const id of drop) ps.delete(id);
 });

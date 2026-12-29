@@ -1,4 +1,4 @@
-// What each section of the menu can ask the rest of the app to do. main.js supplies these.
+// What each section of the menu can ask the rest of the app to do. screens.tsx supplies these, mostly from state.ts.
 import type {readBackup} from './logic.js';
 import type {Friend} from './friendsView.ts';
 export type BackupFile = ReturnType<typeof readBackup>;   // a backup that has been read
