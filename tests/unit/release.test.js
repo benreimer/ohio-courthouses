@@ -3,6 +3,7 @@ import {test, after} from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import {createHash} from 'node:crypto';
 import {fileURLToPath} from 'node:url';
 import os from 'node:os';
 import {make} from '../../build.mjs';
@@ -22,8 +23,15 @@ test('every file the app needs is kept for use with no signal', () => {
 });
 test('the script is named after what is in it, so an old one can never run with a new page', async () => {
   const [, name] = page.match(/<script type="module" src="(main-[0-9a-f]{10}\.js)"><\/script>/), js = read(name); assert.equal((page.match(/<script/g)).length, 1); assert.ok(kept.includes(name));
+  assert.equal(name, `main-${createHash('sha256').update(js).digest('hex').slice(0, 10)}.js`);
   assert.doesNotMatch(js, /\bfrom ?"|\bimport\(|process\.env/, 'nothing is left to load'); assert.match(js, /Tap a county to log your first one/);
   assert.doesNotMatch(page + sw, /["']main\.js/, 'no page or list still has the plain name'); assert.equal(fs.existsSync(path.join(await make(path.join(path.dirname(out), 'again')), name)), true, 'the same source gives the same name');
+});
+test('GitHub publishes the files it tested, and only if every test passed', () => {
+  const jobs = Object.fromEntries(fs.readFileSync(path.join(root, '.github/workflows/tests.yml'), 'utf8').split(/^jobs:$/m)[1].split(/^  (?=\w+:$)/m).slice(1).map(j => [j.match(/^\w+/)[0], j]));
+  assert.deepEqual(Object.keys(jobs), ['build', 'tests', 'publish']); assert.match(jobs.build, /npm run types[\s\S]*npm run test:unit[\s\S]*npm run build[\s\S]*upload-artifact@[\s\S]*name: site, path: dist/);
+  assert.match(jobs.tests, /needs: build\n[\s\S]*download-artifact@[\s\S]*name: site, path: dist/); assert.doesNotMatch(jobs.tests, /npm run build|npm test/); assert.doesNotMatch(jobs.build + jobs.tests, /continue-on-error|deploy-pages/);
+  assert.match(jobs.publish, /needs: tests\n    if: github\.ref == 'refs\/heads\/main'/); assert.match(jobs.publish, /download-artifact@[\s\S]*name: site, path: dist[\s\S]*upload-pages-artifact@[\s\S]*path: dist[\s\S]*deploy-pages@/); assert.doesNotMatch(jobs.publish, /checkout|npm|always\(\)/);
 });
 test('the app stays at one address, so saved visits stay with it', () => {
   assert.deepEqual([manifest.start_url, manifest.scope, manifest.id, manifest.display], ['./', './', './', 'standalone']);

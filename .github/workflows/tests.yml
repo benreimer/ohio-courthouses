@@ -1,5 +1,5 @@
 name: Tests
-# A push to main publishes the app, but only after every test has passed.
+# A push to main publishes the app, but only after every test has passed, and it publishes the very files that were tested.
 # Needs Settings > Pages > Source set to "GitHub Actions".
 on: [push, pull_request, workflow_dispatch]
 permissions:
@@ -8,8 +8,23 @@ concurrency:
   group: tests-${{ github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}   # never stop halfway through publishing
 jobs:
+  build:
+    name: Types, unit tests and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: {node-version: 22}
+      - run: npm install --no-package-lock
+      - run: npm run types
+      - run: npm run test:unit
+      - run: npm run build
+      - uses: actions/upload-artifact@v7
+        with: {name: site, path: dist}
   tests:
     name: ${{ matrix.name }}
+    needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 12
     strategy:
@@ -23,7 +38,8 @@ jobs:
       - uses: actions/setup-node@v5
         with: {node-version: 22}
       - run: npm install --no-package-lock
-      - run: npm run test:unit
+      - uses: actions/download-artifact@v8
+        with: {name: site, path: dist}
       - run: npx playwright install --with-deps ${{ matrix.browser }}
       - name: Whole-app tests
         timeout-minutes: 7
@@ -43,11 +59,12 @@ jobs:
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    permissions: {pages: write, id-token: write, contents: read}
+    permissions: {pages: write, id-token: write}
     environment: {name: github-pages, url: '${{ steps.site.outputs.page_url }}'}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v8
+        with: {name: site, path: dist}
       - uses: actions/upload-pages-artifact@v5
-        with: {path: docs}
+        with: {path: dist}
       - id: site
         uses: actions/deploy-pages@v5

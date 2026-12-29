@@ -27,7 +27,7 @@ test('visits are written in the order they were made, even after one fails', asy
   db.full = 'p-toobig'; const done = [];
   const jobs = [store.saveVisit('39001', visit('2026-01-01')), store.saveVisit('39001', visit('2026-01-02', '', ['p-toobig']), {add: [pic('p-toobig')]}), store.saveVisit('39001', visit('2026-01-03'))];
   jobs.forEach((j, i) => j.then(() => done.push(i), () => done.push(`${i} failed`))); await store.settled();
-  assert.deepEqual(done, [0, '1 failed', 2]); assert.equal(db.rows('visits')[0].visitedOn, '2026-01-03');
+  assert.deepEqual(done, [0, '1 failed', 2]); assert.equal(db.most, 1, 'one at a time'); assert.equal(db.rows('visits')[0].visitedOn, '2026-01-03');
 });
 test('when the phone is full nothing is half saved, and it is not tried twice', async () => {
   await store.saveVisit('39003', visit('2026-01-01')); db.full = 'p-toobig'; const before = db.opened;

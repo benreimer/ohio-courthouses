@@ -1,7 +1,7 @@
 // A small stand-in for the phone's database, so the storage file can be tested without a browser.
 // Like the real one, a transaction is written whole or not at all, and answers arrive later.
 export function fakeDb() {
-  const db = {stores: new Map(), opened: 0, dropped: false, full: null, refuse: 0, deleted: []};   // dropped: the connection has died. full: an id that doesn't fit
+  const db = {stores: new Map(), opened: 0, dropped: false, full: null, refuse: 0, deleted: [], writing: 0, most: 0};   // dropped: the connection has died. full: an id that doesn't fit. most: how many writes were ever going on at once
   const later = f => setTimeout(f, 0), copy = x => structuredClone(x);
   const connection = () => {
     let dead = false; const self = {objectStoreNames: {contains: n => db.stores.has(n)}, createObjectStore: n => db.stores.set(n, new Map()), close() { dead = true; }};
@@ -14,7 +14,8 @@ export function fakeDb() {
         getAll: () => ask([...work.get(n).values()].sort((a, b) => a.id < b.id ? -1 : 1).map(copy)), get: id => ask(copy(work.get(n).get(id))),
         put: x => { must(); if (x.id === db.full) { stopped = true; t.error = new DOMException('full', 'QuotaExceededError'); } work.get(n).set(x.id, copy(x)); }, delete: id => { must(); work.get(n).delete(id); },
       });
-      later(() => { if (stopped) return t.onabort(); if (mode === 'readwrite') for (const [n, m] of work) db.stores.set(n, m); t.oncomplete(); });
+      if (mode === 'readwrite') db.most = Math.max(db.most, ++db.writing);
+      later(() => { if (mode === 'readwrite') db.writing--; if (stopped) return t.onabort(); if (mode === 'readwrite') for (const [n, m] of work) db.stores.set(n, m); t.oncomplete(); });
       return t;
     };
     return self;

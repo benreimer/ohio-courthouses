@@ -40,3 +40,13 @@ it('works on a computer, where a backup downloads', async ({phone}) => {
   await app.$('#rows button[data-f="39035"]').click(); await app.$('#mark').click(); await app.count(1); await app.page.keyboard.press('Escape'); assert.equal(await app.$('#card').isVisible(), false);
   const [d] = await Promise.all([app.page.waitForEvent('download'), app.$('#zip').click()]); assert.equal(d.suggestedFilename(), `ohio-courthouse-backup-${day}.zip`);
 });
+it('the tab in use is marked, and closing the card goes back to the row it came from', async ({phone}) => {
+  const app = await (await phone()).open(), on = () => app.page.evaluate(() => [...document.querySelectorAll('#tabs button')].filter(b => b.getAttribute('aria-pressed') === 'true').map(b => b.id)), focus = () => app.page.evaluate(() => document.activeElement.dataset.f || document.activeElement.id);
+  assert.deepEqual(await on(), ['t-all']); for (const t of ['t-todo', 't-done', 't-all']) { await app.tap('#' + t); assert.deepEqual(await on(), [t]); }
+  await app.county('39049'); assert.equal(await focus(), 'card'); await app.tap('#x'); assert.equal(await focus(), '39049');
+});
+it('near me hides the search box, and brings back what was typed', async ({phone}) => {
+  const app = await (await phone()).open(); await app.$('#q').fill('lon'); const found = await app.rows(); assert.deepEqual(found, ['Madison']);
+  await app.tap('#nearon'); await app.$('#town').fill('lima'); await app.tap('#hits li >> nth=0'); await app.see('#found', /of Lima/); assert.equal(await app.$('#q').isVisible(), false); assert.ok((await app.rows()).length > 5, 'the search is not used');
+  await app.tap('#nearoff'); assert.equal(await app.$('#q').inputValue(), 'lon'); assert.deepEqual(await app.rows(), found);
+});
