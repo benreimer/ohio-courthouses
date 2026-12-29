@@ -54,3 +54,8 @@ it('a note that did not fit is saved with the next thing that does, not lost', a
 it('a visit that could not be removed is not called removed', async ({phone}) => {
   const app = await (await phone()).open(); await app.mark('39041'); await app.county('39041'); await fill(app); await app.tap('#drop'); await app.see('#say', /out of storage/); await app.count(1); await clear(app); await app.tap('#seen'); await until(() => app.visit('39041-2'), Boolean); await app.see('#say', 'Saved.');
 });
+it('if the card cannot be drawn, it says so, can be closed, and the rest keeps going', async ({phone}) => {
+  const p = await phone(); await p.addInitScript(() => { const real = Date.prototype.toLocaleDateString; Date.prototype.toLocaleDateString = function (...a) { if (this.getFullYear() === 1999) throw new Error('made to fail'); return real.apply(this, a); }; });
+  const app = await p.open(); await app.merge(tempFile('sam.json', {visits: [{fips: '39049', visitedOn: '1999-01-05'}]}), 'Sam'); await app.county('39049'); await app.see('#card .failed', /^The card stopped working\. Your visits are safe on this phone\./); await app.tap('#x'); assert.equal(await app.$('#card').isVisible(), false);
+  await app.mark('39001'); await app.count(1);
+});

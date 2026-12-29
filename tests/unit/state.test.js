@@ -42,6 +42,11 @@ test('a visit that could not be saved is taken back, with the reason', async () 
   assert.equal(await s.saveVisit('39001', {...old, n: 'New', p: ['p-toobig']}, {add: [pic('p-toobig')]}), false); assert.deepEqual(told, [['New', ''], ['Old', full]]); assert.deepEqual(s.get().visits.get('39001'), old);
   assert.equal(await s.saveVisit('39041', visit('2026-01-03')), true); assert.equal(s.get().trouble, '', 'the next save that works clears it');
 });
+test('after two saves in a row that both fail, the screen shows what the phone really has', async () => {
+  const old = visit('2026-01-02', 'Old'), s = await start({visits: [['39001', old]]}); db.full = 'p-toobig'; const bad = {add: [pic('p-toobig')]}, a = s.saveVisit('39001', {...old, n: 'New'}, bad), b = s.saveVisit('39001', {...old, n: 'New', d: '2026-01-09'}, bad);
+  assert.deepEqual([await a, await b], [false, false]); assert.deepEqual(s.get().visits.get('39001'), old); assert.equal(db.rows('visits')[0].notes, 'Old');
+  const c = s.saveVisit('39161', old, bad), d = s.saveVisit('39161', null, bad); assert.deepEqual([await c, await d], [false, false]); assert.equal(s.get().visits.has('39161'), false, 'one that was never saved is not left on the screen');
+});
 test('a save that fails late does not undo a newer change to the same visit', async () => {
   const s = await start(); db.full = 'p-toobig'; const a = s.saveVisit('39001', visit('2026-01-02', 'first', ['p-toobig']), {add: [pic('p-toobig')]}), b = s.saveVisit('39001', visit('2026-01-02', 'second')); assert.deepEqual([await a, await b], [false, true]); assert.equal(s.get().visits.get('39001').n, 'second');
 });
