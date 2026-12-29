@@ -59,6 +59,7 @@ export function makeShared(store: typeof phone) {
     watch: (tell: () => void) => { watching.add(tell); return () => { watching.delete(tell); }; },   // tell runs after every change. Returns how to stop
 
     setPlaces(counties: County[], towns: Town[]) { set({counties, towns, byCode: new Map(counties.map(c => [c.fips, c]))}); },
+    noPlaces() { set({trouble: "The map didn't load. Check your signal and open the app again."}); },
     async load() {   // what the phone has kept, with anything odd left out
       try {
         const {visits, friends, settings: s} = await store.loadAll(), mine = new Map<string, Visit>();

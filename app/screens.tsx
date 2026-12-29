@@ -1,24 +1,41 @@
-// The one place React starts. Each part reads what it needs from the shared data, and is drawn again only when that changes.
-// The map and the header are still drawn by main.js, and will join these.
-import {useMemo, useSyncExternalStore} from 'react';
-import {createPortal, flushSync} from 'react-dom';
+// The whole screen, and the one place React starts. Each part reads what it needs from the shared data, and is drawn again only when that changes.
+import {useEffect, useMemo, useSyncExternalStore} from 'react';
+import {flushSync} from 'react-dom';
 import {createRoot} from 'react-dom/client';
 import {Card} from './Card.tsx';
+import {Goal, InstallHint, Tally} from './Header.tsx';
 import {List} from './List.tsx';
 import {Menu, openMenu} from './Menu.tsx';
 import {NearMe} from './NearMe.tsx';
+import {OhioMap} from './OhioMap.tsx';
 import {Safe} from './Safe.tsx';
 import {shared, type State} from './state.ts';
 import {note} from './note.ts';
-import {milesTo, nearing, placesOf} from './places.ts';
+import {milesTo, nearing, placesOf, together, totals} from './places.ts';
 import {shrink} from './photos.ts';
 import {notKept} from './logic.js';
 import {settled} from './store.js';
 import {backupFile, spreadsheetFile} from './files.ts';
-import type {BackupActions, CardActions, FriendsActions, NearActions, SettingsActions} from './actions.ts';
+import type {BackupActions, CardActions, FriendsActions, HeaderActions, MapActions, NearActions, SettingsActions} from './actions.ts';
 
 const useShared = <K extends keyof State>(name: K): State[K] => useSyncExternalStore(shared.watch, () => shared.get()[name]);
 const version = document.querySelector<HTMLMetaElement>('meta[name=app-version]')!.content;
+
+const stopPicking = () => shared.aim(false);
+const headerActions: HeaderActions = {stopPicking, openBackup: () => openMenu('zip'), async reload() { note.finish(); await settled(); location.reload(); }};
+function TallyPart() {
+  const counties = useShared('counties'), visits = useShared('visits'), friends = useShared('friends'), goal = useShared('goal'), near = useShared('near'), lastBackup = useShared('lastBackup');
+  const n = useMemo(() => totals({counties, visits, friends, goal, near}), [counties, visits, friends, goal, near]), loose = useMemo(() => notKept(visits, lastBackup), [visits, lastBackup]), all = together({goal, friends});
+  return <>
+    <Tally picking={useShared('picking')} trouble={useShared('trouble')} ready={useShared('ready')} update={useShared('update')} loose={loose} seen={n.goal} together={all} actions={headerActions}/>
+    {friends.size > 0 && <Goal mine={n.mine} together={n.together} shared={all} onGoal={shared.setGoal}/>}
+  </>;
+}
+const mapActions: MapActions = {open: id => shared.openCounty(id, 'map'), startAt: spot => shared.moveNear({on: true, ...spot, gps: false, setAt: ''}), stopPicking};
+function MapPart() {
+  const counties = useShared('counties'), places = usePlaces(), towns = useShared('towns'), near = useShared('near'), open = useShared('open'), picking = useShared('picking'), fit = useShared('fit');
+  return <div className={picking ? 'map picking' : 'map'}><Safe part="The map">{counties.length > 0 ? <OhioMap {...{counties, places, towns, near, open, picking, fit}} actions={mapActions}/> : <svg id="map"/>}</Safe></div>;
+}
 
 const openFromList = (id: string) => shared.openCounty(id, 'list');
 function usePlaces() {
@@ -63,13 +80,29 @@ function CardPart() {
   return <Card key={open.n} county={county} from={open.from} visit={visits.get(id) ?? null} second={visits.get(id + '-2') ?? null} adding={adding.get(id) ?? 0} miles={milesTo(near, county)} start={near.label ?? ''} friends={pals} mapsApp={mapsApp} ready={ready} trouble={trouble} actions={cardActions}/>;
 }
 
-export function showScreens() {
-  const at = (id: string) => document.getElementById(id)!;
-  flushSync(() => createRoot(document.createDocumentFragment()).render(<>
-    {createPortal(<Safe part="Near me"><NearPart/></Safe>, at('near'))}
-    {createPortal(<Safe part="The list"><ListPart/></Safe>, at('list'))}
-    {createPortal(<MenuPart/>, at('menu'))}
-    {createPortal(<Safe part="The card"><CardPart/></Safe>, at('open'))}
-  </>));   // drawn at once, so there is something to see while the map loads
+function useCountyInView() {   // on a phone the card comes up over the page, so the page moves up until the county that was tapped can be seen again
+  const open = useShared('open');
+  useEffect(() => {
+    if (open?.from !== 'map' || innerWidth >= 860) return; const edge = (id: string) => document.getElementById(id)?.getBoundingClientRect(), over = (edge('pick')?.bottom ?? 0) + 12 - (edge('card')?.top ?? 0);
+    if (over > 0) scrollBy({top: over, behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth'});
+  }, [open]);
 }
-export {openMenu, flushSync as drawNow};
+function App() {
+  useCountyInView();
+  return <>
+    <InstallHint/>
+    <main>
+      <section className="top" aria-label="Map">
+        <header><h1>Ohio courthouses</h1><div id="menu"><Safe part="The menu"><MenuPart/></Safe></div></header>
+        <Safe part="The count"><TallyPart/></Safe>
+        <MapPart/>
+      </section>
+      <section className="list" aria-label="County list">
+        <div id="near"><Safe part="Near me"><NearPart/></Safe></div>
+        <div id="list"><Safe part="The list"><ListPart/></Safe></div>
+      </section>
+    </main>
+    <Safe part="The card"><CardPart/></Safe>
+  </>;
+}
+export function showScreens() { flushSync(() => createRoot(document.getElementById('screen')!).render(<App/>)); }   // drawn at once, so there is something to see while the map loads

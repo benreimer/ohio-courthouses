@@ -25,12 +25,6 @@ h1,h2{font-family:"Zilla Slab",Rockwell,Georgia,serif;font-weight:600;line-heigh
 p{margin:0}button,input{font:inherit;color:inherit}button{cursor:pointer}
 :focus-visible{outline:3px solid var(--ring);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-</style>
-</head>
-<body>
-<p id="install" hidden><b>Add this to your home screen before you start.</b> Tap Share, then Add to Home Screen, and open it from the icon. Visits saved here in the browser won't show up in the app.</p>
-<main>
-<style>
 .top{background:var(--field);color:#fff;padding:calc(18px + env(safe-area-inset-top,0px)) 16px 14px;display:flex;flex-direction:column;gap:10px}
 .top header{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:44px}.tally{display:flex;justify-content:space-between;align-items:end;gap:16px}
 .top h1{font-size:26px}
@@ -39,7 +33,7 @@ p{margin:0}button,input{font:inherit;color:inherit}button{cursor:pointer}
 #menu{flex:none}#menuon{display:flex;align-items:center;gap:6px;min-height:44px;padding:0 12px;border:1px solid var(--land);border-radius:10px;background:none;color:#fff;font-size:15px;font-weight:600}
 @media(max-width:350px){#menuon span{display:none}}
 #menuon svg,#menuoff svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.25;stroke-linecap:round}
-#note{color:var(--soft);min-height:1.5em}
+#note,.wait{color:var(--soft);min-height:1.5em}
 #note button{background:none;border:0;padding:10px 6px;margin:-10px 0;color:#fff;font-weight:700;text-decoration:underline}
 #goal{display:flex;align-items:center;gap:12px;font-size:14px;color:var(--soft)}
 #goal div{display:flex;border:1px solid var(--land);border-radius:10px;overflow:hidden}
@@ -64,21 +58,6 @@ p{margin:0}button,input{font:inherit;color:inherit}button{cursor:pointer}
 .zoom button{width:44px;height:44px;border-radius:10px;border:1px solid var(--land);background:var(--field);color:#fff;display:grid;place-items:center}
 .zoom button:disabled{opacity:.45;cursor:default}
 .zoom svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.25;stroke-linecap:round;stroke-linejoin:round}
-</style>
-<section class="top" aria-label="Map">
-  <header><h1>Ohio courthouses</h1><div id="menu"></div></header>
-  <div class="tally"><p id="note" role="status">Loading your visits&hellip;</p><p id="count" aria-live="polite">&ndash; <small>of 88</small></p></div>
-  <div id="goal" hidden><div role="group" aria-label="Which visits count"><button id="g-mine" data-g="mine"></button><button id="g-all" data-g="all"></button></div><span><i></i>Friends only</span></div>
-  <div class="map">
-    <svg id="map" role="img" aria-label="Map of Ohio's 88 counties. The list below has the same counties."></svg>
-    <div class="zoom">
-      <button id="zin" aria-label="Zoom in"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M4 10h12"/></svg></button>
-      <button id="zout" aria-label="Zoom out" disabled><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h12"/></svg></button>
-    </div>
-  </div>
-</section>
-
-<style>
 #install{background:var(--red);color:#fff;padding:calc(12px + env(safe-area-inset-top,0px)) 16px 12px;font-size:15px}
 .list{padding:18px 16px calc(32px + env(safe-area-inset-bottom,0px))}
 #nearon{width:100%;min-height:48px;margin-bottom:12px;border-radius:10px;border:1.5px solid var(--ink);background:none;font-weight:600}
@@ -118,6 +97,7 @@ p{margin:0}button,input{font:inherit;color:inherit}button{cursor:pointer}
 #menubox>div{display:grid;padding:20px 16px max(24px,env(safe-area-inset-bottom,0px))}#menubox>div>div+div{border-top:1px solid var(--line);margin-top:20px;padding-top:22px}
 #menuoff{position:sticky;top:8px;z-index:1;justify-self:end;margin:-10px -8px -34px;width:44px;height:44px;border:0;border-radius:22px;background:var(--card);display:grid;place-items:center}
 #settings label{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px;font-weight:600}#app2{font:inherit;font-size:16px;font-weight:600;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;height:48px;padding:0 10px}
+.top .failed button{border-color:#fff}
 .failed{display:grid;gap:12px;justify-items:start;border:1px solid var(--line);border-radius:12px;padding:14px}.failed button{min-height:48px;padding:0 16px;border-radius:10px;border:1.5px solid var(--ink);background:none;font-weight:600}
 #export,#friends,#settings{display:grid;gap:10px}#export h2,#friends h2,#settings h2{font-size:24px}#export p,#friends p,#settings p{color:var(--dim);max-width:60ch}#version{scroll-margin-top:12px}#news{min-height:44px;margin:-6px 0;background:none;border:0;padding:0;text-decoration:underline}
 #changes{display:grid;gap:16px}#changes h3{font-size:16px;font-weight:600;line-height:1.5;margin:0}#changes small{font-size:14px;font-weight:400;color:var(--dim);margin-left:4px}#changes ul{margin:2px 0 0;padding-left:20px;max-width:60ch}#changes li+li{margin-top:4px}
@@ -128,14 +108,6 @@ p{margin:0}button,input{font:inherit;color:inherit}button{cursor:pointer}
 #whose{display:grid;gap:8px;border:1px solid var(--line);border-radius:12px;padding:14px}#whose label{font-weight:600}#whose p{font-size:14px}
 #palname{height:48px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);font-size:16px}
 #export #zip,#friends #palok{background:light-dark(#1b3f95,#3a5cb3);border-color:transparent;color:#fff}
-</style>
-<section class="list" aria-label="County list">
-  <div id="near"></div>
-  <div id="list"></div>
-</section>
-</main>
-
-<style>
 #card{position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--card);border-radius:18px 18px 0 0;padding:18px 16px max(18px,env(safe-area-inset-bottom,0px));box-shadow:0 -6px 28px rgb(8 16 44/.32);display:grid;gap:12px}
 #card:focus{outline:0}
 #card{max-height:78vh;overflow-y:auto;overscroll-behavior:contain}
@@ -185,8 +157,9 @@ main{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(320px,.85fr)}
 #menubox{inset:0;width:min(520px,90vw);height:fit-content;max-height:86vh;margin:auto;border-radius:18px}
 body.open{padding-bottom:0}body.open .list{padding-bottom:calc(var(--card-h,260px) + 24px)}}
 </style>
-<div id="open"></div>
-
+</head>
+<body>
+<div id="screen"><main><section class="top"><header><h1>Ohio courthouses</h1></header><div class="tally"><p class="wait">Loading your visits&hellip;</p></div></section></main></div>
 <script type="module" src="main.js"></script>
 </body>
 </html>

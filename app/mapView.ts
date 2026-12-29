@@ -1,0 +1,54 @@
+// The map's sums: where each place goes on the map, and which part of the map is in view. No screen in here, so tests/unit can check it directly.
+// The map is W units wide and H tall, however big it is on the screen.
+import type {County, Start} from './state.ts';
+export type XY = readonly [x: number, y: number];
+export type Shape = {id: string; name: string; outline: string; middle: XY; centre: XY; dot: XY};   // middle: where its name goes. centre: of the box around it. dot: its courthouse
+export type Chart = {H: number; shapes: Shape[]; toMap(lat: number, lng: number): XY; toPlace(x: number, y: number): [lat: number, lng: number]};
+export type View = Readonly<{k: number; x: number; y: number}>;   // how far it is zoomed in, and how far it is moved after that
+export const W = 1000, HOME: View = {k: 1, x: 0, y: 0};
+const FARTHEST = 8, r = Math.PI / 180;
+export const tenth = (n: number) => n.toFixed(1);
+
+export function chart(counties: readonly County[]): Chart {
+  const merc = (lat: number) => Math.log(Math.tan(Math.PI / 4 + lat * r / 2)) / r, all = counties.flatMap(c => c.rings.flat()), lngs = all.map(p => p[0]), lats = all.map(p => merc(p[1]));
+  const west = Math.min(...lngs), north = Math.max(...lats), edge = 6, s = (W - 2 * edge) / (Math.max(...lngs) - west);
+  const toMap = (lat: number, lng: number): XY => [edge + (lng - west) * s, edge + (north - merc(lat)) * s];
+  const toPlace = (x: number, y: number): [number, number] => [(Math.atan(Math.exp((north - (y - edge) / s) * r)) - Math.PI / 4) * 2 / r, west + (x - edge) / s];
+  const shapes = counties.map(c => {
+    const rings = c.rings.map(ring => ring.map(([lng, lat]) => toMap(lat, lng))), xs = rings.flat().map(p => p[0]), ys = rings.flat().map(p => p[1]), half = (n: number[]) => (Math.min(...n) + Math.max(...n)) / 2;
+    return {id: c.fips, name: c.county, outline: rings.map(path).join(''), middle: toMap(c.center[1], c.center[0]), centre: [half(xs), half(ys)] as const, dot: toMap(...c.main.at)};
+  });
+  return {H: Math.round((north - Math.min(...lats)) * s + 2 * edge), shapes, toMap, toPlace};
+}
+export const path = (points: readonly XY[]) => points.length ? 'M' + points.map(p => tenth(p[0]) + ' ' + tenth(p[1])).join('L') + 'Z' : '';
+
+/* ---------- what is in view ---------- */
+const held = (k: number, x: number, y: number, H: number): View => ({k, x: Math.min(0, Math.max(W * (1 - k), x)), y: Math.min(0, Math.max(H * (1 - k), y))});   // the map always fills its frame
+export const shifted = (v: View, dx: number, dy: number, H: number) => held(v.k, v.x + dx, v.y + dy, H);
+export function zoomed(v: View, to: number, [x, y]: XY, H: number): View {   // around a point, which stays where it is
+  const k = Math.min(FARTHEST, Math.max(1, to)); return held(k, x - (x - v.x) * k / v.k, y - (y - v.y) * k / v.k, H);
+}
+export function pinched(v: View, was: readonly [XY, XY], now: readonly [XY, XY], H: number): View {
+  const apart = ([a, b]: readonly [XY, XY]) => Math.hypot(a[0] - b[0], a[1] - b[1]), between = ([a, b]: readonly [XY, XY]): XY => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], p = between(was), q = between(now);
+  return apart(was) > 10 ? shifted(zoomed(v, v.k * apart(now) / apart(was), p, H), q[0] - p[0], q[1] - p[1], H) : v;   // closer than that, the sum goes wild
+}
+export function fitted(points: readonly XY[], H: number): View {   // the part of them that is on the map, as large as it goes
+  const xs = points.map(p => p[0]), ys = points.map(p => p[1]), room = 24;
+  const left = Math.max(0, Math.min(...xs) - room), right = Math.min(W, Math.max(...xs) + room), top = Math.max(0, Math.min(...ys) - room), bottom = Math.min(H, Math.max(...ys) + room);
+  if (!(right > left && bottom > top)) return HOME;
+  const k = Math.min(FARTHEST, Math.max(1, Math.min(W / (right - left), H / (bottom - top)))); return held(k, W / 2 - (left + right) / 2 * k, H / 2 - (top + bottom) / 2 * k, H);
+}
+
+/* ---------- near me ---------- */
+export function circle({toMap}: Pick<Chart, 'toMap'>, {lat, lng, miles}: Pick<Start, 'lat' | 'lng'> & {miles: number}): XY[] {   // every point that many miles away, on a round Earth
+  const a = miles / 3958.8, p = lat * r;
+  return Array.from({length: 72}, (_, i) => {
+    const t = i * 5 * r, q = Math.asin(Math.sin(p) * Math.cos(a) + Math.cos(p) * Math.sin(a) * Math.cos(t));
+    return toMap(q / r, lng + Math.atan2(Math.sin(t) * Math.sin(a) * Math.cos(p), Math.cos(a) - Math.sin(p) * Math.sin(q)) / r);
+  });
+}
+export function nameSpot({middle, dot}: Shape, dotted: boolean, start: XY | null, u: number): XY {   // u: pixels to a map unit, so the gaps look the same at every size
+  if (!dotted) return middle;
+  const inTheWay = start && Math.abs(dot[0] - start[0]) < 45 / u && start[1] < dot[1] + 4 / u && start[1] > dot[1] - 32 / u;
+  return [dot[0], inTheWay ? start[1] - 18 / u : dot[1] - 15 / u];
+}

@@ -50,4 +50,4 @@ it('if the county list cannot be reached, the app says so', async ({phone}) => {
 it('if the map cannot be drawn, it says so, and the rest keeps going', async ({phone}) => {
   const p = await phone(); await p.route('**/counties.json*', async r => { const j = await (await r.fetch()).json(); delete j[24].center; await r.fulfill({json: j}); }); const app = await p.open(false); await app.see('.map .failed', /^The map stopped working\. Your visits are safe on this phone\./); await app.count(0); await app.mark('39001'); await app.count(1); await app.see('#note', '87 to go.');
 });
-it('the header is there before the app has started', async ({phone}) => { const app = await (await phone({javaScriptEnabled: false}, null)).open(false); await app.see('h1', 'Ohio courthouses'); await app.see('#app', /Loading your visits…/); });
+it('the header is there before the app has started', async ({phone}) => { const app = await (await phone({javaScriptEnabled: false}, null)).open(false); await app.see('h1', 'Ohio courthouses'); await app.see('#screen', /Loading your visits…/); });
