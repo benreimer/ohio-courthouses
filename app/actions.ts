@@ -2,6 +2,7 @@
 import type {readBackup} from './logic.js';
 import type {Friend} from './friendsView.ts';
 import type {Visit} from './listView.ts';
+import type {Near} from './state.ts';
 export type BackupFile = ReturnType<typeof readBackup>;   // a backup that has been read
 export type Finished = {file: File; at: string};          // a backup that has been made, and when
 type Typing = {finishTyping(): void};   // saves a note that is still being typed
@@ -25,4 +26,9 @@ export type CardActions = Typing & SettingsActions & {
   typeNote(id: string, text: string, saved: (text: string) => void): void;
   leaveNote(): void;
   close(): void;
+};
+export type NearActions = {
+  nearNow(): Near;   // as it is this moment
+  move(part: Partial<Near>, refit?: boolean): void;   // refit: bring near me into view on the map
+  aim(on: boolean): void;   // wait for a tap on the map, or stop waiting
 };

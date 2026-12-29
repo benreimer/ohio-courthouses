@@ -25,7 +25,7 @@ test('every file the app needs is kept for use with no signal', () => {
 test('the script is named after what is in it, so an old one can never run with a new page', async () => {
   const [, name] = page.match(/<script type="module" src="(main-[0-9a-f]{10}\.js)"><\/script>/), js = read(name); assert.equal((page.match(/<script/g)).length, 1); assert.ok(kept.includes(name));
   assert.equal(name, `main-${createHash('sha256').update(js).digest('hex').slice(0, 10)}.js`);
-  assert.doesNotMatch(js, /\bfrom ?"|\bimport\(|process\.env/, 'nothing is left to load'); assert.match(js, /Tap a county to log your first one/);
+  assert.doesNotMatch(js, /\bfrom ?"[\w.@/]|\bimport\(|process\.env/, 'nothing is left to load'); assert.match(js, /Tap a county to log your first one/);
   assert.doesNotMatch(page + sw, /["']main\.js/, 'no page or list still has the plain name'); assert.equal(fs.existsSync(path.join(await make(path.join(path.dirname(out), 'again')), name)), true, 'the same source gives the same name');
 });
 test('GitHub publishes the files it tested, and only if every test passed', () => {

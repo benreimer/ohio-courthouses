@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Ohio courthouses</title>
 <meta name="description" content="Track your visits to Ohio's 88 county courthouses.">
-<meta name="app-version" content="0.0.11">
+<meta name="app-version" content="0.0.12">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#1b3f95">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -130,25 +130,7 @@ p{margin:0}button,input{font:inherit;color:inherit}button{cursor:pointer}
 #export #zip,#friends #palok{background:light-dark(#1b3f95,#3a5cb3);border-color:transparent;color:#fff}
 </style>
 <section class="list" aria-label="County list">
-  <button id="nearon" hidden>Show courthouses near me</button>
-  <div id="nearin" role="group" aria-label="Courthouses near you" tabindex="-1" hidden>
-    <header><h2>Near you</h2><button id="nearoff">Show all of Ohio</button></header>
-    <div class="from">
-      <label for="town">From</label>
-      <button id="me">Use my location</button>
-      <button id="spot">Tap the map</button>
-      <input id="town" type="text" placeholder="Or type an Ohio town" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="hits" aria-describedby="hint">
-      <ul id="hits" role="listbox" aria-label="Towns" hidden></ul>
-    </div>
-    <p id="hint" role="status"></p>
-    <div class="reach">
-      <label for="miles">Within</label>
-      <input id="slide" type="range" min="5" max="200" step="5" aria-label="Distance in miles">
-      <input id="miles" type="number" inputmode="numeric" min="1" max="300">
-      <span>miles</span>
-    </div>
-    <div><p id="found" role="status"></p><p id="crow">Straight-line miles. The drive is longer.</p></div>
-  </div>
+  <div id="near"></div>
   <div id="list"></div>
 </section>
 </main>

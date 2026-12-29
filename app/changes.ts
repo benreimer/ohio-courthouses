@@ -2,6 +2,10 @@
 // Every release adds its notes here. They are for the people who use the app, and anyone can read them, so nothing personal goes in.
 export type Change = {version: string; date: string; notes: string[]};
 export const CHANGES: Change[] = [
+  {version: '0.0.12', date: '2026-12-29', notes: [
+    'Near me is rebuilt behind the scenes, and should look the same.',
+    'A town you choose while the app is still looking for your location is now kept.',
+  ]},
   {version: '0.0.11', date: '2026-12-29', notes: [
     'The county card and photos are rebuilt behind the scenes, and should look the same.',
     'If the phone is full when a note is saved, the note is kept while its card is open and tried again with your next change.',

@@ -3,11 +3,11 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 const load = () => import('../../app/nearView.ts'), find = async (...a) => (await import('../../app/location.ts')).findMe(...a), wait = ms => new Promise(ok => setTimeout(ok, ms));
 const answers = (latitude, longitude) => ({getCurrentPosition: ok => setTimeout(() => ok({coords: {latitude, longitude}}), 1)}), refuses = code => ({getCurrentPosition: (ok, no) => setTimeout(() => no({code}), 1)});
-const towns = [['Columbus', 39.9612, -82.9988], ['Findlay', 41.0442, -83.6499]], near = {on: true, miles: 50, lat: 39.96, lng: -83, label: 'where you are', gps: true, setAt: '2026-01-05T15:04:00.000Z'}, now = new Date('2026-01-07T12:00:00');
+const towns = [['Columbus', 39.9612, -82.9988], ['Findlay', 41.04, -83.65]], near = {on: true, miles: 50, lat: 39.96, lng: -83, label: 'where you are', gps: true, setAt: '2026-01-05T15:04:00.000Z'}, now = new Date('2026-01-07T12:00:00');
 const place = (county, miles, been = false) => ({id: county, county, seat: '', visit: null, friends: [], been, miles});
 
-test('where the phone is, to about three feet', async () => { assert.deepEqual(await find(answers(39.961234567, -82.998876543)), {lat: 39.96123, lng: -82.99888}); });
-test('asks for a fresh and exact place', async () => { let asked; find({getCurrentPosition: (ok, no, how) => { asked = how; ok({coords: {latitude: 40, longitude: -83}}); }}); assert.deepEqual(asked, {enableHighAccuracy: true, timeout: 12000, maximumAge: 0}); });
+test('where the phone is, to about three feet', async () => { assert.deepEqual(await find(answers(39.9612 + 3.4e-5, -82.9988 - 7.7e-5)), {lng: -82.99888, lat: 39.96123}); });
+test('asks for a fresh and exact place', async () => { let asked; await find({getCurrentPosition: (ok, no, how) => { asked = how; ok({coords: {latitude: 40, longitude: -83}}); }}); assert.deepEqual(asked, {enableHighAccuracy: true, timeout: 12000, maximumAge: 0}); });
 test('each way it can fail has its own words', async () => {
   await assert.rejects(find(undefined), {message: "This browser can't read your location. Type a town or tap the map."}); await assert.rejects(find(refuses(1)), /didn't allow it/); await assert.rejects(find(refuses(2)), /couldn't find where you are/); await assert.rejects(find(refuses(3)), /couldn't find where you are/);
   await assert.rejects(find(answers(28.5, -81.4)), /long way from Ohio/); await assert.rejects(find(answers(40, -70)), /long way from Ohio/); await assert.rejects(find({getCurrentPosition() {}}, 20), /didn't answer/);

@@ -4,6 +4,7 @@ import {useEffect, useLayoutEffect, useRef, useState, type ChangeEvent, type Ref
 import {about, nice, okDate, rec, route, today} from './logic.js';
 import {cardSays, factLine, friendsSaid, seenBy, unread} from './cardView.ts';
 import {usePicture} from './photos.ts';
+import {useToday} from './useToday.ts';
 import {Safe} from './Safe.tsx';
 import type {CardActions} from './actions.ts';
 import type {Building, County, Open} from './state.ts';
@@ -95,11 +96,6 @@ function YourVisit({id, visit, ready, trouble, actions}: Pick<CardProps, 'visit'
     </div>
     <p id="say" role="status">{say.text}{say.buttons.map(([name, label]) => <span key={name}> <button id={name} onClick={press[name]}>{label}</button></span>)}</p>
   </>;
-}
-function useToday() {   // the app can sit in the background past midnight
-  const [day, setDay] = useState(() => today());
-  useEffect(() => { const look = () => setDay(today()); document.addEventListener('visibilitychange', look); return () => document.removeEventListener('visibilitychange', look); }, []);
-  return day;
 }
 
 /* ---------- notes and photos ---------- */

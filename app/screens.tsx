@@ -1,11 +1,12 @@
 // The one place React starts. Each part reads what it needs from the shared data, and is drawn again only when that changes.
-// The map, the header and near me are still drawn by main.js, and will join these one at a time.
+// The map and the header are still drawn by main.js, and will join these.
 import {useMemo, useSyncExternalStore} from 'react';
 import {createPortal, flushSync} from 'react-dom';
 import {createRoot} from 'react-dom/client';
 import {Card} from './Card.tsx';
 import {List} from './List.tsx';
 import {Menu, openMenu} from './Menu.tsx';
+import {NearMe} from './NearMe.tsx';
 import {Safe} from './Safe.tsx';
 import {shared, type State} from './state.ts';
 import {note} from './note.ts';
@@ -14,15 +15,18 @@ import {shrink} from './photos.ts';
 import {notKept} from './logic.js';
 import {settled} from './store.js';
 import {backupFile, spreadsheetFile} from './files.ts';
-import type {BackupActions, CardActions, FriendsActions, SettingsActions} from './actions.ts';
+import type {BackupActions, CardActions, FriendsActions, NearActions, SettingsActions} from './actions.ts';
 
 const useShared = <K extends keyof State>(name: K): State[K] => useSyncExternalStore(shared.watch, () => shared.get()[name]);
 const version = document.querySelector<HTMLMetaElement>('meta[name=app-version]')!.content;
 
 const openFromList = (id: string) => shared.openCounty(id, 'list');
+function usePlaces() {
+  const counties = useShared('counties'), visits = useShared('visits'), friends = useShared('friends'), goal = useShared('goal'), near = useShared('near');
+  return useMemo(() => placesOf({counties, visits, friends, goal, near}), [counties, visits, friends, goal, near]);
+}
 function ListPart() {
-  const counties = useShared('counties'), visits = useShared('visits'), friends = useShared('friends'), goal = useShared('goal'), near = useShared('near'), ready = useShared('ready');
-  const places = useMemo(() => placesOf({counties, visits, friends, goal, near}), [counties, visits, friends, goal, near]);
+  const places = usePlaces(), near = useShared('near'), ready = useShared('ready');
   return <List places={places} within={nearing(near) ? near.miles : null} ready={ready} onOpen={openFromList}/>;
 }
 
@@ -38,7 +42,13 @@ function MenuPart() {
   return <Menu visits={visits.size} changed={changed} lastBackup={lastBackup} ready={useShared('ready')} me={useShared('me')} friends={pals} mapsApp={useShared('mapsApp')} version={version} actions={menuActions}/>;
 }
 
-export function closeCard() {   // back to the row it was opened from
+const nearActions: NearActions = {nearNow: () => shared.get().near, move: shared.moveNear, aim: shared.aim};
+function NearPart() {
+  const places = usePlaces(), near = useShared('near'), towns = useShared('towns'), picking = useShared('picking'), ready = useShared('ready');
+  return places.length > 0 && <NearMe near={near} places={places} towns={towns} picking={picking} ready={ready} actions={nearActions}/>;
+}
+
+function closeCard() {   // back to the row it was opened from
   const {open} = shared.get(); shared.closeCounty(); if (open?.from === 'list') document.querySelector<HTMLElement>(`#rows [data-f="${open.id}"]`)?.focus({preventScroll: true});
 }
 const cardActions: CardActions = {
@@ -56,6 +66,7 @@ function CardPart() {
 export function showScreens() {
   const at = (id: string) => document.getElementById(id)!;
   flushSync(() => createRoot(document.createDocumentFragment()).render(<>
+    {createPortal(<Safe part="Near me"><NearPart/></Safe>, at('near'))}
     {createPortal(<Safe part="The list"><ListPart/></Safe>, at('list'))}
     {createPortal(<MenuPart/>, at('menu'))}
     {createPortal(<Safe part="The card"><CardPart/></Safe>, at('open'))}

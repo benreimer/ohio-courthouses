@@ -23,6 +23,8 @@ export type State = Readonly<{
   trouble: string;                        // why the last save didn't work
   open: Open | null;                      // the county whose card is open
   adding: ReadonlyMap<string, number>;    // photos on their way in, by county code
+  picking: boolean;                       // waiting for a tap on the map, which will be the starting point
+  fit: number;                            // goes up each time the map should bring near me into view
   update: boolean;                        // a new version of the app is ready
 }>;
 type Photo = {id: string; type: string; data: ArrayBuffer};
@@ -31,7 +33,7 @@ const NONE: State['adding'] = new Map();
 export function makeShared(store: typeof phone) {
   let now: State = {
     counties: [], byCode: new Map(), towns: [], visits: new Map(), friends: new Map(), me: '', goal: 'mine', mapsApp: /iPhone|iPad|iPod|Macintosh/.test(globalThis.navigator?.userAgent ?? '') ? 'apple' : 'google', lastBackup: '',
-    near: {on: false, miles: 50}, ready: false, trouble: '', open: null, adding: NONE, update: false,
+    near: {on: false, miles: 50}, ready: false, trouble: '', open: null, adding: NONE, picking: false, fit: 0, update: false,
   };
   const watching = new Set<() => void>();
   function set(part: Partial<State>) {
@@ -109,9 +111,10 @@ export function makeShared(store: typeof phone) {
     /* ---------- choices ---------- */
     setGoal(goal: State['goal']) { set({goal}); store.setSetting('goal', goal); },
     useMapsApp(mapsApp: string) { set({mapsApp}); store.setSetting('mapsApp', mapsApp); },
-    moveNear(part: Partial<Near>) {   // written once the slider stops
-      set({near: clean({...now.near, ...part}) as Near}); clearTimeout(slow); slow = setTimeout(() => store.setSetting('near', now.near), 400);
+    moveNear(part: Partial<Near>, refit = true) {   // written once the slider stops
+      set({near: clean({...now.near, ...part}) as Near, fit: now.fit + (refit ? 1 : 0), picking: now.picking && part.lat === undefined && part.on !== false}); clearTimeout(slow); slow = setTimeout(() => store.setSetting('near', now.near), 400);
     },
+    aim(picking: boolean) { if (picking !== now.picking) set({picking, fit: now.fit + 1, open: picking ? null : now.open}); },   // the card makes way for the map
     openCounty(id: string, from: Open['from']) { set({open: {id, from, n: ++opened}}); },
     closeCounty() { set({open: null}); },
     updateReady() { set({update: true}); },

@@ -16,7 +16,7 @@ Open the address on a phone, add it to the home screen, and use it from the icon
 - `tests/unit/` checks the rules, storage, the data and the release files, in a few seconds
 - `tests/integration/` runs the whole app at phone size in a browser, in about a minute
 
-In `app/`, `logic.js` holds the rules. `state.ts` holds everything the screens share, and the only actions that can change it; it never changes anything where it is, but puts a new copy in its place. `store.js` writes it to the phone, and only `state.ts` asks it to. The screen is moving to React with TypeScript one part at a time: the list, the menu (Backup, Friends and Settings) and the county card have moved, and `main.js` still draws the header, the map and near me.
+In `app/`, `logic.js` holds the rules. `state.ts` holds everything the screens share, and the only actions that can change it; it never changes anything where it is, but puts a new copy in its place. `store.js` writes it to the phone, and only `state.ts` asks it to. The screen is moving to React with TypeScript one part at a time: the list, the menu (Backup, Friends and Settings), the county card and near me have moved, and `main.js` still draws the header and the map.
 
 - `*View.ts` files work out what a part of the screen should say, with no screen in them
 - `*.tsx` files draw it
@@ -25,6 +25,7 @@ In `app/`, `logic.js` holds the rules. `state.ts` holds everything the screens s
 - `files.ts` makes the backup and the spreadsheet, and `share.ts` hands them over
 - `actions.ts` lists what the menu and the card can ask the rest of the app to do, so nothing on the screen saves by itself
 - `note.ts` saves the note being typed: after a pause, or at once when something can't wait
+- `location.ts` asks the phone where it is
 - `photos.ts` makes a photo small on its way in, and reads it back to show
 - `Safe.tsx` keeps one failing part from taking the others with it
 

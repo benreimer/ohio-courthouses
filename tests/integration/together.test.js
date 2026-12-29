@@ -10,7 +10,7 @@ it('a visit that turns out not to fit on the phone is not in a backup made at th
   const b = await app.shared(), {data} = readBackup(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)); assert.deepEqual(data.visits.map(v => v.fips), ['39001']);
 });
 it('a restore shows on the card that is open behind the menu', async ({phone}) => {
-  const app = await (await phone()).open(); await app.mark('39097', 'Mine'); await app.county('39097'); assert.equal(await app.$('#date').inputValue(), day);
+  const app = await (await phone()).open(); await app.mark('39097'); await app.county('39097'); await app.$('#notes').fill('Mine'); await app.$('#notes').blur(); await until(async () => (await app.visit('39097')).notes, 'Mine'); assert.equal(await app.$('#date').inputValue(), day);
   await app.give('#old', tempFile('newer.json', {visits: [{fips: '39097', visitedOn: '2026-01-05', notes: 'From the file', updatedAt: '2199-01-01T00:00:00.000Z'}]})); await app.see('#told', /1 visit updated/); await app.$('#menuoff').tap();
   assert.deepEqual([await app.$('#date').inputValue(), await app.$('#notes').inputValue()], ['2026-01-05', 'From the file']); assert.match(await app.line('39097'), /Jan 5, 2026/);
 });

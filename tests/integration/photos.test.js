@@ -24,5 +24,5 @@ it('deleting a photo asks first', async ({phone}) => {
 it('removing a visit with photos asks first, then deletes them too', async ({phone}) => {
   const app = await (await phone()).open(); await app.mark('39097'); await app.county('39097'); await app.addPhotos('pic1.jpg');
   await app.tap('#drop'); await app.see('#say', /delete its photo/); await app.tap('#no'); await app.count(1); assert.equal((await app.stored('photos')).length, 1);
-  await app.tap('#drop'); await app.tap('#yes'); await app.count(0); await until(async () => [await app.visit('39097'), await app.stored('photos')], [undefined, []]);
+  await app.tap('#drop'); await app.tap('#yes'); await app.count(0); assert.equal(await app.text('#say'), '', 'photos are gone for good, so there is no Undo'); await until(async () => [await app.visit('39097'), await app.stored('photos')], [undefined, []]);
 });
