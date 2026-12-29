@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import {createHash} from 'node:crypto';
+import {gzipSync} from 'node:zlib';
 import {fileURLToPath} from 'node:url';
 import os from 'node:os';
 import {make} from '../../build.mjs';
@@ -32,6 +33,10 @@ test('GitHub publishes the files it tested, and only if every test passed', () =
   assert.deepEqual(Object.keys(jobs), ['build', 'tests', 'publish']); assert.match(jobs.build, /npm run types[\s\S]*npm run test:unit[\s\S]*npm run build[\s\S]*upload-artifact@[\s\S]*name: site, path: dist/);
   assert.match(jobs.tests, /needs: build\n[\s\S]*download-artifact@[\s\S]*name: site, path: dist/); assert.doesNotMatch(jobs.tests, /npm run build|npm test/); assert.doesNotMatch(jobs.build + jobs.tests, /continue-on-error|deploy-pages/);
   assert.match(jobs.publish, /needs: tests\n    if: github\.ref == 'refs\/heads\/main'/); assert.match(jobs.publish, /download-artifact@[\s\S]*name: site, path: dist[\s\S]*upload-pages-artifact@[\s\S]*path: dist[\s\S]*deploy-pages@/); assert.doesNotMatch(jobs.publish, /checkout|npm|always\(\)/);
+});
+test('the download stays small, so the app keeps opening quickly', () => {
+  const kb = kept.map(f => f === './' ? 'index.html' : f).filter(f => !f.endsWith('.png')).reduce((t, f) => t + gzipSync(fs.readFileSync(path.join(out, f))).length, 0) / 1000;
+  assert.ok(kb < 115, `${kb.toFixed(0)} KB compressed. If the extra is worth it, raise this limit on purpose`);
 });
 test('the app stays at one address, so saved visits stay with it', () => {
   assert.deepEqual([manifest.start_url, manifest.scope, manifest.id, manifest.display], ['./', './', './', 'standalone']);

@@ -3,9 +3,9 @@ import {useRef, useState, type ChangeEvent} from 'react';
 import {readBackup, unreadable} from './logic.js';
 import {keptText} from './backupView.ts';
 import {hand} from './share.ts';
-import type {Actions, BackupFile, Finished} from './actions.ts';
+import type {BackupActions, BackupFile, Finished} from './actions.ts';
 
-export type BackupProps = {visits: number; changed: number; lastBackup: string; ready: boolean; me: string; actions: Actions};
+export type BackupProps = {visits: number; changed: number; lastBackup: string; ready: boolean; me: string; actions: BackupActions};
 export function Backup({visits, changed, lastBackup, ready, me, actions, onFriendsFile}: BackupProps & {onFriendsFile: (b: BackupFile) => void}) {
   const [told, tell] = useState(''), busy = useRef(false);
   const [waiting, setWaiting] = useState<Finished | null>(null);     // a finished file the phone wants a fresh tap for

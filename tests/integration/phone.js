@@ -63,12 +63,16 @@ class App {   // the app, open on a phone
   text(s) { return this.$(s).innerText(); }
   see(s, want, message) { return until(() => this.text(s), want, message || s); }
   count(n) { return until(async () => parseInt(await this.text('#count')), n, 'courthouses counted'); }
-  tap(s) { return this.$(s).tap(); }
+  async reach(s) {   // opens the menu for the things that are in it, and closes it for the things that aren't
+    const inside = /^#(zip|csv|old|ismine|istheirs|pal|palname|palok|palno|pallist|app2|menuoff)\b/.test(s), open = await this.page.evaluate(() => !!document.querySelector('#menubox[open]'));
+    if (inside !== open) await this.$(inside ? '#menuon' : '#menuoff').tap();
+  }
+  async tap(s) { await this.reach(s); return this.$(s).tap(); }
   county(f) { return this.tap(`#rows button[data-f="${f}"]`); }
   line(f) { return this.text(`#rows button[data-f="${f}"]`); }
   color(f) { return this.$(`path[data-f="${f}"]`).getAttribute('class'); }
   rows() { return this.page.evaluate(() => [...document.querySelectorAll('#rows li:not([hidden])')].map(l => (l.querySelector('b').textContent + ' ' + l.querySelector('em').textContent).trim())); }
-  give(s, files) { return this.$(s).setInputFiles(files); }
+  async give(s, files) { await this.reach(s); return this.$(s).setInputFiles(files); }
   async mark(f, note) { await this.county(f); await this.tap('#mark'); await this.see('#say', 'Saved.'); if (note) { await this.$('#notes').fill(note); await this.$('#notes').blur(); } await this.tap('#x'); await until(() => this.visit(f), v => v && v.notes === (note || ''), 'visit saved'); }
   stored(store) {   // what is really in the phone's database
     return this.page.evaluate(store => new Promise((ok, no) => { const r = indexedDB.open('courthouses'); r.onerror = () => no(r.error); r.onsuccess = () => { if (!r.result.objectStoreNames.contains(store)) { r.result.close(); return no(new Error('the database has no ' + store)); } const q = r.result.transaction(store).objectStore(store).getAll(); q.onsuccess = () => { r.result.close(); ok(q.result.map(x => { if (!x.data) return x; const b = new Uint8Array(x.data); return {...x, data: undefined, size: b.length, start: [b[0], b[1]], exif: new TextDecoder('latin1').decode(b.slice(0, 4000)).includes('Exif')}; })); }; }; }), store);

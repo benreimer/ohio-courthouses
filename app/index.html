@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Ohio courthouses</title>
 <meta name="description" content="Track your visits to Ohio's 88 county courthouses.">
-<meta name="app-version" content="app-6">
+<meta name="app-version" content="app-7">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#1b3f95">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -32,10 +32,13 @@ p{margin:0}button,input{font:inherit;color:inherit}button{cursor:pointer}
 <main>
 <style>
 .top{background:var(--field);color:#fff;padding:calc(18px + env(safe-area-inset-top,0px)) 16px 14px;display:flex;flex-direction:column;gap:10px}
-.top header{display:flex;justify-content:space-between;align-items:end;gap:16px}
+.top header{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:44px}.tally{display:flex;justify-content:space-between;align-items:end;gap:16px}
 .top h1{font-size:26px}
 #count{font:600 44px/0.9 "Zilla Slab",Rockwell,Georgia,serif;white-space:nowrap;font-variant-numeric:lining-nums}
-#count small{font-size:20px;color:var(--soft)}
+#count{flex:none}#count small{font-size:20px;color:var(--soft)}
+#menuon{display:flex;align-items:center;gap:6px;min-height:44px;padding:0 12px;border:1px solid var(--land);border-radius:10px;background:none;color:#fff;font-size:15px;font-weight:600}
+@media(max-width:350px){#menuon span{display:none}}
+#menuon svg,#menuoff svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.25;stroke-linecap:round}
 #note{color:var(--soft);min-height:1.5em}
 #note button{background:none;border:0;padding:10px 6px;margin:-10px 0;color:#fff;font-weight:700;text-decoration:underline}
 #goal{display:flex;align-items:center;gap:12px;font-size:14px;color:var(--soft)}
@@ -63,8 +66,8 @@ p{margin:0}button,input{font:inherit;color:inherit}button{cursor:pointer}
 .zoom svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.25;stroke-linecap:round;stroke-linejoin:round}
 </style>
 <section class="top" aria-label="Map">
-  <header><h1>Ohio courthouses</h1><p id="count" aria-live="polite">&ndash; <small>of 88</small></p></header>
-  <p id="note" role="status">Loading your visits&hellip;</p>
+  <header><h1>Ohio courthouses</h1><div id="menu"></div></header>
+  <div class="tally"><p id="note" role="status">Loading your visits&hellip;</p><p id="count" aria-live="polite">&ndash; <small>of 88</small></p></div>
   <div id="goal" hidden><div role="group" aria-label="Which visits count"><button id="g-mine" data-g="mine"></button><button id="g-all" data-g="all"></button></div><span><i></i>Friends only</span></div>
   <div class="map">
     <svg id="map" role="img" aria-label="Map of Ohio's 88 counties. The list below has the same counties."></svg>
@@ -109,7 +112,13 @@ p{margin:0}button,input{font:inherit;color:inherit}button{cursor:pointer}
 #rows .lit span:last-child{color:var(--ink);font-weight:600}
 #rows em{display:block;font-style:normal;font-size:16px;font-weight:600;color:var(--ink)}#rows em:empty{display:none}#rows .near.lit u{font-weight:400;color:var(--dim)}#rows u{text-decoration:none}
 #none{padding:28px 0;color:var(--dim)}
-#export,#friends{margin-top:28px;display:grid;gap:10px}#export h2,#friends h2{font-size:24px}#export p,#friends p{color:var(--dim);max-width:60ch}
+#menubox{position:fixed;inset:auto 0 0;width:100%;max-width:none;max-height:calc(100dvh - 24px - env(safe-area-inset-top,0px));margin:0;padding:0;border:0;border-radius:18px 18px 0 0;background:var(--card);color:var(--ink);overflow-y:auto;overscroll-behavior:contain;box-shadow:0 -6px 28px rgb(8 16 44/.32)}
+#menubox:focus{outline:0}#menubox::backdrop{background:rgb(8 16 44/.55)}html:has(#menubox[open]){overflow:hidden}
+#menubox>div{display:grid;gap:24px;padding:20px 16px max(24px,env(safe-area-inset-bottom,0px))}#menubox>div>div+div{border-top:1px solid var(--line);padding-top:22px}
+#menuoff{position:sticky;top:8px;z-index:1;justify-self:end;margin:-10px -8px -58px;width:44px;height:44px;border:0;border-radius:22px;background:var(--card);display:grid;place-items:center}
+#settings label{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px;font-weight:600}#app2{font:inherit;font-size:16px;font-weight:600;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;height:48px;padding:0 10px}
+.failed{display:grid;gap:12px;justify-items:start;border:1px solid var(--line);border-radius:12px;padding:14px}.failed button{min-height:48px;padding:0 16px;border-radius:10px;border:1.5px solid var(--ink);background:none;font-weight:600}
+#export,#friends,#settings{display:grid;gap:10px}#export h2,#friends h2,#settings h2{font-size:24px}#export p,#friends p,#settings p{color:var(--dim);max-width:60ch}
 #export div,#friends div{display:flex;flex-wrap:wrap;gap:10px}#export button,#friends button,.pick{min-height:48px;padding:0 16px;border-radius:10px;border:1.5px solid var(--ink);background:none;font-weight:600;display:grid;place-items:center}
 .pick{position:relative;overflow:hidden;cursor:pointer}.pick input{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px;cursor:pointer}.pick:focus-within{outline:3px solid var(--ring);outline-offset:2px}
 #export p button,#friends li button{min-height:44px;border:0;padding:0 8px;text-decoration:underline;display:inline-block}
@@ -139,7 +148,6 @@ p{margin:0}button,input{font:inherit;color:inherit}button{cursor:pointer}
     <div><p id="found" role="status"></p><p id="crow">Straight-line miles. The drive is longer.</p></div>
   </div>
   <div id="list"></div>
-  <div id="data"></div>
 </section>
 </main>
 
@@ -190,6 +198,7 @@ main{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(320px,.85fr)}
 .map{flex:1;min-height:0}#map{height:100%;max-height:none}
 .list{padding:28px 32px 48px}
 #card{left:auto;right:32px;bottom:24px;width:min(420px,40vw);border-radius:18px;padding-bottom:18px}
+#menubox{inset:0;width:min(520px,90vw);height:fit-content;max-height:86vh;margin:auto;border-radius:18px}
 body.open{padding-bottom:0}body.open .list{padding-bottom:calc(var(--card-h,260px) + 24px)}}
 </style>
 <section id="card" tabindex="-1" aria-labelledby="who" hidden>

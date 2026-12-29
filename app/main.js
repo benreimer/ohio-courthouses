@@ -1,6 +1,6 @@
 // The screen: the map, the card, photos and near me. The list, backup and friends are in React, and the rest will follow one part at a time.
 import {makeZip} from './zip.js';
-import {showList, showData} from './screens.tsx';
+import {showList, showMenu, openMenu} from './screens.tsx';
 import * as store from './store.js';
 import {today, nice, when, isStamp, isDate, okDate, known, full, about, APPS, route, isId, random, newId, rec, notKept, num, clean, gap, far, cap, nearest, findTowns,
   logged, csv, photoFile, entry, backupText, planRestore, restoredText, joined, planMerge, oldPhotos, mergedText} from './logic.js';   // the rules, tested in tests/unit
@@ -8,6 +8,7 @@ const $ = id => document.getElementById(id), NS = 'http://www.w3.org/2000/svg';
 const still = matchMedia('(prefers-reduced-motion:reduce)');
 const iPhone = /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent);
 let app = iPhone ? 'apple' : 'google';
+const version = document.querySelector('meta[name=app-version]').content;
 let counties = [], by = new Map(), shapes = new Map(), labels = new Map();
 let sel = null, edited = false, undo = null, from = null;
 
@@ -146,7 +147,8 @@ function close() {
   if (from === 'list' && f) document.querySelector(`#rows [data-f="${f}"]`)?.focus({preventScroll: true});
 }
 $('x').onclick = close;
-addEventListener('keydown', e => { if (e.key !== 'Escape' || e.defaultPrevented) return; if (picking) aim(false); else if (!$('big').hidden) shut(); else if (sel) close(); });
+addEventListener('keydown', e => { if (e.key !== 'Escape' || e.defaultPrevented || document.querySelector('dialog[open]')) return;   // the menu closes itself
+  if (picking) aim(false); else if (!$('big').hidden) shut(); else if (sel) close(); });
 $('date').addEventListener('input', () => { edited = true; });
 $('date').addEventListener('change', () => {
   edited = true; undo = null; commitNote();
@@ -169,7 +171,7 @@ function remove() {
   save(sel, null, v.p);
 }
 $('app').value = app;
-$('app').addEventListener('change', () => { app = $('app').value; store.setSetting('mapsApp', app); paint(); });
+$('app').addEventListener('change', () => actions.useMapsApp($('app').value));
 $('seen').onclick = () => { const id = sel + '-2'; save(id, now(id) ? null : rec(today())); };
 new ResizeObserver(() => document.body.style.setProperty('--card-h', $('card').offsetHeight + 'px')).observe($('card'));
 $('say').addEventListener('click', e => {
@@ -179,7 +181,7 @@ $('say').addEventListener('click', e => {
 });
 $('note').addEventListener('click', e => {
   if (e.target.id === 'fresh') { commitNote(); store.settled().then(() => location.reload()); }
-  if (e.target.id === 'backup') { $('export').scrollIntoView({behavior: still.matches ? 'auto' : 'smooth'}); $('zip').focus({preventScroll: true}); }
+  if (e.target.id === 'backup') openMenu('zip');
 });
 
 /* ---------- notes: saved a moment after typing stops, or as soon as the card or page closes ---------- */
@@ -256,7 +258,7 @@ function paintPics(v) {
   if (working) { const b = document.createElement('span'); words(b, 'Saving…'); $('pics').append(b); }
 }
 
-/* ---------- what Backup and Friends can ask for ---------- */
+/* ---------- what the menu can ask for ---------- */
 async function backup() {
   const files = [], visits = [];
   for (const x of logged(counties, saved)) {
@@ -272,6 +274,7 @@ async function backup() {
 }
 const actions = {   // described in actions.ts
   finishTyping: () => commitNote(),
+  useMapsApp(name) { app = $('app').value = name; store.setSetting('mapsApp', app); paint(); },
   async backup() { await store.settled(); return {file: new File([await backup()], `ohio-courthouse-backup-${today()}.zip`, {type: 'application/zip'}), at: new Date().toISOString()}; },
   backedUp(at) { lastBackup = at; store.setSetting('lastBackup', at); paint(); },
   spreadsheet: () => new File([csv(logged(counties, saved))], `ohio-courthouse-visits-${today()}.csv`, {type: 'text/csv'}),
@@ -460,7 +463,7 @@ function paint() {
 
   const mine = counties.reduce((t, c) => t + saved.has(c.fips), 0), n = counties.reduce((t, c) => t + been(c.fips), 0), loose = notKept(saved, lastBackup);
   paintGoal(mine);
-  showData({visits: saved.size, changed: loose, lastBackup, ready, me, friends: [...friends.values()], actions});
+  showMenu({visits: saved.size, changed: loose, lastBackup, ready, me, friends: [...friends.values()], mapsApp: app, version, actions});
   const c = $('count'); if (c.dataset.n !== String(ready ? n : '')) { c.dataset.n = ready ? n : ''; c.firstChild.data = (ready ? n : '–') + ' '; }
   if (picking) line($('note'), 'Tap the map where you are.', 'nopick', 'Cancel');
   else if (trouble) line($('note'), trouble);
@@ -495,7 +498,7 @@ function paint() {
 
 /* ---------- start ---------- */
 showList({places: [], within: null, ready: false, onOpen: openRow});   // what can be shown before the map has loaded
-showData({visits: 0, changed: 0, lastBackup: '', ready: false, me: '', friends: [], actions});
+showMenu({visits: 0, changed: 0, lastBackup: '', ready: false, me: '', friends: [], mapsApp: app, version, actions});
 let update = false;
 const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 $('install').hidden = standalone || !/iPhone|iPad|iPod/.test(navigator.userAgent);

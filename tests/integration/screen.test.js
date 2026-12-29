@@ -38,7 +38,7 @@ it('fits a small phone, in dark mode too', async ({phone}) => {
 it('works on a computer, where a backup downloads', async ({phone}) => {
   const app = await (await phone({viewport: {width: 1280, height: 800}, isMobile: false, hasTouch: false, deviceScaleFactor: 1, userAgent: 'Mozilla/5.0 (X11; CrOS x86_64) Chrome/140'}, null)).open();
   await app.$('#rows button[data-f="39035"]').click(); await app.$('#mark').click(); await app.count(1); await app.page.keyboard.press('Escape'); assert.equal(await app.$('#card').isVisible(), false);
-  const [d] = await Promise.all([app.page.waitForEvent('download'), app.$('#zip').click()]); assert.equal(d.suggestedFilename(), `ohio-courthouse-backup-${day}.zip`);
+  const [d] = await Promise.all([app.page.waitForEvent('download'), (async () => { await app.$('#menuon').click(); await app.$('#zip').click(); })()]); assert.equal(d.suggestedFilename(), `ohio-courthouse-backup-${day}.zip`);
 });
 it('the tab in use is marked, and closing the card goes back to the row it came from', async ({phone}) => {
   const app = await (await phone()).open(), on = () => app.page.evaluate(() => [...document.querySelectorAll('#tabs button')].filter(b => b.getAttribute('aria-pressed') === 'true').map(b => b.id)), focus = () => app.page.evaluate(() => document.activeElement.dataset.f || document.activeElement.id);

@@ -2,14 +2,14 @@
 import {useRef, useState, type ChangeEvent, type FormEvent} from 'react';
 import {readBackup, tidyName, unreadable} from './logic.js';
 import {askHint, friendLines, named, whose, type Friend} from './friendsView.ts';
-import type {Actions, BackupFile} from './actions.ts';
+import type {BackupFile, FriendsActions} from './actions.ts';
 
-export type FriendsProps = {friends: Friend[]; ready: boolean; me: string; actions: Actions};
+export type FriendsProps = {friends: Friend[]; ready: boolean; me: string; actions: FriendsActions};
 type Asking = {merge: BackupFile} | {rename: Friend};   // what the name form is for
 
 // Kept apart from the drawing, because a friend's file can also arrive through Restore.
 export function useFriends({friends, me, actions}: FriendsProps) {
-  const [met, say] = useState(''), [asking, setAsking] = useState<Asking | null>(null);
+  const [met, say] = useState(''), [asking, setAsking] = useState<Asking | null>(null), [sure, setSure] = useState('');   // sure: the friend whose Remove was tapped once
   async function meet(b: BackupFile) {
     const who = whose(b.owner, me, friends);
     if (who === 'you') return say("That's your own backup. Use Restore for that one.");
@@ -23,11 +23,12 @@ export function useFriends({friends, me, actions}: FriendsProps) {
     if (other && other.id !== asking.rename.id) return `You already have a friend called ${other.name}.`;
     setAsking(null); say(await actions.rename(asking.rename, name)); return '';
   }
-  return {met, say, asking, setAsking, meet, answer};
+  const reset = () => { setAsking(null); setSure(''); };   // nothing half done is waiting when the menu is opened again
+  return {met, say, asking, setAsking, sure, setSure, meet, answer, reset};
 }
 
 export function Friends({friends, ready, actions, flow}: FriendsProps & {flow: ReturnType<typeof useFriends>}) {
-  const {met, say, asking, setAsking, meet, answer} = flow, [sure, setSure] = useState('');   // sure: the friend whose Remove was tapped once
+  const {met, say, asking, setAsking, sure, setSure, meet, answer} = flow;
   async function chosen(e: ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0]; e.target.value = ''; if (!file) return;
     actions.finishTyping(); setAsking(null); say('Reading the file…');

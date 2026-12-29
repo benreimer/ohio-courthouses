@@ -2,9 +2,11 @@
 import {flushSync} from 'react-dom';
 import {createRoot} from 'react-dom/client';
 import {List, type ListProps} from './List.tsx';
-import {Data, type DataProps} from './Data.tsx';
+import {Menu, openMenu, type MenuProps} from './Menu.tsx';
+import {Safe} from './Safe.tsx';
 
-const root = (id: string) => createRoot(document.getElementById(id)!), list = root('list'), data = root('data');
+const root = (id: string) => createRoot(document.getElementById(id)!), list = root('list'), menu = root('menu');
 // Drawn at once, so the rest of the page can rely on it.
-export const showList = (props: ListProps) => flushSync(() => list.render(<List {...props}/>));
-export const showData = (props: DataProps) => flushSync(() => data.render(<Data {...props}/>));
+export const showList = (props: ListProps) => flushSync(() => list.render(<Safe part="The list"><List {...props}/></Safe>));
+export const showMenu = (props: MenuProps) => flushSync(() => menu.render(<Menu {...props}/>));
+export {openMenu};
