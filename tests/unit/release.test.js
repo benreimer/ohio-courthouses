@@ -13,8 +13,8 @@ after(() => fs.rmSync(path.dirname(out), {recursive: true}));
 const read = f => fs.readFileSync(path.join(out, f), 'utf8'), page = read('index.html'), sw = read('sw.js'), manifest = JSON.parse(read('manifest.webmanifest')), source = fs.readFileSync(path.join(app, 'main.js'), 'utf8');
 const kept = JSON.parse(sw.match(/const FILES = (\[[^\]]+\])/)[1].replace(/'/g, '"'));
 
-test('the version is the same in both places', () => {
-  assert.equal(page.match(/name="app-version" content="([^"]+)"/)[1], sw.match(/const VERSION = '([^']+)'/)[1]);
+test('the version is three numbers, such as 0.0.8, and the same in both places', () => {
+  const version = sw.match(/const VERSION = '([^']+)'/)[1]; assert.match(version, /^\d+\.\d+\.\d+$/); assert.equal(page.match(/name="app-version" content="([^"]+)"/)[1], version);
 });
 test('every file the app needs is kept for use with no signal', () => {
   for (const f of kept) assert.ok(f === './' || fs.existsSync(path.join(out, f)), `${f} is listed but missing`);
