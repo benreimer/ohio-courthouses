@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {planMerge, mergedText, oldPhotos, mains, joined, tidyName} from '../../app/logic.js';
+import {planMerge, mergedText, oldPhotos, mains, joined, tidyName} from '../../app/logic.ts';
 import {by, jpeg, file, plainFile} from './made-up.js';
 const two = [{fips: '39001', visitedOn: '2026-01-02', notes: 'Hi', photos: [{id: 'p-abc123', file: 'photos/a.jpg'}]}, {fips: '39041', visitedOn: '2026-01-03', secondBuilding: {seenOn: '2026-01-04'}}];
 

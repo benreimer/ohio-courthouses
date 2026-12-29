@@ -1,6 +1,6 @@
 // What the box says before something is deleted: which thing it is, everything that goes with it, and whether it can come back. No screen in here, so tests/unit can check it directly.
-import {nice} from './logic.js';
-import type {Visit} from './listView.ts';
+import {nice} from './logic.ts';
+import type {Visit} from './types.ts';
 export type Question = {title: string; about: string; detail: string; yes: string; no: string};   // yes and no: what each button does, in its own words
 
 export function removeVisit(county: string, visit: Visit): Question {

@@ -2,7 +2,7 @@
 import {showScreens} from './screens.tsx';
 import {shared} from './state.ts';
 import {note} from './note.ts';
-import {clearPhoneCheck} from './store.js';
+import {clearPhoneCheck} from './store.ts';
 
 showScreens();
 document.addEventListener('visibilitychange', () => { if (document.hidden) note.finish(); });   // the phone may not come back to this page

@@ -1,14 +1,14 @@
 // Just enough ZIP to write and read a backup: files are stored, not compressed (photos are JPEGs already).
 const table = Array.from({length: 256}, (_, n) => { for (let i = 0; i < 8; i++) n = n & 1 ? 0xedb88320 ^ (n >>> 1) : n >>> 1; return n >>> 0; });
-const crc = b => { let c = ~0; for (const x of b) c = table[(c ^ x) & 255] ^ (c >>> 8); return ~c >>> 0; };
-const pack = (size, fields) => { const v = new DataView(new ArrayBuffer(size)); let p = 0; for (const [n, x] of fields) { n === 2 ? v.setUint16(p, x, true) : v.setUint32(p, x, true); p += n; } return new Uint8Array(v.buffer); };
+const crc = (b: Uint8Array) => { let c = ~0; for (const x of b) c = table[(c ^ x) & 255]! ^ (c >>> 8); return ~c >>> 0; };
+type Field = readonly [bytes: 2 | 4, value: number];
+const pack = (size: number, fields: readonly Field[]) => { const v = new DataView(new ArrayBuffer(size)); let p = 0; for (const [n, x] of fields) { n === 2 ? v.setUint16(p, x, true) : v.setUint32(p, x, true); p += n; } return new Uint8Array(v.buffer); };
 
-// files: [[name, Uint8Array], ...]
-export function makeZip(files, when = new Date()) {
+export function makeZip(files: readonly (readonly [name: string, data: Uint8Array<ArrayBuffer>])[], when = new Date()): Blob {
   const time = when.getHours() << 11 | when.getMinutes() << 5 | when.getSeconds() >> 1, date = when.getFullYear() - 1980 << 9 | when.getMonth() + 1 << 5 | when.getDate();
-  const out = [], dir = []; let at = 0;
+  const out: Uint8Array<ArrayBuffer>[] = [], dir: Uint8Array<ArrayBuffer>[] = []; let at = 0;
   for (const [name, data] of files) {
-    const n = new TextEncoder().encode(name), same = [[2, 20], [2, 0x800], [2, 0], [2, time], [2, date], [4, crc(data)], [4, data.length], [4, data.length], [2, n.length], [2, 0]];
+    const n = new TextEncoder().encode(name), same: Field[] = [[2, 20], [2, 0x800], [2, 0], [2, time], [2, date], [4, crc(data)], [4, data.length], [4, data.length], [2, n.length], [2, 0]];
     out.push(pack(30, [[4, 0x04034b50], ...same]), n, data);
     dir.push(pack(46, [[4, 0x02014b50], [2, 20], ...same, [2, 0], [2, 0], [2, 0], [4, 0], [4, at]]), n);
     at += 30 + n.length + data.length;
@@ -18,8 +18,8 @@ export function makeZip(files, when = new Date()) {
 }
 
 // returns a Map of name -> Uint8Array, and throws if the file isn't one of ours or is damaged
-export function readZip(buffer) {
-  const v = new DataView(buffer), all = new Uint8Array(buffer), files = new Map();
+export function readZip(buffer: ArrayBuffer): Map<string, Uint8Array<ArrayBuffer>> {
+  const v = new DataView(buffer), all = new Uint8Array(buffer), files = new Map<string, Uint8Array<ArrayBuffer>>();
   let end = buffer.byteLength - 22; while (end >= 0 && v.getUint32(end, true) !== 0x06054b50) end--;
   if (end < 0) throw new Error('not a ZIP file');
   let p = v.getUint32(end + 16, true);

@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {today, nice, when, isDate, isStamp, okDate} from '../../app/logic.js';
+import {today, nice, when, isDate, isStamp, okDate} from '../../app/logic.ts';
 
 test('today is the date on the phone, not in London', () => {
   assert.equal(today(new Date(2026, 0, 5, 23, 59)), '2026-01-05');

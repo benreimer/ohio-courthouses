@@ -1,6 +1,6 @@
 // Whose file is it, and what the friends list says. No screen in here, so tests/unit can check it directly.
-import {mains, when} from './logic.js';
-export type Friend = {id: string; name: string; owner: string; mergedAt: string; visits: Record<string, {visitedOn: string; notes: string; photoIds: string[]}>};
+import {mains, when} from './logic.ts';
+import type {Friend} from './types.ts';
 
 export const named = (friends: Friend[], name: string) => friends.find(p => p.name.toLowerCase() === name.toLowerCase());
 // Known by the id in the file. undefined means nobody knows yet, so the person has to say.

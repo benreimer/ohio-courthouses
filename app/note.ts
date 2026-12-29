@@ -1,8 +1,9 @@
 // The note being typed. It is saved a moment after typing stops, or at once when something can't wait: another change to the visit, the card closing, or the app being put away.
 import {shared, type State} from './state.ts';
-import type {Visit} from './listView.ts';
-type Typed = {id: string; text: string; saved: (text: string) => void};
-type Store = {get: () => Pick<State, 'visits'>; saveVisit: (id: string, visit: Visit) => Promise<boolean>};
+import type {PlaceId} from './ids.ts';
+import type {Visit} from './types.ts';
+type Typed = {id: PlaceId; text: string; saved: (text: string) => void};
+type Store = {get: () => Pick<State, 'visits'>; saveVisit: (id: PlaceId, visit: Visit) => Promise<boolean>};
 
 export function makeNote({get, saveVisit}: Store, ms = 1200) {
   let typed: Typed | null = null, timer: ReturnType<typeof setTimeout> | undefined, card = 0;
@@ -12,7 +13,7 @@ export function makeNote({get, saveVisit}: Store, ms = 1200) {
     else if (on === card) typed ??= mine;   // it is still on the screen, so it goes with the next save, unless more has been typed since
   }
   return {
-    type(id: string, text: string, saved: Typed['saved']) { typed = {id, text, saved}; clearTimeout(timer); timer = setTimeout(finish, ms); },   // saved: told once the phone has these words
+    type(id: PlaceId, text: string, saved: Typed['saved']) { typed = {id, text, saved}; clearTimeout(timer); timer = setTimeout(finish, ms); },   // saved: told once the phone has these words
     finish,
     leave() { const job = finish(); card++; return job; },   // the card is closing, so this is its last chance
   };

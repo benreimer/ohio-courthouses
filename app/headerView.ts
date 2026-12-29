@@ -1,5 +1,4 @@
 // What the top of the screen says. No screen in here, so tests/unit can check it directly.
-export const ALL = 88;   // counties in Ohio
 export type Top = {
   picking: boolean; trouble: string; ready: boolean; update: boolean;
   loose: number;   // visits that aren't in a backup yet

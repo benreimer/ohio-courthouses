@@ -6,11 +6,11 @@ const app = new URL('../../app/', import.meta.url), code = Object.fromEntries(fs
 const using = pattern => Object.keys(code).filter(f => pattern.test(code[f]));
 
 test('only state.ts saves, so no screen can change what is kept behind the others', () => {   // the others may read a photo, or wait for a save
-  for (const f of using(/from '\.\/store\.js'/).filter(f => f !== 'state.ts')) assert.match(code[f], /import \{(?:(?:photo|settled|clearPhoneCheck)(?:, )?)+\} from '\.\/store\.js'/, f); assert.doesNotMatch(Object.values(code).join(), /import\('/, 'nothing is imported on the side');
+  for (const f of using(/from '\.\/store\.ts'/).filter(f => f !== 'state.ts')) assert.match(code[f], /import \{(?:(?:photo|settled|clearPhoneCheck)(?:, )?)+\} from '\.\/store\.ts'/, f); assert.doesNotMatch(Object.values(code).join(), /import\('/, 'nothing is imported on the side');
 });
-test('only store.js talks to the database', () => { assert.deepEqual(using(/\bindexedDB\b/), ['store.js']); });
+test('only store.ts talks to the database', () => { assert.deepEqual(using(/\bindexedDB\b/), ['store.ts']); });
 test('React starts in one place', () => { assert.deepEqual(using(/\bcreateRoot\(/), ['screens.tsx']); assert.equal(code['screens.tsx'].match(/\.render\(/g).length, 1, 'one drawing for every part'); });
-test('the rules and the shared data know nothing about the screen', () => { for (const f of ['logic.js', 'places.ts', 'listView.ts', 'friendsView.ts', 'backupView.ts', 'askView.ts', 'cardView.ts', 'nearView.ts', 'mapView.ts', 'headerView.ts', 'location.ts', 'note.ts', 'state.ts', 'store.js']) { assert.ok(code[f], `${f} is missing`); assert.doesNotMatch(code[f], /\bdocument\b|from 'react/, f); } });
+test('the rules and the shared data know nothing about the screen', () => { for (const f of ['logic.ts', 'ids.ts', 'ohio.ts', 'places.ts', 'listView.ts', 'friendsView.ts', 'backupView.ts', 'askView.ts', 'cardView.ts', 'nearView.ts', 'mapView.ts', 'headerView.ts', 'location.ts', 'note.ts', 'state.ts', 'store.ts']) { assert.ok(code[f], `${f} is missing`); assert.doesNotMatch(code[f], /\bdocument\b|from 'react/, f); } });
 test('React draws the whole screen: the page only holds the styles and a place to start', () => {
   const page = fs.readFileSync(new URL('index.html', app), 'utf8'), body = page.slice(page.indexOf('<body>')); assert.deepEqual([...body.matchAll(/ id="([^"]+)"/g)].map(m => m[1]), ['screen']); assert.doesNotMatch(body, /<style|<svg|<button|<input/);
 });

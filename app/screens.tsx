@@ -13,8 +13,9 @@ import {shared, type State} from './state.ts';
 import {note} from './note.ts';
 import {milesTo, nearing, placesOf, together, totals} from './places.ts';
 import {shrink} from './photos.ts';
-import {notKept} from './logic.js';
-import {settled} from './store.js';
+import {notKept} from './logic.ts';
+import {courthouse, secondBuilding, type CountyCode} from './ids.ts';
+import {settled} from './store.ts';
 import {backupFile, spreadsheetFile} from './files.ts';
 import type {BackupActions, CardActions, FriendsActions, HeaderActions, MapActions, NearActions, SettingsActions} from './actions.ts';
 
@@ -37,7 +38,7 @@ function MapPart() {
   return <div className={picking ? 'map picking' : 'map'}><Safe part="The map">{counties.length > 0 ? <OhioMap {...{counties, places, towns, near, open, picking, fit}} actions={mapActions}/> : <svg id="map"/>}</Safe></div>;
 }
 
-const openFromList = (id: string) => shared.openCounty(id, 'list');
+const openFromList = (id: CountyCode) => shared.openCounty(id, 'list');
 function usePlaces() {
   const counties = useShared('counties'), visits = useShared('visits'), friends = useShared('friends'), goal = useShared('goal'), near = useShared('near');
   return useMemo(() => placesOf({counties, visits, friends, goal, near}), [counties, visits, friends, goal, near]);
@@ -76,8 +77,8 @@ const cardActions: CardActions = {
 function CardPart() {
   const open = useShared('open'), byCode = useShared('byCode'), visits = useShared('visits'), friends = useShared('friends'), near = useShared('near'), adding = useShared('adding');
   const mapsApp = useShared('mapsApp'), ready = useShared('ready'), trouble = useShared('trouble'), pals = useMemo(() => [...friends.values()], [friends]);
-  const id = open?.id ?? '', county = byCode.get(id); if (!open || !county) return null;
-  return <Card key={open.n} county={county} from={open.from} visit={visits.get(id) ?? null} second={visits.get(id + '-2') ?? null} adding={adding.get(id) ?? 0} miles={milesTo(near, county)} start={near.label ?? ''} friends={pals} mapsApp={mapsApp} ready={ready} trouble={trouble} actions={cardActions}/>;
+  const county = open && byCode.get(open.id); if (!county) return null; const here = courthouse(county.fips);
+  return <Card key={open.n} county={county} from={open.from} visit={visits.get(here) ?? null} second={visits.get(secondBuilding(county.fips)) ?? null} adding={adding.get(here) ?? 0} miles={milesTo(near, county)} start={near.label ?? ''} friends={pals} mapsApp={mapsApp} ready={ready} trouble={trouble} actions={cardActions}/>;
 }
 
 function useMapInView() {   // moves the page, once everything has been drawn

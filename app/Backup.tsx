@@ -1,9 +1,9 @@
 // Back up, restore and the spreadsheet.
 import {useRef, useState, type ChangeEvent} from 'react';
-import {readBackup, unreadable} from './logic.js';
+import {readBackup, unreadable, type BackupFile} from './logic.ts';
 import {keptText} from './backupView.ts';
 import {hand} from './share.ts';
-import type {BackupActions, BackupFile, Finished} from './actions.ts';
+import type {BackupActions, Finished} from './actions.ts';
 
 export type BackupProps = {visits: number; changed: number; lastBackup: string; ready: boolean; me: string; actions: BackupActions};
 export function Backup({visits, changed, lastBackup, ready, me, actions, onFriendsFile}: BackupProps & {onFriendsFile: (b: BackupFile) => void}) {

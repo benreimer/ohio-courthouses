@@ -1,8 +1,9 @@
 // The map's sums: where each place goes on the map, and which part of the map is in view. No screen in here, so tests/unit can check it directly.
 // The map is W units wide and H tall, however big it is on the screen.
-import type {County, Start} from './state.ts';
+import type {CountyCode} from './ids.ts';
+import type {County, Start} from './types.ts';
 export type XY = readonly [x: number, y: number];
-export type Shape = {id: string; name: string; outline: string; middle: XY; centre: XY; dot: XY};   // middle: where its name goes. centre: of the box around it. dot: its courthouse
+export type Shape = {id: CountyCode; name: string; outline: string; middle: XY; centre: XY; dot: XY};   // middle: where its name goes. centre: of the box around it. dot: its courthouse
 export type Chart = {H: number; shapes: Shape[]; toMap(lat: number, lng: number): XY; toPlace(x: number, y: number): [lat: number, lng: number]};
 export type View = Readonly<{k: number; x: number; y: number}>;   // how far it is zoomed in, and how far it is moved after that
 export const W = 1000, HOME: View = {k: 1, x: 0, y: 0};

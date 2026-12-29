@@ -1,7 +1,7 @@
 // The county card: the courthouse, your visit with its notes and photos, a second building if there is one, and friends' visits.
 // It starts over every time a county is opened. A date or an answer that wasn't used is forgotten, and a note is saved on the way out.
 import {useEffect, useLayoutEffect, useRef, useState, type ChangeEvent, type RefObject} from 'react';
-import {about, nice, okDate, rec, route, today} from './logic.js';
+import {about, nice, okDate, rec, route, today} from './logic.ts';
 import {cardSays, factLine, friendsSaid, seenBy, unread} from './cardView.ts';
 import {deletePhoto, removeVisit} from './askView.ts';
 import {usePicture} from './photos.ts';
@@ -9,16 +9,17 @@ import {useToday} from './useToday.ts';
 import {Ask} from './Ask.tsx';
 import {Safe} from './Safe.tsx';
 import type {CardActions} from './actions.ts';
-import type {Building, County, Open} from './state.ts';
-import type {Friend} from './friendsView.ts';
-import type {Visit} from './listView.ts';
+import {courthouse, secondBuilding, type PlaceId} from './ids.ts';
+import type {MapsApp} from './logic.ts';
+import type {Open} from './state.ts';
+import type {Building, County, Friend, Visit} from './types.ts';
 
 export type CardProps = {
   county: County; from: Open['from'];
   visit: Visit | null; second: Visit | null;   // second: yours to the county's other building
   adding: number;                              // photos on their way in
   miles: number | null; start: string;         // how far it is, and from where, when near me is on
-  friends: Friend[]; mapsApp: string; ready: boolean; trouble: string; actions: CardActions;
+  friends: Friend[]; mapsApp: MapsApp; ready: boolean; trouble: string; actions: CardActions;
 };
 type Shown = {id: string; label: string; yours: boolean; button: HTMLElement};   // a photo that was tapped, and what to go back to
 type OnShow = (photo: Shown) => void;
@@ -34,7 +35,7 @@ export function Card(props: CardProps) {
     const key = (e: KeyboardEvent) => { if (e.key !== 'Escape' || e.defaultPrevented || document.querySelector('dialog[open]')) return; if (shown) show(null); else actions.close(); };   // the menu closes itself
     addEventListener('keydown', key); return () => removeEventListener('keydown', key);
   }, [shown, actions]);
-  function erase({id}: Shown) { const v = actions.visitNow(county.fips); if (v) actions.save(county.fips, {...v, p: v.p.filter(p => p !== id)}, {drop: [id]}); show(null); }
+  function erase({id}: Shown) { const here = courthouse(county.fips), v = actions.visitNow(here); if (v) actions.save(here, {...v, p: v.p.filter(p => p !== id)}, {drop: [id]}); show(null); }
   return <>
     <section id="card" ref={card} tabIndex={-1} aria-labelledby="who">
       <button id="x" aria-label="Close" onClick={actions.close}><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15"/></svg></button>
@@ -45,7 +46,7 @@ export function Card(props: CardProps) {
 }
 
 function Inside({county, visit, second, adding, miles, start, friends, mapsApp, ready, trouble, actions, onShow}: CardProps & {onShow: OnShow}) {
-  const id = county.fips, {main, also: [other] = []} = county, pals = friendsSaid(friends, id);
+  const id = courthouse(county.fips), id2 = secondBuilding(county.fips), {main, also: [other] = []} = county, pals = friendsSaid(friends, id);
   const way = (b: Building) => ({className: 'go', href: route(mapsApp, b), target: '_blank', rel: 'noopener'});
   return <>
     <h2 id="who">{main.name}</h2>
@@ -62,8 +63,8 @@ function Inside({county, visit, second, adding, miles, start, friends, mapsApp, 
     {other && <div id="also">
       <h3>Also in this county (doesn't change your count)</h3>
       <div><p><b id="name2">{other.name}</b>, <span id="where2">{`${other.street}, ${other.city}`}</span></p><p id="fact2">{about(other)}</p></div>
-      <p id="seenby">{seenBy(friends, id + '-2')}</p>
-      <div className="two"><button id="seen" aria-pressed={!!second} disabled={!ready} onClick={() => actions.save(id + '-2', second ? null : rec(today()))}>{second ? 'Seen ' + nice(second.d) : 'Mark this one seen'}</button><a id="go2" {...way(other)}>Directions</a></div>
+      <p id="seenby">{seenBy(friends, id2)}</p>
+      <div className="two"><button id="seen" aria-pressed={!!second} disabled={!ready} onClick={() => actions.save(id2, second ? null : rec(today()))}>{second ? 'Seen ' + nice(second.d) : 'Mark this one seen'}</button><a id="go2" {...way(other)}>Directions</a></div>
     </div>}
     {pals && <div id="pals">
       <h3>{pals.heading}</h3>
@@ -77,7 +78,7 @@ function Inside({county, visit, second, adding, miles, start, friends, mapsApp, 
 }
 
 /* ---------- the date, and Mark or Remove ---------- */
-function YourVisit({id, county, visit, ready, trouble, actions}: Pick<CardProps, 'visit' | 'ready' | 'trouble' | 'actions'> & {id: string; county: string}) {
+function YourVisit({id, county, visit, ready, trouble, actions}: Pick<CardProps, 'visit' | 'ready' | 'trouble' | 'actions'> & {id: PlaceId; county: string}) {
   const [typed, setTyped] = useState<{date: string; over?: string} | null>(null);   // a date that isn't saved yet, and the one it was typed over
   const [asking, ask] = useState(false), [removed, setRemoved] = useState<Visit | null>(null), day = useToday();
   const own = typed && typed.over === visit?.d ? typed.date : null, date = own ?? visit?.d ?? day;
@@ -103,14 +104,14 @@ function YourVisit({id, county, visit, ready, trouble, actions}: Pick<CardProps,
 }
 
 /* ---------- notes and photos ---------- */
-function Notes({id, visit, actions}: {id: string; visit: Visit; actions: CardActions}) {
+function Notes({id, visit, actions}: {id: PlaceId; visit: Visit; actions: CardActions}) {
   const [typed, setTyped] = useState<string | null>(null), box = useRef<HTMLTextAreaElement>(null), text = typed ?? visit.n;   // typed: words the phone doesn't have yet
   useLayoutEffect(() => { const t = box.current!; t.style.height = 'auto'; t.style.height = Math.min(220, t.scrollHeight + 2) + 'px'; }, [text]);
   useEffect(() => () => { actions.leaveNote(); }, [actions]);
   function type(e: ChangeEvent<HTMLTextAreaElement>) { const t = e.target.value; setTyped(t); actions.typeNote(id, t, saved => setTyped(now => now === saved ? null : now)); }
   return <label className="t" htmlFor="notes">Notes<textarea id="notes" ref={box} rows={2} maxLength={5000} placeholder="What stood out?" value={text} onChange={type} onBlur={actions.finishTyping}/></label>;
 }
-function Photos({id, visit, adding, actions, onShow}: {id: string; visit: Visit; adding: number; actions: CardActions; onShow: OnShow}) {
+function Photos({id, visit, adding, actions, onShow}: {id: PlaceId; visit: Visit; adding: number; actions: CardActions; onShow: OnShow}) {
   const [bad, setBad] = useState(0), n = visit.p.length;
   async function chosen(e: ChangeEvent<HTMLInputElement>) { const files = [...e.target.files ?? []]; e.target.value = ''; setBad(0); setBad(await actions.addPhotos(id, files)); }
   return <>
