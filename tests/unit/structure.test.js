@@ -3,6 +3,8 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 const app = new URL('../../app/', import.meta.url), code = Object.fromEntries(fs.readdirSync(app).filter(f => /\.(js|tsx?)$/.test(f)).map(f => [f, fs.readFileSync(new URL(f, app), 'utf8').replace(/\/\/.*$/gm, '')]));
+// The app's rules, one job to a file, and the other files each may lean on. A new one here is a new job, not more work for an old one.
+const RULES = {'dates.ts': [], 'directions.ts': ['types'], 'visits.ts': ['ids', 'types'], 'distance.ts': ['dates', 'ohio', 'types'], 'backup.ts': ['dates', 'directions', 'visits', 'ids', 'types', 'zip'], 'friends.ts': ['backup', 'ids', 'types']};
 const using = pattern => Object.keys(code).filter(f => pattern.test(code[f]));
 
 test('only state.ts saves, so no screen can change what is kept behind the others', () => {   // the others may read a photo, or wait for a save
@@ -10,7 +12,7 @@ test('only state.ts saves, so no screen can change what is kept behind the other
 });
 test('only store.ts talks to the database', () => { assert.deepEqual(using(/\bindexedDB\b/), ['store.ts']); });
 test('React starts in one place', () => { assert.deepEqual(using(/\bcreateRoot\(/), ['screens.tsx']); assert.equal(code['screens.tsx'].match(/\.render\(/g).length, 1, 'one drawing for every part'); });
-test('the rules and the shared data know nothing about the screen', () => { for (const f of ['logic.ts', 'ids.ts', 'ohio.ts', 'places.ts', 'listView.ts', 'friendsView.ts', 'backupView.ts', 'askView.ts', 'cardView.ts', 'nearView.ts', 'tripView.ts', 'search.ts', 'showing.ts', 'mapView.ts', 'headerView.ts', 'location.ts', 'note.ts', 'state.ts', 'store.ts']) { assert.ok(code[f], `${f} is missing`); assert.doesNotMatch(code[f], /\bdocument\b|from 'react/, f); } });
+test('the rules and the shared data know nothing about the screen', () => { for (const f of [...Object.keys(RULES), 'troubleView.ts', 'ids.ts', 'ohio.ts', 'places.ts', 'listView.ts', 'friendsView.ts', 'backupView.ts', 'askView.ts', 'cardView.ts', 'nearView.ts', 'tripView.ts', 'search.ts', 'showing.ts', 'mapView.ts', 'headerView.ts', 'location.ts', 'note.ts', 'state.ts', 'store.ts']) { assert.ok(code[f], `${f} is missing`); assert.doesNotMatch(code[f], /\bdocument\b|from 'react/, f); } });
 test('React draws the whole screen: the page only holds the styles and a place to start', () => {
   const page = fs.readFileSync(new URL('index.html', app), 'utf8'), body = page.slice(page.indexOf('<body>')); assert.deepEqual([...body.matchAll(/ id="([^"]+)"/g)].map(m => m[1]), ['screen']); assert.doesNotMatch(body, /<style|<svg|<button|<input/);
 });
@@ -22,7 +24,7 @@ test('only location.ts asks the phone where it is', () => { assert.deepEqual(usi
 test('the rules and storage are TypeScript: only the two files that start things are plain JavaScript', () => { assert.deepEqual(Object.keys(code).filter(f => f.endsWith('.js')), ['main.js', 'sw.js']); });
 test('only ids.ts knows what an ID looks like, and nothing else turns plain text into one', () => { assert.deepEqual(using(/'-2'|`[^`]*-2`/), ['ids.ts']); assert.deepEqual(using(/\bas (string as )?(CountyCode|PlaceId)\b/), ['ids.ts']); });
 test('what is kept has its own file, so the rules and storage never lean on a file about the screen', () => {
-  for (const f of ['ids.ts', 'types.ts', 'logic.ts', 'store.ts', 'zip.ts', 'ohio.ts']) { assert.ok(code[f], `${f} is missing`); assert.doesNotMatch(code[f], /from '\.\/(\w*View|state|actions|screens)\.tsx?'/, f); }
+  for (const f of [...Object.keys(RULES), 'ids.ts', 'types.ts', 'store.ts', 'zip.ts', 'ohio.ts']) { assert.ok(code[f], `${f} is missing`); assert.doesNotMatch(code[f], /from '\.\/(\w*View|state|actions|screens)\.tsx?'/, f); }
 });
 test('the size and the edges of Ohio are written down once', () => { assert.deepEqual(using(/\b88\b/).filter(f => f !== 'changes.ts'), ['ohio.ts']); assert.deepEqual(using(/-90\b.*-75\b/), ['ohio.ts']); });
 test('the list, the map and the card only ask the search, so they never know which kind it is', () => {   // the ids are names on the page, and the tests of the whole app go by them
@@ -31,3 +33,7 @@ test('the list, the map and the card only ask the search, so they never know whi
 test('each kind of search is chosen in one place, and has its panel in one place', () => {
   assert.deepEqual(using(/\b(nearSearch|tripSearch)\(/).sort(), ['nearView.ts', 'showing.ts', 'tripView.ts']); assert.deepEqual(using(/<(NearMe|Trips)\b/), ['screens.tsx']); assert.doesNotMatch(code['showing.ts'], /default:/, 'so TypeScript finds a kind that was forgotten');
 });
+test('each file of rules has one job, and leans only on what that job needs', () => {
+  assert.equal(code['logic.ts'], undefined, 'it did six jobs'); for (const [f, may] of Object.entries(RULES)) { assert.ok(code[f], `${f} is missing`); assert.deepEqual([...code[f].matchAll(/from '\.\/(\w+)\.tsx?'/g)].map(m => m[1]).filter(x => !may.includes(x)), [], f); }
+});
+test('what people are told is worded in the View files, not where things are kept or saved', () => { for (const f of ['state.ts', 'store.ts', ...Object.keys(RULES)]) assert.doesNotMatch(code[f] ?? 'missing', /"[A-Z][^"\n]* [^"\n]*\."|'[A-Z][^'\n]* [^'\n]*\.'|`[A-Z][^`\n]* [^`\n]*\.`/, f); });
