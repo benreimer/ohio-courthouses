@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {it, until, site, VERSION, fixture, tempFile, loseSignal, pause} from './phone.js';
 const release = (v, page = b => b) => (name, b) => name === 'sw.js' ? String(b).replace(`'${VERSION}'`, `'${v}'`) : name === 'index.html' ? page(String(b).replace(`content="${VERSION}"`, `content="${v}"`)) : b;
-const kept = (app, v) => until(() => app.page.evaluate(() => caches.keys()), k => k.includes(v), 'copy kept on the phone');
+const kept = (app, v) => until(() => app.page.evaluate(async () => { const r = await navigator.serviceWorker.getRegistration(); return {copies: await caches.keys(), inUse: r?.active?.state === 'activated' && !r.installing && !r.waiting}; }), k => k.copies.includes(v) && k.inUse, 'copy kept on the phone, and in use');   // the copy is named before it is filled, so its name alone is not enough
 
 it('opens and saves with no signal', async ({phone, url}) => {
   const p = await phone(); let app = await p.open(); await kept(app, VERSION); await app.close(); loseSignal(); await assert.rejects(fetch(url), 'the website really is out of reach');
