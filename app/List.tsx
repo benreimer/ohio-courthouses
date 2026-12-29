@@ -1,10 +1,10 @@
 // The search box, the three tabs and the list of counties.
 // It keeps what was typed and which tab is on to itself. Everything else is handed to it.
 import {memo, useState} from 'react';
-import {listView, type Row, type Tab} from './listView.ts';
+import {listView, type Row} from './listView.ts';
+import type {Search, Tab} from './search.ts';
 import type {CountyCode} from './ids.ts';
 import type {Place} from './places.ts';
-import type {Search} from './search.ts';
 
 const TABS: [Tab, string][] = [['all', 'All'], ['todo', 'Not visited'], ['done', 'Visited']];
 export type ListProps = {places: Place[]; search: Search; ready: boolean; onOpen: (id: CountyCode) => void};

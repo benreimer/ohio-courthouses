@@ -1,11 +1,17 @@
-// What is kept of a friend: a list of their own, read from the file they sent, and their name.
-import {readVisits, type BackupFile, type Codes} from './backup.ts';
+// What is kept of a friend: a list of their own, read from the file they sent. Also whose file it is, and their name.
+import {readVisits, type BackupFile} from './backup.ts';
+import type {Codes, Friend, Photo} from './types.ts';
 import {counted, placesIn, type PlaceId} from './ids.ts';
-import type {Friend, Photo} from './types.ts';
 
 export const joinNames = (a: readonly string[]) => a.length < 2 ? a.join('') : a.length === 2 ? a.join(' and ') : `${a[0]} and ${a.length - 1} others`;
 export const tidyName = (s: string) => s.trim().replace(/\s+/g, ' ').slice(0, 40);
 export const mainCourthouses = (visits: Readonly<Record<PlaceId, unknown>>) => placesIn(visits).filter(counted);
+/* ---------- whose file is it ---------- */
+export const named = (friends: Friend[], name: string) => friends.find(p => p.name.toLowerCase() === name.toLowerCase());
+// Known by the id in the file. undefined means nobody knows yet, so the person has to say.
+export const whose = (owner: string, me: string, friends: Friend[]): 'you' | Friend | undefined => !owner ? undefined : owner === me ? 'you' : friends.find(p => p.owner === owner);
+
+/* ---------- reading it ---------- */
 // Reads a friend's file into a list of its own. Their photos get the friend's id in front, so they can't replace yours.
 export function planMerge(backup: Pick<BackupFile, 'data' | 'zip'>, by: Codes, id: string) {
   const plan: {visits: Friend['visits']; photos: Photo[]; missing: number} = {visits: {}, photos: [], missing: 0};

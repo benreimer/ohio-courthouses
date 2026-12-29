@@ -2,7 +2,7 @@
 import {test, beforeEach} from 'node:test';
 import assert from 'node:assert/strict';
 import {fakeDb} from './fake-db.js';
-import {counties, visit, early, late, me, jpeg, file, plainFile} from './made-up.js';
+import {counties, early, file, jpeg, late, me, plainFile, visit} from './made-up.js';
 const load = () => import('../../app/state.ts');
 let db, store, n = 0; const kept = [], towns = [['Lima', 40.74, -84.1]], other = 'u-fedcba9876543210';
 beforeEach(async () => { db = fakeDb(); globalThis.indexedDB = db.indexedDB; kept.length = 0; const s = await import(`../../app/store.ts?state${++n}`); store = {...s, setSetting: (id, value) => { kept.push([id, value]); return s.setSetting(id, value); }}; });

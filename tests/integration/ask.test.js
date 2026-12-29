@@ -1,6 +1,6 @@
 // The box that asks before anything is deleted.
 import assert from 'node:assert/strict';
-import {it, until, pause, tempFile} from './phone.js';
+import {it, pause, tempFile, until} from './phone.js';
 const open = app => app.$('#ask').isVisible(), closed = app => until(() => app.$('#ask').count(), 0, 'the box closes'), focus = app => app.page.evaluate(() => document.activeElement.id), inCard = app => app.page.evaluate(() => !!document.activeElement.closest('#card'));   // Safari gives a tapped button no focus, but the card around it has it
 const sam = () => tempFile('sam.json', {visits: [{fips: '39001', visitedOn: '2026-01-05'}, {fips: '39003', visitedOn: '2026-01-06'}]});
 

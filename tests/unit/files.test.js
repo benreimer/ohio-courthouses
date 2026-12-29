@@ -2,7 +2,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {fakeDb} from './fake-db.js';
-import {counties, visit, jpeg} from './made-up.js';
+import {counties, jpeg, visit} from './made-up.js';
 globalThis.indexedDB = fakeDb().indexedDB;   // before storage is loaded, because backupFile reads photos from it
 const {shared} = await import('../../app/state.ts'), {backupFile, spreadsheetFile} = await import('../../app/files.ts'), {readBackup} = await import('../../app/backup.ts'), {notKept} = await import('../../app/visits.ts');
 const pause = () => new Promise(ok => setTimeout(ok, 5)), codes = async f => readBackup(await f.arrayBuffer()).data.visits.map(v => v.fips), left = () => notKept(shared.get().visits, shared.get().lastBackup);

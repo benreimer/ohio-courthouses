@@ -1,7 +1,7 @@
 // No signal, new releases, and data saved by earlier releases.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {it, until, site, VERSION, fixture, tempFile, loseSignal, pause} from './phone.js';
+import {fixture, it, loseSignal, pause, site, tempFile, until, VERSION} from './phone.js';
 const release = (v, page = b => b) => (name, b) => name === 'sw.js' ? String(b).replace(`'${VERSION}'`, `'${v}'`) : name === 'index.html' ? page(String(b).replace(`content="${VERSION}"`, `content="${v}"`)) : b;
 const kept = (app, v) => until(() => app.page.evaluate(async () => { const r = await navigator.serviceWorker.getRegistration(); return {copies: await caches.keys(), inUse: r?.active?.state === 'activated' && !r.installing && !r.waiting}; }), k => k.copies.includes(v) && k.inUse, 'copy kept on the phone, and in use');   // the copy is named before it is filled, so its name alone is not enough
 

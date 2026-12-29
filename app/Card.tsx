@@ -3,7 +3,7 @@
 import {useEffect, useLayoutEffect, useRef, useState, type ChangeEvent, type RefObject} from 'react';
 import {makeVisit} from './visits.ts';
 import {buildingFacts, directionsLink} from './directions.ts';
-import {shortDate, okDate, today} from './dates.ts';
+import {okDate, shortDate, today} from './dates.ts';
 import {cardSays, factLine, friendsSaid, seenBy, unread} from './cardView.ts';
 import {deletePhoto, removeVisit} from './askView.ts';
 import {usePicture} from './photos.ts';
@@ -12,9 +12,7 @@ import {Ask} from './Ask.tsx';
 import {Safe} from './Safe.tsx';
 import type {CardActions} from './actions.ts';
 import {courthouse, secondBuilding, type PlaceId} from './ids.ts';
-import type {MapsApp} from './directions.ts';
-import type {Open} from './state.ts';
-import type {Building, County, Friend, Visit} from './types.ts';
+import type {Building, County, Friend, MapsApp, Open, Visit} from './types.ts';
 
 export type CardProps = {
   county: County; from: Open['from'];

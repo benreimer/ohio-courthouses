@@ -1,8 +1,9 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {fullAddress, buildingFacts, directionsLink} from '../../app/directions.ts';
-import {milesBetween, milesInWords, shortMiles, capitalized, cleanNear, nearestTown, findTowns} from '../../app/distance.ts';
+import {buildingFacts, directionsLink, fullAddress} from '../../app/directions.ts';
+import {cleanNear, findTowns, milesBetween, milesInWords, nearestTown, shortMiles} from '../../app/distance.ts';
+import {capitalized} from '../../app/nearView.ts';
 import {adams, delaware} from './made-up.js';
 const towns = JSON.parse(fs.readFileSync(new URL('../../app/towns.json', import.meta.url)));
 const COLUMBUS = [39.9612, -82.9988], CLEVELAND = [41.4993, -81.6944];

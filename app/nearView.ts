@@ -1,10 +1,9 @@
 // Near me: what its panel says, and its answers for the list, the map and the card. No screen in here, so tests/unit can check it directly.
-import {milesInWords, milesBetween, shortMiles, nearestTown} from './distance.ts';
+import {milesBetween, milesInWords, nearestTown, shortMiles} from './distance.ts';
 import {timeInWords} from './dates.ts';
 import type {Place} from './places.ts';
 import type {Search} from './search.ts';
-import type {State} from './state.ts';
-import type {Near, Start, Town} from './types.ts';
+import type {Near, Start, State, Town} from './types.ts';
 import type {Spot} from './location.ts';
 
 export const nearOf = ({showing, near}: Pick<State, 'showing' | 'near'>): Near => ({...near, on: showing.what === 'near'});   // as its panel knows it, and as the phone keeps it
@@ -40,3 +39,4 @@ export function hintLine({near, towns, finding, snag, now = new Date()}: {near: 
 }
 export const moved = (near: Near, to: Spot) => !nearing(near) || !near.gps || milesBetween(to.lat, to.lng, near.lat, near.lng) > .25;   // far enough to be worth moving the map for
 export const sameStart = (a: Near, b: Near) => a.on === b.on && a.lat === b.lat && a.lng === b.lng && a.label === b.label;
+export const capitalized = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);

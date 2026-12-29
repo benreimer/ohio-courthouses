@@ -1,7 +1,7 @@
 // The note being typed. It is saved a moment after typing stops, or at once when something can't wait: another change to the visit, the card closing, or the app being put away.
-import {shared, type State} from './state.ts';
+import {shared} from './state.ts';
+import type {State, Visit} from './types.ts';
 import type {PlaceId} from './ids.ts';
-import type {Visit} from './types.ts';
 type Typed = {id: PlaceId; text: string; saved: (text: string) => void};
 type Store = {get: () => Pick<State, 'visits'>; saveVisit: (id: PlaceId, visit: Visit) => Promise<boolean>};
 

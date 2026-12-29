@@ -1,6 +1,6 @@
 // The map and the header above it.
 import assert from 'node:assert/strict';
-import {it, until, engine, statehouse, tempFile, pause} from './phone.js';
+import {engine, it, pause, statehouse, tempFile, until} from './phone.js';
 const view = app => app.page.evaluate(() => { const [, x, y, k] = document.querySelector('#map > g').getAttribute('transform').match(/translate\((\S+) (\S+)\) scale\((\S+)\)/).map(Number); return {x, y, k, H: document.querySelector('#map').viewBox.baseVal.height}; });
 const middle = (app, s) => app.$(s).evaluate(e => { const b = e.getBoundingClientRect(); return [b.x + b.width / 2, b.y + b.height / 2]; }), near = (a, b, by, why) => assert.ok(Math.hypot(a[0] - b[0], a[1] - b[1]) <= by, `${why}: ${a} and ${b}`);
 const computer = {viewport: {width: 1280, height: 800}, isMobile: false, hasTouch: false, deviceScaleFactor: 1}, visits = codes => ({visits: codes.map(fips => ({fips, visitedOn: '2026-01-05', updatedAt: '2026-01-05T10:00:00.000Z'}))});

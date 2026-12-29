@@ -5,34 +5,17 @@ import * as phone from './store.ts';
 import {planRestore, type BackupFile} from './backup.ts';
 import {restoredText} from './backupView.ts';
 import {oldPhotos, planMerge} from './friends.ts';
-import {GONE, NOTHING_MERGED, mergedText, removedText} from './friendsView.ts';
+import {GONE, mergedText, NOTHING_MERGED, removedText} from './friendsView.ts';
 import {NO_MAP, NO_STORAGE, notMerged, notRestored, notSaved} from './troubleView.ts';
-import {isOwnerId, newPhotoId, randomHex, makeVisit} from './visits.ts';
-import {isMapsApp, type MapsApp} from './directions.ts';
+import {makeVisit} from './visits.ts';
+import {isOwnerId, known, newFriendId, newOwnerId, newPhotoId, type CountyCode, type FriendId, type PlaceId} from './ids.ts';
+import {isMapsApp} from './directions.ts';
 import {cleanNear} from './distance.ts';
 import {isDate, isStamp} from './dates.ts';
-import {known, type CountyCode, type PlaceId} from './ids.ts';
 import {nearOf} from './nearView.ts';
 import {cleanTrip} from './tripView.ts';
-import type {County, Friend, Near, Reach, Showing, Town, Trip, Visit} from './types.ts';
+import type {County, Friend, Near, Open, Reach, Showing, State, Town, Trip, Visit} from './types.ts';
 
-export type Open = {id: CountyCode; from: 'list' | 'map'; n: number};   // n is new every time, so opening the same county again starts its card over
-export type State = Readonly<{
-  counties: readonly County[]; byCode: ReadonlyMap<CountyCode, County>; towns: readonly Town[]; trips: readonly Trip[];   // these come with the app
-  visits: ReadonlyMap<PlaceId, Visit>;    // yours
-  friends: ReadonlyMap<string, Friend>;
-  me: string;                             // a random id that marks this phone's backups, so a friend's app knows whose they are
-  goal: 'mine' | 'all'; mapsApp: MapsApp; lastBackup: string;
-  ready: boolean;                         // the visits have loaded
-  trouble: string;                        // why the last save didn't work
-  open: Open | null;                      // the county whose card is open
-  adding: ReadonlyMap<PlaceId, number>;   // photos on their way in
-  showing: Showing;                       // all of Ohio, near me, or a trip. One value, so two of them can't be on together
-  near: Reach;                            // near me's distance and starting point, also while it is off
-  picking: boolean;                       // waiting for a tap on the map, which will be the starting point
-  fit: number;                            // goes up each time the map should bring what is showing into view
-  update: boolean;                        // a new version of the app is ready
-}>;
 const NONE: State['adding'] = new Map(), OHIO: Showing = {what: 'ohio'}, NEAR: Showing = {what: 'near'}, TRIPS: Showing = {what: 'trips'};
 const reach = (saved: unknown): Reach | null => { const near = cleanNear(saved); if (!near) return null; const {on, ...rest} = near; return rest; };
 
@@ -81,7 +64,7 @@ export function makeShared(store: typeof phone) {
       try {
         const {visits, friends, settings: s} = await store.loadAll(), mine = new Map<PlaceId, Visit>();
         for (const v of visits) if (known(v.id, now.byCode) && isDate(v.visitedOn)) mine.set(v.id, makeVisit(v.visitedOn, v.notes, v.photoIds, v.updatedAt));
-        const me = isOwnerId(s.me) ? s.me : 'u-' + randomHex(8); if (me !== s.me) store.setSetting('me', me);
+        const me = isOwnerId(s.me) ? s.me : newOwnerId(); if (me !== s.me) store.setSetting('me', me);
         const trip = cleanTrip(s.trip, now.trips), near = cleanNear(s.near), showing: Showing = trip ? {what: 'trip', ...trip} : near?.on ? NEAR : now.showing; kept = mine;   // if both were saved, the app was closed before near me was written as off
         set({showing, near: reach(s.near) ?? now.near, fit: now.fit + (trip || near?.on ? 1 : 0), visits: mine, friends: new Map(friends.map(p => [p.id, p])), me, goal: s.goal === 'all' ? 'all' : 'mine', mapsApp: isMapsApp(s.mapsApp) ? s.mapsApp : now.mapsApp, lastBackup: isStamp(s.lastBackup) ? s.lastBackup : '', ready: true});
       } catch { set({trouble: NO_STORAGE}); }
@@ -112,19 +95,19 @@ export function makeShared(store: typeof phone) {
 
     /* ---------- friends ---------- */
     // Each takes an id and looks the friend up when its turn comes, because the screen may still show them as they were.
-    merge: (b: BackupFile, friend: string | undefined, name: string) => inTurn(async () => {   // friend: whose list this replaces
-      const old = friend === undefined ? undefined : now.friends.get(friend), id = old ? old.id : 'f-' + randomHex(4), {visits, photos, missing} = planMerge(b, now.byCode, id);
+    merge: (b: BackupFile, friend: FriendId | undefined, name: string) => inTurn(async () => {   // friend: whose list this replaces
+      const old = friend === undefined ? undefined : now.friends.get(friend), id = old ? old.id : newFriendId(), {visits, photos, missing} = planMerge(b, now.byCode, id);
       if (!Object.keys(visits).length) return NOTHING_MERGED;
       const p: Friend = {id, name: old ? old.name : name, owner: b.owner || (old ? old.owner : ''), mergedAt: new Date().toISOString(), visits};
       try { await store.saveFriend(p, {add: photos, drop: oldPhotos(old, photos)}); } catch (e) { return notMerged(store.isFull(e)); }
       set({friends: swap(now.friends, id, p)}); return mergedText(p.name, old, visits, missing);
     }),
-    rename: (id: string, name: string) => inTurn(async () => {
+    rename: (id: FriendId, name: string) => inTurn(async () => {
       const friend = now.friends.get(id); if (!friend) return GONE;
       const p = {...friend, name}; try { await store.saveFriend(p); } catch (e) { return notSaved(store.isFull(e)); }
       set({friends: swap(now.friends, id, p)}); return '';
     }),
-    remove: (id: string) => inTurn(async () => {
+    remove: (id: FriendId) => inTurn(async () => {
       const friend = now.friends.get(id); if (!friend) return GONE;
       try { await store.removeFriend(friend); } catch (e) { return notSaved(store.isFull(e)); }
       set({friends: swap(now.friends, id, null)}); return removedText(friend.name);

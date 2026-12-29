@@ -1,6 +1,7 @@
 import {test, afterEach} from 'node:test';
 import assert from 'node:assert/strict';
-import {named, whose, askHint, friendLines} from '../../app/friendsView.ts';
+import {askHint, friendLines} from '../../app/friendsView.ts';
+import {named, whose} from '../../app/friends.ts';
 import {keptText} from '../../app/backupView.ts';
 import {hand} from '../../app/share.ts';
 const sam = {id: 'f-1', name: 'Sam', owner: 'u-sam', mergedAt: new Date(2026, 4, 11, 9, 5).toISOString(), visits: {39001: {}, 39041: {}, '39041-2': {}}}, alex = {id: 'f-2', name: 'Alex', owner: '', mergedAt: new Date(2026, 4, 10, 21, 30).toISOString(), visits: {39001: {}}}, now = new Date(2026, 4, 11, 18, 0);

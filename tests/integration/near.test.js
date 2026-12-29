@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {it, until, pause, statehouse} from './phone.js';
+import {it, pause, statehouse, until} from './phone.js';
 const here = {permissions: ['geolocation'], geolocation: statehouse}, icon = () => Object.defineProperty(navigator, 'standalone', {value: true});
 const focus = app => app.page.evaluate(() => document.activeElement.id), circle = app => app.$('#reachline').isVisible(), size = app => app.page.evaluate(() => +document.querySelector('#map g').getAttribute('transform').match(/scale\((.*)\)/)[1]);
 const slow = () => { Object.defineProperty(navigator, 'standalone', {value: true}); navigator.geolocation.getCurrentPosition = (ok, no) => { self.answer = (lat, lng) => ok({coords: {latitude: lat, longitude: lng}}); self.refuse = code => no({code}); }; };   // a phone that answers when the test says so

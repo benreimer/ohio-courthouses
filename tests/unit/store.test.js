@@ -3,7 +3,7 @@ import {test, beforeEach} from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {fakeDb} from './fake-db.js';
-import {visit, jpeg, late} from './made-up.js';
+import {jpeg, late, visit} from './made-up.js';
 let db, store, n = 0;
 beforeEach(async () => { db = fakeDb(); globalThis.indexedDB = db.indexedDB; store = await import(`../../app/store.ts?${++n}`); });   // a fresh copy each time, as if the app had just opened
 const pic = id => ({id, type: 'image/jpeg', data: jpeg(1).buffer});

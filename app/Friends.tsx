@@ -2,19 +2,20 @@
 import {useRef, useState, type ChangeEvent, type FormEvent} from 'react';
 import {readBackup, type BackupFile} from './backup.ts';
 import {unreadable} from './backupView.ts';
-import {tidyName} from './friends.ts';
+import {named, tidyName, whose} from './friends.ts';
 import {Ask} from './Ask.tsx';
 import {removeFriend} from './askView.ts';
-import {askHint, friendLines, named, whose} from './friendsView.ts';
+import {askHint, friendLines} from './friendsView.ts';
 import type {FriendsActions} from './actions.ts';
+import type {FriendId} from './ids.ts';
 import type {Friend} from './types.ts';
 
 export type FriendsProps = {friends: Friend[]; ready: boolean; me: string; actions: FriendsActions};
-type Asking = {merge: BackupFile} | {rename: string};   // what the name form is for. rename: the friend's id
+type Asking = {merge: BackupFile} | {rename: FriendId};   // what the name form is for. rename: the friend's id
 
 // Kept apart from the drawing, because a friend's file can also arrive through Restore.
 export function useFriends({friends, me, actions}: FriendsProps) {
-  const [met, say] = useState(''), [asking, setAsking] = useState<Asking | null>(null), [leaving, setLeaving] = useState('');   // leaving: the id of the friend whose Remove was tapped
+  const [met, say] = useState(''), [asking, setAsking] = useState<Asking | null>(null), [leaving, setLeaving] = useState<FriendId | null>(null);   // leaving: the id of the friend whose Remove was tapped
   async function meet(b: BackupFile) {
     const who = whose(b.owner, me, friends);
     if (who === 'you') return say("That's your own backup. Use Restore for that one.");
@@ -28,7 +29,7 @@ export function useFriends({friends, me, actions}: FriendsProps) {
     if (other && other.id !== asking.rename) return `You already have a friend called ${other.name}.`;
     setAsking(null); say(await actions.rename(asking.rename, name)); return '';
   }
-  const reset = () => { setAsking(null); setLeaving(''); };   // nothing half done is waiting when the menu is opened again
+  const reset = () => { setAsking(null); setLeaving(null); };   // nothing half done is waiting when the menu is opened again
   return {met, say, asking, setAsking, leaving, setLeaving, meet, answer, reset};
 }
 
@@ -41,14 +42,14 @@ export function Friends({friends, ready, actions, flow}: FriendsProps & {flow: R
     let b: BackupFile; try { b = readBackup(await file.arrayBuffer()); } catch (e) { return say(unreadable(file.name, e)); }
     meet(b);
   }
-  async function remove(id: string) { setLeaving(''); say(await actions.remove(id)); }
+  async function remove(id: FriendId) { setLeaving(null); say(await actions.remove(id)); }
   return <div id="friends">
     <h2>Friends</h2>
     <p>Merge a friend's backup file to see their visits on your map in gold. Your own visits don't change.</p>
     <ul id="pallist">{lines.map(({friend: p, detail}) => <li key={p.id}><span><b>{p.name}</b><small>{detail}</small></span>
         <button aria-label={`Rename ${p.name}`} onClick={() => { say(''); setAsking({rename: p.id}); }}>Rename</button>
         <button aria-label={`Remove ${p.name}`} onClick={() => { say(''); setLeaving(p.id); }}>Remove</button></li>)}</ul>
-    {goes && <Ask question={removeFriend(goes.friend.name, goes.detail)} onYes={() => remove(leaving)} onNo={() => setLeaving('')}/>}
+    {goes && <Ask question={removeFriend(goes.friend.name, goes.detail)} onYes={() => remove(goes.friend.id)} onNo={() => setLeaving(null)}/>}
     {asking && 'merge' in asking && <NameForm key="merge" ask="Whose file is this?" hint={askHint(friends)} go="Merge" onName={answer} onCancel={() => setAsking(null)}/>}
     {renamed && <NameForm key={renamed.id} ask="New name" hint="" go="Save" first={renamed.name} onName={answer} onCancel={() => setAsking(null)}/>}
     <div><label className="pick" htmlFor="pal">Merge a friend's file<input id="pal" type="file" accept=".zip,.json,application/zip,application/json" disabled={!ready} onChange={chosen}/></label></div>

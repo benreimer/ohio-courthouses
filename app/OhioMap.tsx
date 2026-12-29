@@ -1,13 +1,12 @@
 // The map: a shape for each county, the outline of the open one, and what the search draws: a circle with its dots and the spot in the middle, or a line with its numbers.
 import {memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent} from 'react';
-import {HOME, W, chart, circle, fitted, nameSpot, path, tenth, zoomed, type Shape, type XY} from './mapView.ts';
+import {chart, circle, fitted, HOME, nameSpot, path, tenth, W, zoomed, type Shape, type XY} from './mapView.ts';
 import {onMap, useFingers} from './useFingers.ts';
 import {OHIO} from './ohio.ts';
 import type {MapActions} from './actions.ts';
-import type {Open} from './state.ts';
+import type {County, Open} from './types.ts';
 import type {Place} from './places.ts';
 import type {Search} from './search.ts';
-import type {County} from './types.ts';
 export type MapProps = {
   counties: readonly County[]; places: Place[]; search: Search; open: Open | null;
   picking: boolean;   // the next tap is the starting point

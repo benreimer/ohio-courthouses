@@ -1,11 +1,10 @@
 // The files that hold visits: writing a backup or a spreadsheet, reading a backup, and working out what restoring one changes.
-import {counted, countyIn, courthouse, secondBuilding, type CountyCode, type PlaceId} from './ids.ts';
+import {counted, countyIn, courthouse, isOwnerId, isPhotoId, secondBuilding, type PlaceId} from './ids.ts';
 import {isStamp, okDate} from './dates.ts';
 import {fullAddress} from './directions.ts';
-import {isOwnerId, isPhotoId, makeVisit, type Visits} from './visits.ts';
+import {makeVisit} from './visits.ts';
+import type {Codes, County, Photo, Visit, Visits} from './types.ts';
 import {readZip} from './zip.ts';
-import type {County, Photo, Visit} from './types.ts';
-export type Codes = ReadonlyMap<CountyCode, County>;
 
 /* ---------- writing ---------- */
 // The counties with something to save: v is the visit, w is the second building.

@@ -1,6 +1,6 @@
 // The version number in the menu opens a list of what changed.
 import assert from 'node:assert/strict';
-import {it, until, loseSignal, VERSION} from './phone.js';
+import {it, loseSignal, until, VERSION} from './phone.js';
 const shown = app => app.$('#changes').isVisible(), said = app => app.$('#news').getAttribute('aria-expanded');
 const onScreen = (app, s) => app.$(s).first().evaluate(e => { const r = e.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; });
 

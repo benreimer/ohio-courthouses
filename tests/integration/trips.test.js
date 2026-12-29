@@ -1,6 +1,6 @@
 // Pre-built trips: "Plan a trip" in the menu, the panel, the list in driving order and the line on the map.
 import assert from 'node:assert/strict';
-import {it, until, tempFile, statehouse, loseSignal, site} from './phone.js';
+import {it, loseSignal, site, statehouse, tempFile, until} from './phone.js';
 import {readBackup} from '../../app/backup.ts';
 const CENTRAL = ['Franklin', 'Madison', 'Fayette', 'Ross', 'Pickaway', 'Fairfield', 'Licking', 'Knox', 'Richland', 'Crawford', 'Marion', 'Morrow', 'Delaware', 'Union'], CODES = ['39049', '39097', '39047', '39141', '39129', '39045', '39089', '39083', '39139', '39033', '39101', '39117', '39041', '39159'];
 const numbered = names => names.map((n, i) => `${i + 1} ${n}`), size = app => app.page.evaluate(() => +document.querySelector('#map g').getAttribute('transform').match(/scale\((.*)\)/)[1]), focus = app => app.page.evaluate(() => document.activeElement.id);

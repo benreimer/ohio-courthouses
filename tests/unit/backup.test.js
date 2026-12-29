@@ -1,10 +1,11 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {countiesWithVisits, csv, backupEntry, photoFileName, backupText, readBackup, readVisits, NewerFile, FORMAT, planRestore} from '../../app/backup.ts';
+import {backupEntry, backupText, countiesWithVisits, csv, FORMAT, NewerFile, photoFileName, planRestore, readBackup, readVisits} from '../../app/backup.ts';
 import {restoredText, unreadable} from '../../app/backupView.ts';
 import {planMerge} from '../../app/friends.ts';
-import {notKept, makeVisit, visitRow, isPhotoId, isOwnerId, newPhotoId, randomHex} from '../../app/visits.ts';
-import {counties, by, adams, delaware, vanWert, visit, early, late, me, jpeg, bytes, zipped, file, plainFile} from './made-up.js';
+import {makeVisit, notKept, visitRow} from '../../app/visits.ts';
+import {isOwnerId, isPhotoId, newPhotoId, randomHex} from '../../app/ids.ts';
+import {adams, by, bytes, counties, delaware, early, file, jpeg, late, me, plainFile, vanWert, visit, zipped} from './made-up.js';
 
 test('a visit keeps its date, note and photos when it is written down and read again', () => {
   const v = visit('2026-01-02', 'Clock tower', ['p-abc123']), r = visitRow('39001', v);

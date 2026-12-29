@@ -1,7 +1,7 @@
 // The two kinds of ID, and what they look like. Saved visits and backups hold them, so these can't change.
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {by, adams, delaware} from './made-up.js';
+import {adams, by, delaware} from './made-up.js';
 const load = () => import('../../app/ids.ts');
 
 test('a courthouse goes by its county code, and a second building by the code with -2, as on every phone so far', async () => {

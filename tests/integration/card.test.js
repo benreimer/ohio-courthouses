@@ -1,6 +1,6 @@
 // The county card in detail: what is kept, what is forgotten, and where the focus goes.
 import assert from 'node:assert/strict';
-import {it, until, day, pause, tempFile} from './phone.js';
+import {day, it, pause, tempFile, until} from './phone.js';
 const focus = app => app.page.evaluate(() => document.activeElement.dataset.f || document.activeElement.dataset.p && 'photo' || document.activeElement.id), row = (app, f) => app.page.evaluate(f => document.querySelector(`#rows [data-f="${f}"]`).click(), f);   // without touching the screen, so nothing loses focus first
 const box = (app, s) => app.$(s).evaluate(e => { const r = e.getBoundingClientRect(); return {top: r.top, bottom: r.bottom, height: r.height}; });
 

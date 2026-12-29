@@ -1,7 +1,7 @@
 // What the county card says. No screen in here, so tests/unit can check it directly.
 import {joinNames} from './friends.ts';
 import {buildingFacts} from './directions.ts';
-import {shortDate, okDate} from './dates.ts';
+import {okDate, shortDate} from './dates.ts';
 import {friendsAt} from './places.ts';
 import type {PlaceId} from './ids.ts';
 import type {Building, Friend, Visit} from './types.ts';

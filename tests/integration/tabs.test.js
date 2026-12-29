@@ -1,6 +1,6 @@
 // The number on each of the three tabs: always how many courthouses that tab opens.
 import assert from 'node:assert/strict';
-import {it, until, statehouse, tempFile} from './phone.js';
+import {it, statehouse, tempFile, until} from './phone.js';
 const read = app => app.page.evaluate(() => [...document.querySelectorAll('#tabs button')].map(b => b.textContent.replace(/\s+/g, ' ').trim()));
 const tabs = (app, all, todo, done, message) => until(() => read(app), [`All ${all}`, `Not visited ${todo}`, `Visited ${done}`], message);
 const opens = async app => { const n = []; for (const t of ['all', 'todo', 'done']) { await app.tap('#t-' + t); n.push((await app.rows()).length); } await app.tap('#t-all'); return n; };

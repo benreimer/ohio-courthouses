@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {it, until, fixture, tempFile} from './phone.js';
+import {fixture, it, tempFile, until} from './phone.js';
 const NASTY = 'Theirs <img src=x onerror=alert(1)>\nsecond line';
 async function pair(phone) {   // two phones: mine, and Sam's, with one courthouse in common
   const me = await (await phone()).open(), sam = await (await phone()).open(); await me.mark('39001', 'My note'); await me.mark('39097', 'Mine at London');

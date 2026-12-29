@@ -1,9 +1,9 @@
 // Makes the files that leave the app: a backup, and a spreadsheet. share.ts hands them over.
-import {backupText, csv, backupEntry, countiesWithVisits, photoFileName} from './backup.ts';
+import {backupEntry, backupText, countiesWithVisits, csv, photoFileName} from './backup.ts';
 import {today} from './dates.ts';
 import {makeZip} from './zip.ts';
 import {photo} from './store.ts';
-import type {State} from './state.ts';
+import type {State} from './types.ts';
 import type {Finished} from './actions.ts';
 
 export async function backupFile({counties, visits, me}: State): Promise<Finished> {

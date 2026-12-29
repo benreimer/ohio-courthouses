@@ -1,7 +1,6 @@
 // What the shared data says about each county, for the map, the list and the counts alike. No screen in here, so tests/unit can check it directly.
 import {courthouse, type CountyCode, type PlaceId} from './ids.ts';
-import type {State} from './state.ts';
-import type {Building, Friend, Visit} from './types.ts';
+import type {Building, Friend, State, Visit} from './types.ts';
 type Known = Pick<State, 'counties' | 'visits' | 'friends' | 'goal'>;
 export type Place = {
   id: CountyCode; county: string; seat: string;

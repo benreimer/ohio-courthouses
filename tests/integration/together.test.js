@@ -1,6 +1,6 @@
 // Moments when two parts of the app meet: the menu, the open card and a save that is still going on.
 import assert from 'node:assert/strict';
-import {it, until, tempFile, day} from './phone.js';
+import {day, it, tempFile, until} from './phone.js';
 import {readBackup} from '../../app/backup.ts';
 
 it('a visit that turns out not to fit on the phone is not in a backup made at the same moment', async ({phone}) => {

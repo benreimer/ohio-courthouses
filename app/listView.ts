@@ -3,9 +3,8 @@ import {joinNames} from './friends.ts';
 import {shortDate} from './dates.ts';
 import type {CountyCode} from './ids.ts';
 import type {Place} from './places.ts';
-import type {Search} from './search.ts';
+import type {Search, Tab} from './search.ts';
 
-export type Tab = 'all' | 'todo' | 'done';
 export type Counts = Record<Tab, number>;
 export type Row = {id: CountyCode; name: string; detail: string; label: string; note: string; look: string; number: string};
 export type Look = {tab: Tab; text: string; ready: boolean};   // text: what is in the search box. ready: the visits have loaded

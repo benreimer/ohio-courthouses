@@ -1,6 +1,6 @@
 // Moves and zooms the map with a finger, two fingers, a mouse, or the wheel with Ctrl.
 import {useEffect, useRef, type RefObject} from 'react';
-import {W, pinched, shifted, zoomed, type View, type XY} from './mapView.ts';
+import {pinched, shifted, W, zoomed, type View, type XY} from './mapView.ts';
 
 // Where on the map a point on the screen is, before any zoom. u: pixels to a map unit
 export function onMap(map: Element, H: number, x: number, y: number): {at: XY; u: number} {

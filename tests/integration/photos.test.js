@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {it, until, fixture} from './phone.js';
+import {fixture, it, until} from './phone.js';
 
 it('photos are shrunk, lose their location, and stay with the visit', async ({phone}) => {
   assert.ok(fs.readFileSync(fixture('pic1.jpg')).includes('Exif'), 'the test picture has location data to lose');

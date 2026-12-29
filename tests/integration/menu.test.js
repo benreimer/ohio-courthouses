@@ -1,6 +1,6 @@
 // The menu, and what happens when one part of the app fails.
 import assert from 'node:assert/strict';
-import {it, until, VERSION, tempFile} from './phone.js';
+import {it, tempFile, until, VERSION} from './phone.js';
 const isOpen = app => app.$('#menubox').isVisible(), focus = app => app.page.evaluate(() => document.activeElement.id);
 const friend = (name = 'sam', fips = '39007') => tempFile(name + '.json', {visits: [{fips, visitedOn: '2026-01-05'}]});
 

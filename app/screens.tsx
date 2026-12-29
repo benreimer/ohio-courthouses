@@ -10,7 +10,8 @@ import {NearMe} from './NearMe.tsx';
 import {OhioMap} from './OhioMap.tsx';
 import {Safe} from './Safe.tsx';
 import {Trips} from './Trips.tsx';
-import {shared, type State} from './state.ts';
+import {shared} from './state.ts';
+import type {Showing, State} from './types.ts';
 import {note} from './note.ts';
 import {nearOf, spotLabel} from './nearView.ts';
 import {placesOf, together, totals, type Place} from './places.ts';
@@ -21,7 +22,6 @@ import {notKept} from './visits.ts';
 import {courthouse, secondBuilding, type CountyCode} from './ids.ts';
 import {settled} from './store.ts';
 import {backupFile, spreadsheetFile} from './files.ts';
-import type {Showing} from './types.ts';
 import type {BackupActions, CardActions, FriendsActions, HeaderActions, MapActions, NearActions, PlanActions, SettingsActions, TripActions} from './actions.ts';
 
 const motion = () => matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth', find = (id: string) => document.getElementById(id);

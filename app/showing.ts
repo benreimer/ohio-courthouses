@@ -1,9 +1,9 @@
 // Which search goes with what is showing. A new kind is added to Showing in types.ts, and TypeScript then asks for it here and in screens.tsx.
 import {EVERYWHERE, type Search} from './search.ts';
-import {nearOf, nearSearch, nearing} from './nearView.ts';
+import {nearing, nearOf, nearSearch} from './nearView.ts';
 import {stopsOn, tripSearch} from './tripView.ts';
 import type {Place} from './places.ts';
-import type {State} from './state.ts';
+import type {State} from './types.ts';
 
 export function searchOf({showing, near, trips}: Pick<State, 'showing' | 'near' | 'trips'>, places: readonly Place[]): Search {
   switch (showing.what) {

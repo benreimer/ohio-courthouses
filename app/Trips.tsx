@@ -3,11 +3,10 @@
 import {useEffect, useRef, useState} from 'react';
 import {directionsLink} from './directions.ts';
 import {findMe, type NoLocation} from './location.ts';
-import {ABOUT, DRIVING, closestStop, daysLine, doneLine, nextLine, nextOf, noStart, stopsOn, tripLine} from './tripView.ts';
+import {ABOUT, closestStop, daysLine, doneLine, DRIVING, nextLine, nextOf, noStart, stopsOn, tripLine} from './tripView.ts';
 import type {TripActions} from './actions.ts';
 import type {Place} from './places.ts';
-import type {MapsApp} from './directions.ts';
-import type {County, OpenTrip, Trip} from './types.ts';
+import type {County, MapsApp, OpenTrip, Trip} from './types.ts';
 export type TripsProps = {trips: readonly Trip[]; open: OpenTrip | null; places: Place[]; counties: readonly County[]; mapsApp: MapsApp; ready: boolean; actions: TripActions};   // open: null while they are being chosen from
 
 export function Trips(props: TripsProps) {

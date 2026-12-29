@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {it, until, day, tempFile, ANDROID} from './phone.js';
+import {ANDROID, day, it, tempFile, until} from './phone.js';
 
 it('starts empty, with all 88 counties', async ({phone}) => {
   const app = await (await phone()).open();
