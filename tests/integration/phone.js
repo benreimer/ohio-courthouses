@@ -92,15 +92,15 @@ class App {   // the app, open on a phone
 // it('does something', async ({phone, t}) => { const p = await phone(); const app = await p.open(); ... })
 export function it(name, options, fn = options) {
   test(name, {timeout: 60000, ...(typeof options === 'object' ? options : {})}, async t => {
-    const phones = [], errors = []; site.edit = null; site.down = false;
+    const phones = [], errors = [], failed = []; site.edit = null; site.down = false;
     const phone = async (o = {}, init = fromIcon) => {
       const c = await browser.newContext({viewport: {width: 390, height: 760}, deviceScaleFactor: 2, isMobile: true, hasTouch: true, userAgent: IPHONE, ...o}); phones.push(c);
       await c.route(/fonts\.g/, r => r.abort()); if (init) await c.addInitScript(init);
       c.setDefaultTimeout(15000);
-      c.open = async (ready = true) => { const page = await c.newPage(); page.on('pageerror', e => errors.push(e.message)); await page.goto(url); const a = new App(page); if (ready) await a.see('#count', /^\d/, 'visits loaded'); return a; };
+      c.open = async (ready = true) => { const page = await c.newPage(); page.on('pageerror', e => errors.push(`${e.message} ${String(e.stack ?? '').split('\n')[0]}`.trim())); page.on('requestfailed', r => failed.push(`${new URL(r.url()).pathname} ${r.failure()?.errorText}`)); await page.goto(url); const a = new App(page); if (ready) await a.see('#count', /^\d/, 'visits loaded'); return a; };
       return c;
     };
-    try { await Promise.race([fn({phone, t, url}), pause(50000).then(() => { throw new Error('stuck for 50 seconds'); })]); assert.deepEqual(errors, [], 'script errors'); }
+    try { await Promise.race([fn({phone, t, url}), pause(50000).then(() => { throw new Error('stuck for 50 seconds'); })]); if (errors.length) throw new Error(`script errors: ${errors.join(' | ')}. Didn't load, newest last: ${failed.slice(-6).join(', ') || 'nothing'}`.replace(/\s+/g, ' ')); }
     catch (e) { if (process.env.SHOTS) for (const [i, p] of phones.flatMap(c => c.pages()).entries()) await p.screenshot({path: path.join(process.env.SHOTS, `${name.replace(/\W+/g, '-')}-${i}.png`)}).catch(() => {}); throw e; }
     finally { site.edit = null; site.down = false; for (const c of phones) await soon(c.close()); }
   });
