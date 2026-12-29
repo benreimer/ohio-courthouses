@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Ohio courthouses</title>
 <meta name="description" content="Track your visits to Ohio's 88 county courthouses.">
-<meta name="app-version" content="0.0.10">
+<meta name="app-version" content="0.0.11">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#1b3f95">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -203,40 +203,7 @@ main{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(320px,.85fr)}
 #menubox{inset:0;width:min(520px,90vw);height:fit-content;max-height:86vh;margin:auto;border-radius:18px}
 body.open{padding-bottom:0}body.open .list{padding-bottom:calc(var(--card-h,260px) + 24px)}}
 </style>
-<section id="card" tabindex="-1" aria-labelledby="who" hidden>
-  <button id="x" aria-label="Close"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15"/></svg></button>
-  <h2 id="who"></h2>
-  <div class="site">
-    <div><p id="where"></p><p id="fact"></p></div>
-    <a class="go" id="go" target="_blank" rel="noopener">Directions</a>
-  </div>
-  <label class="app" for="app">Directions open in
-    <select id="app"><option value="apple">Apple Maps</option><option value="google">Google Maps</option><option value="waze">Waze</option></select>
-  </label>
-  <div class="act">
-    <label for="date">Date visited<input id="date" type="date"></label>
-    <button id="mark">Mark visited</button>
-    <button id="drop" hidden>Remove visit</button>
-  </div>
-  <p id="say" role="status"></p>
-  <div id="more" hidden>
-    <label class="t" for="notes">Notes<textarea id="notes" rows="2" maxlength="5000" placeholder="What stood out?"></textarea></label>
-    <div id="pics" role="group" aria-label="Photos"><label id="add" for="file">Add photos<input id="file" type="file" accept="image/*" multiple></label></div>
-    <p id="oops" role="status" hidden></p>
-  </div>
-  <div id="also" hidden>
-    <h3>Also in this county (doesn't change your count)</h3>
-    <div><p><b id="name2"></b>, <span id="where2"></span></p><p id="fact2"></p></div>
-    <p id="seenby"></p>
-    <div class="two"><button id="seen" aria-pressed="false"></button><a class="go" id="go2" target="_blank" rel="noopener">Directions</a></div>
-  </div>
-  <div id="pals" hidden></div>
-</section>
-
-<section id="big" role="dialog" aria-modal="true" aria-label="Photo" tabindex="-1" hidden>
-  <img id="bigimg" alt="">
-  <div><button id="bin">Delete photo</button><button id="shut">Close</button></div>
-</section>
+<div id="open"></div>
 
 <script type="module" src="main.js"></script>
 </body>

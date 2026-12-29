@@ -1,6 +1,7 @@
-// What each section of the menu can ask the rest of the app to do. screens.tsx supplies these, mostly from state.ts.
+// What the menu and the card can ask the rest of the app to do. screens.tsx supplies these, mostly from state.ts.
 import type {readBackup} from './logic.js';
 import type {Friend} from './friendsView.ts';
+import type {Visit} from './listView.ts';
 export type BackupFile = ReturnType<typeof readBackup>;   // a backup that has been read
 export type Finished = {file: File; at: string};          // a backup that has been made, and when
 type Typing = {finishTyping(): void};   // saves a note that is still being typed
@@ -17,3 +18,11 @@ export type FriendsActions = Typing & {
   remove(friend: Friend): Promise<string>;
 };
 export type SettingsActions = {useMapsApp(app: string): void};
+export type CardActions = Typing & SettingsActions & {
+  visitNow(id: string): Visit | null;   // your visit as it is this moment, with any note still being typed. Ask for this before changing it
+  save(id: string, visit: Visit | null, pictures?: {drop?: string[]}): Promise<boolean>;   // null removes it, and drop deletes photos
+  addPhotos(id: string, files: File[]): Promise<number>;   // answers how many couldn't be read
+  typeNote(id: string, text: string, saved: (text: string) => void): void;
+  leaveNote(): void;
+  close(): void;
+};

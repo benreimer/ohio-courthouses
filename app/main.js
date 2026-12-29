@@ -1,19 +1,18 @@
-// The screen: the map, the card, photos and near me. The list and the menu are in React, and the rest will follow one part at a time.
+// The screen: the header, the map and near me. The list, the menu and the card are in React, and the rest will follow one part at a time.
 // What more than one screen needs is in state.ts. This file reads it, and changes it only through the actions there.
-import {showScreens, openMenu} from './screens.tsx';
+import {showScreens, openMenu, closeCard, drawNow} from './screens.tsx';
 import {shared} from './state.ts';
-import {friendsAt, nearing, placesOf, together, totals} from './places.ts';
-import {photo, settled, clearPhoneCheck} from './store.js';
-import {today, nice, when, okDate, about, route, newId, rec, notKept, num, gap, far, cap, nearest, findTowns, joined} from './logic.js';   // the rules, tested in tests/unit
+import {note} from './note.ts';
+import {nearing, placesOf, together, totals} from './places.ts';
+import {settled, clearPhoneCheck} from './store.js';
+import {when, notKept, num, gap, far, cap, nearest, findTowns} from './logic.js';   // the rules, tested in tests/unit
 const $ = id => document.getElementById(id), NS = 'http://www.w3.org/2000/svg';
 const still = matchMedia('(prefers-reduced-motion:reduce)');
 const shapes = new Map(), labels = new Map();
 const data = shared.get;   // the shared data as it is now
-const now = f => data().visits.get(f) || null;   // a visit here is {d: date, n: notes, p: photo ids, at: when it last changed}
-let edited = false, undo = null, from = null;   // about the open card only
 
-document.addEventListener('visibilitychange', () => { if (document.hidden) commitNote(); else { paint(); follow(); } });
-addEventListener('pagehide', () => commitNote());
+document.addEventListener('visibilitychange', () => { if (document.hidden) note.finish(); else { paint(); follow(); } });
+addEventListener('pagehide', () => { note.finish(); });
 
 /* ---------- drawing ---------- */
 const W = 1000; let H = 1000, k = 1, tx = 0, ty = 0;
@@ -95,160 +94,24 @@ map.addEventListener('pointermove', e => {
 for (const n of ['pointerup', 'pointercancel']) addEventListener(n, e => fingers.delete(e.pointerId));
 map.addEventListener('touchmove', e => { if (e.touches.length > 1) e.preventDefault(); }, {passive: false});
 map.addEventListener('wheel', e => { if (e.ctrlKey || e.metaKey) { e.preventDefault(); zoom(k * Math.exp(-e.deltaY / 180), ...at(e.clientX, e.clientY)); } }, {passive: false});
-map.addEventListener('click', e => { if (moved) return; if (picking) return drop(...at(e.clientX, e.clientY)); const f = e.target.dataset && e.target.dataset.f; if (f) open(f, 'map'); });
+map.addEventListener('click', e => { if (moved) return; if (picking) return drop(...at(e.clientX, e.clientY)); const f = e.target.dataset && e.target.dataset.f; if (f) open(f); });
 
-/* ---------- card ---------- */
-let ask = false;   // waiting for a yes before removing a visit that has photos
-function open(f, via) {
-  commitNote(); if (f !== data().open) forget();
-  const v = now(f);
-  undo = null; edited = false; ask = false; from = via; $('card').scrollTop = 0;
-  $('date').value = v ? v.d : today(); $('notes').value = v ? v.n : ''; $('oops').hidden = true;
-  shared.openCounty(f); paint(); grow();
-  if (via === 'list') $('card').focus({preventScroll: true});
-  if (via === 'map' && innerWidth < 860) {
-    const over = pick.getBoundingClientRect().bottom + 12 - $('card').getBoundingClientRect().top;
-    if (over > 0) scrollBy({top: over, behavior: still.matches ? 'auto' : 'smooth'});
-  }
+function open(f) {   // on a phone the card comes up over the page, so the page moves up until the county can be seen again
+  drawNow(() => shared.openCounty(f, 'map')); if (innerWidth >= 860) return;
+  const over = pick.getBoundingClientRect().bottom + 12 - $('card').getBoundingClientRect().top;
+  if (over > 0) scrollBy({top: over, behavior: still.matches ? 'auto' : 'smooth'});
 }
-function close() {
-  commitNote(); forget();
-  const f = data().open; undo = null; ask = false; shared.openCounty('');
-  if (from === 'list' && f) document.querySelector(`#rows [data-f="${f}"]`)?.focus({preventScroll: true});
-}
-$('x').onclick = close;
-addEventListener('keydown', e => { if (e.key !== 'Escape' || e.defaultPrevented || document.querySelector('dialog[open]')) return;   // the menu closes itself
-  if (picking) aim(false); else if (!$('big').hidden) shut(); else if (data().open) close(); });
-$('date').addEventListener('input', () => { edited = true; });
-$('date').addEventListener('change', () => {
-  edited = true; undo = null; commitNote();
-  const d = $('date').value, sel = data().open, v = now(sel);
-  if (v && okDate(d) && d !== v.d) shared.saveVisit(sel, {...v, d}); else paint();
-});
-$('mark').onclick = () => {
-  if (!edited) $('date').value = today();
-  if (!okDate($('date').value)) return paint();
-  undo = null; $('notes').value = ''; shared.saveVisit(data().open, rec($('date').value));
-};
-$('drop').onclick = () => {
-  commitNote();
-  if (now(data().open).p.length) { ask = true; return paint(); }
-  remove();
-};
-function remove() {
-  const sel = data().open, v = now(sel); ask = false; edited = false; $('date').value = today();
-  undo = v.p.length ? null : v;
-  shared.saveVisit(sel, null, {drop: v.p});
-}
-$('app').value = data().mapsApp;
-$('app').addEventListener('change', () => shared.useMapsApp($('app').value));
-$('seen').onclick = () => { const id = data().open + '-2'; shared.saveVisit(id, now(id) ? null : rec(today())); };
-new ResizeObserver(() => document.body.style.setProperty('--card-h', $('card').offsetHeight + 'px')).observe($('card'));
-$('say').addEventListener('click', e => {
-  if (e.target.id === 'back') { const v = undo; undo = null; $('date').value = v.d; $('notes').value = v.n; edited = true; shared.saveVisit(data().open, v); grow(); }
-  if (e.target.id === 'yes') remove();
-  if (e.target.id === 'no') { ask = false; paint(); }
-});
+addEventListener('keydown', e => { if (picking && e.key === 'Escape' && !e.defaultPrevented && !document.querySelector('dialog[open]')) { e.preventDefault(); aim(false); } });   // before the card hears it
+
+/* ---------- header ---------- */
 $('note').addEventListener('click', e => {
-  if (e.target.id === 'fresh') { commitNote(); settled().then(() => location.reload()); }
+  if (e.target.id === 'fresh') { note.finish(); settled().then(() => location.reload()); }
   if (e.target.id === 'backup') openMenu('zip');
 });
-
-/* ---------- notes: saved a moment after typing stops, or as soon as the card or page closes ---------- */
-let typing = 0, typedIn = null;
-const grow = () => { const t = $('notes'); t.style.height = 'auto'; t.style.height = Math.min(220, t.scrollHeight + 2) + 'px'; };
-$('notes').addEventListener('input', () => { grow(); typedIn = data().open; clearTimeout(typing); typing = setTimeout(commitNote, 1200); });
-$('notes').addEventListener('blur', () => commitNote());
-function commitNote() {
-  if (!typing) return;
-  clearTimeout(typing); typing = 0;
-  const v = now(typedIn), n = $('notes').value;
-  if (v && n !== v.n) shared.saveVisit(typedIn, {...v, n});
-}
-function refill() { const v = now(data().open); if (v) { $('date').value = v.d; $('notes').value = v.n; } paint(); }   // a restore may have changed the open card's visit
-
-/* ---------- photos: shrunk to a JPEG, which also drops location data, and saved with the visit ---------- */
-let working = 0;
-async function shrink(file) {
-  const url = URL.createObjectURL(file);
-  try {
-    const img = new Image(); img.src = url; await img.decode();
-    const s = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement('canvas');
-    c.width = Math.max(1, Math.round(img.naturalWidth * s)); c.height = Math.max(1, Math.round(img.naturalHeight * s));
-    const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, 0, 0, c.width, c.height);
-    const blob = await new Promise(ok => c.toBlob(ok, 'image/jpeg', .82));
-    if (!blob) throw 0;
-    return blob.arrayBuffer();
-  } finally { URL.revokeObjectURL(url); }
-}
-const urls = new Map();   // photo id -> address of the picture in memory, for the open card only
-async function picture(id) {
-  if (urls.has(id)) return urls.get(id);
-  const p = await photo(id); if (!p) throw 0;
-  if (!urls.has(id)) urls.set(id, URL.createObjectURL(new Blob([p.data], {type: 'image/jpeg'})));
-  return urls.get(id);
-}
-const forget = () => { for (const u of urls.values()) URL.revokeObjectURL(u); urls.clear(); };
-const oops = t => { $('oops').textContent = t; $('oops').hidden = !t; };
-$('file').addEventListener('change', async () => {
-  const f = data().open, files = [...$('file').files]; $('file').value = ''; oops(''); commitNote();
-  let bad = 0; working += files.length; paint();
-  for (const file of files) {
-    let bytes = null; try { bytes = await shrink(file); } catch { bad++; }
-    const v = now(f), id = newId(); working--;
-    if (bytes && v) await shared.saveVisit(f, {...v, p: [...v.p, id]}, {add: [{id, type: 'image/jpeg', data: bytes}]}); else paint();
-  }
-  if (bad && data().open === f) oops(bad === 1 ? "One photo couldn't be read. Try saving it as a JPEG first." : `${bad} photos couldn't be read. Try saving them as JPEGs first.`);
-});
-async function view(e) {
-  const b = e.target.closest('button'); if (!b || !b.dataset.p) return;
-  shown = b.dataset.p; viewer = b; $('bigimg').alt = b.getAttribute('aria-label'); $('bin').hidden = e.currentTarget.id !== 'pics'; $('bin').textContent = 'Delete photo'; $('bin').className = ''; $('big').hidden = false; $('big').focus();
-  try { $('bigimg').src = await picture(shown); } catch {}
-}
-let viewer = null;
-$('pics').addEventListener('click', view); $('pals').addEventListener('click', view);
-let shown = null;
-const shut = () => { $('big').hidden = true; $('bigimg').removeAttribute('src'); shown = null; (viewer && viewer.isConnected ? viewer : $('card')).focus({preventScroll: true}); };
-$('shut').onclick = shut;
-$('bin').onclick = () => {
-  if (!$('bin').className) { $('bin').className = 'sure'; $('bin').textContent = 'Delete for good'; return; }
-  const sel = data().open, v = now(sel), id = shown;
-  if (v) shared.saveVisit(sel, {...v, p: v.p.filter(p => p !== id)}, {drop: [id]});
-  shut();
-};
-function paintPics(v) {
-  const key = data().open + v.p.join() + '|' + working;
-  if ($('pics').dataset.key === key) return;
-  $('pics').dataset.key = key;
-  for (const b of [...$('pics').children]) if (b.id !== 'add') b.remove();
-  const words = (b, t) => { const m = document.createElement('em'); m.textContent = t; b.append(m); };
-  v.p.forEach((id, n) => {
-    const b = document.createElement('button'), i = document.createElement('img'); i.alt = ''; b.dataset.p = id; b.setAttribute('aria-label', `Photo ${n + 1} of ${v.p.length}`); b.append(i); $('pics').append(b);
-    const gone = () => { i.remove(); words(b, 'Photo not available'); }; i.onerror = gone; picture(id).then(u => { i.src = u; }, gone);
-  });
-  if (working) { const b = document.createElement('span'); words(b, 'Saving…'); $('pics').append(b); }
-}
-
-/* ---------- friends on the map and the card ---------- */
 $('goal').addEventListener('click', e => { const b = e.target.closest('button'); if (b) shared.setGoal(b.dataset.g); });
 function paintGoal(n) {   // whose visits count: yours, or everyone's together
   $('goal').hidden = !data().friends.size;
   put($('g-mine'), `${n.mine} yours`); put($('g-all'), `${n.together} together`); for (const b of [$('g-mine'), $('g-all')]) b.setAttribute('aria-pressed', String(b.dataset.g === (together(data()) ? 'all' : 'mine')));
-}
-function paintPals() {   // friends' visits on the open card
-  const sel = data().open, who = friendsAt(data(), sel), key = sel + who.map(p => p.id + p.name + p.mergedAt).join(); $('pals').hidden = !who.length;
-  const two = friendsAt(data(), sel + '-2'); put($('seenby'), two.length ? `Seen by ${joined(two.map(p => p.name))}.` : '');
-  if ($('pals').dataset.key === key) return; $('pals').dataset.key = key; $('pals').textContent = '';
-  const h = document.createElement('h3'); h.textContent = who.length === 1 ? "A friend's visit" : "Friends' visits"; $('pals').append(h);
-  for (const p of who) {
-    const v = p.visits[sel], a = document.createElement('article'), t = document.createElement('p'), b = document.createElement('b'); b.textContent = p.name; t.append(b, ', ' + nice(v.visitedOn)); a.append(t);
-    if (v.notes) { const n = document.createElement('p'); n.textContent = v.notes; a.append(n); }
-    if (v.photoIds.length) {
-      const d = document.createElement('div'); d.className = 'shots'; a.append(d);
-      v.photoIds.forEach((id, i) => { const x = document.createElement('button'), g = document.createElement('img'); g.alt = ''; x.dataset.p = id; x.setAttribute('aria-label', `${p.name}'s photo ${i + 1} of ${v.photoIds.length}`); x.append(g); d.append(x); const bad = () => { x.textContent = 'Not available'; }; g.onerror = bad; picture(id).then(u => { g.src = u; }, bad); });
-    }
-    $('pals').append(a);
-  }
 }
 
 /* ---------- near me: a starting point and a distance ----------
@@ -336,7 +199,7 @@ $('hits').addEventListener('click', e => { const li = e.target.closest('li[role=
 function aim(on) {   // the next tap on the map sets the starting point
   if (picking === on) return;
   picking = on; document.querySelector('.map').classList.toggle('picking', on);
-  if (on) { close(); k = 1; tx = ty = 0; place(); scrollTo({top: 0, behavior: still.matches ? 'auto' : 'smooth'}); } else fit();
+  if (on) { closeCard(); k = 1; tx = ty = 0; place(); scrollTo({top: 0, behavior: still.matches ? 'auto' : 'smooth'}); } else fit();
   paint();
 }
 $('spot').onclick = () => aim(!picking);
@@ -381,7 +244,6 @@ function paint() {
     dots.get(p.id).setAttribute('class', 'dot' + tone);
     labels.get(p.id).setAttribute('class', tone.trim());
   }
-  if ($('app').value !== d.mapsApp) $('app').value = d.mapsApp;
   const c = $('count'), shown = d.ready ? String(n.goal) : ''; if (c.dataset.n !== shown) { c.dataset.n = shown; c.firstChild.data = (shown || '–') + ' '; }
   if (picking) line($('note'), 'Tap the map where you are.', 'nopick', 'Cancel');
   else if (d.trouble) line($('note'), d.trouble);
@@ -390,37 +252,11 @@ function paint() {
   else if (loose >= 5) line($('note'), `${loose} visits aren't backed up.`, 'backup', 'Back up');
   else line($('note'), n.goal === 88 ? (together(d) ? 'Together you have visited every one.' : 'You have visited every one.') : n.goal ? `${88 - n.goal} to go.` : "Tap a county once you've seen its courthouse.");
 
-  const sel = d.open; $('card').hidden = !sel; document.body.classList.toggle('open', !!sel);
-  pick.setAttribute('d', sel ? shapes.get(sel).getAttribute('d') : '');
-  if (!sel) return;
-  const c1 = d.byCode.get(sel), my = now(sel), on = !!my, v = $('date').value;
-  paintPals();
-  put($('who'), c1.main.name); put($('where'), `${c1.main.street}, ${c1.main.city}`); put($('fact'), about(c1.main) + (nr ? ` ${far(away.get(sel))} from ${d.near.label}.` : '')); $('go').href = route(d.mapsApp, c1.main);
-  const two = c1.also && c1.also[0], two2 = now(sel + '-2'), on2 = !!two2;
-  $('also').hidden = !two;
-  if (two) {
-    put($('name2'), two.name); put($('where2'), `${two.street}, ${two.city}`); put($('fact2'), about(two)); $('go2').href = route(d.mapsApp, two);
-    $('seen').setAttribute('aria-pressed', String(on2)); $('seen').disabled = !d.ready;
-    put($('seen'), on2 ? 'Seen ' + nice(two2.d) : 'Mark this one seen');
-  }
-  $('date').max = today(); $('mark').hidden = on; $('drop').hidden = !on; $('mark').disabled = $('date').disabled = $('drop').disabled = !d.ready;
-  $('more').hidden = !on; $('notes').disabled = !d.ready;
-  if (on) { if (!typing && !d.trouble && document.activeElement !== $('notes') && $('notes').value !== my.n) { $('notes').value = my.n; grow(); } paintPics(my); }
-  if (!d.ready) line($('say'), d.trouble || 'Loading your visits…');
-  else if (ask) line($('say'), `Remove this visit and delete its ${my && my.p.length === 1 ? 'photo' : (my ? my.p.length : 0) + ' photos'} for good?`, 'yes', 'Remove', 'no', 'Keep');
-  else if (edited && !okDate(v)) line($('say'), v ? "Pick a date that isn't in the future." : 'Pick a date.');
-  else if (d.trouble) line($('say'), d.trouble);
-  else if (undo) line($('say'), 'Visit removed.', 'back', 'Undo');
-  else line($('say'), on ? 'Saved.' : '');
+  pick.setAttribute('d', d.open ? shapes.get(d.open.id).getAttribute('d') : '');
 }
 
 /* ---------- start ---------- */
-showScreens({onOpen: f => open(f, 'list'), finishTyping: commitNote, restored: refill});   // what can be shown before the map has loaded
-let pals = '';
-function changed() {   // after every change to the shared data
-  const key = [...data().friends.values()].map(p => p.id + p.mergedAt).join(); if (key !== pals) { pals = key; forget(); }   // a friend's photos are not what they were
-  paint();
-}
+showScreens();   // what can be shown before the map has loaded
 const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 $('install').hidden = standalone || !/iPhone|iPad|iPod/.test(navigator.userAgent);
 const get = u => fetch(u).then(r => { if (!r.ok) throw 0; return r.json(); });
@@ -428,7 +264,7 @@ try {
   const [list, sites, towns] = await Promise.all([get('counties.json'), get('courthouses.json'), get('towns.json').catch(() => [])]);
   const site = new Map(sites.map(s => [s.fips, s]));
   shared.setPlaces(list.map(c => ({...c, ...site.get(c.fips)})), towns);
-  build(); place(); paint(); shared.watch(changed);
+  build(); place(); paint(); shared.watch(paint);
   await shared.load();
   measure(); fit(); follow();
 } catch { $('note').textContent = "The map didn't load. Check your signal and open the app again."; }

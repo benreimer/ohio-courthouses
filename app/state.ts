@@ -2,7 +2,7 @@
 // Nothing in here is ever changed where it is. An action puts a new copy in its place, so a screen can tell what changed by comparing.
 // What only one screen needs, such as how far the map is zoomed in, stays with that screen.
 import * as phone from './store.js';
-import {APPS, clean, isDate, isId, isStamp, known, mergedText, oldPhotos, planMerge, planRestore, random, rec, restoredText} from './logic.js';
+import {APPS, clean, isDate, isId, isStamp, known, mergedText, newId, oldPhotos, planMerge, planRestore, random, rec, restoredText} from './logic.js';
 import type {Visit} from './listView.ts';
 import type {Friend} from './friendsView.ts';
 import type {BackupFile} from './actions.ts';
@@ -12,6 +12,7 @@ export type County = {fips: string; county: string; seat: string; center: [numbe
 export type Town = [name: string, lat: number, lng: number];
 export type Start = {lat: number; lng: number; label: string; gps: boolean; setAt: string};
 export type Near = {on: boolean; miles: number} & Partial<Start>;
+export type Open = {id: string; from: 'list' | 'map'; n: number};   // n is new every time, so opening the same county again starts its card over
 export type State = Readonly<{
   counties: readonly County[]; byCode: ReadonlyMap<string, County>; towns: readonly Town[];   // these come with the app
   visits: ReadonlyMap<string, Visit>;     // yours, by county code, or code-2 for a second building
@@ -20,15 +21,17 @@ export type State = Readonly<{
   goal: 'mine' | 'all'; mapsApp: string; lastBackup: string; near: Near;
   ready: boolean;                         // the visits have loaded
   trouble: string;                        // why the last save didn't work
-  open: string;                           // the county whose card is open, or ''
+  open: Open | null;                      // the county whose card is open
+  adding: ReadonlyMap<string, number>;    // photos on their way in, by county code
   update: boolean;                        // a new version of the app is ready
 }>;
 type Photo = {id: string; type: string; data: ArrayBuffer};
+const NONE: State['adding'] = new Map();
 
 export function makeShared(store: typeof phone) {
   let now: State = {
     counties: [], byCode: new Map(), towns: [], visits: new Map(), friends: new Map(), me: '', goal: 'mine', mapsApp: /iPhone|iPad|iPod|Macintosh/.test(globalThis.navigator?.userAgent ?? '') ? 'apple' : 'google', lastBackup: '',
-    near: {on: false, miles: 50}, ready: false, trouble: '', open: '', update: false,
+    near: {on: false, miles: 50}, ready: false, trouble: '', open: null, adding: NONE, update: false,
   };
   const watching = new Set<() => void>();
   function set(part: Partial<State>) {
@@ -36,7 +39,18 @@ export function makeShared(store: typeof phone) {
     now = {...now, ...part}; for (const tell of [...watching]) tell();
   }
   const swap = <T,>(all: ReadonlyMap<string, T>, id: string, x: T | null | undefined) => { const next = new Map(all); if (x) next.set(id, x); else next.delete(id); return next; };
-  let slow: ReturnType<typeof setTimeout> | undefined;
+  let slow: ReturnType<typeof setTimeout> | undefined, opened = 0;
+  let kept: State['visits'] = now.visits;   // your visits as the phone has them. now.visits runs ahead of this while a save is being written
+
+  // Shown at once, and taken back if the phone can't write it. also: what else changes at the same moment
+  async function save(id: string, visit: Visit | null, {add = [], drop = []}: {add?: Photo[]; drop?: string[]} = {}, also: Partial<State> = {}) {
+    const v = visit && {...visit, at: new Date().toISOString()}, job = store.saveVisit(id, v, {add, drop});   // before anyone is told, so a screen that asks for a new photo gets it
+    set({visits: swap(now.visits, id, v), trouble: '', ...also});
+    try { await job; kept = swap(kept, id, v); return true; } catch (e) {
+      const current = now.visits.get(id) === (v ?? undefined);   // or else it has changed again since, and that change stays
+      set({visits: current ? swap(now.visits, id, kept.get(id)) : now.visits, trouble: store.why(e)}); return false;
+    }
+  }
 
   return {
     get: () => now,
@@ -48,25 +62,27 @@ export function makeShared(store: typeof phone) {
         const {visits, friends, settings: s} = await store.loadAll(), mine = new Map<string, Visit>();
         for (const v of visits) if (known(v.id, now.byCode) && isDate(v.visitedOn)) mine.set(v.id, rec(v.visitedOn, v.notes, v.photoIds, v.updatedAt));
         const me = isId(s.me) ? s.me : 'u-' + random(8); if (me !== s.me) store.setSetting('me', me);
-        set({visits: mine, friends: new Map(friends.map((p: Friend) => [p.id, p])), me, goal: s.goal === 'all' ? 'all' : 'mine', mapsApp: Object.hasOwn(APPS, s.mapsApp) ? s.mapsApp : now.mapsApp, lastBackup: isStamp(s.lastBackup) ? s.lastBackup : '', near: clean(s.near) || now.near, ready: true});
+        kept = mine; set({visits: mine, friends: new Map(friends.map((p: Friend) => [p.id, p])), me, goal: s.goal === 'all' ? 'all' : 'mine', mapsApp: Object.hasOwn(APPS, s.mapsApp) ? s.mapsApp : now.mapsApp, lastBackup: isStamp(s.lastBackup) ? s.lastBackup : '', near: clean(s.near) || now.near, ready: true});
       } catch { set({trouble: "This phone won't let the app save visits. Close it, open it again, and check that storage isn't full."}); }
     },
 
     /* ---------- your visits ---------- */
-    // Shown at once, and taken back if the phone can't write it. visit: null removes it. add and drop are photos, and photo ids. Answers whether it was saved.
-    async saveVisit(id: string, visit: Visit | null, {add = [], drop = []}: {add?: Photo[]; drop?: string[]} = {}) {
-      const old = now.visits.get(id), v = visit && {...visit, at: new Date().toISOString()};
-      const job = store.saveVisit(id, v, {add, drop});   // before anyone is told, so a screen that asks for a new photo gets it
-      set({visits: swap(now.visits, id, v), trouble: ''});
-      try { await job; return true; } catch (e) {
-        const current = now.visits.get(id) === (v ?? undefined);   // or else it has changed again since, and that change stays
-        set({visits: current ? swap(now.visits, id, old) : now.visits, trouble: store.why(e)}); return false;
+    // visit: null removes it. add and drop are photos, and photo ids. Answers whether it was saved.
+    saveVisit: (id: string, visit: Visit | null, pictures: {add?: Photo[]; drop?: string[]} = {}) => save(id, visit, pictures),
+    async addPhotos(id: string, files: readonly File[], shrink: (file: File) => Promise<ArrayBuffer>): Promise<number> {   // one at a time, each onto the visit as it is by then. Answers how many couldn't be read
+      const coming = (more: number) => { const adding = swap(now.adding, id, (now.adding.get(id) ?? 0) + more); return {adding: adding.size ? adding : NONE}; }; let bad = 0; set(coming(files.length));
+      for (const file of files) {
+        let data: ArrayBuffer | null = null; try { data = await shrink(file); } catch { bad++; }
+        const v = now.visits.get(id), photo = newId();   // no visit: it was removed in the meantime
+        if (data && v) await save(id, {...v, p: [...v.p, photo]}, {add: [{id: photo, type: 'image/jpeg', data}]}, coming(-1)); else set(coming(-1));
       }
+      return bad;
     },
     async restore(b: BackupFile): Promise<string> {
       try {
-        await store.settled(); const was = now.visits, plan = planRestore(b, now.byCode, was); await store.applyRestore(plan);
-        const visits = new Map(now.visits); for (const [id, v] of plan.take as [string, Visit][]) if (visits.get(id) === was.get(id)) visits.set(id, v);   // one marked in the meantime was written after this, so it stays
+        await store.settled(); const was = now.visits, had = kept, plan = planRestore(b, now.byCode, was); await store.applyRestore(plan);
+        const bring = (into: State['visits'], before: State['visits']) => { const all = new Map(into); for (const [id, v] of plan.take as [string, Visit][]) if (all.get(id) === before.get(id)) all.set(id, v); return all; };   // one marked in the meantime was written after this, so it stays
+        const visits = bring(now.visits, was); kept = bring(kept, had);
         const me = b.owner && b.owner !== now.me && !now.lastBackup ? b.owner : now.me; if (me !== now.me) store.setSetting('me', me);   // a new phone carries on as the same person
         set({visits, me, trouble: ''}); return restoredText(plan);
       } catch (e) { return store.why(e, 'The phone is out of storage, so nothing was restored.', "That file couldn't be restored. Nothing was changed."); }
@@ -96,7 +112,8 @@ export function makeShared(store: typeof phone) {
     moveNear(part: Partial<Near>) {   // written once the slider stops
       set({near: clean({...now.near, ...part}) as Near}); clearTimeout(slow); slow = setTimeout(() => store.setSetting('near', now.near), 400);
     },
-    openCounty(open: string) { set({open}); },
+    openCounty(id: string, from: Open['from']) { set({open: {id, from, n: ++opened}}); },
+    closeCounty() { set({open: null}); },
     updateReady() { set({update: true}); },
   };
 }
