@@ -28,6 +28,7 @@ In `app/`, `logic.js` holds the rules. `state.ts` holds everything the screens s
 - `location.ts` asks the phone where it is
 - `photos.ts` makes a photo small on its way in, and reads it back to show
 - `useFingers.ts` moves and zooms the map with fingers, a mouse or the wheel
+- `Ask.tsx` is the one box that asks before anything is deleted, and `askView.ts` has its words
 - `Safe.tsx` keeps one failing part from taking the others with it
 
 ## Tests

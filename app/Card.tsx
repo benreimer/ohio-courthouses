@@ -3,8 +3,10 @@
 import {useEffect, useLayoutEffect, useRef, useState, type ChangeEvent, type RefObject} from 'react';
 import {about, nice, okDate, rec, route, today} from './logic.js';
 import {cardSays, factLine, friendsSaid, seenBy, unread} from './cardView.ts';
+import {deletePhoto, removeVisit} from './askView.ts';
 import {usePicture} from './photos.ts';
 import {useToday} from './useToday.ts';
+import {Ask} from './Ask.tsx';
 import {Safe} from './Safe.tsx';
 import type {CardActions} from './actions.ts';
 import type {Building, County, Open} from './state.ts';
@@ -38,7 +40,7 @@ export function Card(props: CardProps) {
       <button id="x" aria-label="Close" onClick={actions.close}><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15"/></svg></button>
       <Safe part="The card"><Inside {...props} onShow={show}/></Safe>
     </section>
-    {shown && <Viewer key={shown.id} photo={shown} card={card} onDelete={erase} onClose={() => show(null)}/>}
+    {shown && <Viewer key={shown.id} photo={shown} county={county.county} card={card} onDelete={erase} onClose={() => show(null)}/>}
   </>;
 }
 
@@ -52,7 +54,7 @@ function Inside({county, visit, second, adding, miles, start, friends, mapsApp, 
       <a id="go" {...way(main)}>Directions</a>
     </div>
     <label className="app" htmlFor="app">Directions open in <select id="app" value={mapsApp} onChange={e => actions.useMapsApp(e.target.value)}><option value="apple">Apple Maps</option><option value="google">Google Maps</option><option value="waze">Waze</option></select></label>
-    <YourVisit {...{id, visit, ready, trouble, actions}}/>
+    <YourVisit {...{id, county: county.county, visit, ready, trouble, actions}}/>
     {visit && <div id="more">
       <Notes {...{id, visit, actions}}/>
       <Photos {...{id, visit, adding, actions, onShow}}/>
@@ -75,7 +77,7 @@ function Inside({county, visit, second, adding, miles, start, friends, mapsApp, 
 }
 
 /* ---------- the date, and Mark or Remove ---------- */
-function YourVisit({id, visit, ready, trouble, actions}: Pick<CardProps, 'visit' | 'ready' | 'trouble' | 'actions'> & {id: string}) {
+function YourVisit({id, county, visit, ready, trouble, actions}: Pick<CardProps, 'visit' | 'ready' | 'trouble' | 'actions'> & {id: string; county: string}) {
   const [typed, setTyped] = useState<{date: string; over?: string} | null>(null);   // a date that isn't saved yet, and the one it was typed over
   const [asking, ask] = useState(false), [removed, setRemoved] = useState<Visit | null>(null), day = useToday();
   const own = typed && typed.over === visit?.d ? typed.date : null, date = own ?? visit?.d ?? day;
@@ -85,16 +87,18 @@ function YourVisit({id, visit, ready, trouble, actions}: Pick<CardProps, 'visit'
     if (v && okDate(date) && date !== v.d) keep({...v, d: date});
   }
   function mark() { const d = own ?? today(); if (!okDate(d)) return; setRemoved(null); keep(rec(d)); }
-  function remove(v: Visit) { ask(false); setTyped(null); setRemoved(v.p.length ? null : v); actions.save(id, null, {drop: v.p}); }   // photos are gone for good, so there is nothing to undo
-  function drop() { const v = actions.visitNow(id); if (v?.p.length) ask(true); else if (v) remove(v); }
-  const press = {yes: () => { const v = actions.visitNow(id); if (v) remove(v); }, no: () => ask(false), back: () => { setTyped(null); if (removed) actions.save(id, removed); }};
-  const say = cardSays({ready, trouble, visit, asking, typed: own, removed: !!removed});
+  function remove() {
+    const v = actions.visitNow(id); ask(false); if (!v) return; setTyped(null); setRemoved(v.p.length ? null : v); actions.save(id, null, {drop: v.p});   // photos are gone for good, so there is nothing to undo
+  }
+  function undo() { setTyped(null); if (removed) actions.save(id, removed); }
+  const say = cardSays({ready, trouble, visit, typed: own, removed: !!removed});
   return <>
     <div className="act">
       <label htmlFor="date">Date visited<input id="date" type="date" max={day} value={date} disabled={!ready} onChange={e => pick(e.target.value)}/></label>
-      {visit ? <button id="drop" disabled={!ready} onClick={drop}>Remove visit</button> : <button id="mark" disabled={!ready} onClick={mark}>Mark visited</button>}
+      {visit ? <button id="drop" disabled={!ready} onClick={() => { actions.finishTyping(); ask(true); }}>Remove visit</button> : <button id="mark" disabled={!ready} onClick={mark}>Mark visited</button>}
     </div>
-    <p id="say" role="status">{say.text}{say.buttons.map(([name, label]) => <span key={name}> <button id={name} onClick={press[name]}>{label}</button></span>)}</p>
+    <p id="say" role="status">{say.text}{say.undo && <> <button id="back" onClick={undo}>Undo</button></>}</p>
+    {asking && visit && <Ask question={removeVisit(county, visit)} onYes={remove} onNo={() => ask(false)}/>}
   </>;
 }
 
@@ -124,11 +128,12 @@ function Thumb({id, label, gone, yours, onShow}: {id: string; label: string; gon
 }
 
 /* ---------- one photo, as big as the screen ---------- */
-function Viewer({photo, card, onDelete, onClose}: {photo: Shown; card: RefObject<HTMLElement | null>; onDelete: (photo: Shown) => void; onClose: () => void}) {
-  const url = usePicture(photo.id), [sure, setSure] = useState(false), box = useRef<HTMLElement>(null);
+function Viewer({photo, county, card, onDelete, onClose}: {photo: Shown; county: string; card: RefObject<HTMLElement | null>; onDelete: (photo: Shown) => void; onClose: () => void}) {
+  const url = usePicture(photo.id), [asking, ask] = useState(false), box = useRef<HTMLElement>(null);
   useEffect(() => { box.current!.focus(); return () => (photo.button.isConnected ? photo.button : card.current)?.focus({preventScroll: true}); }, [photo, card]);
   return <section id="big" ref={box} role="dialog" aria-modal="true" aria-label="Photo" tabIndex={-1}>
     <img id="bigimg" alt={photo.label} src={url || undefined}/>
-    <div>{photo.yours && <button id="bin" className={sure ? 'sure' : ''} onClick={() => sure ? onDelete(photo) : setSure(true)}>{sure ? 'Delete for good' : 'Delete photo'}</button>}<button id="shut" onClick={onClose}>Close</button></div>
+    <div>{photo.yours && <button id="bin" onClick={() => ask(true)}>Delete photo</button>}<button id="shut" onClick={onClose}>Close</button></div>
+    {asking && <Ask question={deletePhoto(county, photo.label)} onYes={() => onDelete(photo)} onNo={() => ask(false)}/>}
   </section>;
 }

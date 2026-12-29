@@ -1,6 +1,8 @@
 // Friends: merging their backup files, and renaming or removing them. Their visits are never mixed into yours.
 import {useRef, useState, type ChangeEvent, type FormEvent} from 'react';
 import {readBackup, tidyName, unreadable} from './logic.js';
+import {Ask} from './Ask.tsx';
+import {removeFriend} from './askView.ts';
 import {askHint, friendLines, named, whose, type Friend} from './friendsView.ts';
 import type {BackupFile, FriendsActions} from './actions.ts';
 
@@ -9,7 +11,7 @@ type Asking = {merge: BackupFile} | {rename: Friend};   // what the name form is
 
 // Kept apart from the drawing, because a friend's file can also arrive through Restore.
 export function useFriends({friends, me, actions}: FriendsProps) {
-  const [met, say] = useState(''), [asking, setAsking] = useState<Asking | null>(null), [sure, setSure] = useState('');   // sure: the friend whose Remove was tapped once
+  const [met, say] = useState(''), [asking, setAsking] = useState<Asking | null>(null), [leaving, setLeaving] = useState<Friend | null>(null);   // leaving: the friend whose Remove was tapped
   async function meet(b: BackupFile) {
     const who = whose(b.owner, me, friends);
     if (who === 'you') return say("That's your own backup. Use Restore for that one.");
@@ -23,28 +25,26 @@ export function useFriends({friends, me, actions}: FriendsProps) {
     if (other && other.id !== asking.rename.id) return `You already have a friend called ${other.name}.`;
     setAsking(null); say(await actions.rename(asking.rename, name)); return '';
   }
-  const reset = () => { setAsking(null); setSure(''); };   // nothing half done is waiting when the menu is opened again
-  return {met, say, asking, setAsking, sure, setSure, meet, answer, reset};
+  const reset = () => { setAsking(null); setLeaving(null); };   // nothing half done is waiting when the menu is opened again
+  return {met, say, asking, setAsking, leaving, setLeaving, meet, answer, reset};
 }
 
 export function Friends({friends, ready, actions, flow}: FriendsProps & {flow: ReturnType<typeof useFriends>}) {
-  const {met, say, asking, setAsking, sure, setSure, meet, answer} = flow;
+  const {met, say, asking, setAsking, leaving, setLeaving, meet, answer} = flow, lines = friendLines(friends);
   async function chosen(e: ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0]; e.target.value = ''; if (!file) return;
     actions.finishTyping(); setAsking(null); say('Reading the file…');
     let b: BackupFile; try { b = readBackup(await file.arrayBuffer()); } catch (e) { return say(unreadable(file.name, e)); }
     meet(b);
   }
-  async function remove(p: Friend) { say(''); if (sure !== p.id) return setSure(p.id); setSure(''); say(await actions.remove(p)); }
+  async function remove(p: Friend) { setLeaving(null); say(await actions.remove(p)); }
   return <div id="friends">
     <h2>Friends</h2>
     <p>Merge a friend's backup file to see their visits on your map in gold. Your own visits don't change.</p>
-    <ul id="pallist">{friendLines(friends).map(({friend: p, detail}) => {
-      const drop = sure === p.id ? 'Remove for good' : 'Remove';
-      return <li key={p.id}><span><b>{p.name}</b><small>{detail}</small></span>
-        <button aria-label={`Rename ${p.name}`} onClick={() => { say(''); setSure(''); setAsking({rename: p}); }}>Rename</button>
-        <button aria-label={`${drop} ${p.name}`} onClick={() => remove(p)}>{drop}</button></li>;
-    })}</ul>
+    <ul id="pallist">{lines.map(({friend: p, detail}) => <li key={p.id}><span><b>{p.name}</b><small>{detail}</small></span>
+        <button aria-label={`Rename ${p.name}`} onClick={() => { say(''); setAsking({rename: p}); }}>Rename</button>
+        <button aria-label={`Remove ${p.name}`} onClick={() => { say(''); setLeaving(p); }}>Remove</button></li>)}</ul>
+    {leaving && <Ask question={removeFriend(leaving.name, lines.find(l => l.friend.id === leaving.id)?.detail ?? '')} onYes={() => remove(leaving)} onNo={() => setLeaving(null)}/>}
     {asking && ('merge' in asking
       ? <NameForm key="merge" ask="Whose file is this?" hint={askHint(friends)} go="Merge" onName={answer} onCancel={() => setAsking(null)}/>
       : <NameForm key={asking.rename.id} ask="New name" hint="" go="Save" first={asking.rename.name} onName={answer} onCancel={() => setAsking(null)}/>)}

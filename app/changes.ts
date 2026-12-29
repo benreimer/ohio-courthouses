@@ -2,6 +2,10 @@
 // Every release adds its notes here. They are for the people who use the app, and anyone can read them, so nothing personal goes in.
 export type Change = {version: string; date: string; notes: string[]};
 export const CHANGES: Change[] = [
+  {version: '1.0.1', date: '2026-12-29', notes: [
+    'Removing a visit, a photo or a friend now asks in a box that covers the screen, and says what will be deleted.',
+    'The question now mentions a visit’s note as well as its photos.',
+  ]},
   {version: '1.0.0', date: '2026-12-29', notes: [
     'The redesign is finished: every part of the screen now runs on the new foundation, ready for new features.',
     'The map and header are rebuilt behind the scenes, and should look the same.',

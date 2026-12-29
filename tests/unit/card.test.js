@@ -2,7 +2,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {adams, visit} from './made-up.js';
-const load = () => import('../../app/cardView.ts'), one = visit('2026-01-02'), photo = visit('2026-01-02', '', ['p-abc123']), two = visit('2026-01-02', '', ['p-abc123', 'p-abc124']);
+const load = () => import('../../app/cardView.ts'), one = visit('2026-01-02');
 
 test('one line says where things stand, the most pressing first', async () => {
   const {cardSays} = await load(), say = o => { const {text, undo} = cardSays({ready: true, trouble: '', typed: null, visit: null, removed: false, ...o}); return text + (undo ? ' | Undo' : ''); };
