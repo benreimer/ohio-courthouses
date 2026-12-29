@@ -75,3 +75,14 @@ it('a town chosen while the phone is still looking is kept, and so is turning ne
 it('if near me cannot be drawn, it says so, and the list and the card keep going', async ({phone}) => {
   const app = await (await phone(here)).open(); await app.page.evaluate(() => { Date.prototype.toLocaleTimeString = () => { throw new Error('made up'); }; }); await app.tap('#nearon'); await app.see('#near .failed', /^Near me stopped working\./); await app.mark('39049'); await app.count(1);
 });
+it('opening the app moves nothing, and coming straight back does not look again', async ({phone}) => {
+  const p = await phone({}, slow); let app = await p.open(); await app.tap('#nearon'); await app.page.evaluate(() => answer(39.9612, -82.9988)); await app.see('#found', /^17/); await until(async () => (await app.stored('settings')).find(s => s.id === 'near')?.value.lat, 39.9612); await app.close(); app = await p.open(); await app.see('#found', /^17/); assert.equal(await focus(app), '', 'nothing has the focus');
+  await app.page.evaluate(() => { navigator.permissions.query = async () => ({state: 'granted'}); document.dispatchEvent(new Event('visibilitychange')); }); await pause(200); assert.equal(await app.text('#me'), 'Update my location');
+});
+it('a town is still there when near me is turned back on', async ({phone}) => {
+  const app = await (await phone({}, slow)).open(); await app.tap('#nearon'); await app.$('#town').fill('lima'); await app.$('#town').press('Enter'); await app.page.evaluate(() => refuse(2)); await app.see('#me', 'Use my location'); await app.tap('#nearoff'); await app.tap('#nearon'); await app.see('#found', /of Lima/); await pause(100); assert.equal(await app.text('#me'), 'Use my location', 'the phone is not asked');
+});
+it('Tap the map goes up to the map, and Escape in the town list leaves the card open', async ({phone}) => {
+  const app = await (await phone({...here, viewport: {width: 1200, height: 900}, isMobile: false, hasTouch: true})).open(); await app.tap('#nearon'); await app.see('#found', /^17/); await app.county('39049'); await app.$('#town').fill('new'); await until(() => app.$('#hits li').count(), 5); await app.$('#town').press('Escape'); assert.deepEqual([await app.$('#hits').isVisible(), await app.$('#card').isVisible()], [false, true]); await app.$('#town').press('Escape'); assert.equal(await app.$('#card').isVisible(), false);
+  const small = await (await phone(here)).open(); await small.tap('#nearon'); await small.see('#found', /^17/); await small.page.evaluate(() => { scrollTo(0, 500); }); assert.ok(await small.page.evaluate(() => scrollY) > 200); await small.page.evaluate(() => document.querySelector('#spot').click()); await until(() => small.page.evaluate(() => scrollY), 0);
+});
