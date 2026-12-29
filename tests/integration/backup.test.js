@@ -34,6 +34,7 @@ it('the spreadsheet', async ({phone}) => {
 });
 it('a new phone gets everything back', async ({phone}) => {
   const a = await (await phone()).open(); await filled(a); const f = await a.backup(), app = await (await phone()).open();
+  await app.give('#old', f); await app.see('#told', /^That backup was made on another phone\. Whose is it\?/); await app.give('#old', tempFile('notes.txt', 'not a backup')); await app.see('#told', /isn't a backup this app can read/, 'another file, so the question is over');
   await app.give('#old', f); await app.see('#told', /^That backup was made on another phone\. Whose is it\?/); await app.count(0); await app.tap('#ismine'); await app.see('#told', '2 visits added.'); await app.count(2);
   assert.deepEqual(await app.stored('visits'), await a.stored('visits')); assert.deepEqual((await app.stored('photos')).map(p => [p.id, p.size]), (await a.stored('photos')).map(p => [p.id, p.size]));
   await app.county('39097'); await until(() => app.pictures('#pics'), 2); await app.tap('#x'); assert.equal(open(await app.backup()).owner, open(f).owner, 'it carries on as the same person');
