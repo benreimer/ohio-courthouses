@@ -3,7 +3,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {counties, visit} from './made-up.js';
-const load = () => import('../../app/tripView.ts'), places = () => import('../../app/places.ts'), list = () => import('../../app/listView.ts');
+const load = () => import('../../app/tripView.ts'), rules = () => import('../../app/trips.ts'), places = () => import('../../app/places.ts'), list = () => import('../../app/listView.ts');
 const loop = {id: 'oh-loop-test', name: 'Test loop', hours: [2.4, 2.6], stops: [['39001', 60.4, 70], ['39161', 30.2, 41], ['39041', 25.1, 42]]};   // Adams, Van Wert, Delaware, and back
 const big = {...loop, id: 'oh-loop-big', name: 'Big loop', hours: [46, 51], days: 8, stops: loop.stops.map(([id, , min]) => [id, 800.4, min])};
 const trips = [loop, big], ids = stops => stops.map(s => s.id);
@@ -12,7 +12,7 @@ const seen = async (visits, from = '39001', more, trip = loop) => (await load())
 const listed = async (visits, look = {}) => { const stops = await seen(visits), {tripSearch} = await load(), {listView} = await list(); return listView(await every(visits), tripSearch(stops), {tab: 'all', text: '', ready: true, ...look}); };
 
 test('a trip starts where you choose, in the same order, and each stop knows the drive from the one before', async () => {
-  const {stopsOf} = await load(), a = stopsOf(loop, '39001'), b = stopsOf(loop, '39161');
+  const {stopsOf} = await rules(), a = stopsOf(loop, '39001'), b = stopsOf(loop, '39161');
   assert.deepEqual(a, [{id: '39001', n: 1, miles: 25.1, minutes: 42}, {id: '39161', n: 2, miles: 60.4, minutes: 70}, {id: '39041', n: 3, miles: 30.2, minutes: 41}], 'the first one has the way back');
   assert.deepEqual(ids(b), ['39161', '39041', '39001']); assert.deepEqual(b.map(s => s.n), [1, 2, 3]); const sum = x => x.reduce((t, s) => t + s.miles, 0).toFixed(1); assert.equal(sum(a), sum(b), 'the same loop');
   assert.deepEqual(ids(stopsOf(loop, '39999')), ids(a), 'a stop it does not have: from the top'); assert.equal(loop.stops[0][0], '39001', 'the trip itself is never changed');
@@ -55,11 +55,14 @@ test('a trip leaves out and leaves alone every other county, draws its loop with
   assert.deepEqual(s.map, {circle: null, loop: ['39161', '39001'], next: '39161'}); assert.equal(s.byName, false); assert.equal(s.after, 'Then back to Van Wert County: 60 miles, about 70 minutes.'); assert.equal(tripSearch(await seen(['39001', '39161', '39041'])).map.next, null, 'none left');
 });
 test('a saved trip comes back only if it still makes sense', async () => {
-  const {cleanTrip} = await load(); assert.deepEqual(cleanTrip({id: loop.id, from: '39161'}, trips), {id: loop.id, from: '39161'}); assert.deepEqual(cleanTrip({id: loop.id, from: '39999'}, trips), {id: loop.id, from: '39001'}, 'an unknown start: the first stop');
+  const {cleanTrip} = await rules(); assert.deepEqual(cleanTrip({id: loop.id, from: '39161'}, trips), {id: loop.id, from: '39161'}); assert.deepEqual(cleanTrip({id: loop.id, from: '39999'}, trips), {id: loop.id, from: '39001'}, 'an unknown start: the first stop');
   for (const bad of [null, undefined, 5, 'oh-loop-test', {}, {id: 'oh-loop-gone', from: '39001'}, {id: 'constructor'}]) assert.equal(cleanTrip(bad, trips), null);
 });
+test('whether the same trip is still open, from the same stop', async () => {
+  const {sameTrip} = await rules(), open = {id: loop.id, from: '39001'}; assert.equal(sameTrip(open, {what: 'trip', ...open}), true); assert.equal(sameTrip(null, null), true); for (const other of [null, {...open, from: '39161'}, {...open, id: big.id}]) { assert.equal(sameTrip(open, other), false); assert.equal(sameTrip(other, open), false); }
+});
 test('the stop closest to you', async () => {
-  const {closestStop} = await load(), at = new Map([['39001', [39.9612, -82.9988]], ['39041', [40.3, -83.07]], ['39161', [41.04, -83.65]]]); const all = counties.map(c => ({...c, main: {...c.main, at: at.get(c.fips)}}));
+  const {closestStop} = await rules(), at = new Map([['39001', [39.9612, -82.9988]], ['39041', [40.3, -83.07]], ['39161', [41.04, -83.65]]]); const all = counties.map(c => ({...c, main: {...c.main, at: at.get(c.fips)}}));
   assert.equal(closestStop(loop, all, {lat: 40.3, lng: -83.07}), '39041'); assert.equal(closestStop({...loop, stops: loop.stops.slice(0, 2)}, all, {lat: 40.3, lng: -83.07}), '39001');
 });
 test('what people are told about a trip', async () => {

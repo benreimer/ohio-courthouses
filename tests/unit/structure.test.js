@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 const app = new URL('../../app/', import.meta.url), code = Object.fromEntries(fs.readdirSync(app).filter(f => /\.(js|tsx?)$/.test(f)).map(f => [f, fs.readFileSync(new URL(f, app), 'utf8').replace(/\/\/.*$/gm, '')]));
 // The app's rules, one job to a file, and the other files each may lean on. A new one here is a new job, not more work for an old one.
-const RULES = {'dates.ts': [], 'directions.ts': ['types'], 'visits.ts': ['ids', 'types'], 'distance.ts': ['dates', 'ohio', 'types'], 'backup.ts': ['dates', 'directions', 'visits', 'ids', 'types', 'zip'], 'friends.ts': ['backup', 'ids', 'types']};
+const RULES = {'dates.ts': [], 'directions.ts': ['types'], 'visits.ts': ['ids', 'types'], 'distance.ts': ['dates', 'ohio', 'types'], 'backup.ts': ['dates', 'directions', 'visits', 'ids', 'types', 'zip'], 'friends.ts': ['backup', 'ids', 'types'], 'trips.ts': ['distance', 'ids', 'types'], 'settings.ts': ['dates', 'directions', 'distance', 'ids', 'trips', 'types']};
 const using = pattern => Object.keys(code).filter(f => pattern.test(code[f]));
 
 test('only state.ts saves, so no screen can change what is kept behind the others', () => {   // the others may read a photo, or wait for a save
@@ -50,3 +50,4 @@ test('one place opens a backup file, for Restore and Merge alike', () => { asser
 test('one menu of maps apps, and one list of what is in it', () => { assert.deepEqual(using(/Apple Maps|Google Maps|\bWaze\b/).filter(f => f !== 'changes.ts'), ['directions.ts']); assert.deepEqual(using(/<MapsMenu\b/).sort(), ['Card.tsx', 'Settings.tsx']); });
 test('whatever covers the page is a box the keyboard cannot leave, made in one place', () => { assert.deepEqual(using(/role="dialog"|aria-modal/), []); assert.deepEqual(using(/\.showModal\(/).sort(), ['Box.tsx', 'Menu.tsx']); assert.deepEqual(using(/<Box\b/).sort(), ['Ask.tsx', 'Card.tsx']); });
 test('one place waits for the phone to say where it is, for near me and trips alike', () => { assert.deepEqual(using(/\bfindMe\(/), ['useLocate.ts']); assert.deepEqual(using(/\buseLocate[<(]/).filter(f => f !== 'useLocate.ts').sort(), ['NearMe.tsx', 'Trips.tsx']); assert.deepEqual(using(/didn't allow it|long way from Ohio/), ['locationView.ts']); });
+test('a saved setting is checked in one place, and has its starting value there', () => { assert.deepEqual(using(/\bcleanNear\(/), ['settings.ts']); for (const f of ['state.ts', 'store.ts']) assert.doesNotMatch(code[f], /userAgent|'mine'|cleanNear|isStamp|isOwnerId/, f); });
