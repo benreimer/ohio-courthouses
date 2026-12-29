@@ -31,6 +31,15 @@ it("a friend's file given to Restore can be merged instead", async ({phone}) => 
   const {me, mine, file} = await pair(phone); await me.give('#old', file); await me.see('#told', /^That backup was made on another phone\./); assert.deepEqual(await me.stored('visits'), mine);
   await me.tap('#istheirs'); await me.$('#palname').fill('Sam'); await me.tap('#palok'); await me.see('#met', "Merged Sam's file: 2 visits."); assert.deepEqual(await me.stored('visits'), mine);
 });
+const SAM = 'u-1111111111111111', list = (name, codes) => tempFile(name, {owner: SAM, visits: codes.map(fips => ({fips, visitedOn: '2026-01-05'}))}), theirs = async app => (await app.stored('friends')).map(f => [f.name, Object.keys(f.visits)]);
+it('renaming a friend keeps what was merged while the name was being typed', async ({phone}) => {
+  const p = await phone(); let app = await p.open(); await app.merge(list('sam1.json', ['39001']), 'Sam'); await app.tap('#pallist button[aria-label="Rename Sam"]'); await app.give('#old', list('sam2.json', ['39001', '39003', '39005'])); await app.tap('#istheirs'); await app.see('#met', "Merged Sam's file: 3 visits, 2 new.");
+  await app.$('#palname').fill('Samuel'); await app.tap('#palok'); await app.see('#pallist', /Samuel\s*3 visits/); assert.deepEqual(await theirs(app), [['Samuel', ['39001', '39003', '39005']]]); await app.close(); app = await p.open(); await app.see('#g-all', '3 together');
+});
+it('a friend removed while their name was being changed stays removed', async ({phone}) => {
+  const p = await phone(); let app = await p.open(); await app.merge(list('sam1.json', ['39001']), 'Sam'); await app.tap('#pallist button[aria-label="Rename Sam"]'); await app.tap('#pallist button[aria-label="Remove Sam"]'); await app.yes(); await app.see('#met', /^Removed Sam's visits/);
+  await until(() => app.$('#whose').isVisible(), false, 'there is nobody left to rename'); assert.deepEqual(await theirs(app), []); await app.close(); app = await p.open(); assert.equal(await app.$('#goal').isVisible(), false); assert.deepEqual(await theirs(app), []);
+});
 it('several friends, known by name when the file has no id', async ({phone}) => {
   const {me, file} = await pair(phone), plain = tempFile('plain.json', {visits: [{fips: '39007', visitedOn: '2026-01-05'}]}); await me.merge(file, 'Sam');
   assert.equal(await me.merge(plain, 'sam'), "Merged Sam's file: 1 visit, 1 new, 2 removed.", 'the same name replaces that list'); assert.deepEqual(await me.stored('photos'), []); await until(() => me.$('#pallist li').count(), 1);
