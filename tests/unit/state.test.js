@@ -5,7 +5,7 @@ import {fakeDb} from './fake-db.js';
 import {counties, visit, early, late, me, jpeg, file, plainFile} from './made-up.js';
 const load = () => import('../../app/state.ts');
 let db, store, n = 0; const kept = [], towns = [['Lima', 40.74, -84.1]], other = 'u-fedcba9876543210';
-beforeEach(async () => { db = fakeDb(); globalThis.indexedDB = db.indexedDB; kept.length = 0; const s = await import(`../../app/store.js?state${++n}`); store = {...s, setSetting: (id, value) => { kept.push([id, value]); return s.setSetting(id, value); }}; });
+beforeEach(async () => { db = fakeDb(); globalThis.indexedDB = db.indexedDB; kept.length = 0; const s = await import(`../../app/store.ts?state${++n}`); store = {...s, setSetting: (id, value) => { kept.push([id, value]); return s.setSetting(id, value); }}; });
 const pic = id => ({id, type: 'image/jpeg', data: jpeg(1).buffer}), full = "That didn't save: the phone is out of storage.";
 const sam = {id: 'f-1', name: 'Sam', owner: other, mergedAt: early, visits: {39001: {visitedOn: '2026-01-05', notes: '', photoIds: ['f-1-p-abc123']}}};
 async function start({visits = [], friends = [], settings = {me}} = {}) {   // the app, opened on a phone that already holds these
@@ -64,7 +64,7 @@ test('if the same county is marked while a restore writes it, the screen and the
 });
 test('a new phone carries on as the same person, and a phone with a backup of its own does not', async () => {
   const theirs = () => file([{fips: '39001', visitedOn: '2026-01-01'}], {}, other); let s = await start(); await s.restore(await theirs()); assert.equal(s.get().me, other); assert.deepEqual(kept, [['me', other]]);
-  db = fakeDb(); globalThis.indexedDB = db.indexedDB; store = {...await import(`../../app/store.js?state${++n}`)}; s = await start({settings: {me, lastBackup: late}}); await s.restore(await theirs()); assert.equal(s.get().me, me);
+  db = fakeDb(); globalThis.indexedDB = db.indexedDB; store = {...await import(`../../app/store.ts?state${++n}`)}; s = await start({settings: {me, lastBackup: late}}); await s.restore(await theirs()); assert.equal(s.get().me, me);
 });
 test('a restore that does not fit changes nothing', async () => {
   const s = await start({visits: [['39001', visit('2026-01-02')]]}), before = s.get().visits; db.full = 'p-toobig'; const text = await s.restore(await file([{fips: '39161', visitedOn: '2026-01-03', photos: [{id: 'p-toobig', file: 'photos/a.jpg'}]}], {'photos/a.jpg': jpeg(1)})); assert.match(text, /out of storage, so nothing was restored/); assert.equal(s.get().visits, before);

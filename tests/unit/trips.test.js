@@ -77,6 +77,6 @@ test('the six trips: the drives between stops add up to the hours that are shown
   }
 });
 test('the six trips: no drive is shorter than a straight line, or strangely slow or fast', async () => {
-  const {gap} = await import('../../app/logic.js'), at = new Map(read('courthouses.json').map(s => [s.fips, s.main.at]));
+  const {gap} = await import('../../app/logic.ts'), at = new Map(read('courthouses.json').map(s => [s.fips, s.main.at]));
   for (const {id, stops} of read('trips.json')) stops.forEach(([a, miles, minutes], i) => { const b = stops[(i + 1) % stops.length][0], line = gap(...at.get(a), ...at.get(b)); assert.ok(miles >= line - .3 && miles < line * 2, `${id}: ${a} to ${b}, ${miles} miles, ${line.toFixed(1)} in a straight line`); const mph = miles / minutes * 60; assert.ok(mph > 25 && mph < 62, `${id}: ${a} to ${b} at ${mph.toFixed(0)} mph`); });
 });

@@ -8,6 +8,9 @@ export const CHANGES: Change[] = [
     'The trip shows which stop is next, with directions. Marking a visit moves it on to the one after.',
     'Times are for driving only and don’t include traffic. The route data is from OpenStreetMap.',
   ]},
+  {version: '1.0.2', date: '2026-12-29', notes: [
+    'Nothing should look different. The rules behind visits and backups now have stricter checks, so a mistake is caught before a release.',
+  ]},
   {version: '1.0.1', date: '2026-12-29', notes: [
     'Removing a visit, a photo or a friend now asks in a box that covers the screen, and says what will be deleted.',
     'The question now mentions a visit’s note as well as its photos.',

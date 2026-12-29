@@ -1,6 +1,6 @@
 // Made-up counties, visits and backup files for the unit tests.
-import {makeZip} from '../../app/zip.js';
-import {readBackup, rec} from '../../app/logic.js';
+import {makeZip} from '../../app/zip.ts';
+import {readBackup, rec} from '../../app/logic.ts';
 
 const building = (name, city) => ({name, street: '1 Main St', city, zip: '43000', built: '1900', at: [40, -83]});
 export const adams = {fips: '39001', county: 'Adams', seat: 'West Union', main: building('Adams County Courthouse', 'West Union')};

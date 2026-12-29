@@ -2,11 +2,13 @@
 import {memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent} from 'react';
 import {HOME, W, chart, circle, fitted, nameSpot, path, tenth, zoomed, type Shape, type XY} from './mapView.ts';
 import {onMap, useFingers} from './useFingers.ts';
-import {nearest} from './logic.js';
+import {nearest} from './logic.ts';
+import {OHIO} from './ohio.ts';
 import {nearing} from './places.ts';
 import {inOrder, nextOf} from './tripView.ts';
 import type {MapActions} from './actions.ts';
-import type {County, Near, Open, Town} from './state.ts';
+import type {Open} from './state.ts';
+import type {County, Near, Town} from './types.ts';
 import type {Place} from './listView.ts';
 export type MapProps = {
   counties: readonly County[]; places: Place[]; towns: readonly Town[]; near: Near; open: Open | null;
@@ -30,14 +32,14 @@ export function OhioMap({counties, places, towns, near, open, picking, fit, acti
   }, [picking, actions]);
   function tap(e: MouseEvent) {
     if (moved.current) return;
-    if (!picking) { const id = (e.target as SVGElement).dataset.f; if (id) actions.open(id); return; }
+    if (!picking) { const hit = shapes.find(s => s.id === (e.target as SVGElement).dataset.f); if (hit) actions.open(hit.id); return; }
     const {at: [x, y]} = onMap(svg.current!, H, e.clientX, e.clientY), [lat, lng] = ohio.toPlace((x - view.x) / view.k, (y - view.y) / view.k).map(n => +n.toFixed(4)) as [number, number], town = nearest(towns, lat, lng);
     actions.startAt({lat, lng, label: town ? 'your spot near ' + town : 'your spot'});
   }
   const chosen = shapes.find(s => s.id === open?.id);
   function closer() { setView(v => zoomed(v, v.k * 1.8, chosen ? [chosen.centre[0] * v.k + v.x, chosen.centre[1] * v.k + v.y] : [W / 2, H / 2], H)); }   // toward the open county, if there is one
   return <>
-    <svg id="map" ref={svg} role="img" aria-label="Map of Ohio's 88 counties. The list below has the same counties." viewBox={`0 0 ${W} ${H}`} style={{touchAction: view.k > 1.01 ? 'none' : 'pan-y'}} onClick={tap}>
+    <svg id="map" ref={svg} role="img" aria-label={`Map of Ohio's ${OHIO.counties} counties. The list below has the same counties.`} viewBox={`0 0 ${W} ${H}`} style={{touchAction: view.k > 1.01 ? 'none' : 'pan-y'}} onClick={tap}>
       <g transform={`translate(${view.x} ${view.y}) scale(${view.k})`}>
         <Counties shapes={shapes} places={places} reach={reach} trip={trip}/>
         <path id="pick" d={chosen?.outline ?? ''}/>

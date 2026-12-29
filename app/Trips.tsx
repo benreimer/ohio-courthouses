@@ -1,13 +1,14 @@
 // Trips: the pre-built loops to choose from, and the one that is open: what it takes, which stop is next, and where it starts.
 // It takes near me's place on the screen. The list and the map show the stops themselves.
 import {useEffect, useRef, useState} from 'react';
-import {route} from './logic.js';
+import {route} from './logic.ts';
 import {findMe, type NoLocation} from './location.ts';
-import {ABOUT, DRIVING, closestStop, daysLine, doneLine, nextLine, nextOf, noStart, tripLine, type OpenTrip, type Trip} from './tripView.ts';
+import {ABOUT, DRIVING, closestStop, daysLine, doneLine, nextLine, nextOf, noStart, tripLine} from './tripView.ts';
 import type {TripActions} from './actions.ts';
 import type {Place} from './listView.ts';
-import type {County} from './state.ts';
-export type TripsProps = {trips: readonly Trip[]; open: OpenTrip | null; places: Place[]; counties: readonly County[]; mapsApp: string; ready: boolean; actions: TripActions};   // open: null while they are being chosen from
+import type {MapsApp} from './logic.ts';
+import type {County, OpenTrip, Trip} from './types.ts';
+export type TripsProps = {trips: readonly Trip[]; open: OpenTrip | null; places: Place[]; counties: readonly County[]; mapsApp: MapsApp; ready: boolean; actions: TripActions};   // open: null while they are being chosen from
 
 export function Trips(props: TripsProps) {
   const {trips, open, places, ready, actions} = props, trip = trips.find(t => t.id === open?.id);

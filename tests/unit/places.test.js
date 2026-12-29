@@ -1,8 +1,8 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {gap, far, mi, cap, clean, nearest, findTowns, known, full, about, route} from '../../app/logic.js';
-import {by, adams, delaware} from './made-up.js';
+import {gap, far, mi, cap, clean, nearest, findTowns, full, about, route} from '../../app/logic.ts';
+import {adams, delaware} from './made-up.js';
 const towns = JSON.parse(fs.readFileSync(new URL('../../app/towns.json', import.meta.url)));
 const COLUMBUS = [39.9612, -82.9988], CLEVELAND = [41.4993, -81.6944];
 
@@ -46,10 +46,6 @@ test('town search puts names that start with the text first, five at most', () =
   const hits = findTowns(towns, 'co').map(t => t[0]);
   assert.equal(hits.length, 5); for (const h of hits) assert.match(h, /^co/i);
   assert.equal(findTowns(towns, ''), null); assert.equal(findTowns(towns, '  12 '), null); assert.deepEqual(findTowns(towns, 'zzzz'), []);
-});
-test('only real counties, and their second buildings, are accepted', () => {
-  assert.equal(known('39001', by), true); assert.equal(known('39041-2', by), true);
-  for (const bad of ['39002', '39002-2', '39001-3', '']) assert.equal(known(bad, by), false, bad);
 });
 test('addresses and directions', () => {
   assert.equal(full(adams.main), '1 Main St, West Union, OH 43000');

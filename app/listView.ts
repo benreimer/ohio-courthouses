@@ -1,10 +1,11 @@
 // What the list shows: which places, in what order, and the words on each row. No screen in here, so tests/unit can check it directly.
-import {nice, mi, far, joined} from './logic.js';
+import {nice, mi, far, joined} from './logic.ts';
 import {inOrder, type Stop} from './tripView.ts';
+import type {CountyCode} from './ids.ts';
+import type {Visit} from './types.ts';
 
-export type Visit = {d: string; n: string; p: string[]; at: string};   // date, notes, photo ids, last change
 export type Place = {
-  id: string; county: string; seat: string;
+  id: CountyCode; county: string; seat: string;
   visit: Visit | null;       // yours
   friends: string[];         // names of friends who have been
   been: boolean;             // counts toward the goal that is switched on
@@ -13,7 +14,7 @@ export type Place = {
 };
 export type Tab = 'all' | 'todo' | 'done';
 export type Counts = Record<Tab, number>;
-export type Row = {id: string; name: string; detail: string; distance: string; note: string; look: string; stop: string};   // stop: its number on a trip
+export type Row = {id: CountyCode; name: string; detail: string; distance: string; note: string; look: string; stop: string};   // stop: its number on a trip
 export type Search = {tab: Tab; text: string; within: number | null; ready: boolean; trip: boolean};   // within: near me's distance, or null when it is off. trip: one is open
 
 export function rowOf({id, county, seat, visit, friends, miles, stop}: Place): Row {

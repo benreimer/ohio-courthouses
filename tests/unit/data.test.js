@@ -2,7 +2,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {gap} from '../../app/logic.js';
+import {gap} from '../../app/logic.ts';
 const read = f => JSON.parse(fs.readFileSync(new URL('../../app/' + f, import.meta.url)));
 const counties = read('counties.json'), sites = read('courthouses.json'), towns = read('towns.json'), site = new Map(sites.map(s => [s.fips, s]));
 const inOhio = (lat, lng) => lat > 38.3 && lat < 42 && lng > -84.9 && lng < -80.5;
@@ -12,6 +12,11 @@ test('all 88 counties, once each, with a courthouse', () => {
   const codes = Array.from({length: 88}, (_, i) => String(39001 + i * 2));
   assert.deepEqual(counties.map(c => c.fips), codes); assert.deepEqual(sites.map(c => c.fips), codes);
   assert.equal(new Set(counties.map(c => c.county)).size, 88);
+});
+test('the number of counties the app counts toward is the number in the list, and every place in it is close enough to start from', async () => {
+  const {OHIO} = await import('../../app/ohio.ts'), {nearOhio} = await import('../../app/logic.ts'); assert.equal(OHIO.counties, counties.length);
+  for (const {main: {at: [lat, lng]}} of sites) assert.ok(nearOhio({lat, lng})); for (const [n, lat, lng] of towns) assert.ok(nearOhio({lat, lng}), n);
+  for (const far of [{lat: 28.5, lng: -81.4}, {lat: 40, lng: -74}, {lat: 40, lng: -91}, {lat: 46, lng: -83}, {lat: '40', lng: -83}, {}]) assert.equal(nearOhio(far), false, JSON.stringify(far));
 });
 test('every building has a name and a full address', () => {
   for (const s of sites) for (const b of [s.main, ...(s.also || [])]) {

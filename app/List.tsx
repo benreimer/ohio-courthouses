@@ -2,9 +2,10 @@
 // It keeps what was typed and which tab is on to itself. Everything else is handed to it.
 import {memo, useState} from 'react';
 import {listView, type Place, type Row, type Tab} from './listView.ts';
+import type {CountyCode} from './ids.ts';
 
 const TABS: [Tab, string][] = [['all', 'All'], ['todo', 'Not visited'], ['done', 'Visited']];
-export type ListProps = {places: Place[]; within: number | null; trip: boolean; after: string; ready: boolean; onOpen: (id: string) => void};   // after: said below the last stop of a trip
+export type ListProps = {places: Place[]; within: number | null; trip: boolean; after: string; ready: boolean; onOpen: (id: CountyCode) => void};   // after: said below the last stop of a trip
 
 export function List({places, within, trip, after, ready, onOpen}: ListProps) {
   const [tab, setTab] = useState<Tab>('all'), [text, setText] = useState('');

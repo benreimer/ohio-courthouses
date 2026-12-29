@@ -1,7 +1,7 @@
 // Which maps app opens directions, which version of the app this is, and what changed in each one.
 import {useEffect, useRef} from 'react';
 import {CHANGES} from './changes.ts';
-import {nice} from './logic.js';
+import {nice} from './logic.ts';
 import type {SettingsActions} from './actions.ts';
 export type SettingsProps = {mapsApp: string; version: string; actions: SettingsActions};
 type News = {news: boolean; onNews: (open: boolean) => void};   // held by the menu, which closes it

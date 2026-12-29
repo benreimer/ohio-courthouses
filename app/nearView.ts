@@ -1,8 +1,8 @@
 // What the near me panel says. No screen in here, so tests/unit can check it directly.
-import {far, gap, nearest, when} from './logic.js';
+import {far, gap, nearest, when} from './logic.ts';
 import {nearing} from './places.ts';
 import type {Place} from './listView.ts';
-import type {Near, Town} from './state.ts';
+import type {Near, Town} from './types.ts';
 import type {Spot} from './location.ts';
 
 export function foundLine(near: Near, places: Place[], ready: boolean): string {   // ready: the visits have loaded, so it is known what is left

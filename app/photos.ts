@@ -1,6 +1,6 @@
 // Photos: made small on their way in, and read back one at a time to show.
 import {useEffect, useState} from 'react';
-import {photo} from './store.js';
+import {photo} from './store.ts';
 
 export async function shrink(file: File): Promise<ArrayBuffer> {   // a JPEG, 1600 pixels on its long side. This also drops where it was taken
   const url = URL.createObjectURL(file);

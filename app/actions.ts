@@ -1,9 +1,7 @@
 // What each part of the screen can ask the rest of the app to do. screens.tsx supplies these, mostly from state.ts.
-import type {readBackup} from './logic.js';
-import type {Friend} from './friendsView.ts';
-import type {Visit} from './listView.ts';
-import type {Near, Start} from './state.ts';
-export type BackupFile = ReturnType<typeof readBackup>;   // a backup that has been read
+import type {CountyCode, PlaceId} from './ids.ts';
+import type {BackupFile} from './logic.ts';
+import type {Friend, Near, Start, Visit} from './types.ts';
 export type Finished = {file: File; at: string};          // a backup that has been made, and when
 type Typing = {finishTyping(): void};   // saves a note that is still being typed
 // Restore, merge, rename and remove answer with what to tell the person. A failed save is told too, and changes nothing.
@@ -21,10 +19,10 @@ export type FriendsActions = Typing & {
 export type SettingsActions = {useMapsApp(app: string): void};
 export type PlanActions = {plan(): void};   // leaves the menu for the trips
 export type CardActions = Typing & SettingsActions & {
-  visitNow(id: string): Visit | null;   // your visit as it is this moment, with any note still being typed. Ask for this before changing it
-  save(id: string, visit: Visit | null, pictures?: {drop?: string[]}): Promise<boolean>;   // null removes it, and drop deletes photos
-  addPhotos(id: string, files: File[]): Promise<number>;   // answers how many couldn't be read
-  typeNote(id: string, text: string, saved: (text: string) => void): void;
+  visitNow(id: PlaceId): Visit | null;   // your visit as it is this moment, with any note still being typed. Ask for this before changing it
+  save(id: PlaceId, visit: Visit | null, pictures?: {drop?: string[]}): Promise<boolean>;   // null removes it, and drop deletes photos
+  addPhotos(id: PlaceId, files: File[]): Promise<number>;   // answers how many couldn't be read
+  typeNote(id: PlaceId, text: string, saved: (text: string) => void): void;
   leaveNote(): void;
   close(): void;
 };
@@ -36,13 +34,13 @@ export type NearActions = {
 export type TripActions = {
   open(id: string): void;       // one of the trips
   startAt(stop: string): void;
-  see(id: string): void;        // that county's card
+  see(id: CountyCode): void;    // that county's card
   choose(): void;               // back to all the trips
   close(): void;
 };
 export type HeaderActions = {stopPicking(): void; reload(): void; openBackup(): void};
 export type MapActions = {
-  open(id: string): void;
+  open(id: CountyCode): void;
   startAt(spot: Pick<Start, 'lat' | 'lng' | 'label'>): void;   // the tap that was waited for
   stopPicking(): void;
 };

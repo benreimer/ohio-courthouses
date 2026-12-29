@@ -1,12 +1,11 @@
 // Pre-built trips: loops that stop at each courthouse once. The order of the stops, which one is next, and what the panel says.
 // No screen in here, so tests/unit can check it directly.
-import {gap} from './logic.js';
+import {gap} from './logic.ts';
 import type {Place} from './listView.ts';
-import type {County} from './state.ts';
+import type {CountyCode} from './ids.ts';
+import type {County, OpenTrip, Trip} from './types.ts';
 import type {NoSpot, Spot} from './location.ts';
-export type Trip = {id: string; name: string; hours: [low: number, high: number]; days?: number; stops: [id: string, milesToNext: number, minutesToNext: number][]};   // the last one leads back to the first
-export type OpenTrip = {id: string; from: string};   // from: the stop it starts at
-export type Stop = {id: string; n: number; miles: number; minutes: number};   // the drive is the one from the stop before. For stop 1 that is the way back
+export type Stop = {id: CountyCode; n: number; miles: number; minutes: number};   // the drive is the one from the stop before. For stop 1 that is the way back
 type OnTrip = Place & {stop: Stop};
 
 export function stopsOf({stops}: Trip, from: string): Stop[] {
@@ -17,8 +16,8 @@ export function cleanTrip(v: unknown, trips: readonly Trip[]): OpenTrip | null {
   const {id, from} = (v ?? {}) as Partial<OpenTrip>, trip = trips.find(t => t.id === id);
   return trip ? {id: trip.id, from: trip.stops.some(s => s[0] === from) ? from! : trip.stops[0]![0]} : null;
 }
-export function closestStop({stops}: Trip, counties: readonly County[], {lat, lng}: Spot): string {
-  const at = new Map(counties.map(c => [c.fips, c.main.at])), far = (id: string) => gap(lat, lng, ...at.get(id)!); return stops.map(s => s[0]).reduce((a, b) => far(b) < far(a) ? b : a);
+export function closestStop({stops}: Trip, counties: readonly County[], {lat, lng}: Spot): CountyCode {
+  const at = new Map(counties.map(c => [c.fips, c.main.at])), far = (id: CountyCode) => gap(lat, lng, ...at.get(id)!); return stops.map(s => s[0]).reduce((a, b) => far(b) < far(a) ? b : a);
 }
 
 /* ---------- the places on the open trip ---------- */

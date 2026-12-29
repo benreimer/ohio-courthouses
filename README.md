@@ -13,11 +13,15 @@ Open the address on a phone, add it to the home screen, and use it from the icon
 - `app/` is the app
 - `dist/` is what phones load. `npm run build` makes it from `app/`, and it isn't kept in the repository
 - `src/` holds the courthouse, county, town and trip lists, and the scripts that check them and write the JSON files in `app/`
+- `tests/types/` holds mix-ups that TypeScript has to refuse. `npm run types` checks them
 - `tests/unit/` checks the rules, storage, the data and the release files, in a few seconds
 - `tests/integration/` runs the whole app at phone size in a browser, in about a minute
 
-In `app/`, `logic.js` holds the rules. `state.ts` holds everything the screens share, and the only actions that can change it; it never changes anything where it is, but puts a new copy in its place. `store.js` writes it to the phone, and only `state.ts` asks it to. The screen is React with TypeScript. `main.js` only starts things, and `index.html` only holds the styles and a place for React to draw.
+In `app/`, `logic.ts` holds the rules. `state.ts` holds everything the screens share, and the only actions that can change it; it never changes anything where it is, but puts a new copy in its place. `store.ts` writes it to the phone, and only `state.ts` asks it to. Everything is TypeScript, with React for the screen, except the two files that start things: `main.js` starts the app, and `sw.js` keeps a copy of it on the phone. `main.js` does nothing else, and `index.html` only holds the styles and a place for React to draw.
 
+- `types.ts` has the shapes of what the app keeps: counties, visits, friends and photos
+- `ids.ts` has the two kinds of ID, a county's code and a place to visit. They look alike, so each has its own type, and `npm run types` fails if one is passed for the other. Only this file knows how a second building's ID is made
+- `ohio.ts` has the numbers that are only true of Ohio
 - `*View.ts` files work out what a part of the screen should say, with no screen in them
 - `*.tsx` files draw it
 - `screens.tsx` is the whole screen, and the one place React starts. Each part there reads what it needs from `state.ts`, and is drawn again only when that changes

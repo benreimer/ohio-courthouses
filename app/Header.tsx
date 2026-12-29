@@ -1,13 +1,14 @@
 // The line and the count at the top, whose visits count, and the reminder to add the app to the home screen.
 import {useState} from 'react';
-import {ALL, topLine, type Top} from './headerView.ts';
+import {OHIO} from './ohio.ts';
+import {topLine, type Top} from './headerView.ts';
 import type {HeaderActions} from './actions.ts';
 
 export function Tally({actions, ...top}: Omit<Top, 'all'> & {actions: HeaderActions}) {
-  const {text, button} = topLine({...top, all: ALL}), press = {nopick: actions.stopPicking, fresh: actions.reload, backup: actions.openBackup};
+  const {text, button} = topLine({...top, all: OHIO.counties}), press = {nopick: actions.stopPicking, fresh: actions.reload, backup: actions.openBackup};
   return <div className="tally">
     <p id="note" role="status">{text}{button && <> <button id={button[0]} onClick={press[button[0]]}>{button[1]}</button></>}</p>
-    <p id="count" aria-live="polite">{top.ready ? top.seen : '–'} <small>of {ALL}</small></p>
+    <p id="count" aria-live="polite">{top.ready ? top.seen : '–'} <small>of {OHIO.counties}</small></p>
   </div>;
 }
 export function Goal({mine, together, shared, onGoal}: {mine: number; together: number; shared: boolean; onGoal: (goal: 'mine' | 'all') => void}) {   // shared: friends' visits count too

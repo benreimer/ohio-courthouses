@@ -1,0 +1,70 @@
+// The only file that saves. Everything stays on this phone, in one IndexedDB database.
+//   visits:   {id: which place, visitedOn, notes, photoIds, updatedAt}
+//   photos:   {id, type, data: the JPEG's bytes}
+//   friends:  {id, name, owner: the id in their backup files, mergedAt, visits: {place: {visitedOn, notes, photoIds}}}
+//             a copy of what a friend's last file said; their photos are in photos, with the friend's id in front
+//   settings: {id: 'near' | 'mapsApp' | 'lastBackup' | 'goal' | 'me', value}
+// Each action settles only once the phone has written everything, or nothing.
+import {row, type RestorePlan} from './logic.ts';
+import type {PlaceId} from './ids.ts';
+import type {Friend, Photo, Visit} from './types.ts';
+export type Pictures = {add?: Photo[]; drop?: string[]};   // photos to write with a save, and ids of photos to delete
+const NAME = 'courthouses', STORES = ['visits', 'photos', 'settings', 'friends'];   // the name can't change: saved visits are under it
+
+let opening: Promise<IDBDatabase> | null = null;
+const open = () => opening ||= new Promise<IDBDatabase>((ok, no) => {
+  const r = indexedDB.open(NAME, 2);
+  r.onupgradeneeded = () => { for (const n of STORES) if (!r.result.objectStoreNames.contains(n)) r.result.createObjectStore(n, {keyPath: 'id'}); };
+  r.onsuccess = () => { const d = r.result; d.onclose = () => { opening = null; }; d.onversionchange = () => { d.close(); opening = null; }; ok(d); };
+  r.onerror = () => { opening = null; no(r.error); };
+});
+type Work<T> = (...stores: IDBObjectStore[]) => {readonly result: T} | void;
+async function disk<T>(names: string[], mode: IDBTransactionMode, fn: Work<T>, again = true): Promise<T | undefined> {   // runs fn with the stores named
+  try {
+    const d = await open();
+    return await new Promise<T | undefined>((ok, no) => {
+      const t = d.transaction(names, mode), q = fn(...names.map(n => t.objectStore(n)));
+      t.oncomplete = () => ok(q ? q.result : undefined); t.onabort = () => no(t.error || new Error('The save was stopped'));
+    });
+  } catch (e) {
+    if (!again || isFull(e)) throw e;
+    opening = null; return disk(names, mode, fn, false);   // iOS can drop the database while the app is in the background
+  }
+}
+const write = (names: string[], fn: Work<unknown>): Promise<unknown> => disk(names, 'readwrite', fn);
+
+/* ---------- when it goes wrong ---------- */
+export const isFull = (e: unknown) => (e as Error | null)?.name === 'QuotaExceededError';
+export const why = (e: unknown, full = "That didn't save: the phone is out of storage.", other = "That didn't save. Close the app, open it again and retry.") => isFull(e) ? full : other;
+
+/* ---------- reading ---------- */
+const all = async <T,>(name: string) => await disk<T[]>([name], 'readonly', s => s.getAll()) ?? [];
+type Row = {[k in keyof ReturnType<typeof row>]: unknown};   // a visit as it was written down, by whichever version of the app did
+export async function loadAll() {
+  const [visits, settings, friends] = await Promise.all([all<Row>('visits'), all<{id: string; value: unknown}>('settings'), all<Friend>('friends')]);
+  return {visits, friends, settings: Object.fromEntries(settings.map(s => [s.id, s.value])) as Record<string, unknown>};
+}
+export const photo = (id: string) => queue.then(() => disk<Photo | undefined>(['photos'], 'readonly', s => s.get(id)));   // after anything still being saved, so a photo just added is found. undefined if it isn't there
+
+/* ---------- saving ---------- */
+let queue: Promise<unknown> = Promise.resolve();   // visits are written one at a time, in the order they were made
+export const settled = () => queue;
+export function saveVisit(id: PlaceId, visit: Visit | null, {add = [], drop = []}: Pictures = {}): Promise<unknown> {   // null removes it
+  const job = queue.then(() => write(['visits', 'photos'], (vs, ps) => {
+    if (visit) vs.put(row(id, visit)); else vs.delete(id);
+    for (const p of drop) ps.delete(p);
+    for (const p of add) ps.put(p);
+  }));
+  queue = job.catch(() => {}); return job;
+}
+export const applyRestore = ({take, photos, drop}: Pick<RestorePlan, 'take' | 'photos' | 'drop'>) => write(['visits', 'photos'], (vs, ps) => {
+  for (const [id, v] of take) vs.put(row(id, v)); for (const p of photos) ps.put(p); for (const id of drop) ps.delete(id);
+});
+export const saveFriend = (friend: Friend, {add = [], drop = []}: Pictures = {}) => write(['friends', 'photos'], (fs, ps) => {
+  fs.put(friend); for (const p of add) ps.put(p); for (const id of drop) ps.delete(id);
+});
+export const removeFriend = (friend: Friend) => write(['friends', 'photos'], (fs, ps) => {
+  fs.delete(friend.id); for (const v of Object.values(friend.visits)) for (const id of v.photoIds) ps.delete(id);
+});
+export const setSetting = (id: string, value: unknown) => write(['settings'], s => s.put({id, value})).catch(() => {});   // losing a setting isn't worth a message
+export const clearPhoneCheck = () => { try { indexedDB.deleteDatabase('phone-check'); } catch {} };   // left over from the first test page
