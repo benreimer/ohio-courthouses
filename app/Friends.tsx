@@ -1,6 +1,7 @@
 // Friends: merging their backup files, and renaming or removing them. Their visits are never mixed into yours.
 import {useRef, useState, type ChangeEvent, type FormEvent} from 'react';
-import {readBackup, tidyName, unreadable, type BackupFile} from './logic.ts';
+import {readBackup, unreadable, type BackupFile} from './logic.ts';
+import {tidyName} from './friends.ts';
 import {Ask} from './Ask.tsx';
 import {removeFriend} from './askView.ts';
 import {askHint, friendLines, named, whose} from './friendsView.ts';

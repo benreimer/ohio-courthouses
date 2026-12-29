@@ -1,5 +1,5 @@
 // What the list shows: the search decides which places and in what order, and this makes the rows and the tabs. No screen in here, so tests/unit can check it directly.
-import {joined} from './logic.ts';
+import {joined} from './friends.ts';
 import {nice} from './dates.ts';
 import type {CountyCode} from './ids.ts';
 import type {Place} from './places.ts';

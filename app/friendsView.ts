@@ -1,5 +1,5 @@
 // Whose file is it, and what the friends list says. No screen in here, so tests/unit can check it directly.
-import {mains} from './logic.ts';
+import {mains} from './friends.ts';
 import {when} from './dates.ts';
 import type {Friend} from './types.ts';
 

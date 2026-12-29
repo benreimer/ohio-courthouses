@@ -1,6 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {logged, csv, entry, photoFile, backupText, readBackup, readVisits, unreadable, NewerFile, FORMAT, planRestore, restoredText, planMerge} from '../../app/logic.ts';
+import {logged, csv, entry, photoFile, backupText, readBackup, readVisits, unreadable, NewerFile, FORMAT, planRestore, restoredText} from '../../app/logic.ts';
+import {planMerge} from '../../app/friends.ts';
 import {notKept, rec, row, isPic, isId, newId, random} from '../../app/visits.ts';
 import {counties, by, adams, delaware, vanWert, visit, early, late, me, jpeg, bytes, zipped, file, plainFile} from './made-up.js';
 
