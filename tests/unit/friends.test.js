@@ -18,6 +18,10 @@ test("odd things in a friend's file are left out", async () => {
   assert.deepEqual(p.visits, {39161: {visitedOn: '2026-01-01', notes: '', photoIds: []}}); assert.equal(p.missing, 1);
   assert.equal(planMerge(plainFile([{fips: '39001', visitedOn: '2026-01-02', notes: 'x'.repeat(6000)}]), by, 'f-1').visits['39001'].notes.length, 5000);
 });
+test("a photo id too long to carry the friend's id counts as missing", async () => {
+  const long = 'p-' + 'a'.repeat(60), p = planMerge(await file([{fips: '39001', visitedOn: '2026-01-02', photos: [{id: long, file: 'photos/a.jpg'}, {id: 'p-abc123', file: 'photos/a.jpg'}]}], {'photos/a.jpg': jpeg(1)}), by, 'f-1');
+  assert.deepEqual(p.visits['39001'].photoIds, ['f-1-p-abc123']); assert.equal(p.missing, 1); assert.equal(p.photos.length, 1);
+});
 test('a newer file from the same friend drops the photos it no longer has', () => {
   const old = {visits: {39001: {photoIds: ['f-1-a', 'f-1-b']}, 39041: {photoIds: ['f-1-c']}}};
   assert.deepEqual(oldPhotos(old, [{id: 'f-1-b'}]), ['f-1-a', 'f-1-c']); assert.deepEqual(oldPhotos(undefined, []), []);

@@ -12,7 +12,8 @@ export function when(iso, now = new Date()) {
 }
 export const isStamp = s => typeof s === 'string' && /^\d{4}-\d\d-\d\dT/.test(s) && !isNaN(Date.parse(s));
 export const isDate = s => typeof s === 'string' && /^\d{4}-\d\d-\d\d$/.test(s);
-export const okDate = d => isDate(d) && d >= '1900-01-01' && d <= today();
+const real = s => { const [y, m, d] = s.split('-').map(Number), t = new Date(Date.UTC(y, m - 1, d)); return t.getUTCMonth() === m - 1 && t.getUTCDate() === d; };   // no month 13 or 30 February
+export const okDate = d => isDate(d) && real(d) && d >= '1900-01-01' && d <= today();
 
 /* ---------- courthouses ---------- */
 export const known = (id, by) => by.has(id) || (id.endsWith('-2') && by.has(id.slice(0, -2)));   // -2 is the county's second building
@@ -65,36 +66,48 @@ export function csv(list) {
 export const photoFile = (c, v, id) => `photos/${c.county.replace(/ /g, '-')}-${v.d}-${id}.jpg`;
 export const entry = ({c, v, w}, photos) => ({fips: c.fips, county: c.county, courthouse: c.main.name, address: full(c.main), visitedOn: v ? v.d : null, notes: v ? v.n : '', updatedAt: v ? v.at : '', photos,
   ...(c.also ? {secondBuilding: {name: c.also[0].name, address: full(c.also[0]), seenOn: w ? w.d : null, updatedAt: w ? w.at : ''}} : {})});
-export const backupText = (owner, visits, madeAt) => JSON.stringify({from: 'Ohio courthouses', format: 2, owner, madeAt, visits}, null, 2);
+export const FORMAT = 2;   // raise this whenever a backup holds something that older versions of the app would lose
+export const backupText = (owner, visits, madeAt) => JSON.stringify({from: 'Ohio courthouses', format: FORMAT, owner, madeAt, visits}, null, 2);
 
-// Reads a backup from this app (ZIP with photos) or from the Claude version (JSON, no photos). Throws if it is neither.
+// Reads a backup from this app (ZIP with photos) or from the Claude version (JSON, no photos).
+// Throws if it is neither, or a NewerFile if it comes from a later version of the app than this one.
+export class NewerFile extends Error {}
 export function readBackup(bytes) {
   const zip = new Uint8Array(bytes, 0, Math.min(2, bytes.byteLength)).join() === '80,75' ? readZip(bytes) : null;
   const data = JSON.parse(new TextDecoder().decode(zip ? zip.get('visits.json') : bytes)); if (!data || !Array.isArray(data.visits)) throw new Error('not a backup');
+  if (data.format !== undefined && !(data.format <= FORMAT)) throw new NewerFile('made by a newer version');
   return {data, zip, owner: isId(data.owner) ? data.owner : ''};
 }
-const isJpeg = b => b && b.length > 2 && b[0] === 0xff && b[1] === 0xd8;
+export const unreadable = (name, e) => (e instanceof NewerFile ? `“${name}” was made by a newer version of this app. Close the app and open it again to update it, then try the file again.` : `“${name}” isn't a backup this app can read.`) + ' Nothing was changed.';
+
+// The visits in a backup that make sense, for restore and merge alike. Each is {id, visit, photos, missing}:
+// photos holds the pictures found in the file, and missing counts the ones it lists but doesn't hold.
+const isJpeg = b => b && b.length > 2 && b[0] === 0xff && b[1] === 0xd8, stamp = s => isStamp(s) ? s : '';
+export function readVisits({data, zip}, by) {
+  const out = [];
+  for (const x of data.visits) {
+    if (!x || !by.has(x.fips)) continue;
+    if (okDate(x.visitedOn)) {
+      const photos = []; let missing = Array.isArray(x.photoIds) ? x.photoIds.length : 0;   // the Claude version lists photos it can't hold
+      for (const p of Array.isArray(x.photos) ? x.photos : []) { const b = zip && p && isPic(p.id) && zip.get(p.file); if (isJpeg(b)) photos.push({id: p.id, type: 'image/jpeg', data: b.slice().buffer}); else missing++; }
+      out.push({id: x.fips, visit: rec(x.visitedOn, x.notes, photos.map(p => p.id), stamp(x.updatedAt)), photos, missing});
+    }
+    const two = x.secondBuilding; if (two && okDate(two.seenOn) && by.get(x.fips).also) out.push({id: x.fips + '-2', visit: rec(two.seenOn, '', [], stamp(two.updatedAt)), photos: [], missing: 0});
+  }
+  return out;
+}
 
 /* ---------- restore ---------- */
 // Decides what a backup changes on this phone. Nothing already here is lost: a visit in the file is used only
 // if this phone doesn't have it, or if the file's copy is newer.
-export function planRestore({data, zip}, by, saved) {
+export function planRestore(backup, by, saved) {
   const plan = {take: [], photos: [], drop: [], added: 0, newer: 0, same: 0, missing: 0};
-  const weigh = (id, v, pics) => {
-    const old = saved.get(id); if (old && !(v.at > old.at)) return void (id.endsWith('-2') || plan.same++);
-    if (old) plan.drop.push(...old.p.filter(p => !v.p.includes(p)));
-    if (!id.endsWith('-2')) old ? plan.newer++ : plan.added++;
-    plan.take.push([id, v]); plan.photos.push(...pics);
-  };
-  for (const x of data.visits) {
-    if (!x || !by.has(x.fips)) continue;
-    if (okDate(x.visitedOn)) {
-      const pics = [];
-      for (const p of Array.isArray(x.photos) ? x.photos : []) { const b = zip && p && isPic(p.id) && zip.get(p.file); if (isJpeg(b)) pics.push({id: p.id, type: 'image/jpeg', data: b.slice().buffer}); else plan.missing++; }
-      if (Array.isArray(x.photoIds)) plan.missing += x.photoIds.length;
-      weigh(x.fips, rec(x.visitedOn, x.notes, pics.map(p => p.id), isStamp(x.updatedAt) ? x.updatedAt : ''), pics);
-    }
-    const two = x.secondBuilding; if (two && okDate(two.seenOn) && by.get(x.fips).also) weigh(x.fips + '-2', rec(two.seenOn, '', [], isStamp(two.updatedAt) ? two.updatedAt : ''), []);
+  for (const {id, visit, photos, missing} of readVisits(backup, by)) {
+    const old = saved.get(id), counts = !id.endsWith('-2'); plan.missing += missing;
+    if (old && !(visit.at > old.at)) { if (counts) plan.same++; continue; }
+    if (old) plan.drop.push(...old.p.filter(p => !visit.p.includes(p)));
+    if (counts) old ? plan.newer++ : plan.added++;
+    plan.take.push([id, visit]); plan.photos.push(...photos);
   }
   return plan;
 }
@@ -109,21 +122,14 @@ export const joined = a => a.length < 2 ? a.join('') : a.length === 2 ? a.join('
 export const tidyName = s => s.trim().replace(/\s+/g, ' ').slice(0, 40);
 export const mains = visits => Object.keys(visits).filter(f => !f.endsWith('-2'));   // second buildings aren't counted
 // Reads a friend's file into a list of its own. Their photos get the friend's id in front, so they can't replace yours.
-export function planMerge({data, zip}, by, id) {
-  const visits = {}, photos = []; let missing = 0;
-  for (const x of data.visits) {
-    if (!x || !by.has(x.fips)) continue;
-    if (okDate(x.visitedOn)) {
-      const ids = [];
-      for (const p of Array.isArray(x.photos) ? x.photos : []) {
-        const b = zip && p && isPic(p.id) && p.id.length < 60 && zip.get(p.file);
-        if (isJpeg(b)) { ids.push(id + '-' + p.id); photos.push({id: id + '-' + p.id, type: 'image/jpeg', data: b.slice().buffer}); } else missing++;
-      }
-      visits[x.fips] = {visitedOn: x.visitedOn, notes: typeof x.notes === 'string' ? x.notes.slice(0, 5000) : '', photoIds: ids};
-    }
-    const two = x.secondBuilding; if (two && okDate(two.seenOn) && by.get(x.fips).also) visits[x.fips + '-2'] = {visitedOn: two.seenOn, notes: '', photoIds: []};
+export function planMerge(backup, by, id) {
+  const plan = {visits: {}, photos: [], missing: 0};
+  for (const x of readVisits(backup, by)) {
+    const fits = x.photos.filter(p => p.id.length < 60), photos = fits.map(p => ({...p, id: id + '-' + p.id}));   // both ids together have to stay a valid id
+    plan.visits[x.id] = {visitedOn: x.visit.d, notes: x.visit.n, photoIds: photos.map(p => p.id)};
+    plan.photos.push(...photos); plan.missing += x.missing + x.photos.length - fits.length;
   }
-  return {visits, photos, missing};
+  return plan;
 }
 // The photos in a friend's last file that their new file no longer has.
 export const oldPhotos = (old, photos) => { const have = new Set(photos.map(x => x.id)); return old ? Object.values(old.visits).flatMap(v => v.photoIds).filter(x => !have.has(x)) : []; };

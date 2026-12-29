@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {logged, csv, entry, photoFile, backupText, readBackup, planRestore, restoredText, notKept, rec, row, isPic, isId, newId, random} from '../../docs/logic.js';
+import {logged, csv, entry, photoFile, backupText, readBackup, readVisits, unreadable, NewerFile, FORMAT, planRestore, restoredText, planMerge, notKept, rec, row, isPic, isId, newId, random} from '../../docs/logic.js';
 import {counties, by, adams, delaware, vanWert, visit, early, late, me, jpeg, bytes, zipped, file, plainFile} from './made-up.js';
 
 test('a visit keeps its date, note and photos when it is written down and read again', () => {
@@ -50,6 +50,23 @@ test('a backup can be read again', async () => {
 test('files that are not backups are refused', async () => {
   for (const bad of ['', 'hello', '[]', '{}', '{"visits":5}', 'null']) assert.throws(() => readBackup(bytes(bad).buffer), undefined, bad);
   assert.throws(() => readBackup(jpeg(1, 2, 3).buffer)); const other = await zipped([['other.txt', bytes('hello')]]); assert.throws(() => readBackup(other));
+});
+test('a file from a newer version of the app is refused, so nothing in it is lost without a word', async () => {
+  const made = (...format) => bytes({visits: [{fips: '39001', visitedOn: '2026-01-02'}], ...(format.length ? {format: format[0]} : {})}).buffer;
+  for (const newer of [FORMAT + 1, FORMAT + .5, 99, '9', 'three', {}]) assert.throws(() => readBackup(made(newer)), NewerFile, String(newer));
+  for (const fine of [[], [FORMAT], [1]]) assert.equal(readBackup(made(...fine)).data.visits.length, 1, String(fine));
+  const inZip = await zipped([['visits.json', bytes({visits: [], format: FORMAT + 1})]]); assert.throws(() => readBackup(inZip), NewerFile);
+  assert.equal(JSON.parse(backupText(me, [], late)).format, FORMAT);
+});
+test('the message says whether to update the app or to pick another file', () => {
+  assert.match(unreadable('a.zip', new NewerFile()), /^“a\.zip” was made by a newer version of this app\. .*Nothing was changed\.$/);
+  assert.equal(unreadable('a.zip', new Error()), "“a.zip” isn't a backup this app can read. Nothing was changed.");
+});
+test('restore and merge read a file the same way', async () => {
+  const b = await file([{fips: '39001', visitedOn: '2026-01-02', notes: 'Hi', updatedAt: early, photos: [{id: 'p-abc123', file: 'photos/a.jpg'}, {id: 'p-gone11', file: 'photos/gone.jpg'}]}, {fips: '39041', visitedOn: '2024-13-45', secondBuilding: {seenOn: '2026-02-01', updatedAt: 'odd'}}, {fips: '39161', visitedOn: '2024-02-30'}], {'photos/a.jpg': jpeg(1)});
+  const read = readVisits(b, by); assert.deepEqual(read.map(x => [x.id, x.visit, x.photos.length, x.missing]), [['39001', visit('2026-01-02', 'Hi', ['p-abc123']), 1, 1], ['39041-2', visit('2026-02-01', '', [], ''), 0, 0]]);
+  assert.deepEqual(planRestore(b, by, new Map()).take.map(t => t[0]), read.map(x => x.id)); assert.deepEqual(Object.keys(planMerge(b, by, 'f-1').visits), read.map(x => x.id));
+  assert.equal(planRestore(b, by, new Map()).missing, planMerge(b, by, 'f-1').missing);
 });
 test('an owner id that is not ours is ignored', async () => { assert.equal((await file([], {}, '<b>')).owner, ''); });
 

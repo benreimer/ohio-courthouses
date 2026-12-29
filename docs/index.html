@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Ohio courthouses</title>
 <meta name="description" content="Track your visits to Ohio's 88 county courthouses.">
-<meta name="app-version" content="app-3">
+<meta name="app-version" content="app-4">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#1b3f95">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -259,7 +259,7 @@ body.open{padding-bottom:0}body.open .list{padding-bottom:calc(var(--card-h,260p
 <script type="module">
 import {makeZip} from './zip.js';
 import {today, nice, when, isStamp, isDate, okDate, known, full, about, APPS, route, isId, random, newId, rec, row, notKept, num, clean, gap, far, mi, cap, nearest, findTowns,
-  logged, csv, photoFile, entry, backupText, readBackup, planRestore, restoredText, joined, tidyName, mains, planMerge, oldPhotos, mergedText} from './logic.js';   // the rules, tested in tests/unit
+  logged, csv, photoFile, entry, backupText, readBackup, unreadable, planRestore, restoredText, joined, tidyName, mains, planMerge, oldPhotos, mergedText} from './logic.js';   // the rules, tested in tests/unit
 const $ = id => document.getElementById(id), NS = 'http://www.w3.org/2000/svg';
 const still = matchMedia('(prefers-reduced-motion:reduce)');
 const iPhone = /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent);
@@ -610,7 +610,7 @@ async function bring(b) {
 $('old').addEventListener('change', async () => {
   const f = $('old').files[0]; $('old').value = ''; if (!f) return;
   commitNote(); asked = null; let b;
-  try { b = readBackup(await f.arrayBuffer()); } catch { return tell(`“${f.name}” isn't a backup this app can read. Nothing was changed.`); }
+  try { b = readBackup(await f.arrayBuffer()); } catch (e) { return tell(unreadable(f.name, e)); }
   if (b.owner && b.owner !== me) { asked = b; return line($('told'), 'That backup was made on another phone. Whose is it?', 'ismine', 'Mine', 'istheirs', "A friend's"); }
   bring(b);
 });
@@ -645,7 +645,7 @@ async function merge(b, old, name) {
 $('pal').addEventListener('change', async () => {
   const f = $('pal').files[0]; $('pal').value = ''; if (!f) return;
   commitNote(); form = null; say('Reading the file…'); paint();
-  let b; try { b = readBackup(await f.arrayBuffer()); } catch { return say(`“${f.name}” isn't a backup this app can read. Nothing was changed.`); }
+  let b; try { b = readBackup(await f.arrayBuffer()); } catch (e) { return say(unreadable(f.name, e)); }
   meet(b);
 });
 $('whose').addEventListener('submit', async e => {

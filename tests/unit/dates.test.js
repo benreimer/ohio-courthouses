@@ -29,3 +29,7 @@ test('a visit can be today or earlier, back to 1900, and never in the future', (
   assert.equal(okDate(today()), true); assert.equal(okDate('1900-01-01'), true);
   assert.equal(okDate(today(tomorrow)), false); assert.equal(okDate('1899-12-31'), false); assert.equal(okDate(''), false);
 });
+test('a date that is not on the calendar is not a visit', () => {
+  for (const bad of ['2024-13-45', '2024-00-10', '2024-02-30', '2025-02-29', '2024-04-31', '2024-01-00']) assert.equal(okDate(bad), false, bad);
+  for (const good of ['2024-02-29', '2024-12-31', '2000-02-29']) assert.equal(okDate(good), true, good);
+});

@@ -53,3 +53,9 @@ it('when the phone is full, nothing is half restored', async ({phone}) => {
   const app = await (await phone()).open(); await app.page.evaluate(() => { let n = 0; const real = IDBObjectStore.prototype.put; IDBObjectStore.prototype.put = function (x) { if (this.name === 'visits' && ++n === 2) { this.transaction.abort(); throw new DOMException('full', 'QuotaExceededError'); } return real.call(this, x); }; });
   await app.give('#old', tempFile('two.json', {visits: [{fips: '39001', visitedOn: '2026-01-05'}, {fips: '39003', visitedOn: '2026-01-05'}]})); await app.see('#told', 'The phone is out of storage, so nothing was restored.'); await app.count(0); assert.deepEqual(await app.stored('visits'), []);
 });
+it('a file from a newer version of the app changes nothing, and says what to do', async ({phone}) => {
+  const app = await (await phone()).open(); await app.mark('39049', 'Mine'); const all = await app.stored('visits'), newer = tempFile('newer.json', {format: 3, visits: [{fips: '39001', visitedOn: '2026-01-02'}]});
+  await app.give('#old', newer); await app.see('#told', /newer\.json” was made by a newer version of this app\. Close the app and open it again to update it.*Nothing was changed\.$/);
+  await app.give('#pal', newer); await app.see('#met', /was made by a newer version of this app/); assert.equal(await app.$('#whose').isVisible(), false);
+  assert.deepEqual(await app.stored('visits'), all); assert.deepEqual(await app.stored('friends'), []); await app.count(1);
+});
