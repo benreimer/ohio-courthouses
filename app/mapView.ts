@@ -44,7 +44,7 @@ export function circle({toMap}: Pick<Chart, 'toMap'>, {lat, lng, miles}: Pick<St
   const a = miles / 3958.8, p = lat * r;
   return Array.from({length: 72}, (_, i) => {
     const t = i * 5 * r, q = Math.asin(Math.sin(p) * Math.cos(a) + Math.cos(p) * Math.sin(a) * Math.cos(t));
-    return toMap(q / r, lng + Math.atan2(Math.sin(t) * Math.sin(a) * Math.cos(p), Math.cos(a) - Math.sin(p) * Math.sin(q)) / r);
+    const [x, y] = toMap(q / r, lng + Math.atan2(Math.sin(t) * Math.sin(a) * Math.cos(p), Math.cos(a) - Math.sin(p) * Math.sin(q)) / r); return [+tenth(x), +tenth(y)];   // as drawn
   });
 }
 export function nameSpot({middle, dot}: Shape, dotted: boolean, start: XY | null, u: number): XY {   // u: pixels to a map unit, so the gaps look the same at every size

@@ -16,17 +16,18 @@ Open the address on a phone, add it to the home screen, and use it from the icon
 - `tests/unit/` checks the rules, storage, the data and the release files, in a few seconds
 - `tests/integration/` runs the whole app at phone size in a browser, in about a minute
 
-In `app/`, `logic.js` holds the rules. `state.ts` holds everything the screens share, and the only actions that can change it; it never changes anything where it is, but puts a new copy in its place. `store.js` writes it to the phone, and only `state.ts` asks it to. The screen is moving to React with TypeScript one part at a time: the list, the menu (Backup, Friends and Settings), the county card and near me have moved, and `main.js` still draws the header and the map.
+In `app/`, `logic.js` holds the rules. `state.ts` holds everything the screens share, and the only actions that can change it; it never changes anything where it is, but puts a new copy in its place. `store.js` writes it to the phone, and only `state.ts` asks it to. The screen is React with TypeScript. `main.js` only starts things, and `index.html` only holds the styles and a place for React to draw.
 
 - `*View.ts` files work out what a part of the screen should say, with no screen in them
 - `*.tsx` files draw it
-- `screens.tsx` is the one place React starts. Each part there reads what it needs from `state.ts`, and is drawn again only when that changes
+- `screens.tsx` is the whole screen, and the one place React starts. Each part there reads what it needs from `state.ts`, and is drawn again only when that changes
 - `places.ts` works out what the shared data says about each county, for the map, the list and the counts alike
 - `files.ts` makes the backup and the spreadsheet, and `share.ts` hands them over
-- `actions.ts` lists what the menu and the card can ask the rest of the app to do, so nothing on the screen saves by itself
+- `actions.ts` lists what each part of the screen can ask the rest of the app to do, so nothing on the screen saves by itself
 - `note.ts` saves the note being typed: after a pause, or at once when something can't wait
 - `location.ts` asks the phone where it is
 - `photos.ts` makes a photo small on its way in, and reads it back to show
+- `useFingers.ts` moves and zooms the map with fingers, a mouse or the wheel
 - `Safe.tsx` keeps one failing part from taking the others with it
 
 ## Tests
@@ -43,7 +44,7 @@ GitHub also runs them after every push (the Actions tab), in Chrome's engine and
 
 ## Releasing
 
-To release a change, set a new version in both `app/sw.js` (`VERSION`) and `app/index.html` (`app-version`), and say what changed in `app/changes.ts`, which the app shows when its version number is tapped. Versions are 0.0.x until every screen is in React, and that release is 1.0.0. Releases before 0.0.8 were called app-1 to app-7. Phones pick it up the next time the app is opened with a signal.
+To release a change, set a new version in both `app/sw.js` (`VERSION`) and `app/index.html` (`app-version`), and say what changed in `app/changes.ts`, which the app shows when its version number is tapped. Versions were 0.0.x until every screen was in React, and that release is 1.0.0. Releases before 0.0.8 were called app-1 to app-7. Phones pick it up the next time the app is opened with a signal.
 
 Nothing personal belongs in this repository. Tests use made-up visits and public places, and a unit test looks for private details.
 

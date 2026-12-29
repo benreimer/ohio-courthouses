@@ -12,7 +12,7 @@ export function Tally({actions, ...top}: Omit<Top, 'all'> & {actions: HeaderActi
 }
 export function Goal({mine, together, shared, onGoal}: {mine: number; together: number; shared: boolean; onGoal: (goal: 'mine' | 'all') => void}) {   // shared: friends' visits count too
   return <div id="goal">
-    <div role="group" aria-label="Which visits count"><button id="g-mine" aria-pressed={!shared} onClick={() => onGoal('mine')}>{mine} yours</button><button id="g-all" aria-pressed={shared} onClick={() => onGoal('all')}>{together} together</button></div>
+    <div role="group" aria-label="Which visits count"><button id="g-mine" aria-pressed={!shared} onClick={() => onGoal('mine')}>{`${mine} yours`}</button><button id="g-all" aria-pressed={shared} onClick={() => onGoal('all')}>{`${together} together`}</button></div>
     <span><i/>Friends only</span>
   </div>;
 }
