@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Ohio courthouses</title>
 <meta name="description" content="Track your visits to Ohio's 88 county courthouses.">
-<meta name="app-version" content="app-4">
+<meta name="app-version" content="app-5">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#1b3f95">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -258,7 +258,8 @@ body.open{padding-bottom:0}body.open .list{padding-bottom:calc(var(--card-h,260p
 
 <script type="module">
 import {makeZip} from './zip.js';
-import {today, nice, when, isStamp, isDate, okDate, known, full, about, APPS, route, isId, random, newId, rec, row, notKept, num, clean, gap, far, mi, cap, nearest, findTowns,
+import * as store from './store.js';
+import {today, nice, when, isStamp, isDate, okDate, known, full, about, APPS, route, isId, random, newId, rec, notKept, num, clean, gap, far, mi, cap, nearest, findTowns,
   logged, csv, photoFile, entry, backupText, readBackup, unreadable, planRestore, restoredText, joined, tidyName, mains, planMerge, oldPhotos, mergedText} from './logic.js';   // the rules, tested in tests/unit
 const $ = id => document.getElementById(id), NS = 'http://www.w3.org/2000/svg';
 const still = matchMedia('(prefers-reduced-motion:reduce)');
@@ -267,13 +268,8 @@ let app = iPhone ? 'apple' : 'google';
 let counties = [], by = new Map(), rows = new Map(), shapes = new Map(), labels = new Map();
 let sel = null, edited = false, tab = 'all', undo = null, from = null;
 
-/* ---------- saved on this phone, in IndexedDB ----------
-   visits:   {id: county FIPS code (or code-2 for a second building), visitedOn, notes, photoIds, updatedAt}
-   photos:   {id, type, data: the JPEG's bytes}
-   friends:  {id, name, owner: the id in their backup files, mergedAt, visits: {code: {visitedOn, notes, photoIds}}}
-             a copy of what a friend's last file said; their photos are in photos, with the friend's id in front
-   settings: {id: 'near' | 'mapsApp' | 'lastBackup' | 'goal' | 'me', value}
-   In memory a visit is {d: date, n: notes, p: photo ids, at: when it last changed}. */
+/* ---------- what is in memory. store.js keeps the copy on the phone ----------
+   A visit here is {d: date, n: notes, p: photo ids, at: when it last changed}. */
 const saved = new Map(), friends = new Map();
 let me = '', goal = 'mine';   // me: a random id that marks this phone's backups, so a friend's app knows whose they are
 let ready = false, trouble = '', lastBackup = '';
@@ -282,56 +278,27 @@ const palsAt = f => [...friends.values()].filter(p => Object.hasOwn(p.visits, f)
 const together = () => goal === 'all' && friends.size > 0;
 const been = f => !!now(f) || (together() && palsAt(f).length > 0);   // counts toward the goal that is switched on
 
-let opening = null;
-const dbOpen = () => opening ||= new Promise((ok, no) => {
-  const r = indexedDB.open('courthouses', 2);
-  r.onupgradeneeded = () => { for (const n of ['visits', 'photos', 'settings', 'friends']) if (!r.result.objectStoreNames.contains(n)) r.result.createObjectStore(n, {keyPath: 'id'}); };
-  r.onsuccess = () => { const d = r.result; d.onclose = () => { opening = null; }; d.onversionchange = () => { d.close(); opening = null; }; ok(d); };
-  r.onerror = () => { opening = null; no(r.error); };
-});
-// Runs fn with the stores. Settles only once the phone has written everything, or nothing.
-async function disk(names, mode, fn, again = true) {
-  try {
-    const d = await dbOpen();
-    return await new Promise((ok, no) => {
-      const t = d.transaction(names, mode), q = fn(...names.map(n => t.objectStore(n)));
-      t.oncomplete = () => ok(q && q.result); t.onabort = () => no(t.error || new Error('The save was stopped'));
-    });
-  } catch (e) {
-    if (!again || (e && e.name === 'QuotaExceededError')) throw e;
-    opening = null; return disk(names, mode, fn, false);   // iOS can drop the database while the app is in the background
-  }
-}
-const setting = (id, value) => disk(['settings'], 'readwrite', s => s.put({id, value})).catch(() => {});
-const lost = e => e && e.name === 'QuotaExceededError' ? "That didn't save: the phone is out of storage." : "That didn't save. Close the app, open it again and retry.";
-
-let chain = Promise.resolve();
 function save(f, v, purge = [], add = []) {   // shown at once, and taken back if the phone can't write it
   const old = saved.get(f); if (v) v = {...v, at: new Date().toISOString()};
   if (v) saved.set(f, v); else saved.delete(f);
   trouble = ''; paint();
-  return chain = chain.then(() => disk(['visits', 'photos'], 'readwrite', (vs, ps) => {
-    if (v) vs.put(row(f, v)); else vs.delete(f);
-    for (const id of purge) ps.delete(id);
-    for (const p of add) ps.put(p);
-  })).then(() => true, e => {
+  return store.saveVisit(f, v, {add, drop: purge}).then(() => true, e => {
     if (saved.get(f) === (v || undefined)) { if (old) saved.set(f, old); else saved.delete(f); }
-    trouble = lost(e); paint(); return false;
+    trouble = store.why(e); paint(); return false;
   });
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden) commitNote(); else { paint(); follow(); } });
 addEventListener('pagehide', () => commitNote());
 
 async function load() {
-  const [visits, settings, pals] = await Promise.all(['visits', 'settings', 'friends'].map(n => disk([n], 'readonly', s => s.getAll())));
+  const {visits, settings: get, friends: pals} = await store.loadAll();
   for (const v of visits) if (known(v.id, by) && isDate(v.visitedOn)) saved.set(v.id, rec(v.visitedOn, v.notes, v.photoIds, v.updatedAt));
-  const get = Object.fromEntries(settings.map(s => [s.id, s.value]));
   if (Object.hasOwn(APPS, get.mapsApp)) app = $('app').value = get.mapsApp;
   if (isStamp(get.lastBackup)) lastBackup = get.lastBackup;
   near = clean(get.near) || near;
   for (const p of pals) friends.set(p.id, p);
   if (get.goal === 'all') goal = 'all';
-  me = isId(get.me) ? get.me : ''; if (!me) setting('me', me = 'u-' + random(8));
+  me = isId(get.me) ? get.me : ''; if (!me) store.setSetting('me', me = 'u-' + random(8));
 }
 
 /* ---------- drawing ---------- */
@@ -463,7 +430,7 @@ function remove() {
   save(sel, null, v.p);
 }
 $('app').value = app;
-$('app').addEventListener('change', () => { app = $('app').value; setting('mapsApp', app); paint(); });
+$('app').addEventListener('change', () => { app = $('app').value; store.setSetting('mapsApp', app); paint(); });
 $('seen').onclick = () => { const id = sel + '-2'; save(id, now(id) ? null : rec(today())); };
 new ResizeObserver(() => document.body.style.setProperty('--card-h', $('card').offsetHeight + 'px')).observe($('card'));
 $('say').addEventListener('click', e => {
@@ -472,7 +439,7 @@ $('say').addEventListener('click', e => {
   if (e.target.id === 'no') { ask = false; paint(); }
 });
 $('note').addEventListener('click', e => {
-  if (e.target.id === 'fresh') { commitNote(); chain.then(() => location.reload()); }
+  if (e.target.id === 'fresh') { commitNote(); store.settled().then(() => location.reload()); }
   if (e.target.id === 'backup') { $('export').scrollIntoView({behavior: still.matches ? 'auto' : 'smooth'}); $('zip').focus({preventScroll: true}); }
 });
 
@@ -505,7 +472,7 @@ async function shrink(file) {
 const urls = new Map();   // photo id -> address of the picture in memory, for the open card only
 async function picture(id) {
   if (urls.has(id)) return urls.get(id);
-  const p = await disk(['photos'], 'readonly', s => s.get(id)); if (!p) throw 0;
+  const p = await store.photo(id); if (!p) throw 0;
   if (!urls.has(id)) urls.set(id, URL.createObjectURL(new Blob([p.data], {type: 'image/jpeg'})));
   return urls.get(id);
 }
@@ -556,7 +523,7 @@ async function backup() {
   for (const x of logged(counties, saved)) {
     const {c, v} = x, photos = [];
     for (const id of v ? v.p : []) {
-      const p = await disk(['photos'], 'readonly', s => s.get(id)); if (!p) continue;
+      const p = await store.photo(id); if (!p) continue;
       const file = photoFile(c, v, id); files.push([file, new Uint8Array(p.data)]); photos.push({id, file});
     }
     visits.push(entry(x, photos));
@@ -582,9 +549,9 @@ let packing = false;
 $('zip').onclick = async () => {
   if (packing) return; packing = true; commitNote(); tell(waiting ? '' : 'Making your backup…');
   try {
-    await chain;
+    await store.settled();
     const file = waiting || new File([await backup()], `ohio-courthouse-backup-${today()}.zip`, {type: 'application/zip'}), at = waiting ? waitingAt : new Date().toISOString(); waitingAt = at;
-    if (await give(file)) { lastBackup = at; setting('lastBackup', at); tell(`Made ${file.name}.`); waiting = null; }
+    if (await give(file)) { lastBackup = at; store.setSetting('lastBackup', at); tell(`Made ${file.name}.`); waiting = null; }
     else if (waiting !== file) waiting = null;
     if (!waiting) put($('zip'), 'Back up');
   } catch { tell("The backup couldn't be made. Close the app, open it again and retry."); }
@@ -594,17 +561,16 @@ let waitingAt = '';
 $('csv').onclick = async () => { commitNote(); tell(''); const name = `ohio-courthouse-visits-${today()}.csv`; if (await give(new File([csv(logged(counties, saved))], name, {type: 'text/csv'}))) tell(`Made ${name}.`); waiting = null; put($('zip'), 'Back up'); };
 
 async function restore(b) {
-  const plan = planRestore(b, by, saved), {take, photos, drop} = plan;
-  await disk(['visits', 'photos'], 'readwrite', (vs, ps) => { for (const [id, v] of take) vs.put(row(id, v)); for (const p of photos) ps.put(p); for (const id of drop) ps.delete(id); });
-  for (const [id, v] of take) saved.set(id, v);
-  if (b.owner && b.owner !== me && !lastBackup) setting('me', me = b.owner);   // a new phone carries on as the same person
+  const plan = planRestore(b, by, saved); await store.applyRestore(plan);
+  for (const [id, v] of plan.take) saved.set(id, v);
+  if (b.owner && b.owner !== me && !lastBackup) store.setSetting('me', me = b.owner);   // a new phone carries on as the same person
   return restoredText(plan);
 }
 let asked = null;   // a backup from another phone, waiting for "mine" or "a friend's"
 async function bring(b) {
   tell('Restoring…');
-  try { await chain; tell(await restore(b)); trouble = ''; }
-  catch (e) { tell(e && e.name === 'QuotaExceededError' ? 'The phone is out of storage, so nothing was restored.' : "That file couldn't be restored. Nothing was changed."); }
+  try { await store.settled(); tell(await restore(b)); trouble = ''; }
+  catch (e) { tell(store.why(e, 'The phone is out of storage, so nothing was restored.', "That file couldn't be restored. Nothing was changed.")); }
   if (sel) { const v = now(sel); if (v) { $('date').value = v.d; $('notes').value = v.n; } } paint();
 }
 $('old').addEventListener('change', async () => {
@@ -635,9 +601,7 @@ async function merge(b, old, name) {
   const id = old ? old.id : 'f-' + random(4), {visits, photos, missing} = planMerge(b, by, id);
   if (!Object.keys(visits).length) return say('There are no visits in that file, so nothing was merged.');
   const p = {id, name: old ? old.name : name, owner: b.owner || (old ? old.owner : ''), mergedAt: new Date().toISOString(), visits};
-  const gone = oldPhotos(old, photos);
-  try { await disk(['friends', 'photos'], 'readwrite', (fs, ps) => { fs.put(p); for (const x of photos) ps.put(x); for (const x of gone) ps.delete(x); }); }
-  catch (e) { return say(e && e.name === 'QuotaExceededError' ? 'The phone is out of storage, so nothing was merged.' : "That didn't save. Close the app, open it again and retry."); }
+  try { await store.saveFriend(p, {add: photos, drop: oldPhotos(old, photos)}); } catch (e) { return say(store.why(e, 'The phone is out of storage, so nothing was merged.')); }
   friends.set(id, p); forget();
   say(mergedText(p.name, old, visits, missing));
   paint();
@@ -655,7 +619,7 @@ $('whose').addEventListener('submit', async e => {
   if (f.b) { form = null; paint(); return merge(f.b, named(n), n); }
   const other = named(n); if (other && other.id !== f.id) return put($('palhint'), `You already have a friend called ${other.name}.`);
   const p = {...friends.get(f.id), name: n}; form = null;
-  try { await disk(['friends'], 'readwrite', s => s.put(p)); friends.set(p.id, p); } catch { say("That didn't save. Close the app, open it again and retry."); } paint();
+  try { await store.saveFriend(p); friends.set(p.id, p); } catch (e) { say(store.why(e)); } paint();
 });
 $('palno').onclick = () => { form = null; paint(); };
 let sure = '';   // the friend whose Remove was tapped once
@@ -665,12 +629,11 @@ $('pallist').addEventListener('click', async e => {
   if (what === 'drop' && sure !== p.id) { sure = p.id; return paint(); }
   sure = '';
   if (what === 'drop') try {
-    await disk(['friends', 'photos'], 'readwrite', (fs, ps) => { fs.delete(p.id); for (const v of Object.values(p.visits)) for (const x of v.photoIds) ps.delete(x); });
-    friends.delete(p.id); forget(); say(`Removed ${p.name}'s visits. Yours are unchanged.`);
-  } catch { say("That didn't save. Close the app, open it again and retry."); }
+    await store.removeFriend(p); friends.delete(p.id); forget(); say(`Removed ${p.name}'s visits. Yours are unchanged.`);
+  } catch (e) { say(store.why(e)); }
   paint();
 });
-$('goal').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { goal = b.dataset.g; setting('goal', goal); paint(); } });
+$('goal').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { goal = b.dataset.g; store.setSetting('goal', goal); paint(); } });
 function paintFriends(mine) {
   $('goal').hidden = !friends.size; $('whose').hidden = !form;
   const all = counties.reduce((t, c) => t + (!!now(c.fips) || palsAt(c.fips).length > 0), 0);
@@ -729,7 +692,7 @@ function fit() {   // zoom so the circle fills the map, ignoring any part of it 
 let keepT = 0;
 function change(part, refit = true) {
   near = clean({...near, ...part});
-  clearTimeout(keepT); keepT = setTimeout(() => setting('near', near), 400);
+  clearTimeout(keepT); keepT = setTimeout(() => store.setSetting('near', near), 400);
   measure(); if (refit) fit(); paint();
 }
 
@@ -901,7 +864,7 @@ try {
   measure(); fit(); paint(); follow();
 } catch { $('note').textContent = "The map didn't load. Check your signal and open the app again."; }
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
-try { indexedDB.deleteDatabase('phone-check'); } catch {}   // left over from the phone check
+store.clearPhoneCheck();
 if ('serviceWorker' in navigator) {
   const had = !!navigator.serviceWorker.controller;
   navigator.serviceWorker.addEventListener('controllerchange', () => { if (had) { update = true; paint(); } });

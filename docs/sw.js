@@ -1,7 +1,7 @@
 // Keeps a copy of the app on the phone so it opens with no signal.
 // Every release: change VERSION here and app-version in index.html to the same new value.
-const VERSION = 'app-4';
-const FILES = ['./', 'zip.js', 'logic.js', 'counties.json', 'courthouses.json', 'towns.json', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
+const VERSION = 'app-5';
+const FILES = ['./', 'zip.js', 'logic.js', 'store.js', 'counties.json', 'courthouses.json', 'towns.json', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 const FONTS = 'fonts';
 
 self.addEventListener('install', e => e.waitUntil((async () => {
