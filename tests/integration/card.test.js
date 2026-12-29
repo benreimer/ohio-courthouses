@@ -1,0 +1,48 @@
+// The county card in detail: what is kept, what is forgotten, and where the focus goes.
+import assert from 'node:assert/strict';
+import {it, until, day, pause, tempFile} from './phone.js';
+const focus = app => app.page.evaluate(() => document.activeElement.dataset.f || document.activeElement.dataset.p && 'photo' || document.activeElement.id), row = (app, f) => app.page.evaluate(f => document.querySelector(`#rows [data-f="${f}"]`).click(), f);   // without touching the screen, so nothing loses focus first
+const box = (app, s) => app.$(s).evaluate(e => { const r = e.getBoundingClientRect(); return {top: r.top, bottom: r.bottom, height: r.height}; });
+
+it('a note being typed goes to its own county when another one is opened', async ({phone}) => {
+  const app = await (await phone()).open(); await app.mark('39001'); await app.mark('39049', 'Domed'); await app.county('39001'); await app.$('#notes').fill('For Adams'); await row(app, '39049'); await app.see('#who', 'Franklin County Courthouse');
+  assert.equal(await app.$('#notes').inputValue(), 'Domed'); await until(async () => (await app.visit('39001')).notes, 'For Adams', 'saved', 900); await pause(1400); assert.equal((await app.visit('39049')).notes, 'Domed'); assert.equal(await app.$('#notes').inputValue(), 'Domed');
+});
+it('a date that was not used, and a question that was not answered, are forgotten', async ({phone}) => {
+  const app = await (await phone()).open(), date = () => app.$('#date').inputValue(); await app.county('39049'); await app.$('#date').fill('2020-07-04'); await app.tap('#x'); await app.county('39049'); assert.equal(await date(), day);
+  await app.$('#date').fill('2020-07-04'); await row(app, '39049'); await until(date, day, 'the same county again'); await app.tap('#mark'); await app.addPhotos('pic1.jpg'); await app.tap('#drop'); await app.see('#say', /for good/); await app.tap('#x'); await app.county('39049'); await app.see('#say', 'Saved.');
+  await app.tap('#drop'); await app.see('#say', /for good/); await row(app, '39049'); await app.see('#say', 'Saved.');
+});
+it('a missing or future date is never marked', async ({phone}) => {
+  const app = await (await phone()).open(); await app.county('39049'); await app.$('#date').fill('2199-01-01'); await app.see('#say', "Pick a date that isn't in the future."); await app.tap('#mark'); await app.$('#date').fill(''); await app.see('#say', 'Pick a date.'); await app.tap('#mark'); await app.count(0); assert.equal(await app.visit('39049'), undefined);
+  await app.$('#date').fill('2020-07-04'); await app.see('#say', ''); await app.tap('#mark'); await app.see('#say', 'Saved.'); assert.equal(await app.$('#date').inputValue(), '2020-07-04');
+});
+it('undo is offered until something else is done with the card', async ({phone}) => {
+  const app = await (await phone()).open(); await app.mark('39049'); await app.county('39049'); await app.tap('#drop'); await app.see('#say', 'Visit removed. Undo'); assert.equal(await app.$('#more').isVisible(), false); await app.$('#date').fill('2020-07-04'); await app.see('#say', ''); await app.tap('#x'); await app.county('39049'); await app.see('#say', ''); assert.equal(await app.$('#mark').isVisible(), true);
+});
+it('Escape closes the photo first and then the card, and the focus goes back each time', async ({phone}) => {
+  const app = await (await phone()).open(); await app.mark('39049'); await app.county('39049'); await app.addPhotos('pic1.jpg', 'pic2.jpg'); await until(() => app.pictures('#pics'), 2); assert.deepEqual(await app.page.evaluate(() => [...document.querySelectorAll('#pics button')].map(b => b.getAttribute('aria-label'))), ['Photo 1 of 2', 'Photo 2 of 2']);
+  await app.tap('#pics button >> nth=1'); await until(() => focus(app), 'big'); assert.equal(await app.$('#bigimg').getAttribute('alt'), 'Photo 2 of 2'); await app.tap('#bin'); await app.see('#bin', 'Delete for good'); await app.page.keyboard.press('Escape'); assert.equal(await app.$('#big').isVisible(), false); assert.equal(await app.$('#card').isVisible(), true); assert.equal(await focus(app), 'photo');
+  await app.tap('#pics button >> nth=1'); await app.see('#bin', 'Delete photo', 'asks again from the start'); await app.tap('#bin'); await app.tap('#bin'); await until(() => app.$('#pics button').count(), 1); assert.equal(await focus(app), 'card', 'its button is gone'); await app.page.keyboard.press('Escape'); assert.equal(await app.$('#card').isVisible(), false); assert.equal(await focus(app), '39049');
+});
+it('photos go to the county they were added to, even if another is open by then', async ({phone}) => {
+  const app = await (await phone()).open(); await app.mark('39097'); await app.mark('39049'); await app.county('39097'); await app.page.evaluate(() => { const real = HTMLImageElement.prototype.decode; HTMLImageElement.prototype.decode = async function () { await new Promise(ok => setTimeout(ok, 700)); return real.call(this); }; });
+  await app.give('#file', ['pic1.jpg', 'pic2.jpg'].map(f => new URL('../fixtures/' + f, import.meta.url).pathname)); await app.see('#pics', /Saving…/); await app.tap('#x'); await app.county('39049'); await until(async () => (await app.visit('39097')).photoIds.length, 2); assert.deepEqual((await app.visit('39049')).photoIds, []); assert.equal(await app.$('#pics button').count(), 0);
+  await app.tap('#x'); await app.county('39097'); await until(() => app.pictures('#pics'), 2); assert.doesNotMatch(await app.text('#pics'), /Saving/);
+});
+it('a photo that is no longer on the phone says so', async ({phone}) => {
+  const p = await phone(); let app = await p.open(); await app.mark('39097'); await app.county('39097'); await app.addPhotos('pic1.jpg'); await app.page.evaluate(() => new Promise(ok => { const r = indexedDB.open('courthouses'); r.onsuccess = () => { const t = r.result.transaction('photos', 'readwrite'); t.objectStore('photos').clear(); t.oncomplete = () => { r.result.close(); ok(); }; }; }));
+  await app.close(); app = await p.open(); await app.county('39097'); await app.see('#pics', /Photo not available/);
+});
+it('a card opened before the visits have loaded waits for them', async ({phone}) => {
+  const p = await phone(); let app = await p.open(); await app.mark('39049', 'Domed'); await app.close(); await p.addInitScript(() => { const real = IDBFactory.prototype.open; IDBFactory.prototype.open = function (...a) { const r = {}; setTimeout(() => { const q = real.apply(this, a); for (const k of ['onsuccess', 'onerror', 'onupgradeneeded']) q[k] = e => { Object.defineProperty(r, 'result', {configurable: true, get: () => q.result}); r[k]?.(e); }; }, 1500); return r; }; });
+  app = await p.open(false); await app.county('39049'); await app.see('#say', 'Loading your visits…'); assert.deepEqual([await app.$('#mark').isDisabled(), await app.$('#date').isDisabled()], [true, true]); await app.see('#say', 'Saved.'); assert.equal(await app.$('#notes').inputValue(), 'Domed'); assert.equal(await app.$('#drop').isEnabled(), true);
+});
+it('the page makes room for the card, and a county tapped on the map stays in view', async ({phone}) => {
+  const app = await (await phone()).open(), room = () => app.page.evaluate(() => Math.round(parseFloat(getComputedStyle(document.body).paddingBottom))); assert.equal(await room(), 0); await app.county('39041'); await until(room, Math.round((await box(app, '#card')).height)); await app.tap('#x'); assert.equal(await room(), 0); await app.page.evaluate(() => scrollTo(0, 0));
+  const c = await box(app, 'path[data-f="39087"]'), x = await app.$('path[data-f="39087"]').evaluate(e => { const r = e.getBoundingClientRect(); return r.x + r.width / 2; }); await app.page.touchscreen.tap(x, (c.top + c.bottom) / 2); await app.see('#who', 'Lawrence County Courthouse'); await until(async () => (await box(app, '#pick')).bottom <= (await box(app, '#card')).top, true, 'not hidden by the card'); assert.notEqual(await focus(app), 'card', 'a tap on the map does not move the focus');
+});
+it("the card says who else has been, and when", async ({phone}) => {
+  const app = await (await phone()).open(), v = (fips, visitedOn, notes = '') => ({fips, visitedOn, notes}); await app.merge(tempFile('sam.json', {visits: [v('39049', '2026-01-05', 'Two\nlines')]}), 'Sam'); await app.county('39049'); const said = async () => (await app.text('#pals')).replace(/\n+/g, '\n'); await until(said, "A friend's visit\nSam, Jan 5, 2026\nTwo\nlines");
+  await app.merge(tempFile('kit.json', {visits: [v('39049', '2026-02-06')]}), 'Kit'); await app.$('#menuoff').tap(); await until(said, "Friends' visits\nSam, Jan 5, 2026\nTwo\nlines\nKit, Feb 6, 2026"); await app.tap('#x'); await app.county('39001'); assert.equal(await app.$('#pals').isVisible(), false);
+});
