@@ -32,7 +32,7 @@ export function showScreens({onOpen, finishTyping, restored}: FromMain) {
   const {merge, rename, remove, backedUp, useMapsApp} = shared, at = (id: string) => document.getElementById(id)!;
   const actions = {
     finishTyping, merge, rename, remove, backedUp, useMapsApp,
-    async backup() { await settled(); return backupFile(shared.get()); },   // with everything still being saved in it
+    async backup() { await settled(); return backupFile(shared.get()); },   // after anything still being saved, so a visit that doesn't fit is not in it
     spreadsheet: () => spreadsheetFile(shared.get()),
     async restore(b: Parameters<typeof shared.restore>[0]) { const text = await shared.restore(b); restored(); return text; },
   };
