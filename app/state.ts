@@ -25,6 +25,7 @@ export type State = Readonly<{
   fit: number;                            // goes up each time the map should bring what is showing into view
   update: boolean;                        // a new version of the app is ready
 }>;
+const GONE = "That friend isn't on this phone any more.";
 const NONE: State['adding'] = new Map(), OHIO: Showing = {what: 'ohio'}, NEAR: Showing = {what: 'near'}, TRIPS: Showing = {what: 'trips'};
 const reach = (saved: unknown): Reach | null => { const near = clean(saved); if (!near) return null; const {on, ...rest} = near; return rest; };
 
@@ -52,6 +53,8 @@ export function makeShared(store: typeof phone) {
     }
   }
 
+  let turn: Promise<unknown> = Promise.resolve();   // changes to friends are made one at a time, so each starts from what the one before it left
+  const inTurn = (job: () => Promise<string>) => { const mine = turn.then(job); turn = mine.catch(() => {}); return mine; };
   const keepNear = () => { clearTimeout(slow); store.setSetting('near', nearOf(now)); };
   function show(showing: Showing, also: Partial<State>) {   // the only way to change what is showing, so the phone always has the trip that is open, or none
     const was = now.showing; set({showing, ...also}); if (showing === was) return;
@@ -101,21 +104,24 @@ export function makeShared(store: typeof phone) {
     backedUp(at: string) { set({lastBackup: at}); store.setSetting('lastBackup', at); },
 
     /* ---------- friends ---------- */
-    async merge(b: BackupFile, old: Friend | undefined, name: string): Promise<string> {   // old: the friend whose list this replaces
-      const id = old ? old.id : 'f-' + random(4), {visits, photos, missing} = planMerge(b, now.byCode, id);
+    // Each takes an id and looks the friend up when its turn comes, because the screen may still show them as they were.
+    merge: (b: BackupFile, friend: string | undefined, name: string) => inTurn(async () => {   // friend: whose list this replaces
+      const old = friend === undefined ? undefined : now.friends.get(friend), id = old ? old.id : 'f-' + random(4), {visits, photos, missing} = planMerge(b, now.byCode, id);
       if (!Object.keys(visits).length) return 'There are no visits in that file, so nothing was merged.';
       const p: Friend = {id, name: old ? old.name : name, owner: b.owner || (old ? old.owner : ''), mergedAt: new Date().toISOString(), visits};
       try { await store.saveFriend(p, {add: photos, drop: oldPhotos(old, photos)}); } catch (e) { return store.why(e, 'The phone is out of storage, so nothing was merged.'); }
       set({friends: swap(now.friends, id, p)}); return mergedText(p.name, old, visits, missing);
-    },
-    async rename(friend: Friend, name: string): Promise<string> {
+    }),
+    rename: (id: string, name: string) => inTurn(async () => {
+      const friend = now.friends.get(id); if (!friend) return GONE;
       const p = {...friend, name}; try { await store.saveFriend(p); } catch (e) { return store.why(e); }
-      set({friends: swap(now.friends, p.id, p)}); return '';
-    },
-    async remove(friend: Friend): Promise<string> {
+      set({friends: swap(now.friends, id, p)}); return '';
+    }),
+    remove: (id: string) => inTurn(async () => {
+      const friend = now.friends.get(id); if (!friend) return GONE;
       try { await store.removeFriend(friend); } catch (e) { return store.why(e); }
-      set({friends: swap(now.friends, friend.id, null)}); return `Removed ${friend.name}'s visits. Yours are unchanged.`;
-    },
+      set({friends: swap(now.friends, id, null)}); return `Removed ${friend.name}'s visits. Yours are unchanged.`;
+    }),
 
     /* ---------- choices ---------- */
     setGoal(goal: State['goal']) { set({goal}); store.setSetting('goal', goal); },

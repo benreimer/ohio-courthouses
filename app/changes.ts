@@ -2,6 +2,11 @@
 // Every release adds its notes here. They are for the people who use the app, and anyone can read them, so nothing personal goes in.
 export type Change = {version: string; date: string; notes: string[]};
 export const CHANGES: Change[] = [
+  {version: '1.1.2', date: '2026-12-29', notes: [
+    'Fixed: changing a friend’s name while also loading their newer file could bring back their old list.',
+    'Fixed: a friend you removed could come back if you were changing their name at the time.',
+    'Fixed: a photo saved while a backup was being made could be missing from it, with no reminder to back up again.',
+  ]},
   {version: '1.1.1', date: '2026-12-29', notes: [
     'Nothing should look different. Near me and trips now share the same list and map code, so new kinds of trips are easier to add.',
   ]},

@@ -1,8 +1,8 @@
 // What each part of the screen can ask the rest of the app to do. screens.tsx supplies these, mostly from state.ts.
 import type {CountyCode, PlaceId} from './ids.ts';
 import type {BackupFile} from './logic.ts';
-import type {Friend, Near, Start, Visit} from './types.ts';
-export type Finished = {file: File; at: string};          // a backup that has been made, and when
+import type {Near, Start, Visit} from './types.ts';
+export type Finished = {file: File; at: string};          // a backup that has been made, and the moment it is from
 type Typing = {finishTyping(): void};   // saves a note that is still being typed
 // Restore, merge, rename and remove answer with what to tell the person. A failed save is told too, and changes nothing.
 export type BackupActions = Typing & {
@@ -11,10 +11,10 @@ export type BackupActions = Typing & {
   spreadsheet(): File;
   restore(b: BackupFile): Promise<string>;
 };
-export type FriendsActions = Typing & {
-  merge(b: BackupFile, friend: Friend | undefined, name: string): Promise<string>;
-  rename(friend: Friend, name: string): Promise<string>;
-  remove(friend: Friend): Promise<string>;
+export type FriendsActions = Typing & {   // friend and id: the friend's id, never a copy of the friend, which could be out of date
+  merge(b: BackupFile, friend: string | undefined, name: string): Promise<string>;
+  rename(id: string, name: string): Promise<string>;
+  remove(id: string): Promise<string>;
 };
 export type SettingsActions = {useMapsApp(app: string): void};
 export type PlanActions = {plan(): void};   // leaves the menu for the trips

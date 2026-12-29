@@ -6,6 +6,7 @@ import type {State} from './state.ts';
 import type {Finished} from './actions.ts';
 
 export async function backupFile({counties, visits, me}: State): Promise<Finished> {
+  const at = new Date().toISOString();   // before anything is read. Whatever is saved while the file is being made isn't in it, so it has to count as changed since
   const files: [string, Uint8Array<ArrayBuffer>][] = [], entries: ReturnType<typeof entry>[] = [];
   for (const x of logged(counties, visits)) {
     const {c, v} = x, photos: {id: string; file: string}[] = [];
@@ -15,7 +16,7 @@ export async function backupFile({counties, visits, me}: State): Promise<Finishe
     }
     entries.push(entry(x, photos));
   }
-  const zip = makeZip([['visits.json', new TextEncoder().encode(backupText(me, entries, new Date().toISOString()))], ...files]);
-  return {file: new File([zip], `ohio-courthouse-backup-${today()}.zip`, {type: 'application/zip'}), at: new Date().toISOString()};
+  const zip = makeZip([['visits.json', new TextEncoder().encode(backupText(me, entries, at))], ...files]);
+  return {file: new File([zip], `ohio-courthouse-backup-${today()}.zip`, {type: 'application/zip'}), at};
 }
 export const spreadsheetFile = ({counties, visits}: State) => new File([csv(logged(counties, visits))], `ohio-courthouse-visits-${today()}.csv`, {type: 'text/csv'});
