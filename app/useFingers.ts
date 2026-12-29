@@ -13,7 +13,8 @@ export function useFingers(svg: RefObject<SVGSVGElement | null>, H: number, view
     const map = svg.current!, down = new Map<number, XY>(), off = new AbortController(), {signal} = off; let start: XY = [0, 0];
     map.addEventListener('pointerdown', e => { if (!down.size) { moved.current = false; start = [e.clientX, e.clientY]; } down.set(e.pointerId, [e.clientX, e.clientY]); }, {signal});
     map.addEventListener('pointermove', e => {
-      const was = down.get(e.pointerId), now: XY = [e.clientX, e.clientY]; if (!was) return; down.set(e.pointerId, now);
+      const was = down.get(e.pointerId), now: XY = [e.clientX, e.clientY]; if (!was) return; if (e.pointerType === 'mouse' && !e.buttons) { down.delete(e.pointerId); return; }   // it was let go where the page couldn't hear it
+      down.set(e.pointerId, now);
       const spot = (p: XY) => onMap(map, H, ...p).at, a = spot(was), b = spot(now);
       if (down.size === 1) {
         if (!moved.current && Math.hypot(now[0] - start[0], now[1] - start[1]) > 7) { moved.current = true; if (latest.current.k > 1) try { map.setPointerCapture(e.pointerId); } catch { /* the finger has already gone */ } }

@@ -80,7 +80,7 @@ function CardPart() {
   return <Card key={open.n} county={county} from={open.from} visit={visits.get(id) ?? null} second={visits.get(id + '-2') ?? null} adding={adding.get(id) ?? 0} miles={milesTo(near, county)} start={near.label ?? ''} friends={pals} mapsApp={mapsApp} ready={ready} trouble={trouble} actions={cardActions}/>;
 }
 
-function useMapInView() {   // moves the page once everything has been drawn, because Safari can stop halfway if the screen changes under it
+function useMapInView() {   // moves the page, once everything has been drawn
   const open = useShared('open'), picking = useShared('picking'), go = (top: number) => scrollBy({top, behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth'});
   useEffect(() => { if (picking) go(-scrollY); }, [picking]);   // up to the map, for the tap that is waited for
   useEffect(() => {   // on a phone the card comes up over the page, so the county that was tapped may need to move up
