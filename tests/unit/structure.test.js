@@ -46,3 +46,6 @@ test('one name means one thing: no two files export the same one', () => {
   const where = {}; for (const f of Object.keys(code)) for (const [, name] of code[f].matchAll(/^export (?:async )?(?:const|function|type) (\w+)/gm)) (where[name] ??= []).push(f);
   assert.ok(Object.keys(where).length > 100); assert.deepEqual(Object.entries(where).filter(([, files]) => files.length > 1), []);
 });
+test('one place opens a backup file, for Restore and Merge alike', () => { assert.deepEqual(using(/\breadBackup\(/).sort(), ['PickBackup.tsx', 'backup.ts']); assert.deepEqual(using(/accept="\.zip/), ['PickBackup.tsx']); assert.deepEqual(using(/<PickBackup\b/).sort(), ['Backup.tsx', 'Friends.tsx']); });
+test('one menu of maps apps, and one list of what is in it', () => { assert.deepEqual(using(/Apple Maps|Google Maps|\bWaze\b/).filter(f => f !== 'changes.ts'), ['directions.ts']); assert.deepEqual(using(/<MapsMenu\b/).sort(), ['Card.tsx', 'Settings.tsx']); });
+test('whatever covers the page is a box the keyboard cannot leave, made in one place', () => { assert.deepEqual(using(/role="dialog"|aria-modal/), []); assert.deepEqual(using(/\.showModal\(/).sort(), ['Box.tsx', 'Menu.tsx']); assert.deepEqual(using(/<Box\b/).sort(), ['Ask.tsx', 'Card.tsx']); });

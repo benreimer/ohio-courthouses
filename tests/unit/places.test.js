@@ -1,7 +1,8 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {buildingFacts, directionsLink, fullAddress} from '../../app/directions.ts';
+import {buildingFacts, directionsLink, fullAddress, isMapsApp} from '../../app/directions.ts';
+import * as directions from '../../app/directions.ts';
 import {cleanNear, findTowns, milesBetween, milesInWords, nearestTown, shortMiles} from '../../app/distance.ts';
 import {capitalized} from '../../app/nearView.ts';
 import {adams, delaware} from './made-up.js';
@@ -56,4 +57,8 @@ test('addresses and directions', () => {
   assert.equal(directionsLink('google', adams.main), 'https://www.google.com/maps/dir/?api=1&destination=' + a);
   assert.equal(directionsLink('waze', adams.main), 'https://waze.com/ul?navigate=yes&q=' + a);
   assert.equal(buildingFacts(adams.main), 'Built 1900.'); assert.equal(buildingFacts(delaware.also[0]), 'Courts.');
+});
+test('the maps apps to choose from: each has a name to show and a link that opens it', () => {
+  assert.deepEqual(directions.MAPS_APPS.map(a => [a.id, a.name]), [['apple', 'Apple Maps'], ['google', 'Google Maps'], ['waze', 'Waze']]); for (const {id} of directions.MAPS_APPS) { assert.equal(isMapsApp(id), true); assert.match(directionsLink(id, adams.main), /^https:/); }
+  for (const x of ['', 'bing', 'toString', null, 1]) assert.equal(isMapsApp(x), false, String(x));
 });
