@@ -15,7 +15,7 @@ async function start({visits = [], friends = [], settings = {me}} = {}) {   // t
 const wait = ms => new Promise(ok => setTimeout(ok, ms));
 
 test('before anything has loaded there is nothing to show, and nothing is claimed', async () => {
-  const s = (await load()).makeShared(store).get(); assert.deepEqual([s.counties.length, s.towns.length, s.visits.size, s.friends.size, s.ready, s.trouble, s.open, s.goal, s.lastBackup, s.update], [0, 0, 0, 0, false, '', '', 'mine', '', false]); assert.deepEqual(s.near, {on: false, miles: 50});
+  const s = (await load()).makeShared(store).get(); assert.deepEqual([s.counties.length, s.towns.length, s.visits.size, s.friends.size, s.ready, s.trouble, s.open, s.goal, s.lastBackup, s.update, s.adding.size], [0, 0, 0, 0, false, '', null, 'mine', '', false, 0]); assert.deepEqual(s.near, {on: false, miles: 50});
 });
 test('opening reads everything the phone has, in one go', async () => {
   const near = {on: true, miles: 30, lat: 40, lng: -83, label: 'Lima', gps: false, setAt: ''}, s = await start({visits: [['39001', visit('2026-01-02', 'Hi', ['p-abc123'])], ['39041-2', visit('2026-01-03')]], friends: [sam], settings: {me, goal: 'all', mapsApp: 'waze', lastBackup: late, near}});
@@ -74,6 +74,17 @@ test('a friend that could not be saved changes nothing, and the reason is given'
   const s = await start({friends: [sam]}), before = s.get().friends; db.full = 'f-1'; assert.match(await s.merge(plainFile([{fips: '39161', visitedOn: '2026-01-06'}]), sam, 'Sam'), /out of storage, so nothing was merged/); assert.equal(await s.rename(sam, 'Samuel'), full); assert.equal(s.get().friends, before);
 });
 
+test('which county is open, and where it was opened from', async () => {
+  const s = await start(); s.openCounty('39001', 'list'); const first = s.get().open; assert.deepEqual([first.id, first.from], ['39001', 'list']); s.openCounty('39001', 'map'); assert.notEqual(s.get().open.n, first.n, 'opening it again starts the card over'); s.closeCounty(); assert.equal(s.get().open, null);
+});
+test('photos are saved one at a time onto the visit as it is by then, and the ones still coming are counted', async () => {
+  const s = await start({visits: [['39001', visit('2026-01-02', 'Old')]]}), left = []; s.watch(() => left.push([s.get().adding.get('39001') ?? 0, s.get().visits.get('39001')?.p.length])); let read = 0;
+  const bad = await s.addPhotos('39001', ['one', 'not a picture', 'two'], async f => { await wait(1); if (++read === 1) await s.saveVisit('39001', {...s.get().visits.get('39001'), n: 'New'}); if (f === 'not a picture') throw new Error('no'); return jpeg(read).buffer; });
+  assert.equal(bad, 1); assert.deepEqual(left, [[3, 0], [3, 0], [2, 1], [1, 1], [0, 2]]); const v = s.get().visits.get('39001'); assert.equal(v.n, 'New'); assert.deepEqual(db.rows('photos').map(p => p.id).sort(), [...v.p].sort()); assert.equal(s.get().adding.size, 0);
+});
+test('a photo for a visit that was removed meanwhile is dropped', async () => {
+  const s = await start({visits: [['39001', visit('2026-01-02')]]}); assert.equal(await s.addPhotos('39001', ['one'], async () => { await s.saveVisit('39001', null); return jpeg(1).buffer; }), 0); assert.equal(s.get().visits.size, 0); assert.deepEqual([db.rows('visits'), db.rows('photos')], [[], []]); assert.equal(s.get().adding.size, 0);
+});
 test('choices are kept on the phone', async () => {
   const s = await start(); s.setGoal('all'); s.useMapsApp('waze'); s.backedUp(late); assert.deepEqual([s.get().goal, s.get().mapsApp, s.get().lastBackup], ['all', 'waze', late]); assert.deepEqual(kept, [['goal', 'all'], ['mapsApp', 'waze'], ['lastBackup', late]]);
 });
@@ -87,15 +98,16 @@ const seed = {visits: [['39001', visit('2026-01-02', 'Hi', ['p-abc123'])]], frie
 const ACTIONS = {
   'places loaded': s => s.setPlaces([...counties], [...towns]), 'a visit saved': s => s.saveVisit('39161', visit('2026-01-05')), 'a visit changed': s => s.saveVisit('39001', visit('2026-01-05')), 'a visit removed': s => s.saveVisit('39001', null),
   'a restore': async s => s.restore(plainFile([{fips: '39161', visitedOn: '2026-01-01'}])), 'a friend merged': async s => s.merge(plainFile([{fips: '39161', visitedOn: '2026-01-06'}]), undefined, 'Alex'), 'a friend merged again': async s => s.merge(plainFile([{fips: '39161', visitedOn: '2026-01-06'}]), s.get().friends.get('f-1'), 'Sam'),
-  'a friend renamed': s => s.rename(s.get().friends.get('f-1'), 'Samuel'), 'a friend removed': s => s.remove(s.get().friends.get('f-1')), 'the goal': s => s.setGoal('all'), 'the maps app': s => s.useMapsApp('waze'), 'a backup made': s => s.backedUp(late), 'near me': s => s.moveNear({on: true}), 'a county opened': s => s.openCounty('39001'), 'a new version': s => s.updateReady(),
+  'a friend renamed': s => s.rename(s.get().friends.get('f-1'), 'Samuel'), 'a friend removed': s => s.remove(s.get().friends.get('f-1')), 'the goal': s => s.setGoal('all'), 'the maps app': s => s.useMapsApp('waze'), 'a backup made': s => s.backedUp(late), 'near me': s => s.moveNear({on: true}), 'a county opened': s => s.openCounty('39001', 'list'), 'the same county opened again': s => s.openCounty('39161', 'map'), 'the card closed': s => s.closeCounty(), 'photos added': s => s.addPhotos('39001', ['a file'], async () => jpeg(1).buffer), 'a new version': s => s.updateReady(),
 };
+const FIRST = {'the card closed': s => s.openCounty('39161', 'map'), 'the same county opened again': s => s.openCounty('39161', 'map')}, TWICE = ['photos added'];   // photos say they are coming, and then that they are there
 for (const [name, act] of Object.entries(ACTIONS)) test(`${name}: the old copy is untouched, the rest stays the same, and screens are told once`, async () => {
-  const s = await start(seed), before = s.get(), was = structuredClone(before); let told = 0; const stop = s.watch(() => { told++; assert.notEqual(s.get(), before, 'the new data is there when they are told'); }); await act(s); const after = s.get();
-  assert.deepEqual(before, was, 'the old copy'); assert.notEqual(after, before); assert.equal(told, 1); let changed = 0;
+  const s = await start(seed); FIRST[name]?.(s); const before = s.get(), was = structuredClone(before); let told = 0; const stop = s.watch(() => { told++; assert.notEqual(s.get(), before, 'the new data is there when they are told'); }); await act(s); const after = s.get();
+  assert.deepEqual(before, was, 'the old copy'); assert.notEqual(after, before); const times = TWICE.includes(name) ? 2 : 1; assert.equal(told, times); let changed = 0;
   for (const k of Object.keys(before)) { try { assert.deepEqual(after[k], before[k]); } catch { changed++; assert.notEqual(after[k], before[k]); continue; } if (name !== 'places loaded') assert.equal(after[k], before[k], `${k} did not change, so nothing about it is drawn again`); }
-  if (name !== 'places loaded') assert.ok(changed >= 1); stop(); s.openCounty('39161'); assert.equal(told, 1, 'not told after it stops watching');
+  if (name !== 'places loaded') assert.ok(changed >= 1); stop(); s.openCounty('39161', 'map'); assert.equal(told, times, 'not told after it stops watching');
 });
 test('every action is in the list above', async () => {
   const s = (await load()).makeShared(store), covered = Object.values(ACTIONS).map(String).join(); for (const k of Object.keys(s).filter(k => !['get', 'watch', 'load'].includes(k))) assert.ok(covered.includes(`s.${k}(`), k);
 });
-test('nobody is told when nothing changed', async () => { const s = await start(); let told = 0; s.watch(() => told++); s.setGoal('mine'); s.openCounty(''); s.useMapsApp(s.get().mapsApp); assert.equal(told, 0); });
+test('nobody is told when nothing changed', async () => { const s = await start(); let told = 0; s.watch(() => told++); s.setGoal('mine'); s.closeCounty(); s.useMapsApp(s.get().mapsApp); assert.equal(told, 0); });

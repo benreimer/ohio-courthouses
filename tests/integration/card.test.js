@@ -46,3 +46,11 @@ it("the card says who else has been, and when", async ({phone}) => {
   const app = await (await phone()).open(), v = (fips, visitedOn, notes = '') => ({fips, visitedOn, notes}); await app.merge(tempFile('sam.json', {visits: [v('39049', '2026-01-05', 'Two\nlines')]}), 'Sam'); await app.county('39049'); const said = async () => (await app.text('#pals')).replace(/\n+/g, '\n'); await until(said, "A friend's visit\nSam, Jan 5, 2026\nTwo\nlines");
   await app.merge(tempFile('kit.json', {visits: [v('39049', '2026-02-06')]}), 'Kit'); await app.$('#menuoff').tap(); await until(said, "Friends' visits\nSam, Jan 5, 2026\nTwo\nlines\nKit, Feb 6, 2026"); await app.tap('#x'); await app.county('39001'); assert.equal(await app.$('#pals').isVisible(), false);
 });
+const fill = app => app.page.evaluate(() => { for (const what of ['put', 'delete']) { self['real' + what] = IDBObjectStore.prototype[what]; IDBObjectStore.prototype[what] = () => { throw new DOMException('full', 'QuotaExceededError'); }; } }), clear = app => app.page.evaluate(() => { for (const what of ['put', 'delete']) IDBObjectStore.prototype[what] = self['real' + what]; });
+it('a note that did not fit is saved with the next thing that does, not lost', async ({phone}) => {
+  const app = await (await phone()).open(); await app.mark('39049', 'Old'); await app.county('39049'); await fill(app); await app.$('#notes').fill('Do not lose me'); await app.$('#notes').blur(); await app.see('#say', /out of storage/); await clear(app);
+  await app.$('#date').fill('2024-05-11'); await app.$('#date').blur(); await until(async () => { const v = await app.visit('39049'); return [v.visitedOn, v.notes]; }, ['2024-05-11', 'Do not lose me']); assert.equal(await app.$('#notes').inputValue(), 'Do not lose me'); await app.see('#say', 'Saved.');
+});
+it('a visit that could not be removed is not called removed', async ({phone}) => {
+  const app = await (await phone()).open(); await app.mark('39041'); await app.county('39041'); await fill(app); await app.tap('#drop'); await app.see('#say', /out of storage/); await app.count(1); await clear(app); await app.tap('#seen'); await until(() => app.visit('39041-2'), Boolean); await app.see('#say', 'Saved.');
+});
