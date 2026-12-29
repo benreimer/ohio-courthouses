@@ -1,9 +1,9 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {gap, far, mi, cap, clean, nearest, findTowns, known, full, about, route} from '../../docs/logic.js';
+import {gap, far, mi, cap, clean, nearest, findTowns, known, full, about, route} from '../../app/logic.js';
 import {by, adams, delaware} from './made-up.js';
-const towns = JSON.parse(fs.readFileSync(new URL('../../docs/towns.json', import.meta.url)));
+const towns = JSON.parse(fs.readFileSync(new URL('../../app/towns.json', import.meta.url)));
 const COLUMBUS = [39.9612, -82.9988], CLEVELAND = [41.4993, -81.6944];
 
 test('distances are straight-line miles', () => {

@@ -3,3 +3,4 @@
 *courthouse-backup*
 *.zip
 node_modules/
+dist/

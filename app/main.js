@@ -1,272 +1,15 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Ohio courthouses</title>
-<meta name="description" content="Track your visits to Ohio's 88 county courthouses.">
-<meta name="app-version" content="app-5">
-<meta name="robots" content="noindex">
-<meta name="theme-color" content="#1b3f95">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Courthouses">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="icon-180.png">
-<link rel="icon" href="icon-192.png">
-<link rel="stylesheet" media="print" onload="this.media='all'" crossorigin href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;600;700&family=Zilla+Slab:wght@600&display=swap">
-<style>
-:root{color-scheme:light dark;--field:light-dark(#1b3f95,#10255c);--land:light-dark(#5b7fd4,#38569f);--lit:light-dark(#ffffff,#eef2ff);--soft:light-dark(#d5e0fb,#b9c8ee);--pal:light-dark(#f3c24b,#dcab3f);
---bg:light-dark(#ffffff,#0c1222);--ink:light-dark(#131a2c,#eef2ff);--dim:light-dark(#515b73,#a8b3cf);--line:light-dark(#d9deea,#28324d);--card:light-dark(#ffffff,#18213a);--red:#c01f2e;--ring:light-dark(#ff5a64,#ff6b74)}
-*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
-html{background:var(--field)}body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--field);z-index:4}
-body{margin:0;min-height:100vh;min-height:100dvh;background:var(--bg);color:var(--ink);font:16px/1.5 "Public Sans",system-ui,sans-serif;overflow-x:clip}
-h1,h2{font-family:"Zilla Slab",Rockwell,Georgia,serif;font-weight:600;line-height:1.05;margin:0}
-p{margin:0}button,input{font:inherit;color:inherit}button{cursor:pointer}
-:focus-visible{outline:3px solid var(--ring);outline-offset:2px}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-</style>
-</head>
-<body>
-<p id="install" hidden><b>Add this to your home screen before you start.</b> Tap Share, then Add to Home Screen, and open it from the icon. Visits saved here in the browser won't show up in the app.</p>
-<main>
-<style>
-.top{background:var(--field);color:#fff;padding:calc(18px + env(safe-area-inset-top,0px)) 16px 14px;display:flex;flex-direction:column;gap:10px}
-.top header{display:flex;justify-content:space-between;align-items:end;gap:16px}
-.top h1{font-size:26px}
-#count{font:600 44px/0.9 "Zilla Slab",Rockwell,Georgia,serif;white-space:nowrap;font-variant-numeric:lining-nums}
-#count small{font-size:20px;color:var(--soft)}
-#note{color:var(--soft);min-height:1.5em}
-#note button{background:none;border:0;padding:10px 6px;margin:-10px 0;color:#fff;font-weight:700;text-decoration:underline}
-#goal{display:flex;align-items:center;gap:12px;font-size:14px;color:var(--soft)}
-#goal div{display:flex;border:1px solid var(--land);border-radius:10px;overflow:hidden}
-#goal button{min-height:44px;padding:0 12px;border:0;background:none;color:#fff;font-size:15px}#goal button+button{border-left:1px solid var(--land)}
-#goal [aria-pressed=true]{background:#fff;color:#1b3f95;font-weight:700}
-#goal i{display:inline-block;width:13px;height:13px;border-radius:3px;background:var(--pal);vertical-align:-1px;margin-right:6px}
-.map{position:relative}
-#map{display:block;width:100%;height:auto;max-height:68vh;overflow:hidden;touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
-#map path,#map circle{vector-effect:non-scaling-stroke}
-.co{fill:var(--land);stroke:var(--field);stroke-width:1.25;stroke-linejoin:round;cursor:pointer;transition:fill .2s}
-.co.lit{fill:var(--lit)}.co.pal{fill:var(--pal)}
-#pick{fill:none;stroke:var(--ring);stroke-width:3.5;stroke-linejoin:round;pointer-events:none}
-#names{pointer-events:none;font-weight:600;text-anchor:middle}
-#names text{fill:#fff;dominant-baseline:central}#names .lit,#names .pal{fill:#1b3f95}
-.co.far{opacity:.38}
-#reachback{fill:none;stroke:#1b3f95;stroke-width:4;opacity:.7;pointer-events:none}
-#reachline{fill:none;stroke:#fff;stroke-width:2;stroke-dasharray:7 5;pointer-events:none}
-.dot{fill:#fff;stroke:#1b3f95;stroke-width:1.5;pointer-events:none}.dot.lit,.dot.pal{fill:#1b3f95;stroke:#fff}
-#you{fill:var(--red);stroke:#fff;stroke-width:3;pointer-events:none}
-.picking #map{cursor:crosshair;outline:3px dashed #fff;outline-offset:-2px;border-radius:8px}
-.zoom{position:absolute;right:0;bottom:0;display:grid;gap:6px}
-.zoom button{width:44px;height:44px;border-radius:10px;border:1px solid var(--land);background:var(--field);color:#fff;display:grid;place-items:center}
-.zoom button:disabled{opacity:.45;cursor:default}
-.zoom svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.25;stroke-linecap:round;stroke-linejoin:round}
-</style>
-<section class="top" aria-label="Map">
-  <header><h1>Ohio courthouses</h1><p id="count" aria-live="polite">&ndash; <small>of 88</small></p></header>
-  <p id="note" role="status">Loading your visits&hellip;</p>
-  <div id="goal" hidden><div role="group" aria-label="Which visits count"><button id="g-mine" data-g="mine"></button><button id="g-all" data-g="all"></button></div><span><i></i>Friends only</span></div>
-  <div class="map">
-    <svg id="map" role="img" aria-label="Map of Ohio's 88 counties. The list below has the same counties."></svg>
-    <div class="zoom">
-      <button id="zin" aria-label="Zoom in"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M4 10h12"/></svg></button>
-      <button id="zout" aria-label="Zoom out" disabled><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h12"/></svg></button>
-    </div>
-  </div>
-</section>
-
-<style>
-#install{background:var(--red);color:#fff;padding:calc(12px + env(safe-area-inset-top,0px)) 16px 12px;font-size:15px}
-.list{padding:18px 16px calc(32px + env(safe-area-inset-bottom,0px))}
-#nearon{width:100%;min-height:48px;margin-bottom:12px;border-radius:10px;border:1.5px solid var(--ink);background:none;font-weight:600}
-#nearin:focus{outline:0}#nearin{display:grid;gap:12px;margin-bottom:16px}
-#nearin header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:-8px 0 -10px}#nearin h2{font-size:24px}
-#nearoff{min-height:44px;background:none;border:0;padding:0 2px;font-weight:600;text-decoration:underline;white-space:nowrap}
-.from{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
-.from label,.reach label{font-size:14px;font-weight:600}.from label,.from input{grid-column:1/-1}.from label{margin-bottom:-4px}
-#town{height:48px;width:100%;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);font-size:16px}
-#town::placeholder{color:var(--dim);opacity:1}
-#me{height:48px;padding:0 8px;border-radius:10px;border:0;background:light-dark(#1b3f95,#3a5cb3);color:#fff;font-weight:600}#me:disabled{opacity:.7;cursor:default}
-#spot{height:48px;padding:0 14px;border-radius:10px;border:1.5px solid var(--line);background:none;font-weight:600;white-space:nowrap}
-#hits{position:absolute;z-index:3;left:0;right:0;top:100%;margin:4px 0 0;padding:4px 0;list-style:none;background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgb(8 16 44/.28)}
-#hits li{min-height:44px;padding:10px 12px;cursor:pointer}#hits li[aria-selected=true]{background:var(--field);color:#fff}#hits .no{color:var(--dim);cursor:default}
-.reach{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:10px;align-items:center}
-#slide{width:100%;height:44px;margin:0;accent-color:light-dark(#1b3f95,#8fabf0)}
-#miles{width:68px;height:48px;padding:0 6px;text-align:center;border:1px solid var(--line);border-radius:10px;background:var(--card);font-size:16px;font-weight:600;-moz-appearance:textfield;appearance:textfield}
-#miles::-webkit-inner-spin-button,#miles::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
-#found{font-weight:600}#hint,#crow{font-size:14px;color:var(--dim)}#crow{margin-top:2px}
-.find{display:grid;gap:12px;margin-bottom:6px}
-.find input{width:100%;height:48px;padding:0 14px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
-.find input::placeholder{color:var(--dim);opacity:1}
-.tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid var(--line);border-radius:10px;overflow:hidden}
-.tabs button{min-height:44px;border:0;background:none;padding:0 4px}
-.tabs button+button{border-left:1px solid var(--line)}
-.tabs [aria-pressed=true]{background:var(--field);color:#fff;font-weight:600}
-#rows{list-style:none;margin:0;padding:0}
-#rows button{width:100%;min-height:60px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:center;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:9px 2px}
-#rows b{display:block;font-weight:600}#rows i{display:block;font-style:normal;color:var(--dim);font-size:14px}
-#rows span:last-child{color:var(--dim);font-size:14px;text-align:right}
-#rows .lit span:last-child{color:var(--ink);font-weight:600}
-#rows em{display:block;font-style:normal;font-size:16px;font-weight:600;color:var(--ink)}#rows em:empty{display:none}#rows .near.lit u{font-weight:400;color:var(--dim)}#rows u{text-decoration:none}
-#none{padding:28px 0;color:var(--dim)}
-#export,#friends{margin-top:28px;display:grid;gap:10px}#export h2,#friends h2{font-size:24px}#export p,#friends p{color:var(--dim);max-width:60ch}
-#export div,#friends div{display:flex;flex-wrap:wrap;gap:10px}#export button,#friends button,.pick{min-height:48px;padding:0 16px;border-radius:10px;border:1.5px solid var(--ink);background:none;font-weight:600;display:grid;place-items:center}
-.pick{position:relative;overflow:hidden;cursor:pointer}.pick input{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px;cursor:pointer}.pick:focus-within{outline:3px solid var(--ring);outline-offset:2px}
-#export p button,#friends li button{min-height:44px;border:0;padding:0 8px;text-decoration:underline;display:inline-block}
-#pallist{list-style:none;margin:0;padding:0}#pallist li{display:flex;flex-wrap:wrap;align-items:center;gap:0 8px;border-bottom:1px solid var(--line);padding:6px 0}#pallist span{flex:1 1 100%}#friends li button{padding:0 16px 0 0}#pallist b{display:block;font-weight:600}#pallist small{font-size:14px;color:var(--dim)}
-#whose{display:grid;gap:8px;border:1px solid var(--line);border-radius:12px;padding:14px}#whose label{font-weight:600}#whose p{font-size:14px}
-#palname{height:48px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);font-size:16px}
-#export #zip,#friends #palok{background:light-dark(#1b3f95,#3a5cb3);border-color:transparent;color:#fff}
-</style>
-<section class="list" aria-label="County list">
-  <button id="nearon" hidden>Show courthouses near me</button>
-  <div id="nearin" role="group" aria-label="Courthouses near you" tabindex="-1" hidden>
-    <header><h2>Near you</h2><button id="nearoff">Show all of Ohio</button></header>
-    <div class="from">
-      <label for="town">From</label>
-      <button id="me">Use my location</button>
-      <button id="spot">Tap the map</button>
-      <input id="town" type="text" placeholder="Or type an Ohio town" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="hits" aria-describedby="hint">
-      <ul id="hits" role="listbox" aria-label="Towns" hidden></ul>
-    </div>
-    <p id="hint" role="status"></p>
-    <div class="reach">
-      <label for="miles">Within</label>
-      <input id="slide" type="range" min="5" max="200" step="5" aria-label="Distance in miles">
-      <input id="miles" type="number" inputmode="numeric" min="1" max="300">
-      <span>miles</span>
-    </div>
-    <div><p id="found" role="status"></p><p id="crow">Straight-line miles. The drive is longer.</p></div>
-  </div>
-  <div class="find">
-    <input id="q" type="search" placeholder="Search county or county seat" aria-label="Search county or county seat" autocomplete="off">
-    <div class="tabs" id="tabs" role="group" aria-label="Show">
-      <button id="t-all" data-t="all" aria-pressed="true">All</button>
-      <button id="t-todo" data-t="todo" aria-pressed="false">Not visited</button>
-      <button id="t-done" data-t="done" aria-pressed="false">Visited</button>
-    </div>
-  </div>
-  <ul id="rows"></ul>
-  <p id="none" hidden></p>
-  <div id="export">
-    <h2>Backup</h2>
-    <p>Your visits are only on this phone. A backup file holds your visits, notes and photos, so keep one somewhere else.</p>
-    <p id="kept"></p>
-    <div><button id="zip">Back up</button><label class="pick" for="old">Restore<input id="old" type="file" accept=".zip,.json,application/zip,application/json"></label><button id="csv">Spreadsheet (CSV)</button></div>
-    <p id="told" role="status"></p>
-  </div>
-  <div id="friends">
-    <h2>Friends</h2>
-    <p>Merge a friend's backup file to see their visits on your map in gold. Your own visits don't change.</p>
-    <ul id="pallist"></ul>
-    <form id="whose" hidden>
-      <label for="palname" id="palask">Whose file is this?</label>
-      <input id="palname" type="text" maxlength="40" autocomplete="off" autocapitalize="words" enterkeyhint="done" placeholder="Their name">
-      <p id="palhint"></p>
-      <div><button id="palok">Merge</button><button type="button" id="palno">Cancel</button></div>
-    </form>
-    <div><label class="pick" for="pal">Merge a friend's file<input id="pal" type="file" accept=".zip,.json,application/zip,application/json"></label></div>
-    <p id="met" role="status"></p>
-    <p>To share yours, tap Back up and send them the file. It holds your notes and photos, but not your friends' visits or your location.</p>
-  </div>
-</section>
-</main>
-
-<style>
-#card{position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--card);border-radius:18px 18px 0 0;padding:18px 16px max(18px,env(safe-area-inset-bottom,0px));box-shadow:0 -6px 28px rgb(8 16 44/.32);display:grid;gap:12px}
-#card:focus{outline:0}
-#card{max-height:78vh;overflow-y:auto;overscroll-behavior:contain}
-#card h2{font-size:25px;padding-right:44px;margin-bottom:-4px}#fact{color:var(--dim);font-size:14px}
-.site{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:end}
-.site .go{align-self:center}.go{display:grid;place-items:center;min-height:44px;padding:0 14px;border:1.5px solid var(--line);border-radius:10px;color:var(--ink);font-weight:600;text-decoration:none;white-space:nowrap}
-.app{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--dim)}
-#app{font:inherit;font-size:16px;font-weight:600;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;height:44px;padding:0 8px}
-#also{border-top:1px solid var(--line);padding-top:12px;display:grid;gap:10px}
-#also h3{font-size:14px;margin:0;font-weight:600}#also b{font-weight:600}#also p+p{font-size:14px;color:var(--dim)}
-#also .two{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
-#seen{min-height:44px;padding:0 14px;border:1.5px solid var(--line);border-radius:10px;background:none;font-weight:600}
-#seen[aria-pressed=true]{background:var(--field);border-color:var(--field);color:#fff}#seen:disabled{opacity:.5}
-#pals{border-top:1px solid var(--line);padding-top:12px;display:grid;gap:12px}#pals h3{font-size:14px;margin:0;font-weight:600}
-#pals article{display:grid;gap:6px;border-left:4px solid var(--pal);padding-left:10px}#pals p{white-space:pre-wrap;overflow-wrap:anywhere}#pals p+p{font-size:15px;color:var(--dim)}
-.shots{display:flex;gap:8px;overflow-x:auto;padding:3px}.shots button{flex:none;width:72px;height:72px;border:0;padding:0;border-radius:10px;overflow:hidden;background:var(--line);font-size:12px}.shots img{width:100%;height:100%;object-fit:cover;display:block}
-#x{position:absolute;top:8px;right:8px;width:44px;height:44px;border:0;background:none;display:grid;place-items:center}
-#x svg{width:20px;height:20px;stroke:currentColor;stroke-width:2.25;stroke-linecap:round}
-.act{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:end}
-.act label{display:grid;gap:4px;font-size:14px;font-weight:600}
-#date{-webkit-appearance:none;appearance:none;width:100%;height:48px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font-size:16px;font-weight:400;text-align:left}
-#date::-webkit-date-and-time-value{text-align:left}
-.act button{height:48px;border-radius:10px;font-weight:700;padding:0 8px}
-#mark{background:var(--red);color:#fff;border:0}#mark:disabled{opacity:.5;cursor:default}
-#drop{background:none;border:1.5px solid var(--ink)}
-#say{min-height:1.5em;font-size:14px;color:var(--dim)}
-#say button{background:none;border:0;padding:12px 8px;margin:-12px 0;font-weight:700;text-decoration:underline;color:var(--ink)}
-#more{display:grid;gap:12px}#more label.t{display:grid;gap:4px;font-size:14px;font-weight:600}
-#notes{width:100%;min-height:76px;max-height:220px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font:inherit;font-size:16px;font-weight:400;resize:none;field-sizing:content}
-#pics{display:flex;gap:8px;overflow-x:auto;padding:3px}
-#pics>*{flex:none;width:88px;height:88px;border-radius:10px;overflow:hidden;border:0;padding:0;background:var(--line);position:relative}
-#pics img{width:100%;height:100%;object-fit:cover;display:block}
-#pics .up img{opacity:.35}#pics em{position:absolute;inset:0;display:grid;place-items:center;text-align:center;font-style:normal;font-weight:600;font-size:13px;line-height:1.25;padding:4px;color:var(--ink)}
-#add{border:1.5px dashed var(--dim)!important;background:none!important;display:grid;place-items:center;text-align:center;font-weight:600;font-size:14px;line-height:1.25;cursor:pointer}
-#add input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:16px}#add:focus-within{outline:3px solid var(--ring);outline-offset:2px}
-#big{position:fixed;inset:0;z-index:9;background:#070d1f;color:#fff;display:grid;grid-template-rows:minmax(0,1fr) auto;padding-bottom:env(safe-area-inset-bottom,0px)}
-#big img{width:100%;height:100%;object-fit:contain;min-height:0}
-#big{padding-top:env(safe-area-inset-top,0px)}#big div{display:flex;justify-content:space-between;gap:12px;padding:12px 16px}
-#big button{min-height:48px;padding:0 18px;border-radius:10px;border:1.5px solid #fff;background:none;font-weight:600}#big .sure{background:var(--red);border-color:var(--red)}
-body.open{padding-bottom:var(--card-h,260px)}
-@media(min-width:860px){
-main{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(320px,.85fr)}
-.top{position:sticky;top:0;height:100vh;padding:28px 32px}.top h1{font-size:36px}#count{font-size:60px}#count small{font-size:26px}
-.map{flex:1;min-height:0}#map{height:100%;max-height:none}
-.list{padding:28px 32px 48px}
-#card{left:auto;right:32px;bottom:24px;width:min(420px,40vw);border-radius:18px;padding-bottom:18px}
-body.open{padding-bottom:0}body.open .list{padding-bottom:calc(var(--card-h,260px) + 24px)}}
-</style>
-<section id="card" tabindex="-1" aria-labelledby="who" hidden>
-  <button id="x" aria-label="Close"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15"/></svg></button>
-  <h2 id="who"></h2>
-  <div class="site">
-    <div><p id="where"></p><p id="fact"></p></div>
-    <a class="go" id="go" target="_blank" rel="noopener">Directions</a>
-  </div>
-  <label class="app" for="app">Directions open in
-    <select id="app"><option value="apple">Apple Maps</option><option value="google">Google Maps</option><option value="waze">Waze</option></select>
-  </label>
-  <div class="act">
-    <label for="date">Date visited<input id="date" type="date"></label>
-    <button id="mark">Mark visited</button>
-    <button id="drop" hidden>Remove visit</button>
-  </div>
-  <p id="say" role="status"></p>
-  <div id="more" hidden>
-    <label class="t" for="notes">Notes<textarea id="notes" rows="2" maxlength="5000" placeholder="What stood out?"></textarea></label>
-    <div id="pics" role="group" aria-label="Photos"><label id="add" for="file">Add photos<input id="file" type="file" accept="image/*" multiple></label></div>
-    <p id="oops" role="status" hidden></p>
-  </div>
-  <div id="also" hidden>
-    <h3>Also in this county (doesn't change your count)</h3>
-    <div><p><b id="name2"></b>, <span id="where2"></span></p><p id="fact2"></p></div>
-    <p id="seenby"></p>
-    <div class="two"><button id="seen" aria-pressed="false"></button><a class="go" id="go2" target="_blank" rel="noopener">Directions</a></div>
-  </div>
-  <div id="pals" hidden></div>
-</section>
-
-<section id="big" role="dialog" aria-modal="true" aria-label="Photo" tabindex="-1" hidden>
-  <img id="bigimg" alt="">
-  <div><button id="bin">Delete photo</button><button id="shut">Close</button></div>
-</section>
-
-<script type="module">
+// The screen: the map, the card, photos, backup, friends and near me. The list is in List.tsx, and the rest will follow it one part at a time.
 import {makeZip} from './zip.js';
+import {showList} from './screens.tsx';
 import * as store from './store.js';
-import {today, nice, when, isStamp, isDate, okDate, known, full, about, APPS, route, isId, random, newId, rec, notKept, num, clean, gap, far, mi, cap, nearest, findTowns,
+import {today, nice, when, isStamp, isDate, okDate, known, full, about, APPS, route, isId, random, newId, rec, notKept, num, clean, gap, far, cap, nearest, findTowns,
   logged, csv, photoFile, entry, backupText, readBackup, unreadable, planRestore, restoredText, joined, tidyName, mains, planMerge, oldPhotos, mergedText} from './logic.js';   // the rules, tested in tests/unit
 const $ = id => document.getElementById(id), NS = 'http://www.w3.org/2000/svg';
 const still = matchMedia('(prefers-reduced-motion:reduce)');
 const iPhone = /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent);
 let app = iPhone ? 'apple' : 'google';
-let counties = [], by = new Map(), rows = new Map(), shapes = new Map(), labels = new Map();
-let sel = null, edited = false, tab = 'all', undo = null, from = null;
+let counties = [], by = new Map(), shapes = new Map(), labels = new Map();
+let sel = null, edited = false, undo = null, from = null;
 
 /* ---------- what is in memory. store.js keeps the copy on the phone ----------
    A visit here is {d: date, n: notes, p: photo ids, at: when it last changed}. */
@@ -327,11 +70,6 @@ function build() {
   you = el('circle', {id: 'you', r: 1}, world);
   names = el('g', {id: 'names'}, world);
   for (const c of counties) { const t = el('text', {x: X(c.center[0]).toFixed(1), y: Y(c.center[1]).toFixed(1)}, names); t.textContent = c.county; labels.set(c.fips, t); }
-  for (const c of counties) {
-    const li = document.createElement('li'), b = document.createElement('button'), l = document.createElement('span'), r = document.createElement('span'), n = document.createElement('b'), i = document.createElement('i'), m = document.createElement('em'), u = document.createElement('u');
-    n.textContent = c.county; i.textContent = c.seat; l.append(n, i); r.append(m, u); b.append(l, r); b.dataset.f = c.fips; li.append(b); $('rows').append(li);
-    rows.set(c.fips, {li, b, r: u, i, m});
-  }
   new ResizeObserver(place).observe(map);
 }
 
@@ -404,7 +142,7 @@ function open(f, via) {
 function close() {
   commitNote(); forget();
   const f = sel; sel = null; undo = null; ask = false; paint();
-  if (from === 'list' && f) rows.get(f).b.focus({preventScroll: true});
+  if (from === 'list' && f) document.querySelector(`#rows [data-f="${f}"]`)?.focus({preventScroll: true});
 }
 $('x').onclick = close;
 addEventListener('keydown', e => { if (e.key !== 'Escape' || e.defaultPrevented) return; if (picking) aim(false); else if (!$('big').hidden) shut(); else if (sel) close(); });
@@ -764,11 +502,9 @@ function drop(x, y) {
   picking = false; document.querySelector('.map').classList.remove('picking');
   startAt(lat, lng, town ? 'your spot near ' + town : 'your spot');
 }
-let order = '';
 function paintNear() {
-  const on = nearing(), list = on ? [...counties].sort((a, b) => away.get(a.fips) - away.get(b.fips)) : counties, key = list.map(c => c.fips).join();
-  if (order !== key) { if (order || on) $('rows').append(...list.map(c => rows.get(c.fips).li)); order = key; }
-  $('nearon').hidden = near.on; $('nearin').hidden = !near.on; $('q').hidden = on;
+  const on = nearing();
+  $('nearon').hidden = near.on; $('nearin').hidden = !near.on;
   if (!near.on) return;
   put($('spot'), picking ? 'Cancel' : 'Tap the map'); put($('me'), finding ? 'Finding you…' : nearing() && near.gps ? 'Update my location' : 'Use my location'); $('me').disabled = finding;
   if (document.activeElement !== $('town')) $('town').value = near.label ? cap(near.label) : '';
@@ -777,16 +513,13 @@ function paintNear() {
   put($('hint'), snag || (finding ? '' : !on ? 'Use your location, tap your spot on the map, or type a town.' : near.gps ? `Near ${nearest(towns, near.lat, near.lng)}${when(near.setAt) ? ', found ' + when(near.setAt) : ''}.` : ''));
   $('hint').hidden = !$('hint').textContent; $('crow').hidden = !on;
   if (!on) return put($('found'), '');
-  const n = list.filter(c => within(c.fips)), left = n.filter(c => !been(c.fips)).length, m = near.miles === 1 ? '1 mile' : near.miles + ' miles';
+  const list = [...counties].sort((a, b) => away.get(a.fips) - away.get(b.fips)), n = list.filter(c => within(c.fips)), left = n.filter(c => !been(c.fips)).length, m = near.miles === 1 ? '1 mile' : near.miles + ' miles';
   put($('found'), n.length ? `${n.length === 1 ? '1 courthouse' : n.length + ' courthouses'} within ${m} of ${near.label}${!ready ? '' : left === n.length ? ', none visited yet' : left ? `, ${left} not visited` : n.length === 1 ? ', already visited' : ', all visited'}.`
     : `No courthouses within ${m} of ${near.label}. The closest is ${list[0].county} County, ${far(away.get(list[0].fips)).toLowerCase()} away.`);
 }
 
-/* ---------- list ---------- */
-$('rows').addEventListener('click', e => { const b = e.target.closest('button'); if (b) open(b.dataset.f, 'list'); });
-$('q').addEventListener('input', () => paint());
-$('tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { tab = b.dataset.t; paint(); } });
-
+/* ---------- drawing it all ---------- */
+const openRow = f => open(f, 'list');
 const put = (n, s) => { if (n.textContent !== s) n.textContent = s; };
 const line = (n, text, ...pairs) => {   // text, then any number of button id, label
   const want = text + pairs.join(); if (n.dataset.s === want) return; n.dataset.s = want; n.textContent = text;
@@ -795,24 +528,16 @@ const line = (n, text, ...pairs) => {   // text, then any number of button id, l
 
 function paint() {
   if (!counties.length) return;
-  const nr = nearing(), q = nr ? '' : $('q').value.trim().toLowerCase(); let shown = 0;
+  const nr = nearing(), places = [];
   paintNear();
   for (const c of counties) {
-    const f = c.fips, v = now(f), lit = !!v, row = rows.get(f), who = palsAt(f), tone = lit ? ' lit' : who.length ? ' pal' : '';
+    const f = c.fips, v = now(f), who = palsAt(f), tone = v ? ' lit' : who.length ? ' pal' : '';
     shapes.get(f).setAttribute('class', 'co' + tone + (drawn() && !within(f) ? ' far' : ''));
     dots.get(f).setAttribute('class', 'dot' + tone);
     labels.get(f).setAttribute('class', tone.trim());
-    row.b.className = (lit ? 'lit' : '') + (nr ? ' near' : ''); put(row.m, nr ? mi(away.get(f)) : '');
-    put(row.r, lit ? nice(v.d) : who.length ? joined(who.map(p => p.name)) : '');
-    put(row.i, [c.seat, v && v.n && 'notes', v && v.p.length && (v.p.length === 1 ? '1 photo' : v.p.length + ' photos'), lit && who.length && 'also ' + joined(who.map(p => p.name))].filter(Boolean).join(' · '));
-    const hit = (!q || c.county.toLowerCase().includes(q) || c.seat.toLowerCase().includes(q)) && (tab === 'all' || (tab === 'done') === been(f));
-    const see = hit && (!nr || within(f)); row.li.hidden = !see; shown += see;
+    places.push({id: f, county: c.county, seat: c.seat, visit: v, friends: who.map(p => p.name), been: been(f), miles: nr ? away.get(f) : null});
   }
-  for (const b of $('tabs').children) b.setAttribute('aria-pressed', String(b.dataset.t === tab));
-  $('none').hidden = shown > 0;
-  const next = nr && counties.filter(c => !been(c.fips)).sort((a, b) => away.get(a.fips) - away.get(b.fips))[0];
-  if (!shown && nr) put($('none'), tab === 'done' ? 'No visits in this range yet.' : next ? `Nothing left to visit in this range. The closest one left is ${next.county} County, ${far(away.get(next.fips)).toLowerCase()} away.` : 'Every courthouse is visited.');
-  else if (!shown) put($('none'), q ? `No county or county seat matches “${$('q').value.trim()}”.` : tab === 'done' ? (ready ? 'No visits yet. Tap a county to log your first one.' : 'Your visits have not loaded yet.') : 'Every courthouse is visited.');
+  showList({places, within: nr ? near.miles : null, ready, onOpen: openRow});
 
   const mine = counties.reduce((t, c) => t + saved.has(c.fips), 0), n = counties.reduce((t, c) => t + been(c.fips), 0), loose = notKept(saved, lastBackup);
   paintFriends(mine);
@@ -851,6 +576,7 @@ function paint() {
 }
 
 /* ---------- start ---------- */
+showList({places: [], within: null, ready: false, onOpen: openRow});   // the search box and tabs, before there is anything to list
 let update = false;
 const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 $('install').hidden = standalone || !/iPhone|iPad|iPod/.test(navigator.userAgent);
@@ -870,6 +596,3 @@ if ('serviceWorker' in navigator) {
   navigator.serviceWorker.addEventListener('controllerchange', () => { if (had) { update = true; paint(); } });
   navigator.serviceWorker.register('sw.js').then(r => r.update()).catch(() => {});
 }
-</script>
-</body>
-</html>

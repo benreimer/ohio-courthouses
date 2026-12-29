@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {logged, csv, entry, photoFile, backupText, readBackup, readVisits, unreadable, NewerFile, FORMAT, planRestore, restoredText, planMerge, notKept, rec, row, isPic, isId, newId, random} from '../../docs/logic.js';
+import {logged, csv, entry, photoFile, backupText, readBackup, readVisits, unreadable, NewerFile, FORMAT, planRestore, restoredText, planMerge, notKept, rec, row, isPic, isId, newId, random} from '../../app/logic.js';
 import {counties, by, adams, delaware, vanWert, visit, early, late, me, jpeg, bytes, zipped, file, plainFile} from './made-up.js';
 
 test('a visit keeps its date, note and photos when it is written down and read again', () => {

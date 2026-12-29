@@ -10,18 +10,20 @@ Open the address on a phone, add it to the home screen, and use it from the icon
 
 ## Folders
 
-- `docs/` is the app, served by GitHub Pages
-- `src/` holds the courthouse, county and town lists, and the scripts that check them and write the JSON files in `docs/`
-- `tests/unit/` checks the rules, the data and the release files, in about a second
+- `app/` is the app
+- `dist/` is what phones load. `npm run build` makes it from `app/`, and it isn't kept in the repository
+- `src/` holds the courthouse, county and town lists, and the scripts that check them and write the JSON files in `app/`
+- `tests/unit/` checks the rules, storage, the data and the release files, in a few seconds
 - `tests/integration/` runs the whole app at phone size in a browser, in about a minute
 
-`docs/index.html` is the screen, and `docs/logic.js` holds the rules it follows.
+In `app/`, `logic.js` holds the rules, and `store.js` is the only file that saves. The screen is moving to React with TypeScript one part at a time: `List.tsx` draws the list, with its rules in `listView.ts`, and `main.js` still draws the rest.
 
 ## Tests
 
 ```
 npm install && npx playwright install chromium
-npm test                  # everything
+npm test                  # builds the app, then runs everything
+npm run types             # TypeScript's checks
 npm run test:unit
 npm run test:integration  # BROWSER=webkit for Safari's engine
 ```
@@ -30,7 +32,7 @@ GitHub also runs them after every push (the Actions tab), in Chrome's engine and
 
 ## Releasing
 
-To release a change, set a new version in both `docs/sw.js` (`VERSION`) and `docs/index.html` (`app-version`). Phones pick it up the next time the app is opened with a signal.
+To release a change, set a new version in both `app/sw.js` (`VERSION`) and `app/index.html` (`app-version`). Phones pick it up the next time the app is opened with a signal.
 
 Nothing personal belongs in this repository. Tests use made-up visits and public places, and a unit test looks for private details.
 

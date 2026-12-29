@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import {fakeDb} from './fake-db.js';
 import {visit, jpeg, late} from './made-up.js';
 let db, store, n = 0;
-beforeEach(async () => { db = fakeDb(); globalThis.indexedDB = db.indexedDB; store = await import(`../../docs/store.js?${++n}`); });   // a fresh copy each time, as if the app had just opened
+beforeEach(async () => { db = fakeDb(); globalThis.indexedDB = db.indexedDB; store = await import(`../../app/store.js?${++n}`); });   // a fresh copy each time, as if the app had just opened
 const pic = id => ({id, type: 'image/jpeg', data: jpeg(1).buffer});
 const full = {name: 'QuotaExceededError'};
 
@@ -38,7 +38,7 @@ test('if the phone drops the database in the background, the save opens it again
 });
 test('one refusal to open is tried again, and a second one is reported', async () => {
   db.refuse = 1; assert.deepEqual((await store.loadAll()).visits, []);
-  const again = await import(`../../docs/store.js?${++n}`); db.refuse = 99; await assert.rejects(again.saveVisit('39001', visit('2026-01-02')), {name: 'UnknownError'});
+  const again = await import(`../../app/store.js?${++n}`); db.refuse = 99; await assert.rejects(again.saveVisit('39001', visit('2026-01-02')), {name: 'UnknownError'});
   db.refuse = 0; await again.saveVisit('39001', visit('2026-01-02')); assert.equal(db.rows('visits').length, 1, 'a later save still works');
 });
 test('a restore is written in one go', async () => {
@@ -61,6 +61,6 @@ test('the message tells a full phone from any other trouble', () => {
   assert.equal(store.why(full, 'Full.', 'Other.'), 'Full.'); assert.equal(store.why(new Error('x'), 'Full.', 'Other.'), 'Other.');
 });
 test('no other file in the app touches the database', () => {
-  const app = new URL('../../docs/', import.meta.url);
+  const app = new URL('../../app/', import.meta.url);
   for (const f of fs.readdirSync(app).filter(f => /\.(html|js|ts|tsx)$/.test(f) && f !== 'store.js')) assert.doesNotMatch(fs.readFileSync(new URL(f, app), 'utf8'), /indexedDB|objectStore|\.transaction\(/, f);
 });

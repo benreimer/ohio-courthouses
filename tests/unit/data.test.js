@@ -2,8 +2,8 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {gap} from '../../docs/logic.js';
-const read = f => JSON.parse(fs.readFileSync(new URL('../../docs/' + f, import.meta.url)));
+import {gap} from '../../app/logic.js';
+const read = f => JSON.parse(fs.readFileSync(new URL('../../app/' + f, import.meta.url)));
 const counties = read('counties.json'), sites = read('courthouses.json'), towns = read('towns.json'), site = new Map(sites.map(s => [s.fips, s]));
 const inOhio = (lat, lng) => lat > 38.3 && lat < 42 && lng > -84.9 && lng < -80.5;
 const inside = ([x, y], ring) => ring.reduce((odd, [x1, y1], i) => { const [x2, y2] = ring[(i + 1) % ring.length]; return (y1 > y) !== (y2 > y) && x < (x2 - x1) * (y - y1) / (y2 - y1) + x1 ? !odd : odd; }, false);

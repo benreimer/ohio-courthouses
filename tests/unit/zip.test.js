@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import {execFileSync, spawnSync} from 'node:child_process';
-import {makeZip, readZip} from '../../docs/zip.js';
+import {makeZip, readZip} from '../../app/zip.js';
 import {bytes} from './made-up.js';
 const files = [['visits.json', bytes('{"a":1}')], ['photos/Van-Wert-é.jpg', new Uint8Array(70000).map((_, i) => i * 7)], ['empty.txt', new Uint8Array(0)]];
 const made = await makeZip(files).arrayBuffer();

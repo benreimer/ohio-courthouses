@@ -1,4 +1,5 @@
 // Runs the real app at iPhone size in a browser, with a real on-device database and service worker.
+// It tests dist/, the files that get published, so run "npm run build" after changing app/. "npm test" does that by itself.
 //   BROWSER=webkit       use Safari's engine instead of Chrome's
 //   NODE_LIBS=<folder>   where to find playwright, if it isn't in node_modules
 //   SHOTS=<folder>       save a picture of the screen when a test fails
@@ -14,9 +15,9 @@ import path from 'node:path';
 
 const playwright = createRequire(process.env.NODE_LIBS || import.meta.url)('playwright');
 export const engine = process.env.BROWSER || 'chromium';
-const here = path.dirname(fileURLToPath(import.meta.url)), docs = path.join(here, '../../docs'), base = '/ohio-courthouses/';
+const here = path.dirname(fileURLToPath(import.meta.url)), dist = path.join(here, '../../dist'), base = '/ohio-courthouses/';
 export const fixture = f => path.join(here, '../fixtures', f);
-export const VERSION = fs.readFileSync(path.join(docs, 'sw.js'), 'utf8').match(/VERSION = '([^']+)'/)[1];
+export const VERSION = fs.readFileSync(path.join(dist, 'sw.js'), 'utf8').match(/VERSION = '([^']+)'/)[1];
 const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'courthouses-'));
 let made = 0;
 export const tempFile = (name, data) => { const f = path.join(temp, `${++made}-${name}`);   // numbered, so one file never overwrites another
@@ -38,7 +39,7 @@ const TYPES = {'.html': 'text/html', '.js': 'text/javascript', '.json': 'applica
 export const site = {edit: null, down: false};   // edit(name, bytes): lets a test serve a different release. down: no signal
 const server = http.createServer((q, r) => {
   if (site.down) return q.socket.destroy();
-  const u = new URL(q.url, 'http://x').pathname, name = u === base ? 'index.html' : u.replace(base, ''), f = path.join(docs, name);
+  const u = new URL(q.url, 'http://x').pathname, name = u === base ? 'index.html' : u.replace(base, ''), f = path.join(dist, name);
   if (!u.startsWith(base) || !fs.existsSync(f)) { r.writeHead(404); return r.end(); }
   const b = fs.readFileSync(f); r.writeHead(200, {'content-type': TYPES[path.extname(f)] || 'application/octet-stream', 'cache-control': 'max-age=600'}); r.end(site.edit ? site.edit(name, b) : b);
 });
