@@ -43,7 +43,7 @@ export function OhioMap({counties, places, towns, near, open, picking, fit, acti
         <path id="pick" d={chosen?.outline ?? ''}/>
         {from && <><path id="reachback" d={outline}/><path id="reachline" d={outline}/></>}
         {trip && <><path id="triptrack" d={track}/><path id="tripline" d={track}/><Stops shapes={shapes} places={places} u={u}/></>}
-        <Dots shapes={shapes} places={places} reach={reach} u={u}/>
+        {!trip && <Dots shapes={shapes} places={places} reach={reach} u={u}/>}
         {start && <circle id="you" cx={tenth(start[0])} cy={tenth(start[1])} r={(8 / u).toFixed(2)}/>}
         <Names shapes={shapes} places={places} reach={reach} trip={trip} start={start} u={u}/>
       </g>
@@ -71,7 +71,7 @@ const Dots = memo(function Dots({shapes, places, reach, u}: Layer & {u: number})
   return <>{places.map((p, i) => <circle key={p.id} className={names('dot', tone(p))} cx={tenth(shapes[i]!.dot[0])} cy={tenth(shapes[i]!.dot[1])} r={(5 / u).toFixed(2)} style={inReach(p, reach) ? undefined : {display: 'none'}}/>)}</>;
 });
 const Stops = memo(function Stops({shapes, places, u}: Omit<Layer, 'reach'> & {u: number}) {   // numbers only when there is room for them
-  const next = nextOf(places)?.id, roomy = u >= .5;
+  const next = useMemo(() => nextOf(places)?.id, [places]), roomy = u >= .5;
   return <g id="stops" fontSize={(11 / u).toFixed(2)}>{places.map((p, i) => { if (!p.stop) return null; const [x, y] = shapes[i]!.dot.map(tenth); return <g key={p.id} className={names(p.id === next ? 'next' : p.been && 'been')}><circle cx={x} cy={y} r={((roomy ? 9 : 4.5) / u).toFixed(2)}/>{roomy && <text x={x} y={y}>{p.stop.n}</text>}</g>; })}</g>;
 });
 const Names = memo(function Names({shapes, places, reach, trip, start, u}: Layer & {trip: boolean; start: XY | null; u: number}) {
