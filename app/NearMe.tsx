@@ -3,7 +3,8 @@
 import {useEffect, useRef, useState, type KeyboardEvent} from 'react';
 import {findTowns} from './distance.ts';
 import {capitalized, foundLine, hintLine, moved, nearing, sameStart} from './nearView.ts';
-import {findMe, willNotAsk} from './location.ts';
+import {willNotAsk} from './location.ts';
+import {useLocate} from './useLocate.ts';
 import {useToday} from './useToday.ts';
 import type {NearActions} from './actions.ts';
 import type {Near, Town} from './types.ts';
@@ -11,10 +12,11 @@ import type {Place} from './places.ts';
 export type NearProps = {near: Near; places: Place[]; towns: readonly Town[]; picking: boolean; ready: boolean; actions: NearActions};
 
 export function NearMe({near, places, towns, picking, ready, actions}: NearProps) {
-  const {finding, snag, setSnag, locate} = useLocate(near, ready, actions), on = nearing(near), hint = hintLine({near, towns, finding, snag}); useToday();   // the hint says today, or which day
+  const {finding, why, forget, locate} = useLocate<Near>({chosen: near, now: actions.nearNow, same: sameStart, found: (spot, from) => actions.move({...spot, label: 'where you are', gps: true, setAt: new Date().toISOString()}, moved(from, spot))});
+  useFollow(ready, actions, () => { locate(true); }); const on = nearing(near), hint = hintLine({near, towns, finding, why}); useToday();   // the hint says today, or which day
   const panel = useRef<HTMLDivElement>(null), show = useRef<HTMLButtonElement>(null), tapped = useRef(false);
   useEffect(() => { if (tapped.current) (near.on ? panel : show).current?.focus({preventScroll: true}); tapped.current = false; }, [near.on]);   // the button that was tapped is gone
-  function open() { tapped.current = true; setSnag(''); actions.move({on: true}); if (near.lat === undefined || near.gps) locate(); }
+  function open() { tapped.current = true; actions.move({on: true}); if (near.lat === undefined || near.gps) locate(); }
   function close() { tapped.current = true; actions.move({on: false}); }
   if (!near.on) return <button id="nearon" ref={show} onClick={open}>Show courthouses near me</button>;
   return <div id="nearin" ref={panel} role="group" aria-label="Courthouses near you" tabIndex={-1}>
@@ -23,7 +25,7 @@ export function NearMe({near, places, towns, picking, ready, actions}: NearProps
       <label htmlFor="town">From</label>
       <button id="me" disabled={finding} onClick={() => { actions.aim(false); locate(); }}>{finding ? 'Finding you…' : on && near.gps ? 'Update my location' : 'Use my location'}</button>
       <button id="spot" onClick={() => actions.aim(!picking)}>{picking ? 'Cancel' : 'Tap the map'}</button>
-      <TownBox label={near.label ? capitalized(near.label) : ''} towns={towns} onTown={([label, lat, lng]) => { setSnag(''); actions.move({on: true, lat, lng, label, gps: false, setAt: ''}); }}/>
+      <TownBox label={near.label ? capitalized(near.label) : ''} towns={towns} onTown={([label, lat, lng]) => { forget(); actions.move({on: true, lat, lng, label, gps: false, setAt: ''}); }}/>
     </div>
     <p id="hint" role="status" hidden={!hint}>{hint}</p>
     <Distance miles={near.miles} onMiles={miles => actions.move({miles})}/>
@@ -31,24 +33,14 @@ export function NearMe({near, places, towns, picking, ready, actions}: NearProps
   </div>;
 }
 
-/* ---------- where the phone is ---------- */
-function useLocate(near: Near, ready: boolean, actions: NearActions) {
-  const [finding, setFinding] = useState(false), [snag, set] = useState({text: '', near}), busy = useRef(false);
-  const setSnag = (text: string) => set({text, near: actions.nearNow()});
-  async function locate(quiet = false) {   // quiet: don't show a failure, because nobody tapped anything
-    if (busy.current) return; const from = actions.nearNow(); busy.current = true; setFinding(true); setSnag('');
-    const still = () => sameStart(from, actions.nearNow());   // or else another place was chosen in the meantime, and that one stays
-    try { const spot = await findMe(); if (still()) actions.move({...spot, label: 'where you are', gps: true, setAt: new Date().toISOString()}, moved(from, spot)); }
-    catch (e) { if (!quiet && still()) setSnag((e as Error).message); }
-    busy.current = false; setFinding(false);
-  }
-  const latest = useRef(locate); useEffect(() => { latest.current = locate; });
-  useEffect(() => {   // back in the app: look again, but only if the phone won't have to ask
+/* ---------- back in the app ---------- */
+function useFollow(ready: boolean, actions: NearActions, look: () => void) {   // looks again, but only if the phone won't have to ask
+  const latest = useRef(look); useEffect(() => { latest.current = look; });
+  useEffect(() => {
     if (!ready) return;
-    const follow = async () => { const {on, gps, setAt} = actions.nearNow(); if (!document.hidden && on && gps && Date.now() - (Date.parse(setAt ?? '') || 0) > 60000 && await willNotAsk()) latest.current(true); };
+    const follow = async () => { const {on, gps, setAt} = actions.nearNow(); if (!document.hidden && on && gps && Date.now() - (Date.parse(setAt ?? '') || 0) > 60000 && await willNotAsk()) latest.current(); };
     follow(); document.addEventListener('visibilitychange', follow); return () => document.removeEventListener('visibilitychange', follow);
   }, [ready, actions]);
-  return {finding, snag: sameStart(snag.near, near) ? snag.text : '', setSnag, locate};   // a problem is forgotten once there is another starting point
 }
 
 /* ---------- a town ---------- */

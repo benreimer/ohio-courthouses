@@ -6,6 +6,7 @@ import type {Search} from './search.ts';
 import type {CountyCode} from './ids.ts';
 import type {County, OpenTrip, Trip} from './types.ts';
 import type {NoSpot, Spot} from './location.ts';
+import {noSpot} from './locationView.ts';
 export type Stop = {id: CountyCode; n: number; miles: number; minutes: number};   // the drive is the one from the stop before. For stop 1 that is the way back
 export type OnTrip = Place & {stop: Stop};
 
@@ -20,6 +21,8 @@ export function cleanTrip(v: unknown, trips: readonly Trip[]): OpenTrip | null {
 export function closestStop({stops}: Trip, counties: readonly County[], {lat, lng}: Spot): CountyCode {
   const at = new Map(counties.map(c => [c.fips, c.main.at])), far = (id: CountyCode) => milesBetween(lat, lng, ...at.get(id)!); return stops.map(s => s[0]).reduce((a, b) => far(b) < far(a) ? b : a);
 }
+
+export const sameTrip = (a: OpenTrip | null, b: OpenTrip | null) => a?.id === b?.id && a?.from === b?.from;   // open at the same stop
 
 /* ---------- the stops, with what is known about each place ---------- */
 export function stopsOn(trip: Trip, places: readonly Place[], from?: string): OnTrip[] {
@@ -59,7 +62,4 @@ export const ABOUT = [
   "The order keeps driving time short. It doesn't consider scenery or opening hours.",
   "Regions follow ServeOhio's county list.",
 ];
-export const noStart = (why: NoSpot) => ({
-  slow: "The phone didn't answer. Try again, or pick a stop.", none: "This browser can't read your location. Pick a stop instead.", far: "You're a long way from Ohio. Pick a stop to start from instead.",
-  refused: "The phone didn't allow it. Check Location Services in the phone's settings, or pick a stop.", lost: "The phone couldn't find where you are. Try again outside, or pick a stop.",
-})[why];
+export const noStart = (why: NoSpot) => noSpot(why, {or: 'pick a stop', pick: 'Pick a stop instead.', start: 'Pick a stop to start from instead.'});

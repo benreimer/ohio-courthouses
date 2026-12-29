@@ -75,6 +75,7 @@ function NearPart() {
 
 // A tap that changes what the panel shows also moves the page and the focus to it. Opening the app with a trip on doesn't.
 const tripActions: TripActions = {
+  openNow() { const {showing} = shared.get(); return showing.what === 'trip' ? showing : null; },
   choose() { flushSync(shared.planTrip); find('trip')?.focus({preventScroll: true}); find('trip')?.scrollIntoView({behavior: motion()}); },
   open(id) { flushSync(() => shared.openTrip(id)); find('trip')?.focus({preventScroll: true}); scrollTo({top: 0, behavior: motion()}); },   // up to the map, where the loop is
   close() { flushSync(shared.closeTrip); find('nearon')?.focus({preventScroll: true}); },   // the button that was tapped is gone

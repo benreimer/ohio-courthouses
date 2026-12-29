@@ -1,7 +1,7 @@
 // What each part of the screen can ask the rest of the app to do. screens.tsx supplies these, mostly from state.ts.
 import type {CountyCode, FriendId, PlaceId} from './ids.ts';
 import type {BackupFile} from './backup.ts';
-import type {Near, Start, Visit} from './types.ts';
+import type {Near, OpenTrip, Start, Visit} from './types.ts';
 export type Finished = {file: File; at: string};          // a backup that has been made, and the moment it is from
 type Typing = {finishTyping(): void};   // saves a note that is still being typed
 // Restore, merge, rename and remove answer with what to tell the person. A failed save is told too, and changes nothing.
@@ -32,6 +32,7 @@ export type NearActions = {
   aim(on: boolean): void;   // wait for a tap on the map, or stop waiting
 };
 export type TripActions = {
+  openNow(): OpenTrip | null;   // the trip that is open this moment, and the stop it starts at
   open(id: string): void;       // one of the trips
   startAt(stop: string): void;
   see(id: CountyCode): void;    // that county's card

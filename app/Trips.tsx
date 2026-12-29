@@ -1,9 +1,8 @@
 // Trips: the pre-built loops to choose from, and the one that is open: what it takes, which stop is next, and where it starts.
 // It takes near me's place on the screen. The list and the map show the stops themselves.
-import {useEffect, useRef, useState} from 'react';
 import {directionsLink} from './directions.ts';
-import {findMe, type NoLocation} from './location.ts';
-import {ABOUT, closestStop, daysLine, doneLine, DRIVING, nextLine, nextOf, noStart, stopsOn, tripLine} from './tripView.ts';
+import {useLocate} from './useLocate.ts';
+import {ABOUT, closestStop, daysLine, doneLine, DRIVING, nextLine, nextOf, noStart, sameTrip, stopsOn, tripLine} from './tripView.ts';
 import type {TripActions} from './actions.ts';
 import type {Place} from './places.ts';
 import type {County, MapsApp, OpenTrip, Trip} from './types.ts';
@@ -22,16 +21,9 @@ export function Trips(props: TripsProps) {
 }
 const Small = () => <p className="small">{DRIVING} Route data from <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>.</p>;   // the credit has to be readable without a tap
 
-function OneTrip({trip, from, places, counties, mapsApp, ready, actions}: TripsProps & {trip: Trip; from: string}) {
-  const [finding, setFinding] = useState(false), [snag, setSnag] = useState(''), busy = useRef(false), start = useRef<string | null>(from);   // start: as it is this moment, or null once this trip is no longer open
-  useEffect(() => { start.current = from; return () => { start.current = null; }; }, [from]);
+function OneTrip({trip, from, places, counties, mapsApp, ready, actions}: TripsProps & {trip: Trip; from: OpenTrip['from']}) {
+  const {finding, why, locate} = useLocate<OpenTrip | null>({chosen: {id: trip.id, from}, now: actions.openNow, same: sameTrip, found: spot => actions.startAt(closestStop(trip, counties, spot))});
   const stops = stopsOn(trip, places, from), next = nextOf(stops), line = nextLine(stops), building = counties.find(c => c.fips === next?.id)?.main, days = daysLine(trip);
-  async function closest() {
-    if (busy.current) return; const was = from; busy.current = true; setFinding(true); setSnag('');
-    try { const stop = closestStop(trip, counties, await findMe()); if (start.current === was) actions.startAt(stop); }   // or else another stop or trip was chosen in the meantime, and that one stays
-    catch (e) { if (start.current === was) setSnag(noStart((e as NoLocation).why)); }
-    busy.current = false; setFinding(false);
-  }
   return <>
     <div><p id="tripsum">{tripLine(trip)}</p>{days && <p id="tripdays">{days}</p>}<Small/></div>
     {ready && <div id="next">{next && line && building ? <>
@@ -40,10 +32,10 @@ function OneTrip({trip, from, places, counties, mapsApp, ready, actions}: TripsP
     </> : <p>You've visited every stop on this trip.</p>}</div>}
     <div className="start">
       <label htmlFor="startat">Start at</label>
-      <select id="startat" value={from} onChange={e => { setSnag(''); actions.startAt(e.target.value); }}>{places.filter(p => stops.some(s => s.id === p.id)).map(p => <option key={p.id} value={p.id}>{p.county}, {p.seat}</option>)}</select>
-      <button id="closest" disabled={finding} onClick={closest}>{finding ? 'Finding you…' : 'Closest to me'}</button>
+      <select id="startat" value={from} onChange={e => actions.startAt(e.target.value)}>{places.filter(p => stops.some(s => s.id === p.id)).map(p => <option key={p.id} value={p.id}>{p.county}, {p.seat}</option>)}</select>
+      <button id="closest" disabled={finding} onClick={() => locate()}>{finding ? 'Finding you…' : 'Closest to me'}</button>
     </div>
-    <p id="triphint" role="status" hidden={!snag}>{snag}</p>
+    <p id="triphint" role="status" hidden={!why}>{why && noStart(why)}</p>
     <details id="about"><summary>About this trip</summary><ul>{ABOUT.map(a => <li key={a}>{a}</li>)}</ul></details>
     <footer><p id="tripdone">{ready && doneLine(stops)}</p><button id="others" onClick={actions.choose}>Other trips</button></footer>
   </>;

@@ -2,6 +2,9 @@
 // Every release adds its notes here. They are for the people who use the app, and anyone can read them, so nothing personal goes in.
 export type Change = {version: string; date: string; notes: string[]};
 export const CHANGES: Change[] = [
+  {version: '1.1.6', date: '2026-12-29', notes: [
+    'Nothing should look different. Near me and trips now find your location with the same code, so a fix to one is a fix to both.',
+  ]},
   {version: '1.1.5', date: '2026-12-29', notes: [
     'Fixed: with a keyboard, Tab could reach the buttons hidden behind an open photo.',
     'Behind the scenes, Restore and Merge share one way to open a file, and both maps app menus share one list.',

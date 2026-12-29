@@ -1,17 +1,12 @@
-// Asks the phone where it is. When that doesn't work, the error's message is what to tell the person.
+// Asks the phone where it is. When that doesn't work it answers with the reason, and locationView.ts has the words for it.
 import {isNearOhio} from './distance.ts';
 export type Spot = {lat: number; lng: number};
-export type NoSpot = 'slow' | 'none' | 'far' | 'refused' | 'lost';
-export class NoLocation extends Error { why: NoSpot; constructor(why: NoSpot, message: string) { super(message); this.why = why; } }
-export const findMe = (phone: Geolocation | undefined = navigator.geolocation, patience = 45000) => new Promise<Spot>((ok, no) => {   // long, because the permission question may be on screen
-  const fail = (why: NoSpot, message: string) => { clearTimeout(timer); no(new NoLocation(why, message)); };
-  const timer = setTimeout(() => fail('slow', "The phone didn't answer. Try again, or type a town."), patience);
-  if (!phone) return fail('none', "This browser can't read your location. Type a town or tap the map.");
+export type NoSpot = 'slow' | 'none' | 'far' | 'refused' | 'lost';   // no answer, the browser can't, not near Ohio, not allowed, not found
+export const findMe = (phone: Geolocation | undefined = navigator.geolocation, patience = 45000) => new Promise<Spot | NoSpot>(answer => {   // long, because the permission question may be on screen
+  const timer = setTimeout(() => answer('slow'), patience), say = (x: Spot | NoSpot) => { clearTimeout(timer); answer(x); };
+  if (!phone) return say('none');
   phone.getCurrentPosition(({coords}) => {
-    const lat = +coords.latitude.toFixed(5), lng = +coords.longitude.toFixed(5);
-    if (!isNearOhio({lat, lng})) return fail('far', "You're a long way from Ohio. Type a town to start from instead.");
-    clearTimeout(timer); ok({lat, lng});
-  }, e => e.code === 1 ? fail('refused', "The phone didn't allow it. Check Location Services in the phone's settings, or type a town.") : fail('lost', "The phone couldn't find where you are. Try again outside, or type a town."),
-  {enableHighAccuracy: true, timeout: 12000, maximumAge: 0});
+    const spot = {lat: +coords.latitude.toFixed(5), lng: +coords.longitude.toFixed(5)}; say(isNearOhio(spot) ? spot : 'far');
+  }, e => say(e.code === 1 ? 'refused' : 'lost'), {enableHighAccuracy: true, timeout: 12000, maximumAge: 0});
 });
 export const willNotAsk = async () => { try { return (await navigator.permissions.query({name: 'geolocation'})).state === 'granted'; } catch { return false; } };

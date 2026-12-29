@@ -1,0 +1,23 @@
+// Finding where the phone is, for whichever panel asks: near me, or a trip that starts at the closest stop.
+// It looks once at a time, however often the button is tapped. If something else was chosen in the meantime, that stays and the answer is ignored.
+import {useEffect, useRef, useState} from 'react';
+import {findMe, type NoSpot, type Spot} from './location.ts';
+
+type Asker<T> = {
+  chosen: T;                                // what is chosen now, as it was last drawn
+  now: () => T;                             // the same, as it is this very moment
+  same: (a: T, b: T) => boolean;            // whether nothing else has been chosen since
+  found: (spot: Spot, from: T) => void;     // from: what was chosen when the looking began
+};
+export function useLocate<T>({chosen, now, same, found}: Asker<T>) {
+  const [finding, setFinding] = useState(false), [problem, setProblem] = useState<{why: NoSpot; from: T} | null>(null), busy = useRef(false), open = useRef(true);
+  useEffect(() => { open.current = true; return () => { open.current = false; }; }, []);   // a panel that has closed doesn't want the answer any more
+  async function locate(quiet = false) {   // quiet: don't show a problem, because nobody tapped anything
+    if (busy.current) return; const from = now(); busy.current = true; setFinding(true); setProblem(null);
+    const answer = await findMe();
+    if (open.current && same(from, now())) { if (typeof answer !== 'string') found(answer, from); else if (!quiet) setProblem({why: answer, from}); }
+    busy.current = false; setFinding(false);
+  }
+  if (problem && !same(problem.from, chosen)) setProblem(null);   // it is over once something else is chosen, and doesn't come back with the old choice
+  return {finding, locate, why: problem?.why ?? null, forget: () => setProblem(null)};
+}

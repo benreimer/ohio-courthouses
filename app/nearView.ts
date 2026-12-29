@@ -4,7 +4,8 @@ import {timeInWords} from './dates.ts';
 import type {Place} from './places.ts';
 import type {Search} from './search.ts';
 import type {Near, Start, State, Town} from './types.ts';
-import type {Spot} from './location.ts';
+import type {NoSpot, Spot} from './location.ts';
+import {noSpot} from './locationView.ts';
 
 export const nearOf = ({showing, near}: Pick<State, 'showing' | 'near'>): Near => ({...near, on: showing.what === 'near'});   // as its panel knows it, and as the phone keeps it
 export const nearing = (near: Near): near is Near & Start => near.on && near.lat !== undefined;                              // it is on, and knows where to start from
@@ -32,8 +33,9 @@ export function foundLine(near: Near, places: Place[], ready: boolean): string {
   const visited = !ready ? '' : left === n.length ? ', none visited yet' : left ? `, ${left} not visited` : n.length === 1 ? ', already visited' : ', all visited';
   return `${n.length === 1 ? '1 courthouse' : n.length + ' courthouses'} within ${reach} of ${near.label}${visited}.`;
 }
-export function hintLine({near, towns, finding, snag, now = new Date()}: {near: Near; towns: readonly Town[]; finding: boolean; snag: string; now?: Date}): string {
-  if (snag || finding) return snag;
+export const noSpotNear = (why: NoSpot) => noSpot(why, {or: 'type a town', pick: 'Type a town or tap the map.', start: 'Type a town to start from instead.'});
+export function hintLine({near, towns, finding, why, now = new Date()}: {near: Near; towns: readonly Town[]; finding: boolean; why: NoSpot | null; now?: Date}): string {   // why: the phone couldn't be found just now
+  if (why) return noSpotNear(why); if (finding) return '';
   if (!nearing(near)) return 'Use your location, tap your spot on the map, or type a town.';
   const at = near.gps && timeInWords(near.setAt, now); return near.gps ? `Near ${nearestTown(towns, near.lat, near.lng)}${at ? ', found ' + at : ''}.` : '';
 }
