@@ -139,27 +139,7 @@ p{margin:0}button,input{font:inherit;color:inherit}button{cursor:pointer}
     <div><p id="found" role="status"></p><p id="crow">Straight-line miles. The drive is longer.</p></div>
   </div>
   <div id="list"></div>
-  <div id="export">
-    <h2>Backup</h2>
-    <p>Your visits are only on this phone. A backup file holds your visits, notes and photos, so keep one somewhere else.</p>
-    <p id="kept"></p>
-    <div><button id="zip">Back up</button><label class="pick" for="old">Restore<input id="old" type="file" accept=".zip,.json,application/zip,application/json"></label><button id="csv">Spreadsheet (CSV)</button></div>
-    <p id="told" role="status"></p>
-  </div>
-  <div id="friends">
-    <h2>Friends</h2>
-    <p>Merge a friend's backup file to see their visits on your map in gold. Your own visits don't change.</p>
-    <ul id="pallist"></ul>
-    <form id="whose" hidden>
-      <label for="palname" id="palask">Whose file is this?</label>
-      <input id="palname" type="text" maxlength="40" autocomplete="off" autocapitalize="words" enterkeyhint="done" placeholder="Their name">
-      <p id="palhint"></p>
-      <div><button id="palok">Merge</button><button type="button" id="palno">Cancel</button></div>
-    </form>
-    <div><label class="pick" for="pal">Merge a friend's file<input id="pal" type="file" accept=".zip,.json,application/zip,application/json"></label></div>
-    <p id="met" role="status"></p>
-    <p>To share yours, tap Back up and send them the file. It holds your notes and photos, but not your friends' visits or your location.</p>
-  </div>
+  <div id="data"></div>
 </section>
 </main>
 

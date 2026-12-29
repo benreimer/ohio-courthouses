@@ -1,0 +1,65 @@
+// Friends: merging their backup files, and renaming or removing them. Their visits are never mixed into yours.
+import {useRef, useState, type ChangeEvent, type FormEvent} from 'react';
+import {readBackup, tidyName, unreadable} from './logic.js';
+import {askHint, friendLines, named, whose, type Friend} from './friendsView.ts';
+import type {Actions, BackupFile} from './actions.ts';
+
+export type FriendsProps = {friends: Friend[]; ready: boolean; me: string; actions: Actions};
+type Asking = {merge: BackupFile} | {rename: Friend};   // what the name form is for
+
+// Kept apart from the drawing, because a friend's file can also arrive through Restore.
+export function useFriends({friends, me, actions}: FriendsProps) {
+  const [met, say] = useState(''), [asking, setAsking] = useState<Asking | null>(null);
+  async function meet(b: BackupFile) {
+    const who = whose(b.owner, me, friends);
+    if (who === 'you') return say("That's your own backup. Use Restore for that one.");
+    if (who) return say(await actions.merge(b, who, who.name));
+    say(''); setAsking({merge: b});
+  }
+  async function answer(name: string): Promise<string> {   // '' when the name is fine, or else why it isn't
+    if (!asking) return '';
+    const other = named(friends, name);
+    if ('merge' in asking) { setAsking(null); say(await actions.merge(asking.merge, other, name)); return ''; }
+    if (other && other.id !== asking.rename.id) return `You already have a friend called ${other.name}.`;
+    setAsking(null); say(await actions.rename(asking.rename, name)); return '';
+  }
+  return {met, say, asking, setAsking, meet, answer};
+}
+
+export function Friends({friends, ready, actions, flow}: FriendsProps & {flow: ReturnType<typeof useFriends>}) {
+  const {met, say, asking, setAsking, meet, answer} = flow, [sure, setSure] = useState('');   // sure: the friend whose Remove was tapped once
+  async function chosen(e: ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0]; e.target.value = ''; if (!file) return;
+    actions.finishTyping(); setAsking(null); say('Reading the file…');
+    let b: BackupFile; try { b = readBackup(await file.arrayBuffer()); } catch (e) { return say(unreadable(file.name, e)); }
+    meet(b);
+  }
+  async function remove(p: Friend) { say(''); if (sure !== p.id) return setSure(p.id); setSure(''); say(await actions.remove(p)); }
+  return <div id="friends">
+    <h2>Friends</h2>
+    <p>Merge a friend's backup file to see their visits on your map in gold. Your own visits don't change.</p>
+    <ul id="pallist">{friendLines(friends).map(({friend: p, detail}) => {
+      const drop = sure === p.id ? 'Remove for good' : 'Remove';
+      return <li key={p.id}><span><b>{p.name}</b><small>{detail}</small></span>
+        <button aria-label={`Rename ${p.name}`} onClick={() => { say(''); setSure(''); setAsking({rename: p}); }}>Rename</button>
+        <button aria-label={`${drop} ${p.name}`} onClick={() => remove(p)}>{drop}</button></li>;
+    })}</ul>
+    {asking && ('merge' in asking
+      ? <NameForm key="merge" ask="Whose file is this?" hint={askHint(friends)} go="Merge" onName={answer} onCancel={() => setAsking(null)}/>
+      : <NameForm key={asking.rename.id} ask="New name" hint="" go="Save" first={asking.rename.name} onName={answer} onCancel={() => setAsking(null)}/>)}
+    <div><label className="pick" htmlFor="pal">Merge a friend's file<input id="pal" type="file" accept=".zip,.json,application/zip,application/json" disabled={!ready} onChange={chosen}/></label></div>
+    <p id="met" role="status">{met}</p>
+    <p>To share yours, tap Back up and send them the file. It holds your notes and photos, but not your friends' visits or your location.</p>
+  </div>;
+}
+
+function NameForm({ask, hint, go, first = '', onName, onCancel}: {ask: string; hint: string; go: string; first?: string; onName: (name: string) => Promise<string>; onCancel: () => void}) {
+  const [name, setName] = useState(first), [wrong, setWrong] = useState(''), box = useRef<HTMLInputElement>(null);
+  async function submit(e: FormEvent) { e.preventDefault(); const n = tidyName(name); if (!n) return box.current?.focus(); const why = await onName(n); if (why) setWrong(why); }
+  return <form id="whose" onSubmit={submit}>
+    <label htmlFor="palname" id="palask">{ask}</label>
+    <input id="palname" ref={box} type="text" maxLength={40} autoComplete="off" autoCapitalize="words" enterKeyHint="done" placeholder="Their name" autoFocus value={name} onChange={e => setName(e.target.value)}/>
+    <p id="palhint">{wrong || hint}</p>
+    <div><button id="palok">{go}</button><button type="button" id="palno" onClick={onCancel}>Cancel</button></div>
+  </form>;
+}

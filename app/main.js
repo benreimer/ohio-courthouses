@@ -1,9 +1,9 @@
-// The screen: the map, the card, photos, backup, friends and near me. The list is in List.tsx, and the rest will follow it one part at a time.
+// The screen: the map, the card, photos and near me. The list, backup and friends are in React, and the rest will follow one part at a time.
 import {makeZip} from './zip.js';
-import {showList} from './screens.tsx';
+import {showList, showData} from './screens.tsx';
 import * as store from './store.js';
 import {today, nice, when, isStamp, isDate, okDate, known, full, about, APPS, route, isId, random, newId, rec, notKept, num, clean, gap, far, cap, nearest, findTowns,
-  logged, csv, photoFile, entry, backupText, readBackup, unreadable, planRestore, restoredText, joined, tidyName, mains, planMerge, oldPhotos, mergedText} from './logic.js';   // the rules, tested in tests/unit
+  logged, csv, photoFile, entry, backupText, planRestore, restoredText, joined, planMerge, oldPhotos, mergedText} from './logic.js';   // the rules, tested in tests/unit
 const $ = id => document.getElementById(id), NS = 'http://www.w3.org/2000/svg';
 const still = matchMedia('(prefers-reduced-motion:reduce)');
 const iPhone = /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent);
@@ -256,7 +256,7 @@ function paintPics(v) {
   if (working) { const b = document.createElement('span'); words(b, 'Saving…'); $('pics').append(b); }
 }
 
-/* ---------- backup, restore and spreadsheet ---------- */
+/* ---------- what Backup and Friends can ask for ---------- */
 async function backup() {
   const files = [], visits = [];
   for (const x of logged(counties, saved)) {
@@ -270,120 +270,38 @@ async function backup() {
   const text = backupText(me, visits, new Date().toISOString());
   return makeZip([['visits.json', new TextEncoder().encode(text)], ...files]);
 }
-const tell = t => put($('told'), t);
-let waiting = null;   // a finished file the phone wants a fresh tap for
-async function give(file) {
-  const phone = iPhone || /Android/.test(navigator.userAgent);
-  if (phone && navigator.canShare && navigator.canShare({files: [file]})) {
-    try { await navigator.share({files: [file]}); return true; }
-    catch (e) {
-      if (e && e.name === 'AbortError') { tell('Nothing was saved.'); return false; }
-      if (e && e.name === 'NotAllowedError' && waiting !== file) { waiting = file; tell('Your backup is ready. Tap Save backup file.'); put($('zip'), 'Save backup file'); return false; }
-    }
-  }
-  const a = document.createElement('a'), u = URL.createObjectURL(file); a.href = u; a.download = file.name; a.click(); setTimeout(() => URL.revokeObjectURL(u), 60000);
-  return true;
-}
-let packing = false;
-$('zip').onclick = async () => {
-  if (packing) return; packing = true; commitNote(); tell(waiting ? '' : 'Making your backup…');
-  try {
-    await store.settled();
-    const file = waiting || new File([await backup()], `ohio-courthouse-backup-${today()}.zip`, {type: 'application/zip'}), at = waiting ? waitingAt : new Date().toISOString(); waitingAt = at;
-    if (await give(file)) { lastBackup = at; store.setSetting('lastBackup', at); tell(`Made ${file.name}.`); waiting = null; }
-    else if (waiting !== file) waiting = null;
-    if (!waiting) put($('zip'), 'Back up');
-  } catch { tell("The backup couldn't be made. Close the app, open it again and retry."); }
-  packing = false; paint();
+const actions = {   // described in actions.ts
+  finishTyping: () => commitNote(),
+  async backup() { await store.settled(); return {file: new File([await backup()], `ohio-courthouse-backup-${today()}.zip`, {type: 'application/zip'}), at: new Date().toISOString()}; },
+  backedUp(at) { lastBackup = at; store.setSetting('lastBackup', at); paint(); },
+  spreadsheet: () => new File([csv(logged(counties, saved))], `ohio-courthouse-visits-${today()}.csv`, {type: 'text/csv'}),
+  async restore(b) {
+    let text;
+    try {
+      await store.settled(); const plan = planRestore(b, by, saved); await store.applyRestore(plan);
+      for (const [id, v] of plan.take) saved.set(id, v);
+      if (b.owner && b.owner !== me && !lastBackup) store.setSetting('me', me = b.owner);   // a new phone carries on as the same person
+      trouble = ''; text = restoredText(plan);
+    } catch (e) { text = store.why(e, 'The phone is out of storage, so nothing was restored.', "That file couldn't be restored. Nothing was changed."); }
+    if (sel) { const v = now(sel); if (v) { $('date').value = v.d; $('notes').value = v.n; } } paint(); return text;
+  },
+  async merge(b, old, name) {   // old: the friend whose list this replaces
+    const id = old ? old.id : 'f-' + random(4), {visits, photos, missing} = planMerge(b, by, id);
+    if (!Object.keys(visits).length) return 'There are no visits in that file, so nothing was merged.';
+    const p = {id, name: old ? old.name : name, owner: b.owner || (old ? old.owner : ''), mergedAt: new Date().toISOString(), visits};
+    try { await store.saveFriend(p, {add: photos, drop: oldPhotos(old, photos)}); } catch (e) { return store.why(e, 'The phone is out of storage, so nothing was merged.'); }
+    friends.set(id, p); forget(); paint(); return mergedText(p.name, old, visits, missing);
+  },
+  async rename(friend, name) { const p = {...friend, name}; try { await store.saveFriend(p); } catch (e) { return store.why(e); } friends.set(p.id, p); paint(); return ''; },
+  async remove(p) { try { await store.removeFriend(p); } catch (e) { return store.why(e); } friends.delete(p.id); forget(); paint(); return `Removed ${p.name}'s visits. Yours are unchanged.`; },
 };
-let waitingAt = '';
-$('csv').onclick = async () => { commitNote(); tell(''); const name = `ohio-courthouse-visits-${today()}.csv`; if (await give(new File([csv(logged(counties, saved))], name, {type: 'text/csv'}))) tell(`Made ${name}.`); waiting = null; put($('zip'), 'Back up'); };
 
-async function restore(b) {
-  const plan = planRestore(b, by, saved); await store.applyRestore(plan);
-  for (const [id, v] of plan.take) saved.set(id, v);
-  if (b.owner && b.owner !== me && !lastBackup) store.setSetting('me', me = b.owner);   // a new phone carries on as the same person
-  return restoredText(plan);
-}
-let asked = null;   // a backup from another phone, waiting for "mine" or "a friend's"
-async function bring(b) {
-  tell('Restoring…');
-  try { await store.settled(); tell(await restore(b)); trouble = ''; }
-  catch (e) { tell(store.why(e, 'The phone is out of storage, so nothing was restored.', "That file couldn't be restored. Nothing was changed.")); }
-  if (sel) { const v = now(sel); if (v) { $('date').value = v.d; $('notes').value = v.n; } } paint();
-}
-$('old').addEventListener('change', async () => {
-  const f = $('old').files[0]; $('old').value = ''; if (!f) return;
-  commitNote(); asked = null; let b;
-  try { b = readBackup(await f.arrayBuffer()); } catch (e) { return tell(unreadable(f.name, e)); }
-  if (b.owner && b.owner !== me) { asked = b; return line($('told'), 'That backup was made on another phone. Whose is it?', 'ismine', 'Mine', 'istheirs', "A friend's"); }
-  bring(b);
-});
-$('told').addEventListener('click', e => {
-  const b = asked; if (!b || !/^is(mine|theirs)$/.test(e.target.id)) return; asked = null; tell('');
-  if (e.target.id === 'ismine') bring(b); else { $('friends').scrollIntoView({behavior: still.matches ? 'auto' : 'smooth'}); meet(b); }
-});
-
-/* ---------- friends: a copy of each friend's last backup file, never mixed into your own visits ---------- */
-const say = t => put($('met'), t);
-let form = null;   // what the name form is for: {b: a file to merge} or {id: a friend to rename}
-const named = n => [...friends.values()].find(p => p.name.toLowerCase() === n.toLowerCase());
-function meet(b) {   // known by the id in the file, or else by the name you type
-  if (b.owner && b.owner === me) return say("That's your own backup. Use Restore for that one.");
-  const p = b.owner && [...friends.values()].find(p => p.owner === b.owner);
-  if (p) return merge(b, p);
-  say(''); form = {b}; put($('palask'), 'Whose file is this?'); put($('palok'), 'Merge'); $('palname').value = '';
-  put($('palhint'), friends.size ? `To replace a list you already have, type the same name: ${[...friends.values()].map(p => p.name).join(', ')}.` : 'Next time, this app will know the file is theirs.');
-  paint(); $('palname').focus();
-}
-async function merge(b, old, name) {
-  const id = old ? old.id : 'f-' + random(4), {visits, photos, missing} = planMerge(b, by, id);
-  if (!Object.keys(visits).length) return say('There are no visits in that file, so nothing was merged.');
-  const p = {id, name: old ? old.name : name, owner: b.owner || (old ? old.owner : ''), mergedAt: new Date().toISOString(), visits};
-  try { await store.saveFriend(p, {add: photos, drop: oldPhotos(old, photos)}); } catch (e) { return say(store.why(e, 'The phone is out of storage, so nothing was merged.')); }
-  friends.set(id, p); forget();
-  say(mergedText(p.name, old, visits, missing));
-  paint();
-}
-$('pal').addEventListener('change', async () => {
-  const f = $('pal').files[0]; $('pal').value = ''; if (!f) return;
-  commitNote(); form = null; say('Reading the file…'); paint();
-  let b; try { b = readBackup(await f.arrayBuffer()); } catch (e) { return say(unreadable(f.name, e)); }
-  meet(b);
-});
-$('whose').addEventListener('submit', async e => {
-  e.preventDefault(); const n = tidyName($('palname').value), f = form; if (!f) return;
-  if (!n) return $('palname').focus();
-  $('palname').blur();
-  if (f.b) { form = null; paint(); return merge(f.b, named(n), n); }
-  const other = named(n); if (other && other.id !== f.id) return put($('palhint'), `You already have a friend called ${other.name}.`);
-  const p = {...friends.get(f.id), name: n}; form = null;
-  try { await store.saveFriend(p); friends.set(p.id, p); } catch (e) { say(store.why(e)); } paint();
-});
-$('palno').onclick = () => { form = null; paint(); };
-let sure = '';   // the friend whose Remove was tapped once
-$('pallist').addEventListener('click', async e => {
-  const b = e.target.closest('button'); if (!b) return; const p = friends.get(b.dataset.p), what = b.dataset.do; say('');
-  if (what === 'name') { form = {id: p.id}; put($('palask'), 'New name'); put($('palok'), 'Save'); put($('palhint'), ''); $('palname').value = p.name; paint(); return $('palname').focus(); }
-  if (what === 'drop' && sure !== p.id) { sure = p.id; return paint(); }
-  sure = '';
-  if (what === 'drop') try {
-    await store.removeFriend(p); friends.delete(p.id); forget(); say(`Removed ${p.name}'s visits. Yours are unchanged.`);
-  } catch (e) { say(store.why(e)); }
-  paint();
-});
+/* ---------- friends on the map and the card ---------- */
 $('goal').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { goal = b.dataset.g; store.setSetting('goal', goal); paint(); } });
-function paintFriends(mine) {
-  $('goal').hidden = !friends.size; $('whose').hidden = !form;
+function paintGoal(mine) {   // whose visits count: yours, or everyone's together
+  $('goal').hidden = !friends.size;
   const all = counties.reduce((t, c) => t + (!!now(c.fips) || palsAt(c.fips).length > 0), 0);
   put($('g-mine'), `${mine} yours`); put($('g-all'), `${all} together`); for (const b of [$('g-mine'), $('g-all')]) b.setAttribute('aria-pressed', String(b.dataset.g === (together() ? 'all' : 'mine')));
-  const list = [...friends.values()].sort((a, b) => a.name.localeCompare(b.name)), key = JSON.stringify(list.map(p => [p.id, p.name, p.mergedAt])) + sure; if ($('pallist').dataset.key === key) return; $('pallist').dataset.key = key; $('pallist').textContent = '';
-  for (const p of list) {
-    const li = document.createElement('li'), s = document.createElement('span'), b = document.createElement('b'), m = document.createElement('small'), n = mains(p.visits).length;
-    b.textContent = p.name; m.textContent = `${n === 1 ? '1 visit' : n + ' visits'}, merged ${when(p.mergedAt)}`; s.append(b, m); li.append(s);
-    for (const [what, text] of [['name', 'Rename'], ['drop', sure === p.id ? 'Remove for good' : 'Remove']]) { const x = document.createElement('button'); x.dataset.do = what; x.dataset.p = p.id; x.textContent = text; x.setAttribute('aria-label', `${text} ${p.name}`); li.append(x); }
-    $('pallist').append(li);
-  }
 }
 function paintPals() {   // friends' visits on the open card
   const who = palsAt(sel), key = sel + who.map(p => p.id + p.name + p.mergedAt).join(); $('pals').hidden = !who.length;
@@ -541,7 +459,8 @@ function paint() {
   showList({places, within: nr ? near.miles : null, ready, onOpen: openRow});
 
   const mine = counties.reduce((t, c) => t + saved.has(c.fips), 0), n = counties.reduce((t, c) => t + been(c.fips), 0), loose = notKept(saved, lastBackup);
-  paintFriends(mine);
+  paintGoal(mine);
+  showData({visits: saved.size, changed: loose, lastBackup, ready, me, friends: [...friends.values()], actions});
   const c = $('count'); if (c.dataset.n !== String(ready ? n : '')) { c.dataset.n = ready ? n : ''; c.firstChild.data = (ready ? n : '–') + ' '; }
   if (picking) line($('note'), 'Tap the map where you are.', 'nopick', 'Cancel');
   else if (trouble) line($('note'), trouble);
@@ -550,8 +469,6 @@ function paint() {
   else if (loose >= 5) line($('note'), `${loose} visits aren't backed up.`, 'backup', 'Back up');
   else line($('note'), n === 88 ? (together() ? 'Together you have visited every one.' : 'You have visited every one.') : n ? `${88 - n} to go.` : "Tap a county once you've seen its courthouse.");
 
-  $('zip').disabled = $('csv').disabled = !saved.size; $('old').disabled = $('pal').disabled = !ready;
-  put($('kept'), !saved.size ? '' : !lastBackup ? 'No backup yet.' : `Last backup ${when(lastBackup)}.` + (loose ? ` ${loose === 1 ? '1 visit has' : loose + ' visits have'} changed since.` : ' Nothing has changed since.'));
   $('card').hidden = !sel; document.body.classList.toggle('open', !!sel);
   pick.setAttribute('d', sel ? shapes.get(sel).getAttribute('d') : '');
   if (!sel) return;
@@ -577,7 +494,8 @@ function paint() {
 }
 
 /* ---------- start ---------- */
-showList({places: [], within: null, ready: false, onOpen: openRow});   // the search box and tabs, before there is anything to list
+showList({places: [], within: null, ready: false, onOpen: openRow});   // what can be shown before the map has loaded
+showData({visits: 0, changed: 0, lastBackup: '', ready: false, me: '', friends: [], actions});
 let update = false;
 const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 $('install').hidden = standalone || !/iPhone|iPad|iPod/.test(navigator.userAgent);
