@@ -5,7 +5,7 @@ import {makeVisit} from './visits.ts';
 import {buildingFacts, directionsLink} from './directions.ts';
 import {okDate, shortDate, today} from './dates.ts';
 import {cardSays, factLine, friendsSaid, seenBy, unread} from './cardView.ts';
-import {deletePhoto, removeVisit} from './askView.ts';
+import {askDeletePhoto, askRemoveVisit} from './askView.ts';
 import {usePicture} from './photos.ts';
 import {useToday} from './useToday.ts';
 import {Ask} from './Ask.tsx';
@@ -99,7 +99,7 @@ function YourVisit({id, county, visit, ready, trouble, actions}: Pick<CardProps,
       {visit ? <button id="drop" disabled={!ready} onClick={() => { actions.finishTyping(); ask(true); }}>Remove visit</button> : <button id="mark" disabled={!ready} onClick={mark}>Mark visited</button>}
     </div>
     <p id="say" role="status">{say.text}{say.undo && <> <button id="back" onClick={undo}>Undo</button></>}</p>
-    {asking && visit && <Ask question={removeVisit(county, visit)} onYes={remove} onNo={() => ask(false)}/>}
+    {asking && visit && <Ask question={askRemoveVisit(county, visit)} onYes={remove} onNo={() => ask(false)}/>}
   </>;
 }
 
@@ -135,6 +135,6 @@ function Viewer({photo, county, card, onDelete, onClose}: {photo: Shown; county:
   return <section id="big" ref={box} role="dialog" aria-modal="true" aria-label="Photo" tabIndex={-1}>
     <img id="bigimg" alt={photo.label} src={url || undefined}/>
     <div>{photo.yours && <button id="bin" onClick={() => ask(true)}>Delete photo</button>}<button id="shut" onClick={onClose}>Close</button></div>
-    {asking && <Ask question={deletePhoto(county, photo.label)} onYes={() => onDelete(photo)} onNo={() => ask(false)}/>}
+    {asking && <Ask question={askDeletePhoto(county, photo.label)} onYes={() => onDelete(photo)} onNo={() => ask(false)}/>}
   </section>;
 }

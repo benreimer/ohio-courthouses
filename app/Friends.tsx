@@ -4,7 +4,7 @@ import {readBackup, type BackupFile} from './backup.ts';
 import {unreadable} from './backupView.ts';
 import {named, tidyName, whose} from './friends.ts';
 import {Ask} from './Ask.tsx';
-import {removeFriend} from './askView.ts';
+import {askRemoveFriend} from './askView.ts';
 import {askHint, friendLines} from './friendsView.ts';
 import type {FriendsActions} from './actions.ts';
 import type {FriendId} from './ids.ts';
@@ -49,7 +49,7 @@ export function Friends({friends, ready, actions, flow}: FriendsProps & {flow: R
     <ul id="pallist">{lines.map(({friend: p, detail}) => <li key={p.id}><span><b>{p.name}</b><small>{detail}</small></span>
         <button aria-label={`Rename ${p.name}`} onClick={() => { say(''); setAsking({rename: p.id}); }}>Rename</button>
         <button aria-label={`Remove ${p.name}`} onClick={() => { say(''); setLeaving(p.id); }}>Remove</button></li>)}</ul>
-    {goes && <Ask question={removeFriend(goes.friend.name, goes.detail)} onYes={() => remove(goes.friend.id)} onNo={() => setLeaving(null)}/>}
+    {goes && <Ask question={askRemoveFriend(goes.friend.name, goes.detail)} onYes={() => remove(goes.friend.id)} onNo={() => setLeaving(null)}/>}
     {asking && 'merge' in asking && <NameForm key="merge" ask="Whose file is this?" hint={askHint(friends)} go="Merge" onName={answer} onCancel={() => setAsking(null)}/>}
     {renamed && <NameForm key={renamed.id} ask="New name" hint="" go="Save" first={renamed.name} onName={answer} onCancel={() => setAsking(null)}/>}
     <div><label className="pick" htmlFor="pal">Merge a friend's file<input id="pal" type="file" accept=".zip,.json,application/zip,application/json" disabled={!ready} onChange={chosen}/></label></div>
