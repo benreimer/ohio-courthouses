@@ -1,9 +1,9 @@
 // The county card: the courthouse, your visit with its notes and photos, a second building if there is one, and friends' visits.
 // It starts over every time a county is opened. A date or an answer that wasn't used is forgotten, and a note is saved on the way out.
 import {useEffect, useLayoutEffect, useRef, useState, type ChangeEvent, type RefObject} from 'react';
-import {rec} from './visits.ts';
-import {about, route} from './directions.ts';
-import {nice, okDate, today} from './dates.ts';
+import {makeVisit} from './visits.ts';
+import {buildingFacts, directionsLink} from './directions.ts';
+import {shortDate, okDate, today} from './dates.ts';
 import {cardSays, factLine, friendsSaid, seenBy, unread} from './cardView.ts';
 import {deletePhoto, removeVisit} from './askView.ts';
 import {usePicture} from './photos.ts';
@@ -49,7 +49,7 @@ export function Card(props: CardProps) {
 
 function Inside({county, visit, second, adding, fact, friends, mapsApp, ready, trouble, actions, onShow}: CardProps & {onShow: OnShow}) {
   const id = courthouse(county.fips), id2 = secondBuilding(county.fips), {main, also: [other] = []} = county, pals = friendsSaid(friends, id);
-  const way = (b: Building) => ({className: 'go', href: route(mapsApp, b), target: '_blank', rel: 'noopener'});
+  const way = (b: Building) => ({className: 'go', href: directionsLink(mapsApp, b), target: '_blank', rel: 'noopener'});
   return <>
     <h2 id="who">{main.name}</h2>
     <div className="site">
@@ -64,9 +64,9 @@ function Inside({county, visit, second, adding, fact, friends, mapsApp, ready, t
     </div>}
     {other && <div id="also">
       <h3>Also in this county (doesn't change your count)</h3>
-      <div><p><b id="name2">{other.name}</b>, <span id="where2">{`${other.street}, ${other.city}`}</span></p><p id="fact2">{about(other)}</p></div>
+      <div><p><b id="name2">{other.name}</b>, <span id="where2">{`${other.street}, ${other.city}`}</span></p><p id="fact2">{buildingFacts(other)}</p></div>
       <p id="seenby">{seenBy(friends, id2)}</p>
-      <div className="two"><button id="seen" aria-pressed={!!second} disabled={!ready} onClick={() => actions.save(id2, second ? null : rec(today()))}>{second ? 'Seen ' + nice(second.d) : 'Mark this one seen'}</button><a id="go2" {...way(other)}>Directions</a></div>
+      <div className="two"><button id="seen" aria-pressed={!!second} disabled={!ready} onClick={() => actions.save(id2, second ? null : makeVisit(today()))}>{second ? 'Seen ' + shortDate(second.d) : 'Mark this one seen'}</button><a id="go2" {...way(other)}>Directions</a></div>
     </div>}
     {pals && <div id="pals">
       <h3>{pals.heading}</h3>
@@ -89,7 +89,7 @@ function YourVisit({id, county, visit, ready, trouble, actions}: Pick<CardProps,
     const v = actions.visitNow(id); setTyped({date, over: v?.d}); setRemoved(null);
     if (v && okDate(date) && date !== v.d) keep({...v, d: date});
   }
-  function mark() { const d = own ?? today(); if (!okDate(d)) return; setRemoved(null); keep(rec(d)); }
+  function mark() { const d = own ?? today(); if (!okDate(d)) return; setRemoved(null); keep(makeVisit(d)); }
   function remove() {
     const v = actions.visitNow(id); ask(false); if (!v) return; setTyped(null); setRemoved(v.p.length ? null : v); actions.save(id, null, {drop: v.p});   // photos are gone for good, so there is nothing to undo
   }

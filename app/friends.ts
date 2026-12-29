@@ -3,9 +3,9 @@ import {readVisits, type BackupFile, type Codes} from './backup.ts';
 import {counted, placesIn, type PlaceId} from './ids.ts';
 import type {Friend, Photo} from './types.ts';
 
-export const joined = (a: readonly string[]) => a.length < 2 ? a.join('') : a.length === 2 ? a.join(' and ') : `${a[0]} and ${a.length - 1} others`;
+export const joinNames = (a: readonly string[]) => a.length < 2 ? a.join('') : a.length === 2 ? a.join(' and ') : `${a[0]} and ${a.length - 1} others`;
 export const tidyName = (s: string) => s.trim().replace(/\s+/g, ' ').slice(0, 40);
-export const mains = (visits: Readonly<Record<PlaceId, unknown>>) => placesIn(visits).filter(counted);
+export const mainCourthouses = (visits: Readonly<Record<PlaceId, unknown>>) => placesIn(visits).filter(counted);
 // Reads a friend's file into a list of its own. Their photos get the friend's id in front, so they can't replace yours.
 export function planMerge(backup: Pick<BackupFile, 'data' | 'zip'>, by: Codes, id: string) {
   const plan: {visits: Friend['visits']; photos: Photo[]; missing: number} = {visits: {}, photos: [], missing: 0};

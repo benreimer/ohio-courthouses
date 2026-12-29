@@ -2,7 +2,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {gap} from '../../app/distance.ts';
+import {milesBetween} from '../../app/distance.ts';
 const read = f => JSON.parse(fs.readFileSync(new URL('../../app/' + f, import.meta.url)));
 const counties = read('counties.json'), sites = read('courthouses.json'), towns = read('towns.json'), site = new Map(sites.map(s => [s.fips, s]));
 const inOhio = (lat, lng) => lat > 38.3 && lat < 42 && lng > -84.9 && lng < -80.5;
@@ -14,9 +14,9 @@ test('all 88 counties, once each, with a courthouse', () => {
   assert.equal(new Set(counties.map(c => c.county)).size, 88);
 });
 test('the number of counties the app counts toward is the number in the list, and every place in it is close enough to start from', async () => {
-  const {OHIO} = await import('../../app/ohio.ts'), {nearOhio} = await import('../../app/distance.ts'); assert.equal(OHIO.counties, counties.length);
-  for (const {main: {at: [lat, lng]}} of sites) assert.ok(nearOhio({lat, lng})); for (const [n, lat, lng] of towns) assert.ok(nearOhio({lat, lng}), n);
-  for (const far of [{lat: 28.5, lng: -81.4}, {lat: 40, lng: -74}, {lat: 40, lng: -91}, {lat: 46, lng: -83}, {lat: '40', lng: -83}, {}]) assert.equal(nearOhio(far), false, JSON.stringify(far));
+  const {OHIO} = await import('../../app/ohio.ts'), {isNearOhio} = await import('../../app/distance.ts'); assert.equal(OHIO.counties, counties.length);
+  for (const {main: {at: [lat, lng]}} of sites) assert.ok(isNearOhio({lat, lng})); for (const [n, lat, lng] of towns) assert.ok(isNearOhio({lat, lng}), n);
+  for (const far of [{lat: 28.5, lng: -81.4}, {lat: 40, lng: -74}, {lat: 40, lng: -91}, {lat: 46, lng: -83}, {lat: '40', lng: -83}, {}]) assert.equal(isNearOhio(far), false, JSON.stringify(far));
 });
 test('every building has a name and a full address', () => {
   for (const s of sites) for (const b of [s.main, ...(s.also || [])]) {
@@ -27,11 +27,11 @@ test('every courthouse is in its own county', () => {
   for (const c of counties) {
     const [lat, lng] = site.get(c.fips).main.at; assert.ok(inOhio(lat, lng), c.county);
     // the outlines are simplified, so a courthouse near the county line may sit just outside
-    assert.ok(c.rings.some(r => inside([lng, lat], r) || r.some(([x, y]) => gap(lat, lng, y, x) < 3)), `${c.county} courthouse is outside the county`);
+    assert.ok(c.rings.some(r => inside([lng, lat], r) || r.some(([x, y]) => milesBetween(lat, lng, y, x) < 3)), `${c.county} courthouse is outside the county`);
   }
 });
 test('every county has an outline and a place for its name', () => {
-  for (const c of counties) { assert.ok(c.rings.length && c.rings.every(r => r.length >= 3 && r.every(([x, y]) => gap(40.2, -82.7, y, x) < 200)), c.county); assert.ok(inOhio(c.center[1], c.center[0]), c.county); }
+  for (const c of counties) { assert.ok(c.rings.length && c.rings.every(r => r.length >= 3 && r.every(([x, y]) => milesBetween(40.2, -82.7, y, x) < 200)), c.county); assert.ok(inOhio(c.center[1], c.center[0]), c.county); }
 });
 test('the 13 counties with a second building have just one', () => {
   assert.deepEqual(sites.filter(s => s.also).map(s => s.also.length), Array(13).fill(1));

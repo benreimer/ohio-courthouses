@@ -1,12 +1,12 @@
 // What the box says before something is deleted: which thing it is, everything that goes with it, and whether it can come back. No screen in here, so tests/unit can check it directly.
-import {nice} from './dates.ts';
+import {shortDate} from './dates.ts';
 import type {Visit} from './types.ts';
 export type Question = {title: string; about: string; detail: string; yes: string; no: string};   // yes and no: what each button does, in its own words
 
 export function removeVisit(county: string, visit: Visit): Question {
   const photos = visit.p.length, note = visit.n.trim() ? ['note'] : [], undo = 'You can undo this right after.';
   const detail = photos ? `Its ${[...note, photos === 1 ? 'photo' : photos + ' photos'].join(' and ')} will be deleted from this app. This can't be undone.` : note.length ? `Its note will go too. ${undo}` : undo;
-  return {title: 'Remove this visit?', about: `${county} County, ${nice(visit.d)}`, detail, yes: 'Remove visit', no: 'Keep visit'};
+  return {title: 'Remove this visit?', about: `${county} County, ${shortDate(visit.d)}`, detail, yes: 'Remove visit', no: 'Keep visit'};
 }
 export const deletePhoto = (county: string, label: string): Question => ({title: 'Delete this photo?', about: `${label}, ${county} County`, detail: "It will be deleted from this app. This can't be undone.", yes: 'Delete photo', no: 'Keep photo'});
 export const removeFriend = (name: string, about: string): Question => ({title: `Remove ${name}?`, about, detail: `${name}'s visits, notes and photos will be deleted from this app. Yours won't change. To get them back, merge their file again.`, yes: 'Remove friend', no: 'Keep friend'});

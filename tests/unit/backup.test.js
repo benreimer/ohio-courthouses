@@ -1,24 +1,24 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {logged, csv, entry, photoFile, backupText, readBackup, readVisits, NewerFile, FORMAT, planRestore} from '../../app/backup.ts';
+import {countiesWithVisits, csv, backupEntry, photoFileName, backupText, readBackup, readVisits, NewerFile, FORMAT, planRestore} from '../../app/backup.ts';
 import {restoredText, unreadable} from '../../app/backupView.ts';
 import {planMerge} from '../../app/friends.ts';
-import {notKept, rec, row, isPic, isId, newId, random} from '../../app/visits.ts';
+import {notKept, makeVisit, visitRow, isPhotoId, isOwnerId, newPhotoId, randomHex} from '../../app/visits.ts';
 import {counties, by, adams, delaware, vanWert, visit, early, late, me, jpeg, bytes, zipped, file, plainFile} from './made-up.js';
 
 test('a visit keeps its date, note and photos when it is written down and read again', () => {
-  const v = visit('2026-01-02', 'Clock tower', ['p-abc123']), r = row('39001', v);
+  const v = visit('2026-01-02', 'Clock tower', ['p-abc123']), r = visitRow('39001', v);
   assert.deepEqual(r, {id: '39001', visitedOn: '2026-01-02', notes: 'Clock tower', photoIds: ['p-abc123'], updatedAt: early});
-  assert.deepEqual(rec(r.visitedOn, r.notes, r.photoIds, r.updatedAt), v);
+  assert.deepEqual(makeVisit(r.visitedOn, r.notes, r.photoIds, r.updatedAt), v);
 });
 test('odd values in a visit are dropped', () => {
-  assert.deepEqual(rec('2026-01-02', 5, 'no', 7), {d: '2026-01-02', n: '', p: [], at: ''});
-  assert.deepEqual(rec('2026-01-02', '', ['p-abc123', '../x', 5, null]).p, ['p-abc123']);
-  assert.equal(rec('2026-01-02', 'x'.repeat(6000)).n.length, 5000);
+  assert.deepEqual(makeVisit('2026-01-02', 5, 'no', 7), {d: '2026-01-02', n: '', p: [], at: ''});
+  assert.deepEqual(makeVisit('2026-01-02', '', ['p-abc123', '../x', 5, null]).p, ['p-abc123']);
+  assert.equal(makeVisit('2026-01-02', 'x'.repeat(6000)).n.length, 5000);
 });
 test('ids', () => {
-  assert.equal(isPic(newId()), true); assert.notEqual(newId(), newId());
-  assert.equal(isId('u-' + random(8)), true); for (const bad of ['u-123', me + '0', 'x', null]) assert.equal(isId(bad), false, String(bad));
+  assert.equal(isPhotoId(newPhotoId()), true); assert.notEqual(newPhotoId(), newPhotoId());
+  assert.equal(isOwnerId('u-' + randomHex(8)), true); for (const bad of ['u-123', me + '0', 'x', null]) assert.equal(isOwnerId(bad), false, String(bad));
 });
 test('only visits changed since the last backup are counted', () => {
   const saved = new Map([['39001', visit('2026-01-02', '', [], early)], ['39041', visit('2026-01-02', '', [], late)]]);
@@ -27,22 +27,22 @@ test('only visits changed since the last backup are counted', () => {
 
 test('the spreadsheet has one row for each county, in county order', () => {
   const saved = new Map([['39161', visit('2026-03-01')], ['39001', visit('2026-01-02', 'Nice', ['p-abc123'])], ['39041-2', visit('2026-02-01')]]);
-  assert.deepEqual(csv(logged(counties, saved)).split('\r\n'), [
+  assert.deepEqual(csv(countiesWithVisits(counties, saved)).split('\r\n'), [
     '\ufeffCounty,Courthouse,Address,Date visited,Notes,Photos,Second building,Second building seen',
     'Adams,Adams County Courthouse,"1 Main St, West Union, OH 43000",2026-01-02,Nice,1,,',
     'Delaware,Delaware County Courthouse,"1 Main St, Delaware, OH 43000",,,0,Current courthouse,2026-02-01',
     'Van Wert,Van Wert County Courthouse,"1 Main St, Van Wert, OH 43000",2026-03-01,,0,,', '']);
 });
 test('notes with commas, quotes and new lines stay in one cell, and are never run as a formula', () => {
-  const cell = n => csv(logged(counties, new Map([['39001', visit('2026-01-02', n)]]))).split('2026-01-02,')[1].split(',1,,')[0].replace(/,0,,\r\n$/, '');
+  const cell = n => csv(countiesWithVisits(counties, new Map([['39001', visit('2026-01-02', n)]]))).split('2026-01-02,')[1].split(',1,,')[0].replace(/,0,,\r\n$/, '');
   assert.equal(cell('Tall, old'), '"Tall, old"'); assert.equal(cell('"Lady Justice"'), '"""Lady Justice"""'); assert.equal(cell('one\ntwo'), '"one\ntwo"');
   for (const n of ['=1+1', '+1', '-1', '@x']) assert.equal(cell(n), `" ${n}"`);
 });
 
 test('a backup can be read again', async () => {
-  const v = visit('2026-01-02', 'Clock ⚖ tower', ['p-abc123']), name = photoFile(vanWert, v, 'p-abc123');
+  const v = visit('2026-01-02', 'Clock ⚖ tower', ['p-abc123']), name = photoFileName(vanWert, v, 'p-abc123');
   assert.equal(name, 'photos/Van-Wert-2026-01-02-p-abc123.jpg');
-  const text = backupText(me, [entry({c: vanWert, v, w: null}, [{id: 'p-abc123', file: name}]), entry({c: delaware, v: null, w: visit('2026-02-01')}, [])], late);
+  const text = backupText(me, [backupEntry({c: vanWert, v, w: null}, [{id: 'p-abc123', file: name}]), backupEntry({c: delaware, v: null, w: visit('2026-02-01')}, [])], late);
   const b = readBackup(await zipped([['visits.json', bytes(text)], [name, jpeg(1, 2)]]));
   assert.equal(b.owner, me); assert.equal(b.data.format, 2); assert.equal(b.data.visits[0].notes, 'Clock ⚖ tower');
   assert.deepEqual(b.data.visits[1].secondBuilding, {name: 'Current courthouse', address: '2 Main St, Delaware, OH 43001', seenOn: '2026-02-01', updatedAt: early});

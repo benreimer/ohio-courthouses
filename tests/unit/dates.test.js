@@ -1,20 +1,20 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {today, nice, when, isDate, isStamp, okDate} from '../../app/dates.ts';
+import {today, shortDate, timeInWords, isDate, isStamp, okDate} from '../../app/dates.ts';
 
 test('today is the date on the phone, not in London', () => {
   assert.equal(today(new Date(2026, 0, 5, 23, 59)), '2026-01-05');
   assert.equal(today(new Date(2026, 11, 31, 0, 0)), '2026-12-31');
 });
 test('dates read the way people write them', () => {
-  assert.equal(nice('2026-01-05'), 'Jan 5, 2026');
-  assert.equal(nice('1999-12-31'), 'Dec 31, 1999');
+  assert.equal(shortDate('2026-01-05'), 'Jan 5, 2026');
+  assert.equal(shortDate('1999-12-31'), 'Dec 31, 1999');
 });
 test('times say today, or the day', () => {
   const now = new Date(2026, 4, 11, 18, 0);
-  assert.match(when(new Date(2026, 4, 11, 9, 5).toISOString(), now), /^today at 9:05\sAM$/);
-  assert.match(when(new Date(2026, 4, 10, 21, 30).toISOString(), now), /^May 10 at 9:30\sPM$/);
-  assert.equal(when('', now), ''); assert.equal(when('rubbish', now), '');
+  assert.match(timeInWords(new Date(2026, 4, 11, 9, 5).toISOString(), now), /^today at 9:05\sAM$/);
+  assert.match(timeInWords(new Date(2026, 4, 10, 21, 30).toISOString(), now), /^May 10 at 9:30\sPM$/);
+  assert.equal(timeInWords('', now), ''); assert.equal(timeInWords('rubbish', now), '');
 });
 test('only year-month-day counts as a date', () => {
   for (const good of ['2026-01-05', '1900-01-01']) assert.equal(isDate(good), true, good);

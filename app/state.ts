@@ -7,9 +7,9 @@ import {restoredText} from './backupView.ts';
 import {oldPhotos, planMerge} from './friends.ts';
 import {GONE, NOTHING_MERGED, mergedText, removedText} from './friendsView.ts';
 import {NO_MAP, NO_STORAGE, notMerged, notRestored, notSaved} from './troubleView.ts';
-import {isId, newId, random, rec} from './visits.ts';
+import {isOwnerId, newPhotoId, randomHex, makeVisit} from './visits.ts';
 import {isMapsApp, type MapsApp} from './directions.ts';
-import {clean} from './distance.ts';
+import {cleanNear} from './distance.ts';
 import {isDate, isStamp} from './dates.ts';
 import {known, type CountyCode, type PlaceId} from './ids.ts';
 import {nearOf} from './nearView.ts';
@@ -34,7 +34,7 @@ export type State = Readonly<{
   update: boolean;                        // a new version of the app is ready
 }>;
 const NONE: State['adding'] = new Map(), OHIO: Showing = {what: 'ohio'}, NEAR: Showing = {what: 'near'}, TRIPS: Showing = {what: 'trips'};
-const reach = (saved: unknown): Reach | null => { const near = clean(saved); if (!near) return null; const {on, ...rest} = near; return rest; };
+const reach = (saved: unknown): Reach | null => { const near = cleanNear(saved); if (!near) return null; const {on, ...rest} = near; return rest; };
 
 export function makeShared(store: typeof phone) {
   let now: State = {
@@ -80,9 +80,9 @@ export function makeShared(store: typeof phone) {
     async load() {   // what the phone has kept, with anything odd left out
       try {
         const {visits, friends, settings: s} = await store.loadAll(), mine = new Map<PlaceId, Visit>();
-        for (const v of visits) if (known(v.id, now.byCode) && isDate(v.visitedOn)) mine.set(v.id, rec(v.visitedOn, v.notes, v.photoIds, v.updatedAt));
-        const me = isId(s.me) ? s.me : 'u-' + random(8); if (me !== s.me) store.setSetting('me', me);
-        const trip = cleanTrip(s.trip, now.trips), near = clean(s.near), showing: Showing = trip ? {what: 'trip', ...trip} : near?.on ? NEAR : now.showing; kept = mine;   // if both were saved, the app was closed before near me was written as off
+        for (const v of visits) if (known(v.id, now.byCode) && isDate(v.visitedOn)) mine.set(v.id, makeVisit(v.visitedOn, v.notes, v.photoIds, v.updatedAt));
+        const me = isOwnerId(s.me) ? s.me : 'u-' + randomHex(8); if (me !== s.me) store.setSetting('me', me);
+        const trip = cleanTrip(s.trip, now.trips), near = cleanNear(s.near), showing: Showing = trip ? {what: 'trip', ...trip} : near?.on ? NEAR : now.showing; kept = mine;   // if both were saved, the app was closed before near me was written as off
         set({showing, near: reach(s.near) ?? now.near, fit: now.fit + (trip || near?.on ? 1 : 0), visits: mine, friends: new Map(friends.map(p => [p.id, p])), me, goal: s.goal === 'all' ? 'all' : 'mine', mapsApp: isMapsApp(s.mapsApp) ? s.mapsApp : now.mapsApp, lastBackup: isStamp(s.lastBackup) ? s.lastBackup : '', ready: true});
       } catch { set({trouble: NO_STORAGE}); }
     },
@@ -94,7 +94,7 @@ export function makeShared(store: typeof phone) {
       const coming = (more: number) => { const adding = swap(now.adding, id, (now.adding.get(id) ?? 0) + more); return {adding: adding.size ? adding : NONE}; }; let bad = 0; set(coming(files.length));
       for (const file of files) {
         let data: ArrayBuffer | null = null; try { data = await shrink(file); } catch { bad++; }
-        const v = now.visits.get(id), photo = newId();   // no visit: it was removed in the meantime
+        const v = now.visits.get(id), photo = newPhotoId();   // no visit: it was removed in the meantime
         if (data && v) await save(id, {...v, p: [...v.p, photo]}, {add: [{id: photo, type: 'image/jpeg', data}]}, coming(-1)); else set(coming(-1));
       }
       return bad;
@@ -113,7 +113,7 @@ export function makeShared(store: typeof phone) {
     /* ---------- friends ---------- */
     // Each takes an id and looks the friend up when its turn comes, because the screen may still show them as they were.
     merge: (b: BackupFile, friend: string | undefined, name: string) => inTurn(async () => {   // friend: whose list this replaces
-      const old = friend === undefined ? undefined : now.friends.get(friend), id = old ? old.id : 'f-' + random(4), {visits, photos, missing} = planMerge(b, now.byCode, id);
+      const old = friend === undefined ? undefined : now.friends.get(friend), id = old ? old.id : 'f-' + randomHex(4), {visits, photos, missing} = planMerge(b, now.byCode, id);
       if (!Object.keys(visits).length) return NOTHING_MERGED;
       const p: Friend = {id, name: old ? old.name : name, owner: b.owner || (old ? old.owner : ''), mergedAt: new Date().toISOString(), visits};
       try { await store.saveFriend(p, {add: photos, drop: oldPhotos(old, photos)}); } catch (e) { return notMerged(store.isFull(e)); }

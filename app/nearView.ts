@@ -1,6 +1,6 @@
 // Near me: what its panel says, and its answers for the list, the map and the card. No screen in here, so tests/unit can check it directly.
-import {far, gap, mi, nearest} from './distance.ts';
-import {when} from './dates.ts';
+import {milesInWords, milesBetween, shortMiles, nearestTown} from './distance.ts';
+import {timeInWords} from './dates.ts';
 import type {Place} from './places.ts';
 import type {Search} from './search.ts';
 import type {State} from './state.ts';
@@ -9,17 +9,17 @@ import type {Spot} from './location.ts';
 
 export const nearOf = ({showing, near}: Pick<State, 'showing' | 'near'>): Near => ({...near, on: showing.what === 'near'});   // as its panel knows it, and as the phone keeps it
 export const nearing = (near: Near): near is Near & Start => near.on && near.lat !== undefined;                              // it is on, and knows where to start from
-export const spotLabel = (towns: readonly Town[], {lat, lng}: Spot) => { const town = nearest(towns, lat, lng); return town ? 'your spot near ' + town : 'your spot'; };
-const closestFirst = ({lat, lng}: Start, places: readonly Place[]) => places.map(p => ({...p, miles: gap(lat, lng, ...p.at)})).sort((a, b) => a.miles - b.miles);
+export const spotLabel = (towns: readonly Town[], {lat, lng}: Spot) => { const town = nearestTown(towns, lat, lng); return town ? 'your spot near ' + town : 'your spot'; };
+const closestFirst = ({lat, lng}: Start, places: readonly Place[]) => places.map(p => ({...p, miles: milesBetween(lat, lng, ...p.at)})).sort((a, b) => a.miles - b.miles);
 
 export function nearSearch(near: Near & Start, places: readonly Place[]): Search {
   const list = closestFirst(near, places), away = new Map(list.map(p => [p.id, p.miles])), miles = (p: Place) => away.get(p.id) ?? Infinity;
   return {
     byName: false, after: '', number: () => '',
-    includes: p => miles(p) <= near.miles, order: (a, b) => miles(a) - miles(b), label: p => mi(miles(p)), fact: p => `${far(miles(p))} from ${near.label}.`,
+    includes: p => miles(p) <= near.miles, order: (a, b) => miles(a) - miles(b), label: p => shortMiles(miles(p)), fact: p => `${milesInWords(miles(p))} from ${near.label}.`,
     empty(tab) {
       const next = list.find(p => !p.been); if (tab === 'done') return 'No visits in this range yet.';
-      return next ? `Nothing left to visit in this range. The closest one left is ${next.county} County, ${far(next.miles).toLowerCase()} away.` : '';
+      return next ? `Nothing left to visit in this range. The closest one left is ${next.county} County, ${milesInWords(next.miles).toLowerCase()} away.` : '';
     },
     map: {circle: near, loop: [], next: null},
   };
@@ -29,14 +29,14 @@ export function nearSearch(near: Near & Start, places: readonly Place[]): Search
 export function foundLine(near: Near, places: Place[], ready: boolean): string {   // ready: the visits have loaded, so it is known what is left
   if (!nearing(near)) return '';
   const list = closestFirst(near, places), n = list.filter(p => p.miles <= near.miles), left = n.filter(p => !p.been).length, reach = near.miles === 1 ? '1 mile' : near.miles + ' miles', [closest] = list;
-  if (!n.length) return `No courthouses within ${reach} of ${near.label}.` + (closest ? ` The closest is ${closest.county} County, ${far(closest.miles).toLowerCase()} away.` : '');
+  if (!n.length) return `No courthouses within ${reach} of ${near.label}.` + (closest ? ` The closest is ${closest.county} County, ${milesInWords(closest.miles).toLowerCase()} away.` : '');
   const visited = !ready ? '' : left === n.length ? ', none visited yet' : left ? `, ${left} not visited` : n.length === 1 ? ', already visited' : ', all visited';
   return `${n.length === 1 ? '1 courthouse' : n.length + ' courthouses'} within ${reach} of ${near.label}${visited}.`;
 }
 export function hintLine({near, towns, finding, snag, now = new Date()}: {near: Near; towns: readonly Town[]; finding: boolean; snag: string; now?: Date}): string {
   if (snag || finding) return snag;
   if (!nearing(near)) return 'Use your location, tap your spot on the map, or type a town.';
-  const at = near.gps && when(near.setAt, now); return near.gps ? `Near ${nearest(towns, near.lat, near.lng)}${at ? ', found ' + at : ''}.` : '';
+  const at = near.gps && timeInWords(near.setAt, now); return near.gps ? `Near ${nearestTown(towns, near.lat, near.lng)}${at ? ', found ' + at : ''}.` : '';
 }
-export const moved = (near: Near, to: Spot) => !nearing(near) || !near.gps || gap(to.lat, to.lng, near.lat, near.lng) > .25;   // far enough to be worth moving the map for
+export const moved = (near: Near, to: Spot) => !nearing(near) || !near.gps || milesBetween(to.lat, to.lng, near.lat, near.lng) > .25;   // far enough to be worth moving the map for
 export const sameStart = (a: Near, b: Near) => a.on === b.on && a.lat === b.lat && a.lng === b.lng && a.label === b.label;

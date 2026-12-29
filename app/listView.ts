@@ -1,6 +1,6 @@
 // What the list shows: the search decides which places and in what order, and this makes the rows and the tabs. No screen in here, so tests/unit can check it directly.
-import {joined} from './friends.ts';
-import {nice} from './dates.ts';
+import {joinNames} from './friends.ts';
+import {shortDate} from './dates.ts';
 import type {CountyCode} from './ids.ts';
 import type {Place} from './places.ts';
 import type {Search} from './search.ts';
@@ -14,8 +14,8 @@ export function rowOf(place: Place, search: Search): Row {
   const {id, county, seat, visit, friends} = place, photos = visit ? visit.p.length : 0, label = search.label(place);
   return {
     id, name: county, label, number: search.number(place),
-    detail: [seat, visit?.n && 'notes', photos && (photos === 1 ? '1 photo' : `${photos} photos`), visit && friends.length && 'also ' + joined(friends)].filter(Boolean).join(' · '),
-    note: visit ? nice(visit.d) : joined(friends),
+    detail: [seat, visit?.n && 'notes', photos && (photos === 1 ? '1 photo' : `${photos} photos`), visit && friends.length && 'also ' + joinNames(friends)].filter(Boolean).join(' · '),
+    note: visit ? shortDate(visit.d) : joinNames(friends),
     look: (visit ? 'lit' : '') + (label && ' sub'),   // sub: the note is below the label, so it is the quieter of the two
   };
 }

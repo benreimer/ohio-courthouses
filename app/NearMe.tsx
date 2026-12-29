@@ -1,7 +1,7 @@
 // Near me: a starting point and a distance. The starting point is the phone's own location, a town, or a tap on the map.
 // It stays on this phone and is left out of backups.
 import {useEffect, useRef, useState, type KeyboardEvent} from 'react';
-import {cap, findTowns} from './distance.ts';
+import {capitalized, findTowns} from './distance.ts';
 import {findMe, willNotAsk} from './location.ts';
 import {foundLine, hintLine, moved, nearing, sameStart} from './nearView.ts';
 import {useToday} from './useToday.ts';
@@ -23,7 +23,7 @@ export function NearMe({near, places, towns, picking, ready, actions}: NearProps
       <label htmlFor="town">From</label>
       <button id="me" disabled={finding} onClick={() => { actions.aim(false); locate(); }}>{finding ? 'Finding you…' : on && near.gps ? 'Update my location' : 'Use my location'}</button>
       <button id="spot" onClick={() => actions.aim(!picking)}>{picking ? 'Cancel' : 'Tap the map'}</button>
-      <TownBox label={near.label ? cap(near.label) : ''} towns={towns} onTown={([label, lat, lng]) => { setSnag(''); actions.move({on: true, lat, lng, label, gps: false, setAt: ''}); }}/>
+      <TownBox label={near.label ? capitalized(near.label) : ''} towns={towns} onTown={([label, lat, lng]) => { setSnag(''); actions.move({on: true, lat, lng, label, gps: false, setAt: ''}); }}/>
     </div>
     <p id="hint" role="status" hidden={!hint}>{hint}</p>
     <Distance miles={near.miles} onMiles={miles => actions.move({miles})}/>

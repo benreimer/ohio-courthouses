@@ -1,8 +1,8 @@
 // The files that hold visits: writing a backup or a spreadsheet, reading a backup, and working out what restoring one changes.
 import {counted, countyIn, courthouse, secondBuilding, type CountyCode, type PlaceId} from './ids.ts';
 import {isStamp, okDate} from './dates.ts';
-import {full} from './directions.ts';
-import {isId, isPic, rec, type Visits} from './visits.ts';
+import {fullAddress} from './directions.ts';
+import {isOwnerId, isPhotoId, makeVisit, type Visits} from './visits.ts';
 import {readZip} from './zip.ts';
 import type {County, Photo, Visit} from './types.ts';
 export type Codes = ReadonlyMap<CountyCode, County>;
@@ -10,18 +10,18 @@ export type Codes = ReadonlyMap<CountyCode, County>;
 /* ---------- writing ---------- */
 // The counties with something to save: v is the visit, w is the second building.
 export type Logged = {c: County; v: Visit | null; w: Visit | null};
-export const logged = (counties: readonly County[], saved: Visits): Logged[] => counties.map(c => ({c, v: saved.get(courthouse(c.fips)) || null, w: saved.get(secondBuilding(c.fips)) || null})).filter(x => x.v || x.w);
+export const countiesWithVisits = (counties: readonly County[], saved: Visits): Logged[] => counties.map(c => ({c, v: saved.get(courthouse(c.fips)) || null, w: saved.get(secondBuilding(c.fips)) || null})).filter(x => x.v || x.w);
 export function csv(list: Logged[]): string {
   const cell = (x: unknown) => { let t = String(x ?? ''); if (/^[=+\-@]/.test(t)) t = ' ' + t; return /[",\r\n]|^ /.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
   const out: unknown[][] = [['County', 'Courthouse', 'Address', 'Date visited', 'Notes', 'Photos', 'Second building', 'Second building seen']];
-  for (const {c, v, w} of list) out.push([c.county, c.main.name, full(c.main), v && v.d, v && v.n, v ? v.p.length : 0, c.also?.[0]?.name, w && w.d]);
+  for (const {c, v, w} of list) out.push([c.county, c.main.name, fullAddress(c.main), v && v.d, v && v.n, v ? v.p.length : 0, c.also?.[0]?.name, w && w.d]);
   return '\ufeff' + out.map(r => r.map(cell).join(',')).join('\r\n') + '\r\n';
 }
-export const photoFile = (c: County, v: Visit, id: string) => `photos/${c.county.replace(/ /g, '-')}-${v.d}-${id}.jpg`;
-export const entry = ({c, v, w}: Logged, photos: {id: string; file: string}[]) => ({fips: c.fips, county: c.county, courthouse: c.main.name, address: full(c.main), visitedOn: v ? v.d : null, notes: v ? v.n : '', updatedAt: v ? v.at : '', photos,
-  ...(c.also?.[0] ? {secondBuilding: {name: c.also[0].name, address: full(c.also[0]), seenOn: w ? w.d : null, updatedAt: w ? w.at : ''}} : {})});
+export const photoFileName = (c: County, v: Visit, id: string) => `photos/${c.county.replace(/ /g, '-')}-${v.d}-${id}.jpg`;
+export const backupEntry = ({c, v, w}: Logged, photos: {id: string; file: string}[]) => ({fips: c.fips, county: c.county, courthouse: c.main.name, address: fullAddress(c.main), visitedOn: v ? v.d : null, notes: v ? v.n : '', updatedAt: v ? v.at : '', photos,
+  ...(c.also?.[0] ? {secondBuilding: {name: c.also[0].name, address: fullAddress(c.also[0]), seenOn: w ? w.d : null, updatedAt: w ? w.at : ''}} : {})});
 export const FORMAT = 2;   // raise this whenever a backup holds something that older versions of the app would lose
-export const backupText = (owner: string, visits: ReturnType<typeof entry>[], madeAt: string) => JSON.stringify({from: 'Ohio courthouses', format: FORMAT, owner, madeAt, visits}, null, 2);
+export const backupText = (owner: string, visits: ReturnType<typeof backupEntry>[], madeAt: string) => JSON.stringify({from: 'Ohio courthouses', format: FORMAT, owner, madeAt, visits}, null, 2);
 
 /* ---------- reading ---------- */
 // Reads a backup from this app (ZIP with photos) or from the Claude version (JSON, no photos).
@@ -34,7 +34,7 @@ export function readBackup(bytes: ArrayBuffer): BackupFile {
   const zip = new Uint8Array(bytes, 0, Math.min(2, bytes.byteLength)).join() === '80,75' ? readZip(bytes) : null;
   const data = JSON.parse(new TextDecoder().decode(zip ? zip.get('visits.json') : bytes)); if (!data || !Array.isArray(data.visits)) throw new Error('not a backup');
   if (data.format !== undefined && !(data.format <= FORMAT)) throw new NewerFile('made by a newer version');
-  return {data, zip, owner: isId(data.owner) ? data.owner : ''};
+  return {data, zip, owner: isOwnerId(data.owner) ? data.owner : ''};
 }
 
 // The visits in a backup that make sense, for restore and merge alike. Each is {id, visit, photos, missing}:
@@ -47,10 +47,10 @@ export function readVisits({data, zip}: Pick<BackupFile, 'data' | 'zip'>, by: Co
     const county = x && countyIn(x.fips, by); if (!county) continue;
     if (okDate(x.visitedOn)) {
       const photos: Photo[] = []; let missing = Array.isArray(x.photoIds) ? x.photoIds.length : 0;   // the Claude version lists photos it can't hold
-      for (const p of Array.isArray(x.photos) ? x.photos as (Raw<'id' | 'file'> | null)[] : []) { const id = p?.id, b = isPic(id) ? zip?.get(p?.file as string) : undefined; if (isPic(id) && b && isJpeg(b)) photos.push({id, type: 'image/jpeg', data: b.slice().buffer}); else missing++; }
-      out.push({id: courthouse(county.fips), visit: rec(x.visitedOn, x.notes, photos.map(p => p.id), stamp(x.updatedAt)), photos, missing});
+      for (const p of Array.isArray(x.photos) ? x.photos as (Raw<'id' | 'file'> | null)[] : []) { const id = p?.id, b = isPhotoId(id) ? zip?.get(p?.file as string) : undefined; if (isPhotoId(id) && b && isJpeg(b)) photos.push({id, type: 'image/jpeg', data: b.slice().buffer}); else missing++; }
+      out.push({id: courthouse(county.fips), visit: makeVisit(x.visitedOn, x.notes, photos.map(p => p.id), stamp(x.updatedAt)), photos, missing});
     }
-    const two = x.secondBuilding; if (two && okDate(two.seenOn) && county.also) out.push({id: secondBuilding(county.fips), visit: rec(two.seenOn, '', [], stamp(two.updatedAt)), photos: [], missing: 0});
+    const two = x.secondBuilding; if (two && okDate(two.seenOn) && county.also) out.push({id: secondBuilding(county.fips), visit: makeVisit(two.seenOn, '', [], stamp(two.updatedAt)), photos: [], missing: 0});
   }
   return out;
 }

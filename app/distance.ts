@@ -4,21 +4,21 @@ import {OHIO} from './ohio.ts';
 import type {Near, Town} from './types.ts';
 
 const num = (v: unknown, lo: number, hi: number): v is number => typeof v === 'number' && v >= lo && v <= hi;
-export const nearOhio = <T extends {lat?: unknown; lng?: unknown}>(v: T): v is T & {lat: number; lng: number} => num(v.lat, ...OHIO.lat) && num(v.lng, ...OHIO.lng);
-export function clean(saved: unknown): Near | null {   // a saved starting point, with anything odd put right
+export const isNearOhio = <T extends {lat?: unknown; lng?: unknown}>(v: T): v is T & {lat: number; lng: number} => num(v.lat, ...OHIO.lat) && num(v.lng, ...OHIO.lng);
+export function cleanNear(saved: unknown): Near | null {   // a saved starting point, with anything odd put right
   if (!saved || typeof saved !== 'object') return null;
   const v: {[K in keyof Near]?: unknown} = saved, o: Near = {on: v.on === true, miles: num(v.miles, 1, 300) ? Math.round(v.miles) : 50};
-  if (nearOhio(v)) Object.assign(o, {lat: v.lat, lng: v.lng, label: typeof v.label === 'string' && v.label ? v.label.slice(0, 80) : 'your spot', gps: v.gps === true, setAt: isStamp(v.setAt) ? v.setAt : ''});
+  if (isNearOhio(v)) Object.assign(o, {lat: v.lat, lng: v.lng, label: typeof v.label === 'string' && v.label ? v.label.slice(0, 80) : 'your spot', gps: v.gps === true, setAt: isStamp(v.setAt) ? v.setAt : ''});
   return o;
 }
-export function gap(a: number, b: number, c: number, d: number): number {   // straight-line miles between two points
+export function milesBetween(a: number, b: number, c: number, d: number): number {   // straight-line miles between two points
   const r = Math.PI / 180, h = Math.sin((c - a) * r / 2) ** 2 + Math.cos(a * r) * Math.cos(c * r) * Math.sin((d - b) * r / 2) ** 2;
   return 7917.6 * Math.asin(Math.sqrt(h));
 }
-export const far = (n: number) => n < 1 ? 'Less than a mile' : Math.round(n) === 1 ? '1 mile' : Math.round(n) + ' miles';
-export const mi = (n: number) => n < 1 ? 'Under 1 mi' : Math.round(n) + ' mi';
-export const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
-export const nearest = (towns: readonly Town[], lat: number, lng: number) => towns.reduce<[name: string, away: number]>((b, t) => { const d = gap(lat, lng, t[1], t[2]); return d < b[1] ? [t[0], d] : b; }, ['', 1e9])[0];
+export const milesInWords = (n: number) => n < 1 ? 'Less than a mile' : Math.round(n) === 1 ? '1 mile' : Math.round(n) + ' miles';
+export const shortMiles = (n: number) => n < 1 ? 'Under 1 mi' : Math.round(n) + ' mi';
+export const capitalized = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+export const nearestTown = (towns: readonly Town[], lat: number, lng: number) => towns.reduce<[name: string, away: number]>((b, t) => { const d = milesBetween(lat, lng, t[1], t[2]); return d < b[1] ? [t[0], d] : b; }, ['', 1e9])[0];
 const plain = (s: string) => s.toLowerCase().trim().replace(/^saint\b/, 'st').replace(/^(mt|ft)\b/, m => m === 'mt' ? 'mount' : 'fort').replace(/,?\s*(oh|ohio)$/, '').replace(/[^a-z]/g, '');
 export function findTowns(towns: readonly Town[], text: string): Town[] | null {   // the five best matches, or null when there is nothing to look for
   const q = plain(text), at0 = (t: Town) => +plain(t[0]).startsWith(q);

@@ -1,6 +1,6 @@
 // Pre-built trips: loops that stop at each courthouse once. The order of the stops, which one is next, what the panel says, and the answers for the list and the map.
 // No screen in here, so tests/unit can check it directly.
-import {gap, mi} from './distance.ts';
+import {milesBetween, shortMiles} from './distance.ts';
 import type {Place} from './places.ts';
 import type {Search} from './search.ts';
 import type {CountyCode} from './ids.ts';
@@ -18,7 +18,7 @@ export function cleanTrip(v: unknown, trips: readonly Trip[]): OpenTrip | null {
   return trip ? {id: trip.id, from: trip.stops.some(s => s[0] === from) ? from! : trip.stops[0]![0]} : null;
 }
 export function closestStop({stops}: Trip, counties: readonly County[], {lat, lng}: Spot): CountyCode {
-  const at = new Map(counties.map(c => [c.fips, c.main.at])), far = (id: CountyCode) => gap(lat, lng, ...at.get(id)!); return stops.map(s => s[0]).reduce((a, b) => far(b) < far(a) ? b : a);
+  const at = new Map(counties.map(c => [c.fips, c.main.at])), far = (id: CountyCode) => milesBetween(lat, lng, ...at.get(id)!); return stops.map(s => s[0]).reduce((a, b) => far(b) < far(a) ? b : a);
 }
 
 /* ---------- the stops, with what is known about each place ---------- */
@@ -31,7 +31,7 @@ export function tripSearch(stops: readonly OnTrip[]): Search {
   return {
     byName: false, after: backLine(stops), fact: () => '',
     includes: p => at.has(p.id), order: (a, b) => n(a) - n(b), number: p => String(at.get(p.id)?.n ?? ''),
-    label(p) { const stop = at.get(p.id); return !stop ? '' : stop.n === 1 ? 'Start' : `${mi(stop.miles)} · ${stop.minutes} min`; },
+    label(p) { const stop = at.get(p.id); return !stop ? '' : stop.n === 1 ? 'Start' : `${shortMiles(stop.miles)} · ${stop.minutes} min`; },
     empty: (tab, ready) => !ready ? '' : tab === 'done' ? 'No visits on this trip yet.' : 'Every stop on this trip is visited.',
     map: {circle: null, loop: stops.map(p => p.id), next: nextOf(stops)?.id ?? null},
   };

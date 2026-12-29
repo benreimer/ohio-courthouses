@@ -1,7 +1,7 @@
 // Trips: the pre-built loops to choose from, and the one that is open: what it takes, which stop is next, and where it starts.
 // It takes near me's place on the screen. The list and the map show the stops themselves.
 import {useEffect, useRef, useState} from 'react';
-import {route} from './directions.ts';
+import {directionsLink} from './directions.ts';
 import {findMe, type NoLocation} from './location.ts';
 import {ABOUT, DRIVING, closestStop, daysLine, doneLine, nextLine, nextOf, noStart, stopsOn, tripLine} from './tripView.ts';
 import type {TripActions} from './actions.ts';
@@ -37,7 +37,7 @@ function OneTrip({trip, from, places, counties, mapsApp, ready, actions}: TripsP
     <div><p id="tripsum">{tripLine(trip)}</p>{days && <p id="tripdays">{days}</p>}<Small/></div>
     {ready && <div id="next">{next && line && building ? <>
       <button id="nextopen" onClick={() => actions.see(next.id)}><small>{line.title}</small><b>{line.name}</b><span>{line.drive}</span></button>
-      <a className="go" href={route(mapsApp, building)} target="_blank" rel="noopener">Directions</a>
+      <a className="go" href={directionsLink(mapsApp, building)} target="_blank" rel="noopener">Directions</a>
     </> : <p>You've visited every stop on this trip.</p>}</div>}
     <div className="start">
       <label htmlFor="startat">Start at</label>

@@ -6,7 +6,7 @@
 //   settings: {id: 'near' | 'mapsApp' | 'lastBackup' | 'goal' | 'me', value}
 // Each action settles only once the phone has written everything, or nothing.
 import type {RestorePlan} from './backup.ts';
-import {row} from './visits.ts';
+import {visitRow} from './visits.ts';
 import type {PlaceId} from './ids.ts';
 import type {Friend, Photo, Visit} from './types.ts';
 export type Pictures = {add?: Photo[]; drop?: string[]};   // photos to write with a save, and ids of photos to delete
@@ -38,7 +38,7 @@ export const isFull = (e: unknown) => (e as Error | null)?.name === 'QuotaExceed
 
 /* ---------- reading ---------- */
 const all = async <T,>(name: string) => await disk<T[]>([name], 'readonly', s => s.getAll()) ?? [];
-type Row = {[k in keyof ReturnType<typeof row>]: unknown};   // a visit as it was written down, by whichever version of the app did
+type Row = {[k in keyof ReturnType<typeof visitRow>]: unknown};   // a visit as it was written down, by whichever version of the app did
 export async function loadAll() {
   const [visits, settings, friends] = await Promise.all([all<Row>('visits'), all<{id: string; value: unknown}>('settings'), all<Friend>('friends')]);
   return {visits, friends, settings: Object.fromEntries(settings.map(s => [s.id, s.value])) as Record<string, unknown>};
@@ -50,14 +50,14 @@ let queue: Promise<unknown> = Promise.resolve();   // visits are written one at 
 export const settled = () => queue;
 export function saveVisit(id: PlaceId, visit: Visit | null, {add = [], drop = []}: Pictures = {}): Promise<unknown> {   // null removes it
   const job = queue.then(() => write(['visits', 'photos'], (vs, ps) => {
-    if (visit) vs.put(row(id, visit)); else vs.delete(id);
+    if (visit) vs.put(visitRow(id, visit)); else vs.delete(id);
     for (const p of drop) ps.delete(p);
     for (const p of add) ps.put(p);
   }));
   queue = job.catch(() => {}); return job;
 }
 export const applyRestore = ({take, photos, drop}: Pick<RestorePlan, 'take' | 'photos' | 'drop'>) => write(['visits', 'photos'], (vs, ps) => {
-  for (const [id, v] of take) vs.put(row(id, v)); for (const p of photos) ps.put(p); for (const id of drop) ps.delete(id);
+  for (const [id, v] of take) vs.put(visitRow(id, v)); for (const p of photos) ps.put(p); for (const id of drop) ps.delete(id);
 });
 export const saveFriend = (friend: Friend, {add = [], drop = []}: Pictures = {}) => write(['friends', 'photos'], (fs, ps) => {
   fs.put(friend); for (const p of add) ps.put(p); for (const id of drop) ps.delete(id);

@@ -1,7 +1,7 @@
 // Made-up counties, visits and backup files for the unit tests.
 import {makeZip} from '../../app/zip.ts';
 import {readBackup} from '../../app/backup.ts';
-import {rec} from '../../app/visits.ts';
+import {makeVisit} from '../../app/visits.ts';
 
 const building = (name, city) => ({name, street: '1 Main St', city, zip: '43000', built: '1900', at: [40, -83]});
 export const adams = {fips: '39001', county: 'Adams', seat: 'West Union', main: building('Adams County Courthouse', 'West Union')};
@@ -14,7 +14,7 @@ export const north = ([lat, lng], miles) => [lat + miles / (3958.8 * Math.PI / 1
 export const early = '2026-01-01T10:00:00.000Z', late = '2026-02-01T10:00:00.000Z';
 export const me = 'u-0123456789abcdef';
 export const jpeg = (...rest) => new Uint8Array([0xff, 0xd8, 0xff, ...rest]);
-export const visit = (day, notes = '', photos = [], at = early) => rec(day, notes, photos, at);
+export const visit = (day, notes = '', photos = [], at = early) => makeVisit(day, notes, photos, at);
 export const bytes = x => new TextEncoder().encode(typeof x === 'string' ? x : JSON.stringify(x));
 export const zipped = files => makeZip(files).arrayBuffer();
 

@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {planMerge, oldPhotos, mains, joined, tidyName} from '../../app/friends.ts';
+import {planMerge, oldPhotos, mainCourthouses, joinNames, tidyName} from '../../app/friends.ts';
 import {mergedText} from '../../app/friendsView.ts';
 import {by, jpeg, file, plainFile} from './made-up.js';
 const two = [{fips: '39001', visitedOn: '2026-01-02', notes: 'Hi', photos: [{id: 'p-abc123', file: 'photos/a.jpg'}]}, {fips: '39041', visitedOn: '2026-01-03', secondBuilding: {seenOn: '2026-01-04'}}];
@@ -8,7 +8,7 @@ const two = [{fips: '39001', visitedOn: '2026-01-02', notes: 'Hi', photos: [{id:
 test("a friend's file becomes a list of its own", async () => {
   const p = planMerge(await file(two, {'photos/a.jpg': jpeg(1)}), by, 'f-1234');
   assert.deepEqual(p.visits, {39001: {visitedOn: '2026-01-02', notes: 'Hi', photoIds: ['f-1234-p-abc123']}, 39041: {visitedOn: '2026-01-03', notes: '', photoIds: []}, '39041-2': {visitedOn: '2026-01-04', notes: '', photoIds: []}});
-  assert.equal(p.missing, 0); assert.deepEqual(mains(p.visits), ['39001', '39041']);
+  assert.equal(p.missing, 0); assert.deepEqual(mainCourthouses(p.visits), ['39001', '39041']);
 });
 test("a friend's photo can never replace one of yours", async () => {
   const {photos} = planMerge(await file(two, {'photos/a.jpg': jpeg(1)}), by, 'f-1234');
@@ -36,6 +36,6 @@ test('the message after merging', () => {
   assert.equal(mergedText('Sam', undefined, {39001: {}}, 3), "Merged Sam's file: 1 visit. 3 photos were missing from it.");
 });
 test('names', () => {
-  assert.deepEqual([[], ['Sam'], ['Sam', 'Alex'], ['Sam', 'Alex', 'Kit']].map(joined), ['', 'Sam', 'Sam and Alex', 'Sam and 2 others']);
+  assert.deepEqual([[], ['Sam'], ['Sam', 'Alex'], ['Sam', 'Alex', 'Kit']].map(joinNames), ['', 'Sam', 'Sam and Alex', 'Sam and 2 others']);
   assert.equal(tidyName('  Sam   Lee '), 'Sam Lee'); assert.equal(tidyName('x'.repeat(60)).length, 40); assert.equal(tidyName('   '), '');
 });
