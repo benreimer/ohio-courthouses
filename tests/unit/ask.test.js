@@ -1,0 +1,13 @@
+// What the box says before something is deleted for good.
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {visit} from './made-up.js';
+const load = () => import('../../app/askView.ts'), pic = n => Array.from({length: n}, (_, i) => `p-abc12${i}`);
+test('removing a visit: says which one, and names everything that goes with it', async () => {
+  const {removeVisit} = await load(), say = (note, photos) => removeVisit('Madison', visit('2026-01-02', note, pic(photos))).detail;
+  const {title, about, yes, no} = removeVisit('Madison', visit('2026-01-02')); assert.deepEqual([title, about, yes, no], ['Remove this visit?', 'Madison County, Jan 2, 2026', 'Remove visit', 'Keep visit']);
+  assert.equal(say('Hi', 1), "Its note and photo will be deleted from this app. This can't be undone."); assert.equal(say('Hi', 3), "Its note and 3 photos will be deleted from this app. This can't be undone."); assert.equal(say('', 1), "Its photo will be deleted from this app. This can't be undone."); assert.equal(say(' \n', 2), "Its 2 photos will be deleted from this app. This can't be undone.");
+  assert.equal(say('Hi', 0), 'Its note will go too. You can undo this right after.'); assert.equal(say('', 0), 'You can undo this right after.');
+});
+test('deleting a photo', async () => { const {deletePhoto} = await load(); assert.deepEqual(deletePhoto('Madison', 'Photo 1 of 2'), {title: 'Delete this photo?', about: 'Photo 1 of 2, Madison County', detail: "It will be deleted from this app. This can't be undone.", yes: 'Delete photo', no: 'Keep photo'}); });
+test('removing a friend: says how to get them back', async () => { const {removeFriend} = await load(); assert.deepEqual(removeFriend('Sam', '2 visits, merged today at 9:00 AM'), {title: 'Remove Sam?', about: '2 visits, merged today at 9:00 AM', detail: "Sam's visits, notes and photos will be deleted from this app. Yours won't change. To get them back, merge their file again.", yes: 'Remove friend', no: 'Keep friend'}); });

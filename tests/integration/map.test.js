@@ -42,7 +42,7 @@ it('the line at the top says what matters most', async ({phone}) => {
 it('the goal can be yours or shared, and the count follows', async ({phone}) => {
   const app = await (await phone()).open(), on = () => app.page.evaluate(() => [...document.querySelectorAll('#goal button')].map(b => b.getAttribute('aria-pressed'))); assert.equal(await app.$('#goal').isVisible(), false); await app.mark('39001'); await app.merge(tempFile('sam.json', visits(['39001', '39003'])), 'Sam');
   await app.see('#g-mine', '1 yours'); await app.see('#g-all', '2 together'); assert.deepEqual(await on(), ['true', 'false']); assert.deepEqual([await app.color('39001'), await app.color('39003')], ['co lit', 'co pal']); await app.tap('#g-all'); await app.count(2); assert.deepEqual(await on(), ['false', 'true']); await app.see('#note', '86 to go.');
-  await app.tap('#pallist button[aria-label="Remove Sam"]'); await app.tap('#pallist button[aria-label="Remove for good Sam"]'); await app.count(1); assert.equal(await app.$('#goal').isVisible(), false); assert.equal(await app.color('39003'), 'co');
+  await app.tap('#pallist button[aria-label="Remove Sam"]'); await app.yes(); await app.count(1); assert.equal(await app.$('#goal').isVisible(), false); assert.equal(await app.color('39003'), 'co');
 });
 it('nothing is claimed before the visits have loaded', async ({phone}) => {
   const p = await phone(); await p.addInitScript(() => { const real = IDBFactory.prototype.open; IDBFactory.prototype.open = function (...a) { const r = {}; setTimeout(() => { const q = real.apply(this, a); for (const k of ['onsuccess', 'onerror', 'onupgradeneeded']) q[k] = e => { Object.defineProperty(r, 'result', {configurable: true, get: () => q.result}); r[k]?.(e); }; }, 1200); return r; }; });

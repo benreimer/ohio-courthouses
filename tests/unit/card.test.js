@@ -5,10 +5,9 @@ import {adams, visit} from './made-up.js';
 const load = () => import('../../app/cardView.ts'), one = visit('2026-01-02'), photo = visit('2026-01-02', '', ['p-abc123']), two = visit('2026-01-02', '', ['p-abc123', 'p-abc124']);
 
 test('one line says where things stand, the most pressing first', async () => {
-  const {cardSays} = await load(), say = o => { const {text, buttons} = cardSays({ready: true, trouble: '', asking: false, typed: null, visit: null, removed: false, ...o}); return [text, ...buttons.map(b => b.join(':'))].join(' | '); };
+  const {cardSays} = await load(), say = o => { const {text, undo} = cardSays({ready: true, trouble: '', typed: null, visit: null, removed: false, ...o}); return text + (undo ? ' | Undo' : ''); };
   assert.equal(say({}), ''); assert.equal(say({visit: one}), 'Saved.'); assert.equal(say({ready: false}), 'Loading your visits…'); assert.equal(say({ready: false, trouble: 'No.'}), 'No.'); assert.equal(say({visit: one, trouble: 'Full.'}), 'Full.');
-  assert.equal(say({visit: photo, asking: true}), 'Remove this visit and delete its photo for good? | yes:Remove | no:Keep'); assert.equal(say({visit: two, asking: true, trouble: 'Full.'}), 'Remove this visit and delete its 2 photos for good? | yes:Remove | no:Keep'); assert.equal(say({visit: null, asking: true}), '', 'nothing left to ask about');
-  assert.equal(say({typed: ''}), 'Pick a date.'); assert.equal(say({typed: '2199-01-01', trouble: 'Full.'}), "Pick a date that isn't in the future."); assert.equal(say({typed: '2020-01-01'}), ''); assert.equal(say({removed: true}), 'Visit removed. | back:Undo'); assert.equal(say({removed: true, visit: one}), 'Saved.', 'it came back');
+  assert.equal(say({typed: ''}), 'Pick a date.'); assert.equal(say({typed: '2199-01-01', trouble: 'Full.'}), "Pick a date that isn't in the future."); assert.equal(say({typed: '2020-01-01'}), ''); assert.equal(say({removed: true}), 'Visit removed. | Undo'); assert.equal(say({removed: true, visit: one}), 'Saved.', 'it came back');
 });
 test('the facts line, with the distance when there is one', async () => { const {factLine} = await load(); assert.equal(factLine(adams.main, null, ''), 'Built 1900.'); assert.equal(factLine(adams.main, 24.2, 'Lima'), 'Built 1900. 24 miles from Lima.'); });
 test('friends who have been, with labels for their photos', async () => {

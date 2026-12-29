@@ -18,5 +18,5 @@ it("a removed friend's pictures are let go", async ({phone}) => {
   const sam = await (await phone()).open(); await sam.mark('39097'); await sam.county('39097'); await sam.addPhotos('pic1.jpg', 'pic2.jpg'); const file = await sam.backup('sam.zip');
   const p = await phone(); await p.addInitScript(() => { self.pictures = new Set(); const {createObjectURL: make, revokeObjectURL: drop} = URL; URL.createObjectURL = x => { const u = make.call(URL, x); self.pictures.add(u); return u; }; URL.revokeObjectURL = u => { self.pictures.delete(u); drop.call(URL, u); }; });
   const app = await p.open(), held = () => app.page.evaluate(() => self.pictures.size); await app.merge(file, 'Sam'); await app.county('39097'); await until(() => app.pictures('#pals'), 2); assert.equal(await held(), 2);
-  await app.tap('#pallist button[aria-label="Remove Sam"]'); await app.tap('#pallist button[aria-label="Remove for good Sam"]'); await app.see('#met', /^Removed Sam/); await until(held, 0, 'none held in memory'); assert.equal(await app.$('#pals').isVisible(), false); assert.deepEqual(await app.stored('photos'), []);
+  await app.tap('#pallist button[aria-label="Remove Sam"]'); await app.yes(); await app.see('#met', /^Removed Sam/); await until(held, 0, 'none held in memory'); assert.equal(await app.$('#pals').isVisible(), false); assert.deepEqual(await app.stored('photos'), []);
 });

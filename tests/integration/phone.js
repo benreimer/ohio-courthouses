@@ -68,6 +68,8 @@ class App {   // the app, open on a phone
     if (inside !== open) await this.$(inside ? '#menuon' : '#menuoff').tap();
   }
   async tap(s) { await this.reach(s); return this.$(s).tap(); }
+  async yes() { await until(() => this.$('#ask').isVisible(), true, 'asks first'); await pause(450); await this.$('#yes').tap(); await until(() => this.$('#ask').count(), 0, 'the box closes'); }   // a moment later, because a second tap in the same moment is not an answer
+  async no() { await until(() => this.$('#ask').isVisible(), true, 'asks first'); await this.$('#no').tap(); await until(() => this.$('#ask').count(), 0, 'the box closes'); }
   county(f) { return this.tap(`#rows button[data-f="${f}"]`); }
   line(f) { return this.text(`#rows button[data-f="${f}"]`); }
   color(f) { return this.$(`path[data-f="${f}"]`).getAttribute('class'); }

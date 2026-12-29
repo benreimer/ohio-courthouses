@@ -20,7 +20,7 @@ it('counting yours, or together', async ({phone}) => {
 });
 it('the next file from the same friend updates their list without asking', async ({phone}) => {
   const {me, sam, mine, file} = await pair(phone); await me.merge(file, 'Sam'); assert.equal((await me.stored('photos')).length, 2);
-  await sam.county('39043'); await sam.tap('#drop'); await sam.count(1); await sam.tap('#x'); await sam.mark('39045'); await sam.county('39097'); await until(() => sam.pictures('#pics'), 2); await sam.tap('#pics button >> nth=0'); await sam.tap('#bin'); await sam.tap('#bin'); await until(async () => (await sam.stored('photos')).length, 1); await sam.tap('#x');
+  await sam.county('39043'); await sam.tap('#drop'); await sam.yes(); await sam.count(1); await sam.tap('#x'); await sam.mark('39045'); await sam.county('39097'); await until(() => sam.pictures('#pics'), 2); await sam.tap('#pics button >> nth=0'); await sam.tap('#bin'); await sam.yes(); await until(async () => (await sam.stored('photos')).length, 1); await sam.tap('#x');
   assert.equal(await me.merge(await sam.backup('sam2.zip')), "Merged Sam's file: 2 visits, 1 new, 1 removed."); assert.equal(await me.color('39043'), 'co'); assert.equal(await me.color('39045'), 'co pal'); assert.equal((await me.stored('photos')).length, 1); assert.deepEqual(await me.stored('visits'), mine);
 });
 it('your backup leaves friends out, and your own file is not merged', async ({phone}) => {
@@ -45,18 +45,18 @@ it('friends can be renamed and removed, and are there after closing', async ({ph
   const p = await phone(); let app = await p.open(); await app.mark('39001'); const mine = await app.stored('visits'); await app.merge(tempFile('sam.json', {visits: [{fips: '39007', visitedOn: '2026-01-05'}]}), 'Sam'); await app.merge(tempFile('kit.json', {visits: [{fips: '39009', visitedOn: '2026-01-05'}]}), 'Kit'); await until(() => app.$('#pallist li').count(), 2);
   await app.tap('#pallist button[aria-label="Rename Kit"]'); await app.$('#palname').fill('sam'); await app.tap('#palok'); await app.see('#palhint', 'You already have a friend called Sam.'); await app.$('#palname').fill('Kitty'); await app.tap('#palok'); await app.see('#pallist', /Kitty/); await app.tap('#g-all'); await until(async () => (await app.stored('settings')).find(s => s.id === 'goal')?.value, 'all');
   await app.close(); app = await p.open(); await app.see('#pallist', /Kitty/); await app.count(3);
-  for (const n of ['Kitty', 'Sam']) { const left = (await app.stored('friends')).length; await app.tap(`#pallist button[aria-label="Remove ${n}"]`); assert.equal((await app.stored('friends')).length, left, 'asks first'); await app.tap(`#pallist button[aria-label="Remove for good ${n}"]`); await app.see('#met', `Removed ${n}'s visits. Yours are unchanged.`); }
+  for (const n of ['Kitty', 'Sam']) { const left = (await app.stored('friends')).length; await app.tap(`#pallist button[aria-label="Remove ${n}"]`); assert.equal((await app.stored('friends')).length, left, 'asks first'); await app.yes(); await app.see('#met', `Removed ${n}'s visits. Yours are unchanged.`); }
   await app.count(1); assert.deepEqual(await app.stored('visits'), mine); assert.equal(await app.$('#goal').isVisible(), false);
 });
 it("removing a friend deletes their photos, not yours", async ({phone}) => {
   const {me, file} = await pair(phone); await me.county('39097'); await me.addPhotos('pic1.jpg'); await me.tap('#x'); const mine = (await me.stored('photos')).map(p => p.id); await me.merge(file, 'Sam'); assert.equal((await me.stored('photos')).length, 3);
-  await me.tap('#pallist button[aria-label="Remove Sam"]'); await me.tap('#pallist button[aria-label="Remove for good Sam"]'); await me.see('#met', /^Removed Sam/); assert.deepEqual((await me.stored('photos')).map(p => p.id), mine);
+  await me.tap('#pallist button[aria-label="Remove Sam"]'); await me.yes(); await me.see('#met', /^Removed Sam/); assert.deepEqual((await me.stored('photos')).map(p => p.id), mine);
 });
 it('when the phone is full, friends stay as they were and the app says so', async ({phone}) => {
   const app = await (await phone()).open(), sam = tempFile('sam.json', {visits: [{fips: '39007', visitedOn: '2026-01-05'}]}); await app.merge(sam, 'Sam'); const before = await app.stored('friends');
   await app.page.evaluate(() => { for (const what of ['put', 'delete']) { const real = IDBObjectStore.prototype[what]; IDBObjectStore.prototype[what] = function (x) { if (this.name === 'friends') { this.transaction.abort(); throw new DOMException('full', 'QuotaExceededError'); } return real.call(this, x); }; } });
   await app.tap('#pallist button[aria-label="Rename Sam"]'); await app.$('#palname').fill('Kit'); await app.tap('#palok'); await app.see('#met', "That didn't save: the phone is out of storage."); await app.see('#pallist', /Sam/);
-  await app.tap('#pallist button[aria-label="Remove Sam"]'); await app.see('#met', ''); await app.tap('#pallist button[aria-label="Remove for good Sam"]'); await app.see('#met', "That didn't save: the phone is out of storage."); await app.see('#pallist', /Sam/);
+  await app.tap('#pallist button[aria-label="Remove Sam"]'); await app.see('#met', ''); await app.yes(); await app.see('#met', "That didn't save: the phone is out of storage."); await app.see('#pallist', /Sam/);
   await app.give('#pal', tempFile('alex.json', {visits: [{fips: '39009', visitedOn: '2026-01-05'}]})); await app.$('#palname').fill('Alex'); await app.tap('#palok'); await app.see('#met', 'The phone is out of storage, so nothing was merged.'); assert.equal(await app.$('#pallist li').count(), 1); assert.deepEqual(await app.stored('friends'), before);
 });
 it('a friend needs a name', async ({phone}) => {

@@ -15,7 +15,7 @@ it('tapping the map opens that county, and marking it counts it', async ({phone}
 });
 it('removing a visit can be undone', async ({phone}) => {
   const app = await (await phone()).open(); await app.mark('39049', 'Keep me');
-  await app.county('39049'); await app.tap('#drop'); await app.count(0); await until(() => app.visit('39049'), undefined);
+  await app.county('39049'); await app.tap('#drop'); await app.yes(); await app.count(0); await until(() => app.visit('39049'), undefined);
   await app.tap('#back'); await app.count(1); await until(async () => (await app.visit('39049'))?.notes, 'Keep me');
 });
 it('the date can be changed, but not to the future', async ({phone}) => {

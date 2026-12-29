@@ -7,7 +7,7 @@ const opens = async app => { const n = []; for (const t of ['all', 'todo', 'done
 
 it('each tab shows how many courthouses it holds, and keeps up', async ({phone}) => {
   const p = await phone(); let app = await p.open(); await tabs(app, 88, 88, 0); await app.mark('39049'); await app.mark('39097'); await tabs(app, 88, 86, 2, 'after marking two'); assert.deepEqual(await opens(app), [88, 86, 2]);
-  await app.county('39049'); await app.tap('#drop'); await tabs(app, 88, 87, 1, 'after removing one'); await app.tap('#back'); await tabs(app, 88, 86, 2, 'after undoing that'); await until(() => app.visit('39049'), Boolean); await app.close(); app = await p.open(); await tabs(app, 88, 86, 2, 'after opening the app again');
+  await app.county('39049'); await app.tap('#drop'); await app.yes(); await tabs(app, 88, 87, 1, 'after removing one'); await app.tap('#back'); await tabs(app, 88, 86, 2, 'after undoing that'); await until(() => app.visit('39049'), Boolean); await app.close(); app = await p.open(); await tabs(app, 88, 86, 2, 'after opening the app again');
 });
 it('with near me on, the tabs count what is in range', async ({phone}) => {
   const app = await (await phone({permissions: ['geolocation'], geolocation: statehouse})).open(); await app.mark('39041'); await app.tap('#nearon'); await app.see('#found', /^17/); await tabs(app, 17, 16, 1); assert.deepEqual(await opens(app), [17, 16, 1]);

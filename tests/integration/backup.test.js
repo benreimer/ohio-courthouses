@@ -39,7 +39,7 @@ it('a new phone gets everything back', async ({phone}) => {
   await app.county('39097'); await until(() => app.pictures('#pics'), 2); await app.tap('#x'); assert.equal(open(await app.backup()).owner, open(f).owner, 'it carries on as the same person');
 });
 it('restoring only adds what is missing', async ({phone}) => {
-  const app = await (await phone()).open(); await filled(app); const f = await app.backup(); await app.county('39097'); await app.tap('#drop'); await app.tap('#yes'); await app.count(1); await app.tap('#x');
+  const app = await (await phone()).open(); await filled(app); const f = await app.backup(); await app.county('39097'); await app.tap('#drop'); await app.yes(); await app.count(1); await app.tap('#x');
   await app.give('#old', f); await app.see('#told', '1 visit added, 1 visit already here.'); await app.count(2); assert.equal((await app.stored('photos')).length, 2); const all = await app.stored('visits');
   await app.give('#old', f); await app.see('#told', '2 visits already here.'); assert.deepEqual(await app.stored('visits'), all);
 });

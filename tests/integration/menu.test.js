@@ -23,8 +23,8 @@ it('the menu fits a small phone, and × stays in reach', async ({phone}) => {
   assert.equal(await at('#version'), true, 'the end can be reached'); assert.equal(await at('#menuoff'), true, 'so can ×'); await app.$('#menuoff').tap(); await until(() => isOpen(app), false);
 });
 it('closing the menu forgets anything half done', async ({phone}) => {
-  const app = await (await phone()).open(); await app.merge(friend(), 'Sam'); await app.tap('#pallist button[aria-label="Remove Sam"]'); await app.see('#pallist', /Remove for good/); await app.$('#menuoff').tap();
-  await app.$('#menuon').tap(); assert.doesNotMatch(await app.text('#pallist'), /for good/); await app.tap('#pallist button[aria-label="Rename Sam"]'); assert.equal(await app.$('#whose').isVisible(), true); await app.$('#menuoff').tap(); await app.$('#menuon').tap(); assert.equal(await app.$('#whose').count(), 0); assert.equal((await app.stored('friends')).length, 1);
+  const app = await (await phone()).open(); await app.merge(friend(), 'Sam'); await app.tap('#pallist button[aria-label="Remove Sam"]'); await app.see('#ask', /^Remove Sam\?/); await app.page.keyboard.press('Escape'); await until(() => app.$('#ask').count(), 0); assert.equal(await app.$('#menubox').isVisible(), true, 'only the question closes'); await app.$('#menuoff').tap();
+  await app.$('#menuon').tap(); await app.tap('#pallist button[aria-label="Rename Sam"]'); assert.equal(await app.$('#whose').isVisible(), true); await app.$('#menuoff').tap(); await app.$('#menuon').tap(); assert.equal(await app.$('#whose').count(), 0); assert.equal((await app.stored('friends')).length, 1);
 });
 it('the maps app can be chosen in the menu or on the card, and is kept', async ({phone}) => {
   const p = await phone(); let app = await p.open(); await app.county('39041'); const both = async () => [await app.$('#app').inputValue(), await app.$('#app2').inputValue()]; assert.deepEqual(await both(), ['apple', 'apple']); await app.see('#version', `Version ${VERSION}`);

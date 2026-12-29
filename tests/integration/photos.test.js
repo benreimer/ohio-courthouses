@@ -18,11 +18,11 @@ it('a photo shows as soon as it is added, one at a time or several', async ({pho
 });
 it('deleting a photo asks first', async ({phone}) => {
   const app = await (await phone()).open(); await app.mark('39097'); await app.county('39097'); await app.addPhotos('pic1.jpg', 'pic2.jpg');
-  await app.tap('#pics button >> nth=0'); await app.tap('#bin'); await app.see('#bin', 'Delete for good'); assert.equal((await app.stored('photos')).length, 2);
-  await app.tap('#bin'); await until(async () => (await app.stored('photos')).length, 1); assert.equal((await app.visit('39097')).photoIds.length, 1);
+  await app.tap('#pics button >> nth=0'); await app.tap('#bin'); await app.see('#ask h2', 'Delete this photo?'); await app.see('#ask', /Photo 1 of 2, Madison County/); await app.no(); assert.equal(await app.$('#big').isVisible(), true, 'back to the photo'); assert.equal((await app.stored('photos')).length, 2);
+  await app.tap('#bin'); await app.yes(); await until(async () => (await app.stored('photos')).length, 1); assert.equal((await app.visit('39097')).photoIds.length, 1);
 });
 it('removing a visit with photos asks first, then deletes them too', async ({phone}) => {
   const app = await (await phone()).open(); await app.mark('39097'); await app.county('39097'); await app.addPhotos('pic1.jpg');
-  await app.tap('#drop'); await app.see('#say', /delete its photo/); await app.tap('#no'); await app.count(1); assert.equal((await app.stored('photos')).length, 1);
-  await app.tap('#drop'); await app.tap('#yes'); await app.count(0); assert.equal(await app.text('#say'), '', 'photos are gone for good, so there is no Undo'); await until(async () => [await app.visit('39097'), await app.stored('photos')], [undefined, []]);
+  await app.tap('#drop'); await app.see('#ask', /Its photo will be deleted from this app\. This can't be undone\./); await app.no(); await app.count(1); assert.equal((await app.stored('photos')).length, 1);
+  await app.tap('#drop'); await app.yes(); await app.count(0); assert.equal(await app.text('#say'), '', 'photos are gone for good, so there is no Undo'); await until(async () => [await app.visit('39097'), await app.stored('photos')], [undefined, []]);
 });
