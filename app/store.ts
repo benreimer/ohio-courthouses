@@ -5,7 +5,8 @@
 //             a copy of what a friend's last file said; their photos are in photos, with the friend's id in front
 //   settings: {id: 'near' | 'mapsApp' | 'lastBackup' | 'goal' | 'me', value}
 // Each action settles only once the phone has written everything, or nothing.
-import {row, type RestorePlan} from './logic.ts';
+import {type RestorePlan} from './logic.ts';
+import {row} from './visits.ts';
 import type {PlaceId} from './ids.ts';
 import type {Friend, Photo, Visit} from './types.ts';
 export type Pictures = {add?: Photo[]; drop?: string[]};   // photos to write with a save, and ids of photos to delete

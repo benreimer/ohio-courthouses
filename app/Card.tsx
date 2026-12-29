@@ -1,7 +1,7 @@
 // The county card: the courthouse, your visit with its notes and photos, a second building if there is one, and friends' visits.
 // It starts over every time a county is opened. A date or an answer that wasn't used is forgotten, and a note is saved on the way out.
 import {useEffect, useLayoutEffect, useRef, useState, type ChangeEvent, type RefObject} from 'react';
-import {rec} from './logic.ts';
+import {rec} from './visits.ts';
 import {about, route} from './directions.ts';
 import {nice, okDate, today} from './dates.ts';
 import {cardSays, factLine, friendsSaid, seenBy, unread} from './cardView.ts';

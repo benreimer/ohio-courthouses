@@ -17,7 +17,7 @@ import {placesOf, together, totals, type Place} from './places.ts';
 import {EVERYWHERE} from './search.ts';
 import {searchOf} from './showing.ts';
 import {shrink} from './photos.ts';
-import {notKept} from './logic.ts';
+import {notKept} from './visits.ts';
 import {courthouse, secondBuilding, type CountyCode} from './ids.ts';
 import {settled} from './store.ts';
 import {backupFile, spreadsheetFile} from './files.ts';
