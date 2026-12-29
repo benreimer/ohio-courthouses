@@ -1,6 +1,7 @@
 // Pre-built trips: "Plan a trip" in the menu, the panel, the list in driving order and the line on the map.
 import assert from 'node:assert/strict';
 import {it, until, tempFile, statehouse, loseSignal, site} from './phone.js';
+import {readBackup} from '../../app/logic.js';
 const CENTRAL = ['Franklin', 'Madison', 'Fayette', 'Ross', 'Pickaway', 'Fairfield', 'Licking', 'Knox', 'Richland', 'Crawford', 'Marion', 'Morrow', 'Delaware', 'Union'], CODES = ['39049', '39097', '39047', '39141', '39129', '39045', '39089', '39083', '39139', '39033', '39101', '39117', '39041', '39159'];
 const numbered = names => names.map((n, i) => `${i + 1} ${n}`), size = app => app.page.evaluate(() => +document.querySelector('#map g').getAttribute('transform').match(/scale\((.*)\)/)[1]), focus = app => app.page.evaluate(() => document.activeElement.id);
 const visited = codes => tempFile('visited.json', {visits: codes.map(fips => ({fips, visitedOn: '2026-01-05'}))}), restore = async (app, codes) => { await app.give('#old', visited(codes)); await app.see('#told', /added/); };
@@ -30,7 +31,7 @@ it('every stop of every trip is in view, and none is behind the zoom buttons', a
 });
 it('the next stop is the first one not visited, and marking it moves on', async ({phone}) => {
   const app = await (await phone()).open(); await app.trip('Central Ohio'); await app.see('#next', /Next stop, 1 of 14\s+Franklin County, Columbus\s+Your first stop/); assert.match(await app.$('#next a').getAttribute('href'), /373%20S%20High|Columbus/); await app.tap('#nextopen'); await app.see('#card h2', /Franklin/); await app.tap('#mark'); await app.see('#say', 'Saved.'); await app.tap('#x');
-  await app.see('#next', /Next stop, 2 of 14\s+Madison County, London\s+27 miles from Franklin, about 35 minutes/); await app.see('#tripdone', '1 of 14 visited'); assert.match(await app.color('39049'), /lit/); assert.deepEqual(await app.$('#tabs').innerText().then(t => t.match(/\d+/g)), ['14', '13', '1']); await app.see('#tripsum', /^14 stops · 347 miles/, 'visited stops stay in the trip');
+  await app.see('#next', /Next stop, 2 of 14\s+Madison County, London\s+27 miles from Franklin, about 35 minutes/); assert.match(await app.$('#next a').getAttribute('href'), /London/, 'directions go to the stop that is next'); await app.see('#tripdone', '1 of 14 visited'); assert.match(await app.color('39049'), /lit/); assert.deepEqual(await app.$('#tabs').innerText().then(t => t.match(/\d+/g)), ['14', '13', '1']); await app.see('#tripsum', /^14 stops · 347 miles/, 'visited stops stay in the trip');
   await app.tap('#t-todo'); assert.equal((await app.stops())[0], '2 Madison', 'stops keep their numbers'); assert.equal(await app.$('#tripback').count(), 0); await app.tap('#t-done'); assert.deepEqual(await app.stops(), ['1 Franklin']);
 });
 it('when every stop is visited the trip says so', async ({phone}) => {
@@ -42,6 +43,12 @@ it('a trip can start at any stop, and is the same loop', async ({phone}) => {
 it('it can start at the stop closest to you, and says so when the phone will not tell', async ({phone}) => {
   const p = await phone(here), app = await p.open(); await app.trip('All of Ohio'); await app.$('#startat').selectOption('39095'); assert.equal((await app.stops())[0], '1 Lucas'); await app.tap('#closest'); await until(async () => (await app.stops())[0], '1 Franklin'); assert.equal(await app.$('#startat').inputValue(), '39049');
   const no = await (await phone({}, () => { Object.defineProperty(navigator, 'standalone', {value: true}); navigator.geolocation.getCurrentPosition = (a, b) => setTimeout(() => b({code: 1}), 30); })).open(); await no.trip('Central Ohio'); await no.tap('#closest'); await no.see('#triphint', /didn't allow it.*pick a stop/i); assert.equal((await no.stops())[0], '1 Franklin'); await no.$('#startat').selectOption('39141'); await no.see('#triphint', '', 'the problem is over');
+});
+it('a slow answer about where you are never undoes what was chosen in the meantime', async ({phone}) => {
+  const slow = () => { Object.defineProperty(navigator, 'standalone', {value: true}); self.asked = 0; navigator.geolocation.getCurrentPosition = ok => { self.asked++; self.answer = (lat, lng) => ok({coords: {latitude: lat, longitude: lng}}); }; }, app = await (await phone({}, slow)).open(), start = () => app.$('#startat').inputValue(), answer = () => app.page.evaluate(() => { self.answer(40.3, -83.07); return new Promise(ok => setTimeout(ok, 50)); });
+  await app.trip('Central Ohio'); await app.page.evaluate(() => { const b = document.querySelector('#closest'); b.click(); b.click(); }); await app.see('#closest', 'Finding you…'); assert.equal(await app.page.evaluate(() => self.asked), 1); await answer(); assert.equal(await start(), '39041', 'Delaware');
+  await app.tap('#closest'); await app.$('#startat').selectOption('39141'); await answer(); assert.equal(await start(), '39141', 'the stop that was picked stays'); await app.see('#closest', 'Closest to me');
+  await app.tap('#closest'); await app.tap('#others'); await app.$('#trips button').first().tap(); await app.see('#trip h2', 'All of Ohio'); await answer(); assert.equal(await start(), '39049', 'it was asked for another trip');
 });
 it('a trip and near me take turns', async ({phone}) => {
   const app = await (await phone(here)).open(); await app.tap('#nearon'); await app.see('#found', /^17/); await app.trip('Central Ohio'); assert.equal(await app.$('#nearin').count(), 0); assert.equal(await app.$('#reachline').count(), 0); await app.tap('#tripoff'); assert.equal(await app.$('#nearon').isVisible(), true, 'near me stays off'); await app.tap('#nearon'); await app.see('#found', /^17/); assert.equal(await app.$('#tripline').count(), 0); assert.match((await app.rows())[0], /^Franklin Under 1 mi/);
@@ -58,7 +65,7 @@ it('About this trip answers the questions people may have', async ({phone}) => {
   const app = await (await phone()).open(); await app.trip('All of Ohio'); await app.see('#tripdays', /^About 8 days/); assert.equal(await app.$('#about li').first().isVisible(), false); await app.tap('#about summary'); await app.see('#about', /doesn't follow the roads/); await app.see('#about', /December 2026/); await app.see('#about', /ServeOhio/);
 });
 it('a backup is the same with a trip open or closed', async ({phone}) => {
-  const app = await (await phone()).open(); await app.mark('39049'); const inside = async () => { await app.backup(); const text = (await app.shared()).toString('latin1'); return text.replace(/"madeAt": "[^"]+"/, '').replace(/[^\x20-\x7e]+/g, ' ').match(/\{.*"visits".*\}/s)[0]; }; const before = await inside(); await app.trip('Central Ohio'); const after = await inside(); assert.equal(after, before); assert.doesNotMatch(after, /loop|trip/i);
+  const app = await (await phone()).open(); await app.mark('39049'); const inside = async () => { await app.backup(); const b = await app.shared(), {data} = readBackup(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)); return JSON.stringify({...data, madeAt: ''}); }; const before = await inside(); await app.trip('Central Ohio'); const after = await inside(); assert.equal(after, before); assert.doesNotMatch(after, /loop|trip/i);
 });
 it('if the trips do not load, everything else still works', async ({phone}) => {
   site.edit = (name, bytes) => name === 'trips.json' ? 'not a list' : bytes; const app = await (await phone()).open(); await app.tap('#menuon'); assert.equal(await app.$('#plan').isDisabled(), true); await app.tap('#menuoff'); await app.mark('39049'); await app.count(1); assert.equal((await app.rows()).length, 88);
