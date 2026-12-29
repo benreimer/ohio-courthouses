@@ -26,7 +26,7 @@ npm run test:unit
 npm run test:integration  # BROWSER=webkit for Safari's engine
 ```
 
-GitHub also runs them after every push (the Actions tab). They don't hold back a release: the app is published from `main` either way, so run them first.
+GitHub also runs them after every push (the Actions tab), in Chrome's engine and Safari's. A push to `main` is published only if they all pass.
 
 ## Releasing
 
