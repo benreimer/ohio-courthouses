@@ -6,6 +6,7 @@ export const CHANGES: Change[] = [
     'The redesign is finished: every part of the screen now runs on the new foundation, ready for new features.',
     'The map and header are rebuilt behind the scenes, and should look the same.',
     'If the map ever stops working, the list, your visits and Backup keep going.',
+    'In Safari, the page could jump when the map zoomed while you were scrolled down. It now stays still.',
   ]},
   {version: '0.0.12', date: '2026-12-29', notes: [
     'Near me is rebuilt behind the scenes, and should look the same.',
