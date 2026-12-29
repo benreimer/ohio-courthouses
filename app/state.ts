@@ -4,8 +4,9 @@
 import * as phone from './store.ts';
 import {clean, isDate, isId, isMapsApp, isStamp, mergedText, newId, oldPhotos, planMerge, planRestore, random, rec, restoredText, type BackupFile, type MapsApp} from './logic.ts';
 import {known, type CountyCode, type PlaceId} from './ids.ts';
+import {nearOf} from './nearView.ts';
 import {cleanTrip} from './tripView.ts';
-import type {County, Friend, Near, OpenTrip, Town, Trip, Visit} from './types.ts';
+import type {County, Friend, Near, Reach, Showing, Town, Trip, Visit} from './types.ts';
 
 export type Open = {id: CountyCode; from: 'list' | 'map'; n: number};   // n is new every time, so opening the same county again starts its card over
 export type State = Readonly<{
@@ -13,23 +14,24 @@ export type State = Readonly<{
   visits: ReadonlyMap<PlaceId, Visit>;    // yours
   friends: ReadonlyMap<string, Friend>;
   me: string;                             // a random id that marks this phone's backups, so a friend's app knows whose they are
-  goal: 'mine' | 'all'; mapsApp: MapsApp; lastBackup: string; near: Near;
+  goal: 'mine' | 'all'; mapsApp: MapsApp; lastBackup: string;
   ready: boolean;                         // the visits have loaded
   trouble: string;                        // why the last save didn't work
   open: Open | null;                      // the county whose card is open
   adding: ReadonlyMap<PlaceId, number>;   // photos on their way in
-  planning: boolean;                      // the trips are listed, and none is chosen yet
-  trip: OpenTrip | null;                  // the trip that is open. Near me and trips are never on together
+  showing: Showing;                       // all of Ohio, near me, or a trip. One value, so two of them can't be on together
+  near: Reach;                            // near me's distance and starting point, also while it is off
   picking: boolean;                       // waiting for a tap on the map, which will be the starting point
-  fit: number;                            // goes up each time the map should bring near me or the trip into view
+  fit: number;                            // goes up each time the map should bring what is showing into view
   update: boolean;                        // a new version of the app is ready
 }>;
-const NONE: State['adding'] = new Map();
+const NONE: State['adding'] = new Map(), OHIO: Showing = {what: 'ohio'}, NEAR: Showing = {what: 'near'}, TRIPS: Showing = {what: 'trips'};
+const reach = (saved: unknown): Reach | null => { const near = clean(saved); if (!near) return null; const {on, ...rest} = near; return rest; };
 
 export function makeShared(store: typeof phone) {
   let now: State = {
     counties: [], byCode: new Map(), towns: [], trips: [], visits: new Map(), friends: new Map(), me: '', goal: 'mine', mapsApp: /iPhone|iPad|iPod|Macintosh/.test(globalThis.navigator?.userAgent ?? '') ? 'apple' : 'google', lastBackup: '',
-    near: {on: false, miles: 50}, ready: false, trouble: '', open: null, adding: NONE, planning: false, trip: null, picking: false, fit: 0, update: false,
+    showing: OHIO, near: {miles: 50}, ready: false, trouble: '', open: null, adding: NONE, picking: false, fit: 0, update: false,
   };
   const watching = new Set<() => void>();
   function set(part: Partial<State>) {
@@ -50,10 +52,13 @@ export function makeShared(store: typeof phone) {
     }
   }
 
-  const leaveTrip = () => { if (now.trip) store.setSetting('trip', null); };
-  function clear(): Partial<State> {   // makes room for trips: near me goes off, the card closes, and the map goes to what comes next
-    const near = now.near.on ? {...now.near, on: false} : now.near; if (near !== now.near) { clearTimeout(slow); store.setSetting('near', near); }
-    return {near, open: null, picking: false, fit: now.fit + 1};
+  const keepNear = () => { clearTimeout(slow); store.setSetting('near', nearOf(now)); };
+  function show(showing: Showing, also: Partial<State>) {   // the only way to change what is showing, so the phone always has the trip that is open, or none
+    const was = now.showing; set({showing, ...also}); if (showing === was) return;
+    if (showing.what === 'trip') store.setSetting('trip', {id: showing.id, from: showing.from}); else if (was.what === 'trip') store.setSetting('trip', null);
+  }
+  function showTrips(showing: Showing) {   // the card closes, and the map goes to what comes next
+    const near = now.showing.what === 'near'; show(showing, {open: null, picking: false, fit: now.fit + 1}); if (near) keepNear();   // near me has gone off
   }
 
   return {
@@ -67,7 +72,8 @@ export function makeShared(store: typeof phone) {
         const {visits, friends, settings: s} = await store.loadAll(), mine = new Map<PlaceId, Visit>();
         for (const v of visits) if (known(v.id, now.byCode) && isDate(v.visitedOn)) mine.set(v.id, rec(v.visitedOn, v.notes, v.photoIds, v.updatedAt));
         const me = isId(s.me) ? s.me : 'u-' + random(8); if (me !== s.me) store.setSetting('me', me);
-        const trip = cleanTrip(s.trip, now.trips), was = clean(s.near) || now.near, near = trip && was.on ? {...was, on: false} : was; kept = mine; set({near, trip, fit: now.fit + (near.on || trip ? 1 : 0), visits: mine, friends: new Map(friends.map(p => [p.id, p])), me, goal: s.goal === 'all' ? 'all' : 'mine', mapsApp: isMapsApp(s.mapsApp) ? s.mapsApp : now.mapsApp, lastBackup: isStamp(s.lastBackup) ? s.lastBackup : '', ready: true});
+        const trip = cleanTrip(s.trip, now.trips), near = clean(s.near), showing: Showing = trip ? {what: 'trip', ...trip} : near?.on ? NEAR : now.showing; kept = mine;   // if both were saved, the app was closed before near me was written as off
+        set({showing, near: reach(s.near) ?? now.near, fit: now.fit + (trip || near?.on ? 1 : 0), visits: mine, friends: new Map(friends.map(p => [p.id, p])), me, goal: s.goal === 'all' ? 'all' : 'mine', mapsApp: isMapsApp(s.mapsApp) ? s.mapsApp : now.mapsApp, lastBackup: isStamp(s.lastBackup) ? s.lastBackup : '', ready: true});
       } catch { set({trouble: "This phone won't let the app save visits. Close it, open it again, and check that storage isn't full."}); }
     },
 
@@ -114,15 +120,15 @@ export function makeShared(store: typeof phone) {
     /* ---------- choices ---------- */
     setGoal(goal: State['goal']) { set({goal}); store.setSetting('goal', goal); },
     useMapsApp(mapsApp: string) { if (!isMapsApp(mapsApp)) return; set({mapsApp}); store.setSetting('mapsApp', mapsApp); },
-    moveNear(part: Partial<Near>, refit = true) {   // written once the slider stops
-      if (part.on && now.trip) store.setSetting('trip', null);
-      set({...(part.on ? {planning: false, trip: null} : {}), near: clean({...now.near, ...part}) ?? now.near, fit: now.fit + (refit ? 1 : 0), picking: now.picking && part.lat === undefined && part.on !== false}); clearTimeout(slow); slow = setTimeout(() => store.setSetting('near', now.near), 400);
+    moveNear({on, ...part}: Partial<Near>, refit = true) {   // on: left out, near me stays on or off. Written once the slider stops
+      const showing = on ? NEAR : on === false && now.showing.what === 'near' ? OHIO : now.showing, near = Object.keys(part).length && reach({...now.near, ...part}) || now.near;
+      show(showing, {near, fit: now.fit + (refit ? 1 : 0), picking: now.picking && part.lat === undefined && on !== false}); clearTimeout(slow); slow = setTimeout(keepNear, 400);
     },
     aim(picking: boolean) { if (picking !== now.picking) set({picking, fit: now.fit + 1, open: picking ? null : now.open}); },   // the card makes way for the map
-    planTrip() { leaveTrip(); set({...clear(), planning: true, trip: null}); },
-    openTrip(id: string) { const trip = cleanTrip({id}, now.trips); if (trip) { set({...clear(), planning: false, trip}); store.setSetting('trip', trip); } },
-    startTripAt(from: string) { const trip = now.trip && cleanTrip({...now.trip, from}, now.trips); if (trip) { set({trip}); store.setSetting('trip', trip); } },
-    closeTrip() { leaveTrip(); set({planning: false, trip: null, fit: now.fit + 1}); },
+    planTrip() { showTrips(TRIPS); },
+    openTrip(id: string) { const trip = cleanTrip({id}, now.trips); if (trip) showTrips({what: 'trip', ...trip}); },
+    startTripAt(from: string) { const trip = now.showing.what === 'trip' && cleanTrip({id: now.showing.id, from}, now.trips); if (trip) show({what: 'trip', ...trip}, {}); },
+    closeTrip() { show(OHIO, {fit: now.fit + 1}); },
     openCounty(id: CountyCode, from: Open['from']) { set({open: {id, from, n: ++opened}}); },
     closeCounty() { set({open: null}); },
     updateReady() { set({update: true}); },

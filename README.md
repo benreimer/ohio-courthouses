@@ -19,6 +19,8 @@ Open the address on a phone, add it to the home screen, and use it from the icon
 
 In `app/`, `logic.ts` holds the rules. `state.ts` holds everything the screens share, and the only actions that can change it; it never changes anything where it is, but puts a new copy in its place. `store.ts` writes it to the phone, and only `state.ts` asks it to. Everything is TypeScript, with React for the screen, except the two files that start things: `main.js` starts the app, and `sw.js` keeps a copy of it on the phone. `main.js` does nothing else, and `index.html` only holds the styles and a place for React to draw.
 
+Near me and trips are two kinds of search. `search.ts` lists what a search has to answer: which courthouses, in what order, what to say beside each one, and what to draw on the map. The list, the map and the card only ask those questions, so they never know which kind it is. To add another kind, name it in `Showing` in `types.ts`, write its answers in a file of its own, and give it a panel. TypeScript points to the two places that need it, `showing.ts` and `screens.tsx`.
+
 - `types.ts` has the shapes of what the app keeps: counties, visits, friends and photos
 - `ids.ts` has the two kinds of ID, a county's code and a place to visit. They look alike, so each has its own type, and `npm run types` fails if one is passed for the other. Only this file knows how a second building's ID is made
 - `ohio.ts` has the numbers that are only true of Ohio

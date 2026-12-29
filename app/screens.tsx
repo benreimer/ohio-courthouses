@@ -1,5 +1,5 @@
 // The whole screen, and the one place React starts. Each part reads what it needs from the shared data, and is drawn again only when that changes.
-import {useEffect, useMemo, useSyncExternalStore} from 'react';
+import {useEffect, useMemo, useSyncExternalStore, type ReactNode} from 'react';
 import {flushSync} from 'react-dom';
 import {createRoot} from 'react-dom/client';
 import {Card} from './Card.tsx';
@@ -12,13 +12,16 @@ import {Safe} from './Safe.tsx';
 import {Trips} from './Trips.tsx';
 import {shared, type State} from './state.ts';
 import {note} from './note.ts';
-import {milesTo, nearing, placesOf, together, totals} from './places.ts';
-import {backLine} from './tripView.ts';
+import {nearOf, spotLabel} from './nearView.ts';
+import {placesOf, together, totals, type Place} from './places.ts';
+import {EVERYWHERE} from './search.ts';
+import {searchOf} from './showing.ts';
 import {shrink} from './photos.ts';
 import {notKept} from './logic.ts';
 import {courthouse, secondBuilding, type CountyCode} from './ids.ts';
 import {settled} from './store.ts';
 import {backupFile, spreadsheetFile} from './files.ts';
+import type {Showing} from './types.ts';
 import type {BackupActions, CardActions, FriendsActions, HeaderActions, MapActions, NearActions, PlanActions, SettingsActions, TripActions} from './actions.ts';
 
 const motion = () => matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth', find = (id: string) => document.getElementById(id);
@@ -35,21 +38,21 @@ function TallyPart() {
     {friends.size > 0 && <Goal mine={n.mine} together={n.together} shared={all} onGoal={shared.setGoal}/>}
   </>;
 }
-const mapActions: MapActions = {open: id => shared.openCounty(id, 'map'), startAt: spot => shared.moveNear({on: true, ...spot, gps: false, setAt: ''}), stopPicking};
+const mapActions: MapActions = {open: id => shared.openCounty(id, 'map'), startAt: spot => shared.moveNear({on: true, ...spot, label: spotLabel(shared.get().towns, spot), gps: false, setAt: ''}), stopPicking};
 function MapPart() {
-  const counties = useShared('counties'), places = usePlaces(), towns = useShared('towns'), near = useShared('near'), open = useShared('open'), picking = useShared('picking'), fit = useShared('fit');
-  return <div className={picking ? 'map picking' : 'map'}><Safe part="The map">{counties.length > 0 ? <OhioMap {...{counties, places, towns, near, open, picking, fit}} actions={mapActions}/> : <svg id="map"/>}</Safe></div>;
+  const counties = useShared('counties'), places = usePlaces(), search = useSearch(places), open = useShared('open'), picking = useShared('picking'), fit = useShared('fit');
+  return <div className={picking ? 'map picking' : 'map'}><Safe part="The map">{counties.length > 0 ? <OhioMap {...{counties, places, open, picking, fit}} search={picking ? EVERYWHERE : search} actions={mapActions}/> : <svg id="map"/>}</Safe></div>;
 }
 
 const openFromList = (id: CountyCode) => shared.openCounty(id, 'list');
 function usePlaces() {
-  const counties = useShared('counties'), visits = useShared('visits'), friends = useShared('friends'), goal = useShared('goal'), near = useShared('near'), trips = useShared('trips'), trip = useShared('trip');
-  return useMemo(() => placesOf({counties, visits, friends, goal, near, trips, trip}), [counties, visits, friends, goal, near, trips, trip]);
+  const counties = useShared('counties'), visits = useShared('visits'), friends = useShared('friends'), goal = useShared('goal');
+  return useMemo(() => placesOf({counties, visits, friends, goal}), [counties, visits, friends, goal]);
 }
-function ListPart() {
-  const places = usePlaces(), near = useShared('near'), trip = useShared('trip'), ready = useShared('ready'), after = useMemo(() => backLine(places), [places]);
-  return <List places={places} within={nearing(near) ? near.miles : null} trip={!!trip} after={after} ready={ready} onOpen={openFromList}/>;
+function useSearch(places: Place[]) {
+  const showing = useShared('showing'), near = useShared('near'), trips = useShared('trips'); return useMemo(() => searchOf({showing, near, trips}, places), [showing, near, trips, places]);
 }
+function ListPart() { const places = usePlaces(), search = useSearch(places); return <List places={places} search={search} ready={useShared('ready')} onOpen={openFromList}/>; }
 
 const {merge, rename, remove, restore, backedUp, useMapsApp} = shared, finishTyping = () => { note.finish(); };
 const menuActions: BackupActions & FriendsActions & SettingsActions & PlanActions = {
@@ -64,9 +67,9 @@ function MenuPart() {
   return <Menu visits={visits.size} changed={changed} lastBackup={lastBackup} ready={useShared('ready')} me={useShared('me')} friends={pals} mapsApp={useShared('mapsApp')} version={version} canPlan={useShared('trips').length > 0} actions={menuActions}/>;
 }
 
-const nearActions: NearActions = {nearNow: () => shared.get().near, move: shared.moveNear, aim: shared.aim};
+const nearActions: NearActions = {nearNow: () => nearOf(shared.get()), move: shared.moveNear, aim: shared.aim};
 function NearPart() {
-  const places = usePlaces(), near = useShared('near'), towns = useShared('towns'), picking = useShared('picking'), ready = useShared('ready');
+  const places = usePlaces(), showing = useShared('showing'), reach = useShared('near'), near = useMemo(() => nearOf({showing, near: reach}), [showing, reach]), towns = useShared('towns'), picking = useShared('picking'), ready = useShared('ready');
   return places.length > 0 && <NearMe near={near} places={places} towns={towns} picking={picking} ready={ready} actions={nearActions}/>;
 }
 
@@ -78,13 +81,12 @@ const tripActions: TripActions = {
   startAt: shared.startTripAt, see: openFromList,
 };
 function TripPart() {
-  const places = usePlaces();
-  return <Trips trips={useShared('trips')} open={useShared('trip')} places={places} counties={useShared('counties')} mapsApp={useShared('mapsApp')} ready={useShared('ready')} actions={tripActions}/>;
+  const places = usePlaces(), showing = useShared('showing');
+  return <Trips trips={useShared('trips')} open={showing.what === 'trip' ? showing : null} places={places} counties={useShared('counties')} mapsApp={useShared('mapsApp')} ready={useShared('ready')} actions={tripActions}/>;
 }
-function AboveList() {   // near me and trips share one place, and are never on together
-  const planning = useShared('planning'), trip = useShared('trip');
-  return planning || trip ? <Safe part="Trips"><TripPart/></Safe> : <div id="near"><Safe part="Near me"><NearPart/></Safe></div>;
-}
+const NearPanel = () => <div id="near"><Safe part="Near me"><NearPart/></Safe></div>, TripPanel = () => <Safe part="Trips"><TripPart/></Safe>;
+const PANELS: Record<Showing['what'], () => ReactNode> = {ohio: NearPanel, near: NearPanel, trips: TripPanel, trip: TripPanel};   // ohio: the panel is only the button that turns near me on
+function AboveList() { const Panel = PANELS[useShared('showing').what]; return <Panel/>; }
 
 function closeCard() {   // back to the row it was opened from
   const {open} = shared.get(); shared.closeCounty(); if (open?.from === 'list') document.querySelector<HTMLElement>(`#rows [data-f="${open.id}"]`)?.focus({preventScroll: true});
@@ -95,10 +97,10 @@ const cardActions: CardActions = {
   addPhotos(id, files) { note.finish(); return shared.addPhotos(id, files, shrink); },
 };
 function CardPart() {
-  const open = useShared('open'), byCode = useShared('byCode'), visits = useShared('visits'), friends = useShared('friends'), near = useShared('near'), adding = useShared('adding');
+  const open = useShared('open'), byCode = useShared('byCode'), visits = useShared('visits'), friends = useShared('friends'), adding = useShared('adding'), places = usePlaces(), search = useSearch(places), place = places.find(p => p.id === open?.id);
   const mapsApp = useShared('mapsApp'), ready = useShared('ready'), trouble = useShared('trouble'), pals = useMemo(() => [...friends.values()], [friends]);
   const county = open && byCode.get(open.id); if (!county) return null; const here = courthouse(county.fips);
-  return <Card key={open.n} county={county} from={open.from} visit={visits.get(here) ?? null} second={visits.get(secondBuilding(county.fips)) ?? null} adding={adding.get(here) ?? 0} miles={milesTo(near, county)} start={near.label ?? ''} friends={pals} mapsApp={mapsApp} ready={ready} trouble={trouble} actions={cardActions}/>;
+  return <Card key={open.n} county={county} from={open.from} visit={visits.get(here) ?? null} second={visits.get(secondBuilding(county.fips)) ?? null} adding={adding.get(here) ?? 0} fact={place ? search.fact(place) : ''} friends={pals} mapsApp={mapsApp} ready={ready} trouble={trouble} actions={cardActions}/>;
 }
 
 function useMapInView() {   // moves the page, once everything has been drawn

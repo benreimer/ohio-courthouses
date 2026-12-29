@@ -1,5 +1,5 @@
 // What the county card says. No screen in here, so tests/unit can check it directly.
-import {about, far, joined, nice, okDate} from './logic.ts';
+import {about, joined, nice, okDate} from './logic.ts';
 import {friendsAt} from './places.ts';
 import type {PlaceId} from './ids.ts';
 import type {Building, Friend, Visit} from './types.ts';
@@ -19,7 +19,7 @@ export function cardSays({ready, trouble, visit, typed, removed}: Moment): Say {
   return removed ? {text: 'Visit removed.', undo: true} : just('');
 }
 export const unread = (n: number) => !n ? '' : n === 1 ? "One photo couldn't be read. Try saving it as a JPEG first." : `${n} photos couldn't be read. Try saving them as JPEGs first.`;
-export const factLine = (b: Building, miles: number | null, from: string) => about(b) + (miles === null ? '' : ` ${far(miles)} from ${from}.`);
+export const factLine = (b: Building, more: string) => about(b) + (more && ' ' + more);   // more: what the search adds
 
 export const seenBy = (friends: Friend[], id: PlaceId) => { const who = friendsAt({friends}, id); return who.length ? `Seen by ${joined(who.map(p => p.name))}.` : ''; };
 export function friendsSaid(friends: Friend[], id: PlaceId) {   // null when none of them has been

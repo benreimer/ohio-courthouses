@@ -12,5 +12,9 @@ export type Visit = {d: string; n: string; p: string[]; at: string};   // date, 
 export type Photo = {id: string; type: string; data: ArrayBuffer};     // data: the JPEG's bytes
 export type Friend = {id: string; name: string; owner: string; mergedAt: string; visits: Record<PlaceId, {visitedOn: string; notes: string; photoIds: string[]}>};   // what their last file said. owner: the id in their backup files
 export type Start = {lat: number; lng: number; label: string; gps: boolean; setAt: string};
-export type Near = {on: boolean; miles: number} & Partial<Start>;
+export type Reach = {miles: number} & Partial<Start>;    // how far, and from where. Kept while near me is off
+export type Near = Reach & {on: boolean};
 export type OpenTrip = {id: string; from: CountyCode};   // from: the stop it starts at
+
+/* ---------- what the list and the map are showing ---------- */
+export type Showing = {what: 'ohio'} | {what: 'near'} | {what: 'trips'} | {what: 'trip'} & OpenTrip;   // one at a time. trips: they are listed, and none is chosen yet

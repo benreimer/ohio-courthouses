@@ -123,7 +123,7 @@ test('one thing is showing at a time, whichever comes second', async () => {
   s.aim(true); s.planTrip(); assert.equal(s.get().picking, false, 'a tap is no longer waited for');
 });
 test('near me can change without coming on, and turning it off leaves a trip alone', async () => {
-  const s = await onTrips(); s.openTrip(loop.id); kept.length = 0; s.moveNear({miles: 20}); s.moveNear({on: false}); assert.deepEqual([now(s), s.get().near], [on('39001'), {miles: 20}]); await wait(500); assert.deepEqual(kept, [['near', {on: false, miles: 20}]], 'and the trip is not saved again');
+  const s = await onTrips(); s.openTrip(loop.id); kept.length = 0; s.moveNear({miles: 20}); s.moveNear({on: false}); assert.deepEqual([now(s), s.get().near], [on('39001'), {miles: 20}]); await wait(500); assert.deepEqual(kept.at(-1), ['near', {on: false, miles: 20}]); assert.deepEqual(kept.filter(k => k[0] === 'trip'), [], 'and the trip is not saved again');
 });
 test('an open trip is there again after closing the app, and an odd one is not', async () => {
   let s = await onTrips({trip: {id: loop.id, from: '39161'}, near: here}); assert.deepEqual([now(s), s.get().near], [on('39161'), lima], 'the app was closed before near me was written as off'); assert.equal(s.get().fit, 1); s = await onTrips({trip: {id: 'oh-loop-gone', from: '39161'}, near: {on: false, miles: 50}}); assert.deepEqual(now(s), OHIO); assert.equal(s.get().fit, 0);

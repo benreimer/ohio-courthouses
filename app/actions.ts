@@ -41,6 +41,6 @@ export type TripActions = {
 export type HeaderActions = {stopPicking(): void; reload(): void; openBackup(): void};
 export type MapActions = {
   open(id: CountyCode): void;
-  startAt(spot: Pick<Start, 'lat' | 'lng' | 'label'>): void;   // the tap that was waited for
+  startAt(spot: Pick<Start, 'lat' | 'lng'>): void;   // the tap that was waited for
   stopPicking(): void;
 };

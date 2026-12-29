@@ -18,7 +18,7 @@ export type CardProps = {
   county: County; from: Open['from'];
   visit: Visit | null; second: Visit | null;   // second: yours to the county's other building
   adding: number;                              // photos on their way in
-  miles: number | null; start: string;         // how far it is, and from where, when near me is on
+  fact: string;                                // what the search says about it, such as how far away it is
   friends: Friend[]; mapsApp: MapsApp; ready: boolean; trouble: string; actions: CardActions;
 };
 type Shown = {id: string; label: string; yours: boolean; button: HTMLElement};   // a photo that was tapped, and what to go back to
@@ -45,13 +45,13 @@ export function Card(props: CardProps) {
   </>;
 }
 
-function Inside({county, visit, second, adding, miles, start, friends, mapsApp, ready, trouble, actions, onShow}: CardProps & {onShow: OnShow}) {
+function Inside({county, visit, second, adding, fact, friends, mapsApp, ready, trouble, actions, onShow}: CardProps & {onShow: OnShow}) {
   const id = courthouse(county.fips), id2 = secondBuilding(county.fips), {main, also: [other] = []} = county, pals = friendsSaid(friends, id);
   const way = (b: Building) => ({className: 'go', href: route(mapsApp, b), target: '_blank', rel: 'noopener'});
   return <>
     <h2 id="who">{main.name}</h2>
     <div className="site">
-      <div><p id="where">{`${main.street}, ${main.city}`}</p><p id="fact">{factLine(main, miles, start)}</p></div>
+      <div><p id="where">{`${main.street}, ${main.city}`}</p><p id="fact">{factLine(main, fact)}</p></div>
       <a id="go" {...way(main)}>Directions</a>
     </div>
     <label className="app" htmlFor="app">Directions open in <select id="app" value={mapsApp} onChange={e => actions.useMapsApp(e.target.value)}><option value="apple">Apple Maps</option><option value="google">Google Maps</option><option value="waze">Waze</option></select></label>

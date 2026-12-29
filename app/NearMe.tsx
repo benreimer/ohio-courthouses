@@ -3,12 +3,11 @@
 import {useEffect, useRef, useState, type KeyboardEvent} from 'react';
 import {cap, findTowns} from './logic.ts';
 import {findMe, willNotAsk} from './location.ts';
-import {foundLine, hintLine, moved, sameStart} from './nearView.ts';
-import {nearing} from './places.ts';
+import {foundLine, hintLine, moved, nearing, sameStart} from './nearView.ts';
 import {useToday} from './useToday.ts';
 import type {NearActions} from './actions.ts';
 import type {Near, Town} from './types.ts';
-import type {Place} from './listView.ts';
+import type {Place} from './places.ts';
 export type NearProps = {near: Near; places: Place[]; towns: readonly Town[]; picking: boolean; ready: boolean; actions: NearActions};
 
 export function NearMe({near, places, towns, picking, ready, actions}: NearProps) {

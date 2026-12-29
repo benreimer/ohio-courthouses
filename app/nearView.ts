@@ -1,13 +1,33 @@
-// What the near me panel says. No screen in here, so tests/unit can check it directly.
-import {far, gap, nearest, when} from './logic.ts';
-import {nearing} from './places.ts';
-import type {Place} from './listView.ts';
-import type {Near, Town} from './types.ts';
+// Near me: what its panel says, and its answers for the list, the map and the card. No screen in here, so tests/unit can check it directly.
+import {far, gap, mi, nearest, when} from './logic.ts';
+import type {Place} from './places.ts';
+import type {Search} from './search.ts';
+import type {State} from './state.ts';
+import type {Near, Start, Town} from './types.ts';
 import type {Spot} from './location.ts';
 
+export const nearOf = ({showing, near}: Pick<State, 'showing' | 'near'>): Near => ({...near, on: showing.what === 'near'});   // as its panel knows it, and as the phone keeps it
+export const nearing = (near: Near): near is Near & Start => near.on && near.lat !== undefined;                              // it is on, and knows where to start from
+export const spotLabel = (towns: readonly Town[], {lat, lng}: Spot) => { const town = nearest(towns, lat, lng); return town ? 'your spot near ' + town : 'your spot'; };
+const closestFirst = ({lat, lng}: Start, places: readonly Place[]) => places.map(p => ({...p, miles: gap(lat, lng, ...p.at)})).sort((a, b) => a.miles - b.miles);
+
+export function nearSearch(near: Near & Start, places: readonly Place[]): Search {
+  const list = closestFirst(near, places), away = new Map(list.map(p => [p.id, p.miles])), miles = (p: Place) => away.get(p.id) ?? Infinity;
+  return {
+    byName: false, after: '', number: () => '',
+    includes: p => miles(p) <= near.miles, order: (a, b) => miles(a) - miles(b), label: p => mi(miles(p)), fact: p => `${far(miles(p))} from ${near.label}.`,
+    empty(tab) {
+      const next = list.find(p => !p.been); if (tab === 'done') return 'No visits in this range yet.';
+      return next ? `Nothing left to visit in this range. The closest one left is ${next.county} County, ${far(next.miles).toLowerCase()} away.` : '';
+    },
+    map: {circle: near, loop: [], next: null},
+  };
+}
+
+/* ---------- the panel ---------- */
 export function foundLine(near: Near, places: Place[], ready: boolean): string {   // ready: the visits have loaded, so it is known what is left
   if (!nearing(near)) return '';
-  const list = places.map(p => ({county: p.county, been: p.been, miles: p.miles ?? 0})).sort((a, b) => a.miles - b.miles), n = list.filter(p => p.miles <= near.miles), left = n.filter(p => !p.been).length, reach = near.miles === 1 ? '1 mile' : near.miles + ' miles', [closest] = list;
+  const list = closestFirst(near, places), n = list.filter(p => p.miles <= near.miles), left = n.filter(p => !p.been).length, reach = near.miles === 1 ? '1 mile' : near.miles + ' miles', [closest] = list;
   if (!n.length) return `No courthouses within ${reach} of ${near.label}.` + (closest ? ` The closest is ${closest.county} County, ${far(closest.miles).toLowerCase()} away.` : '');
   const visited = !ready ? '' : left === n.length ? ', none visited yet' : left ? `, ${left} not visited` : n.length === 1 ? ', already visited' : ', all visited';
   return `${n.length === 1 ? '1 courthouse' : n.length + ' courthouses'} within ${reach} of ${near.label}${visited}.`;
