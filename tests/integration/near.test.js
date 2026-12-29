@@ -61,6 +61,10 @@ it('says when it is looking, and why it could not find you', async ({phone}) => 
   await app.tap('#me'); await app.page.evaluate(() => answer(39.9612, -82.9988)); await app.see('#found', /^17/); await app.see('#me', 'Update my location'); await app.tap('#nearoff'); await app.tap('#nearon'); await app.see('#me', 'Finding you…', 'looks again when turned back on'); await app.page.evaluate(() => refuse(1)); await app.see('#hint', /didn't allow it/); await app.see('#found', /^17/, 'the old place is still used'); await app.tap('#spot'); await app.tap('#spot');
   const [x, y] = await app.page.evaluate(() => { const b = document.querySelector('#map').getBoundingClientRect(); return [b.x + b.width / 2, b.y + b.height / 2]; }); await app.tap('#spot'); await until(() => app.page.evaluate(() => scrollY), 0); await app.page.touchscreen.tap(x, y > 0 ? y : 250); await app.see('#found', /your spot near/); assert.equal(await app.$('#hint').isVisible(), false, 'an old problem is forgotten');
 });
+it('choosing the same town again also ends the problem', async ({phone}) => {
+  const app = await (await phone({}, slow)).open(), lima = async () => { await app.$('#town').fill('lima'); await app.$('#town').press('Enter'); await app.see('#found', /of Lima/); }; await app.tap('#nearon'); await app.see('#me', 'Finding you…'); await app.page.evaluate(() => refuse(1)); await app.see('#hint', /didn't allow it/); await lima(); assert.equal(await app.$('#hint').isVisible(), false);
+  await app.tap('#me'); await app.page.evaluate(() => refuse(2)); await app.see('#hint', /couldn't find where you are/); await lima(); await until(() => app.$('#hint').isVisible(), false);
+});
 it('a phone that cannot tell where it is says so', async ({phone}) => {
   const app = await (await phone({}, () => { Object.defineProperty(navigator, 'standalone', {value: true}); Object.defineProperty(navigator, 'geolocation', {value: undefined}); })).open(); await app.tap('#nearon'); await app.see('#hint', "This browser can't read your location. Type a town or tap the map.");
 });
