@@ -9,6 +9,9 @@ it('one tap shows what is near, closest first', async ({phone}) => {
   const r = await app.rows(); assert.deepEqual(r.slice(0, 2), ['Franklin Under 1 mi', 'Delaware 24 mi']); assert.equal(r.length, 17); await app.see('#hint', /^Near Columbus, found today at /);
   await app.county('39041'); await app.see('#fact', /24 miles from where you are\.$/); await app.tap('#x'); await app.tap('#nearoff'); assert.equal((await app.rows()).length, 88);
 });
+it('a date is bold by itself, and quieter once a distance is above it', async ({phone}) => {
+  const app = await (await phone(here)).open(), weight = () => app.$('#rows [data-f="39041"] u').evaluate(e => +getComputedStyle(e).fontWeight); await app.mark('39041'); assert.ok(await weight() >= 600); await app.tap('#nearon'); await app.see('#found', /^17/); assert.equal(await weight(), 400); await app.tap('#nearoff'); assert.ok(await weight() >= 600);
+});
 it('the distance can be typed or slid', async ({phone}) => {
   const app = await (await phone(here)).open(); await app.tap('#nearon'); await app.see('#found', /^17/);
   await app.$('#miles').fill('30'); await app.$('#miles').blur(); await app.see('#found', /^6 courthouses within 30 miles/); assert.equal((await app.rows()).length, 6);
