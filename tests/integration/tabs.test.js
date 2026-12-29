@@ -31,3 +31,9 @@ it('the numbers fit small phones, and are read out with the tab', async ({phone}
     const out = await app.page.evaluate(() => [...document.querySelectorAll('#tabs button')].filter(b => { const n = b.querySelector('small')?.getBoundingClientRect(), r = b.getBoundingClientRect(); return !n || !n.width || n.left < r.left || n.right > r.right || n.top < r.top || n.bottom > r.bottom || b.scrollWidth > b.clientWidth; }).map(b => b.id)); assert.deepEqual(out, [], `at ${width}`);
   }
 });
+it('every tab stays on one line, so the list never jumps when another tab is opened', async ({phone}) => {
+  for (const width of [320, 360, 375, 390]) {
+    const app = await (await phone({viewport: {width, height: 640}})).open(); await app.page.addStyleTag({content: '#tabs button{font-family:"Liberation Sans",Arial,sans-serif}'});   // the same letters on every test computer
+    await app.mark('39049'); const high = []; for (const t of ['all', 'todo', 'done']) { await app.tap('#t-' + t); high.push(await app.page.evaluate(() => document.querySelector('#tabs').offsetHeight)); } assert.deepEqual(high, [46, 46, 46], `at ${width}`);
+  }
+});
