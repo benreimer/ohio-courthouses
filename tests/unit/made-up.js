@@ -1,6 +1,6 @@
 // Made-up counties, visits and backup files for the unit tests.
 import {makeZip} from '../../app/zip.ts';
-import {readBackup} from '../../app/logic.ts';
+import {readBackup} from '../../app/backup.ts';
 import {rec} from '../../app/visits.ts';
 
 const building = (name, city) => ({name, street: '1 Main St', city, zip: '43000', built: '1900', at: [40, -83]});

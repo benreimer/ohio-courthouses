@@ -2,7 +2,7 @@
 // If one of them ever gets past, TypeScript says its mark isn't needed, and that stops it too. Nothing in here is run.
 import {courthouse, secondBuilding, type CountyCode, type PlaceId} from '../../app/ids.ts';
 import {friendsAt} from '../../app/places.ts';
-import {planRestore} from '../../app/logic.ts';
+import {planRestore} from '../../app/backup.ts';
 import {saveVisit} from '../../app/store.ts';
 import {shared} from '../../app/state.ts';
 import type {CardActions, MapActions} from '../../app/actions.ts';

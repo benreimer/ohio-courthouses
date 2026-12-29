@@ -5,7 +5,7 @@
 //             a copy of what a friend's last file said; their photos are in photos, with the friend's id in front
 //   settings: {id: 'near' | 'mapsApp' | 'lastBackup' | 'goal' | 'me', value}
 // Each action settles only once the phone has written everything, or nothing.
-import {type RestorePlan} from './logic.ts';
+import type {RestorePlan} from './backup.ts';
 import {row} from './visits.ts';
 import type {PlaceId} from './ids.ts';
 import type {Friend, Photo, Visit} from './types.ts';
@@ -34,9 +34,7 @@ async function disk<T>(names: string[], mode: IDBTransactionMode, fn: Work<T>, a
 }
 const write = (names: string[], fn: Work<unknown>): Promise<unknown> => disk(names, 'readwrite', fn);
 
-/* ---------- when it goes wrong ---------- */
-export const isFull = (e: unknown) => (e as Error | null)?.name === 'QuotaExceededError';
-export const why = (e: unknown, full = "That didn't save: the phone is out of storage.", other = "That didn't save. Close the app, open it again and retry.") => isFull(e) ? full : other;
+export const isFull = (e: unknown) => (e as Error | null)?.name === 'QuotaExceededError';   // the phone is out of storage. What people are told about it is in troubleView.ts
 
 /* ---------- reading ---------- */
 const all = async <T,>(name: string) => await disk<T[]>([name], 'readonly', s => s.getAll()) ?? [];

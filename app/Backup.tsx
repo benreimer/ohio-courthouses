@@ -1,7 +1,7 @@
 // Back up, restore and the spreadsheet.
 import {useRef, useState, type ChangeEvent} from 'react';
-import {readBackup, unreadable, type BackupFile} from './logic.ts';
-import {keptText} from './backupView.ts';
+import {readBackup, type BackupFile} from './backup.ts';
+import {keptText, unreadable} from './backupView.ts';
 import {hand} from './share.ts';
 import type {BackupActions, Finished} from './actions.ts';
 

@@ -1,6 +1,6 @@
 // What each part of the screen can ask the rest of the app to do. screens.tsx supplies these, mostly from state.ts.
 import type {CountyCode, PlaceId} from './ids.ts';
-import type {BackupFile} from './logic.ts';
+import type {BackupFile} from './backup.ts';
 import type {Near, Start, Visit} from './types.ts';
 export type Finished = {file: File; at: string};          // a backup that has been made, and the moment it is from
 type Typing = {finishTyping(): void};   // saves a note that is still being typed

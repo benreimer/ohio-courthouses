@@ -60,10 +60,7 @@ test('settings are kept, and losing one is not an error', async () => {
   await store.setSetting('goal', 'all'); await store.setSetting('goal', 'mine'); assert.deepEqual((await store.loadAll()).settings, {goal: 'mine'});
   db.full = 'near'; await store.setSetting('near', {}); assert.deepEqual((await store.loadAll()).settings, {goal: 'mine'});
 });
-test('the message tells a full phone from any other trouble', () => {
-  assert.match(store.why(full), /out of storage/); assert.match(store.why(new Error('x')), /open it again and retry/); assert.match(store.why(null), /retry/);
-  assert.equal(store.why(full, 'Full.', 'Other.'), 'Full.'); assert.equal(store.why(new Error('x'), 'Full.', 'Other.'), 'Other.');
-});
+test('a full phone is told apart from any other trouble', () => { assert.equal(store.isFull(full), true); for (const e of [new Error('x'), null, undefined, 'full']) assert.equal(store.isFull(e), false); });
 test('no other file in the app touches the database', () => {
   const app = new URL('../../app/', import.meta.url);
   for (const f of fs.readdirSync(app).filter(f => /\.(html|js|ts|tsx)$/.test(f) && f !== 'store.ts')) assert.doesNotMatch(fs.readFileSync(new URL(f, app), 'utf8'), /indexedDB|objectStore|\.transaction\(/, f);

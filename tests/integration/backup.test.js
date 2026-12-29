@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {it, until, day, fixture, tempFile, statehouse} from './phone.js';
-import {readBackup} from '../../app/logic.ts';
+import {readBackup} from '../../app/backup.ts';
 const open = f => { const b = fs.readFileSync(f); return readBackup(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)); };
 async function filled(app) {   // two visits, one with a note and two photos, and a second building
   await app.mark('39049'); await app.mark('39097', 'Clock tower, "Lady Justice"\n=great'); await app.county('39097'); await app.addPhotos('pic1.jpg', 'pic2.jpg'); await app.tap('#x');

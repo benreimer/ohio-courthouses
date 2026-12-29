@@ -1,4 +1,4 @@
-// The app's rules: no screen, storage or phone in here, so tests/unit can check each one directly.
+// The files that hold visits: writing a backup or a spreadsheet, reading a backup, and working out what restoring one changes.
 import {counted, countyIn, courthouse, secondBuilding, type CountyCode, type PlaceId} from './ids.ts';
 import {isStamp, okDate} from './dates.ts';
 import {full} from './directions.ts';
@@ -7,11 +7,7 @@ import {readZip} from './zip.ts';
 import type {County, Photo, Visit} from './types.ts';
 export type Codes = ReadonlyMap<CountyCode, County>;
 
-
-
-
-
-/* ---------- spreadsheet and backup ---------- */
+/* ---------- writing ---------- */
 // The counties with something to save: v is the visit, w is the second building.
 export type Logged = {c: County; v: Visit | null; w: Visit | null};
 export const logged = (counties: readonly County[], saved: Visits): Logged[] => counties.map(c => ({c, v: saved.get(courthouse(c.fips)) || null, w: saved.get(secondBuilding(c.fips)) || null})).filter(x => x.v || x.w);
@@ -27,6 +23,7 @@ export const entry = ({c, v, w}: Logged, photos: {id: string; file: string}[]) =
 export const FORMAT = 2;   // raise this whenever a backup holds something that older versions of the app would lose
 export const backupText = (owner: string, visits: ReturnType<typeof entry>[], madeAt: string) => JSON.stringify({from: 'Ohio courthouses', format: FORMAT, owner, madeAt, visits}, null, 2);
 
+/* ---------- reading ---------- */
 // Reads a backup from this app (ZIP with photos) or from the Claude version (JSON, no photos).
 // Throws if it is neither, or a NewerFile if it comes from a later version of the app than this one.
 export class NewerFile extends Error {}
@@ -39,7 +36,6 @@ export function readBackup(bytes: ArrayBuffer): BackupFile {
   if (data.format !== undefined && !(data.format <= FORMAT)) throw new NewerFile('made by a newer version');
   return {data, zip, owner: isId(data.owner) ? data.owner : ''};
 }
-export const unreadable = (name: string, e: unknown) => (e instanceof NewerFile ? `“${name}” was made by a newer version of this app. Close the app and open it again to update it, then try the file again.` : `“${name}” isn't a backup this app can read.`) + ' Nothing was changed.';
 
 // The visits in a backup that make sense, for restore and merge alike. Each is {id, visit, photos, missing}:
 // photos holds the pictures found in the file, and missing counts the ones it lists but doesn't hold.
@@ -74,9 +70,3 @@ export function planRestore(backup: Pick<BackupFile, 'data' | 'zip'>, by: Codes,
   }
   return plan;
 }
-export function restoredText({added, newer, same, missing}: Pick<RestorePlan, 'added' | 'newer' | 'same' | 'missing'>): string {
-  const many = (n: number, w: string) => `${n} ${n === 1 ? 'visit' : 'visits'} ${w}`;
-  return [added && many(added, 'added'), newer && many(newer, 'updated'), same && many(same, 'already here')].filter(Boolean).join(', ').replace(/^$/, 'No visits in that file').concat('.')
-    + (missing ? ` ${missing === 1 ? '1 photo wasn’t' : missing + ' photos weren’t'} in the file, so add ${missing === 1 ? 'it' : 'them'} again.` : '');
-}
-

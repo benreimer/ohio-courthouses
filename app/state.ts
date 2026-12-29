@@ -2,8 +2,11 @@
 // Nothing in here is ever changed where it is. An action puts a new copy in its place, so a screen can tell what changed by comparing.
 // What only one screen needs, such as how far the map is zoomed in, stays with that screen.
 import * as phone from './store.ts';
-import {planRestore, restoredText, type BackupFile} from './logic.ts';
-import {mergedText, oldPhotos, planMerge} from './friends.ts';
+import {planRestore, type BackupFile} from './backup.ts';
+import {restoredText} from './backupView.ts';
+import {oldPhotos, planMerge} from './friends.ts';
+import {GONE, NOTHING_MERGED, mergedText, removedText} from './friendsView.ts';
+import {NO_MAP, NO_STORAGE, notMerged, notRestored, notSaved} from './troubleView.ts';
 import {isId, newId, random, rec} from './visits.ts';
 import {isMapsApp, type MapsApp} from './directions.ts';
 import {clean} from './distance.ts';
@@ -30,7 +33,6 @@ export type State = Readonly<{
   fit: number;                            // goes up each time the map should bring what is showing into view
   update: boolean;                        // a new version of the app is ready
 }>;
-const GONE = "That friend isn't on this phone any more.";
 const NONE: State['adding'] = new Map(), OHIO: Showing = {what: 'ohio'}, NEAR: Showing = {what: 'near'}, TRIPS: Showing = {what: 'trips'};
 const reach = (saved: unknown): Reach | null => { const near = clean(saved); if (!near) return null; const {on, ...rest} = near; return rest; };
 
@@ -54,7 +56,7 @@ export function makeShared(store: typeof phone) {
     set({visits: swap(now.visits, id, v), trouble: '', ...also});
     try { await job; kept = swap(kept, id, v); return true; } catch (e) {
       const current = now.visits.get(id) === (v ?? undefined);   // or else it has changed again since, and that change stays
-      set({visits: current ? swap(now.visits, id, kept.get(id)) : now.visits, trouble: store.why(e)}); return false;
+      set({visits: current ? swap(now.visits, id, kept.get(id)) : now.visits, trouble: notSaved(store.isFull(e))}); return false;
     }
   }
 
@@ -74,7 +76,7 @@ export function makeShared(store: typeof phone) {
     watch: (tell: () => void) => { watching.add(tell); return () => { watching.delete(tell); }; },   // tell runs after every change. Returns how to stop
 
     setPlaces(counties: County[], towns: Town[], trips: readonly Trip[] = now.trips) { set({counties, towns, trips, byCode: new Map(counties.map(c => [c.fips, c]))}); },
-    noPlaces() { set({trouble: "The map didn't load. Check your signal and open the app again."}); },
+    noPlaces() { set({trouble: NO_MAP}); },
     async load() {   // what the phone has kept, with anything odd left out
       try {
         const {visits, friends, settings: s} = await store.loadAll(), mine = new Map<PlaceId, Visit>();
@@ -82,7 +84,7 @@ export function makeShared(store: typeof phone) {
         const me = isId(s.me) ? s.me : 'u-' + random(8); if (me !== s.me) store.setSetting('me', me);
         const trip = cleanTrip(s.trip, now.trips), near = clean(s.near), showing: Showing = trip ? {what: 'trip', ...trip} : near?.on ? NEAR : now.showing; kept = mine;   // if both were saved, the app was closed before near me was written as off
         set({showing, near: reach(s.near) ?? now.near, fit: now.fit + (trip || near?.on ? 1 : 0), visits: mine, friends: new Map(friends.map(p => [p.id, p])), me, goal: s.goal === 'all' ? 'all' : 'mine', mapsApp: isMapsApp(s.mapsApp) ? s.mapsApp : now.mapsApp, lastBackup: isStamp(s.lastBackup) ? s.lastBackup : '', ready: true});
-      } catch { set({trouble: "This phone won't let the app save visits. Close it, open it again, and check that storage isn't full."}); }
+      } catch { set({trouble: NO_STORAGE}); }
     },
 
     /* ---------- your visits ---------- */
@@ -104,7 +106,7 @@ export function makeShared(store: typeof phone) {
         const visits = bring(now.visits, was); kept = bring(kept, had);
         const me = b.owner && b.owner !== now.me && !now.lastBackup ? b.owner : now.me; if (me !== now.me) store.setSetting('me', me);   // a new phone carries on as the same person
         set({visits, me, trouble: ''}); return restoredText(plan);
-      } catch (e) { return store.why(e, 'The phone is out of storage, so nothing was restored.', "That file couldn't be restored. Nothing was changed."); }
+      } catch (e) { return notRestored(store.isFull(e)); }
     },
     backedUp(at: string) { set({lastBackup: at}); store.setSetting('lastBackup', at); },
 
@@ -112,20 +114,20 @@ export function makeShared(store: typeof phone) {
     // Each takes an id and looks the friend up when its turn comes, because the screen may still show them as they were.
     merge: (b: BackupFile, friend: string | undefined, name: string) => inTurn(async () => {   // friend: whose list this replaces
       const old = friend === undefined ? undefined : now.friends.get(friend), id = old ? old.id : 'f-' + random(4), {visits, photos, missing} = planMerge(b, now.byCode, id);
-      if (!Object.keys(visits).length) return 'There are no visits in that file, so nothing was merged.';
+      if (!Object.keys(visits).length) return NOTHING_MERGED;
       const p: Friend = {id, name: old ? old.name : name, owner: b.owner || (old ? old.owner : ''), mergedAt: new Date().toISOString(), visits};
-      try { await store.saveFriend(p, {add: photos, drop: oldPhotos(old, photos)}); } catch (e) { return store.why(e, 'The phone is out of storage, so nothing was merged.'); }
+      try { await store.saveFriend(p, {add: photos, drop: oldPhotos(old, photos)}); } catch (e) { return notMerged(store.isFull(e)); }
       set({friends: swap(now.friends, id, p)}); return mergedText(p.name, old, visits, missing);
     }),
     rename: (id: string, name: string) => inTurn(async () => {
       const friend = now.friends.get(id); if (!friend) return GONE;
-      const p = {...friend, name}; try { await store.saveFriend(p); } catch (e) { return store.why(e); }
+      const p = {...friend, name}; try { await store.saveFriend(p); } catch (e) { return notSaved(store.isFull(e)); }
       set({friends: swap(now.friends, id, p)}); return '';
     }),
     remove: (id: string) => inTurn(async () => {
       const friend = now.friends.get(id); if (!friend) return GONE;
-      try { await store.removeFriend(friend); } catch (e) { return store.why(e); }
-      set({friends: swap(now.friends, id, null)}); return `Removed ${friend.name}'s visits. Yours are unchanged.`;
+      try { await store.removeFriend(friend); } catch (e) { return notSaved(store.isFull(e)); }
+      set({friends: swap(now.friends, id, null)}); return removedText(friend.name);
     }),
 
     /* ---------- choices ---------- */
