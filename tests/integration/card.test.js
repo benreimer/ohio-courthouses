@@ -61,3 +61,8 @@ it('if the card cannot be drawn, it says so, can be closed, and the rest keeps g
   const app = await p.open(); await app.merge(tempFile('sam.json', {visits: [{fips: '39049', visitedOn: '1999-01-05'}]}), 'Sam'); await app.county('39049'); await app.see('#card .failed', /^The card stopped working\. Your visits are safe on this phone\./); await app.tap('#x'); assert.equal(await app.$('#card').isVisible(), false);
   await app.mark('39001'); await app.count(1);
 });
+it('an app left open past midnight knows the new day when it is looked at again', async ({phone}) => {
+  const app = await (await phone()).open(); await app.county('39049'); assert.equal(await app.$('#date').inputValue(), day);
+  const tomorrow = await app.page.evaluate(() => { const Real = Date, late = 86400000; globalThis.Date = class extends Real { constructor(...a) { if (a.length) super(...a); else super(Real.now() + late); } static now() { return Real.now() + late; } }; document.dispatchEvent(new Event('visibilitychange')); const d = new Date(); return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(n => String(n).padStart(2, '0')).join('-'); });
+  assert.notEqual(tomorrow, day); await until(() => app.$('#date').inputValue(), tomorrow); assert.equal(await app.$('#date').getAttribute('max'), tomorrow); await app.tap('#mark'); await until(async () => (await app.visit('39049'))?.visitedOn, tomorrow);
+});
