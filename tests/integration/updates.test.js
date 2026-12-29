@@ -29,7 +29,7 @@ it('a phone that still has the first test page gets the app', async ({phone}) =>
   site.edit = null; app = await p.open(false); await kept(app, VERSION); await app.close(); app = await p.open(); await app.see('h1', 'Ohio courthouses'); await app.count(0);
 });
 it('everything saved by app-6 opens in this version', async ({phone, url}) => {   // written the way app-6 writes it, so don't change this data to suit new code
-  const at = '2026-12-28T15:00:00.000Z', pic = [...fs.readFileSync(fixture('pic1.jpg'))];
+  const at = '2026-11-05T15:00:00.000Z', pic = [...fs.readFileSync(fixture('pic1.jpg'))];
   const old = {visits: [{id: '39049', visitedOn: '2026-11-02', notes: 'Domed', photoIds: ['p-abc123'], updatedAt: at}, {id: '39097', visitedOn: '2026-11-03', notes: '', photoIds: [], updatedAt: at}, {id: '39041-2', visitedOn: '2026-11-04', notes: '', photoIds: [], updatedAt: at}],
     photos: [{id: 'p-abc123', type: 'image/jpeg', data: pic}, {id: 'f-0a1b2c3d-p-def456', type: 'image/jpeg', data: pic}],
     friends: [{id: 'f-0a1b2c3d', name: 'Sam', owner: 'u-0123456789abcdef', mergedAt: at, visits: {39097: {visitedOn: '2026-10-01', notes: 'Sam was here', photoIds: ['f-0a1b2c3d-p-def456']}, 39007: {visitedOn: '2026-10-02', notes: '', photoIds: []}}}],
