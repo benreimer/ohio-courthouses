@@ -116,3 +116,7 @@ test('every action is in the list above', async () => {
   const s = (await load()).makeShared(store), covered = Object.values(ACTIONS).map(String).join(); for (const k of Object.keys(s).filter(k => !['get', 'watch', 'load'].includes(k))) assert.ok(covered.includes(`s.${k}(`), k);
 });
 test('nobody is told when nothing changed', async () => { const s = await start(); let told = 0; s.watch(() => told++); s.setGoal('mine'); s.closeCounty(); s.useMapsApp(s.get().mapsApp); assert.equal(told, 0); });
+test('a change that fails after a restore goes back to what was restored', async () => {
+  const s = await start({visits: [['39001', visit('2026-01-02', 'Mine')]]}); await s.restore(plainFile([{fips: '39001', visitedOn: '2026-01-05', notes: 'Theirs', updatedAt: '2199-01-01T00:00:00.000Z'}])); assert.equal(s.get().visits.get('39001').n, 'Theirs'); db.full = 'p-toobig';
+  assert.equal(await s.saveVisit('39001', null, {add: [pic('p-toobig')]}), false); assert.equal(s.get().visits.get('39001')?.n, 'Theirs');
+});
