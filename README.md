@@ -16,7 +16,12 @@ Open the address on a phone, add it to the home screen, and use it from the icon
 - `tests/unit/` checks the rules, storage, the data and the release files, in a few seconds
 - `tests/integration/` runs the whole app at phone size in a browser, in about a minute
 
-In `app/`, `logic.js` holds the rules, and `store.js` is the only file that saves. The screen is moving to React with TypeScript one part at a time: `List.tsx` draws the list, with its rules in `listView.ts`, and `main.js` still draws the rest.
+In `app/`, `logic.js` holds the rules, and `store.js` is the only file that saves. The screen is moving to React with TypeScript one part at a time: the list and the menu (Backup, Friends and Settings) have moved, and `main.js` still draws the rest.
+
+- `*View.ts` files work out what a part of the screen should say, with no screen in them
+- `*.tsx` files draw it
+- `actions.ts` lists what the menu can ask the rest of the app to do, so nothing on the screen saves by itself
+- `Safe.tsx` keeps one failing part from taking the others with it
 
 ## Tests
 

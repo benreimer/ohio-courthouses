@@ -52,3 +52,14 @@ it("removing a friend deletes their photos, not yours", async ({phone}) => {
   const {me, file} = await pair(phone); await me.county('39097'); await me.addPhotos('pic1.jpg'); await me.tap('#x'); const mine = (await me.stored('photos')).map(p => p.id); await me.merge(file, 'Sam'); assert.equal((await me.stored('photos')).length, 3);
   await me.tap('#pallist button[aria-label="Remove Sam"]'); await me.tap('#pallist button[aria-label="Remove for good Sam"]'); await me.see('#met', /^Removed Sam/); assert.deepEqual((await me.stored('photos')).map(p => p.id), mine);
 });
+it('when the phone is full, friends stay as they were and the app says so', async ({phone}) => {
+  const app = await (await phone()).open(), sam = tempFile('sam.json', {visits: [{fips: '39007', visitedOn: '2026-01-05'}]}); await app.merge(sam, 'Sam'); const before = await app.stored('friends');
+  await app.page.evaluate(() => { for (const what of ['put', 'delete']) { const real = IDBObjectStore.prototype[what]; IDBObjectStore.prototype[what] = function (x) { if (this.name === 'friends') { this.transaction.abort(); throw new DOMException('full', 'QuotaExceededError'); } return real.call(this, x); }; } });
+  await app.tap('#pallist button[aria-label="Rename Sam"]'); await app.$('#palname').fill('Kit'); await app.tap('#palok'); await app.see('#met', "That didn't save: the phone is out of storage."); await app.see('#pallist', /Sam/);
+  await app.tap('#pallist button[aria-label="Remove Sam"]'); await app.see('#met', ''); await app.tap('#pallist button[aria-label="Remove for good Sam"]'); await app.see('#met', "That didn't save: the phone is out of storage."); await app.see('#pallist', /Sam/);
+  await app.give('#pal', tempFile('alex.json', {visits: [{fips: '39009', visitedOn: '2026-01-05'}]})); await app.$('#palname').fill('Alex'); await app.tap('#palok'); await app.see('#met', 'The phone is out of storage, so nothing was merged.'); assert.equal(await app.$('#pallist li').count(), 1); assert.deepEqual(await app.stored('friends'), before);
+});
+it('a friend needs a name', async ({phone}) => {
+  const app = await (await phone()).open(); await app.give('#pal', tempFile('sam.json', {visits: [{fips: '39007', visitedOn: '2026-01-05'}]})); await app.$('#palname').fill('   '); await app.tap('#palok');
+  assert.equal(await app.page.evaluate(() => document.activeElement.id), 'palname', 'back in the box'); assert.deepEqual(await app.stored('friends'), []); await app.tap('#palno'); assert.equal(await app.$('#whose').count(), 0); assert.deepEqual(await app.stored('friends'), []);
+});

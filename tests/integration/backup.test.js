@@ -20,6 +20,10 @@ it('closing the share sheet is not a backup, and a slow one asks for another tap
   await fail('AbortError'); await app.tap('#zip'); await app.see('#told', 'Nothing was saved.'); await app.see('#kept', 'No backup yet.');
   await fail('NotAllowedError'); await app.tap('#zip'); await app.see('#zip', 'Save backup file'); await app.tap('#zip'); await app.see('#told', /^Made /); await app.see('#zip', 'Back up');
 });
+it('the second tap saves the file that was already made, and the app knows what came after it', async ({phone}) => {
+  const app = await (await phone()).open(); await app.mark('39049'); await app.page.evaluate(() => { self.shareFails = 'NotAllowedError'; }); await app.tap('#zip'); await app.see('#zip', 'Save backup file'); await app.mark('39097'); await app.tap('#zip'); await app.see('#told', /^Made /);
+  assert.deepEqual(open(tempFile('second.zip', await app.shared())).data.visits.map(v => v.fips), ['39049']); await app.see('#kept', /1 visit has changed since\.$/);
+});
 it('five visits without a backup brings a reminder', async ({phone}) => {
   const app = await (await phone()).open(); for (const f of ['39001', '39003', '39005', '39007']) await app.mark(f); await app.see('#note', '84 to go.'); await app.mark('39009'); await app.see('#note', /^5 visits aren't backed up\./);
   await app.tap('#backup'); await until(() => app.$('#zip').evaluate(e => { const r = e.getBoundingClientRect(); return r.top > 0 && r.bottom < innerHeight; }), true, 'Back up is on screen'); await app.backup(); await app.see('#note', '83 to go.');
