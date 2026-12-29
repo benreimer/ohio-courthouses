@@ -4,5 +4,5 @@
     "strict": true, "noUncheckedIndexedAccess": true, "noUnusedLocals": true, "noUnusedParameters": true, "erasableSyntaxOnly": true,
     "allowJs": true, "allowImportingTsExtensions": true, "noEmit": true, "skipLibCheck": true, "types": []
   },
-  "include": ["app/*.ts", "app/*.tsx"]
+  "include": ["app/*.ts", "app/*.tsx", "tests/types/*.ts"]
 }

@@ -1,0 +1,52 @@
+// County codes and place IDs look alike, and on the phone both are plain text. Every line marked @ts-expect-error is a mix-up that has to stop "npm run types".
+// If one of them ever gets past, TypeScript says its mark isn't needed, and that stops it too. Nothing in here is run.
+import {courthouse, secondBuilding, type CountyCode, type PlaceId} from '../../app/ids.ts';
+import {friendsAt} from '../../app/places.ts';
+import {planRestore} from '../../app/logic.ts';
+import {saveVisit} from '../../app/store.ts';
+import {shared} from '../../app/state.ts';
+import type {CardActions, MapActions} from '../../app/actions.ts';
+import type {Friend, Visit} from '../../app/types.ts';
+declare const county: CountyCode, place: PlaceId, visit: Visit, friend: Friend, card: CardActions, map: MapActions, backup: Parameters<typeof planRestore>[0];
+const {visits, byCode, adding} = shared.get();
+
+/* ---------- each one where it belongs ---------- */
+shared.openCounty(county, 'list'); map.open(county); byCode.get(county);
+shared.saveVisit(place, visit); saveVisit(place, visit); card.save(place, visit); visits.get(place); adding.get(place); friend.visits[place]; friendsAt({friends: [friend]}, place);
+visits.get(courthouse(county)); visits.get(secondBuilding(county)); planRestore(backup, byCode, visits);
+
+/* ---------- a county where a place belongs ---------- */
+// @ts-expect-error
+shared.saveVisit(county, visit);
+// @ts-expect-error
+saveVisit(county, visit);
+// @ts-expect-error
+card.save(county, visit);
+// @ts-expect-error
+visits.get(county);
+// @ts-expect-error
+adding.get(county);
+// @ts-expect-error
+friend.visits[county];
+// @ts-expect-error
+friendsAt({friends: [friend]}, county);
+
+/* ---------- a place where a county belongs ---------- */
+// @ts-expect-error
+shared.openCounty(place, 'map');
+// @ts-expect-error
+map.open(place);
+// @ts-expect-error
+byCode.get(place);
+// @ts-expect-error
+courthouse(place);
+// @ts-expect-error
+secondBuilding(place);
+// @ts-expect-error
+planRestore(backup, visits, byCode);
+
+/* ---------- plain text, which could be anything ---------- */
+// @ts-expect-error
+shared.openCounty('39049', 'list');
+// @ts-expect-error
+visits.get('39049');

@@ -1,0 +1,20 @@
+// The two kinds of ID, and what they look like. Saved visits and backups hold them, so these can't change.
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {by, adams, delaware} from './made-up.js';
+const load = () => import('../../app/ids.ts');
+
+test('a courthouse goes by its county code, and a second building by the code with -2, as on every phone so far', async () => {
+  const {courthouse, secondBuilding} = await load(); assert.equal(courthouse('39041'), '39041'); assert.equal(secondBuilding('39041'), '39041-2');
+});
+test('second buildings are not counted', async () => {
+  const {counted, placesIn} = await load(); assert.deepEqual(['39041', '39041-2'].map(counted), [true, false]); assert.deepEqual(placesIn({39041: 1, '39041-2': 2}).filter(counted), ['39041']);
+});
+test('only real counties, and their second buildings, are accepted', async () => {
+  const {known} = await load(); assert.equal(known('39001', by), true); assert.equal(known('39041-2', by), true);
+  for (const bad of ['39002', '39002-2', '39001-3', '', '-2', undefined, null, 39001]) assert.equal(known(bad, by), false, String(bad));
+});
+test('a county is looked up by a code from a file, whatever that turns out to be', async () => {
+  const {countyIn} = await load(); assert.equal(countyIn('39001', by), adams); assert.equal(countyIn('39041', by), delaware);
+  for (const bad of ['39041-2', '99999', '', undefined, null, 39001, {}]) assert.equal(countyIn(bad, by), undefined, String(bad));
+});

@@ -13,6 +13,11 @@ test('all 88 counties, once each, with a courthouse', () => {
   assert.deepEqual(counties.map(c => c.fips), codes); assert.deepEqual(sites.map(c => c.fips), codes);
   assert.equal(new Set(counties.map(c => c.county)).size, 88);
 });
+test('the number of counties the app counts toward is the number in the list', async () => {
+  const {COUNTIES, nearOhio} = await import('../../app/ohio.ts'); assert.equal(COUNTIES, counties.length);
+  for (const s of sites) assert.ok(nearOhio(...s.main.at), s.fips); for (const [n, lat, lng] of towns) assert.ok(nearOhio(lat, lng), n);
+  for (const [lat, lng] of [[28.5, -81.4], [40, -74], [40, -91], [46, -83]]) assert.equal(nearOhio(lat, lng), false); assert.equal(nearOhio('40', -83), false); assert.equal(nearOhio(undefined, undefined), false);
+});
 test('every building has a name and a full address', () => {
   for (const s of sites) for (const b of [s.main, ...(s.also || [])]) {
     assert.ok(b.name && b.street && b.city, s.fips); assert.match(b.zip, /^4[3-5]\d{3}$/, b.name); assert.ok(b.built || b.use, b.name);

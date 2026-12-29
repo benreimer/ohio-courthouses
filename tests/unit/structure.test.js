@@ -19,3 +19,9 @@ test('nothing changes the screen behind React', () => {
 });
 test('main.js only starts things', () => { assert.ok(code['main.js'].split('\n').filter(l => l.trim()).length < 40); });
 test('only location.ts asks the phone where it is', () => { assert.deepEqual(using(/geolocation/), ['location.ts']); });
+test('the rules and storage are TypeScript: only the two files that start things are plain JavaScript', () => { assert.deepEqual(Object.keys(code).filter(f => f.endsWith('.js')), ['main.js', 'sw.js']); });
+test('only ids.ts knows what an ID looks like, and nothing else turns plain text into one', () => { assert.deepEqual(using(/'-2'|`[^`]*-2`/), ['ids.ts']); assert.deepEqual(using(/\bas (string as )?(CountyCode|PlaceId)\b/), ['ids.ts']); });
+test('what is kept has its own file, so the rules and storage never lean on a file about the screen', () => {
+  for (const f of ['ids.ts', 'types.ts', 'logic.ts', 'store.ts', 'zip.ts', 'ohio.ts']) { assert.ok(code[f], `${f} is missing`); assert.doesNotMatch(code[f], /from '\.\/(\w*View|state|actions|screens)\.tsx?'/, f); }
+});
+test('the size and the edges of Ohio are written down once', () => { assert.deepEqual(using(/\b88\b/).filter(f => f !== 'changes.ts'), ['ohio.ts']); assert.deepEqual(using(/-90\b.*-75\b/), ['ohio.ts']); });
