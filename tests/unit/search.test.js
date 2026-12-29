@@ -1,0 +1,27 @@
+// Which search goes with what is showing, and the rules that hold for every kind. What one kind answers is in near.test.js and trips.test.js.
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {counties, north, visit} from './made-up.js';
+const load = () => import('../../app/showing.ts'), plain = () => import('../../app/search.ts'), placed = async () => (await import('../../app/places.ts')).placesOf({counties: counties.map((c, i) => ({...c, main: {...c.main, at: north([40, -83], [30, 5, 90][i])}})), visits: new Map([['39041', visit('2026-01-02')]]), friends: new Map(), goal: 'mine'});
+const loop = {id: 'oh-loop-test', name: 'Test loop', hours: [2, 3], stops: [['39161', 30, 41], ['39041', 25, 42]]}, trips = [loop], near = {miles: 50, lat: 40, lng: -83, label: 'Lima', gps: false, setAt: ''};
+const KINDS = {'all of Ohio': {showing: {what: 'ohio'}}, 'near me': {showing: {what: 'near'}}, 'near me, with no starting point yet': {showing: {what: 'near'}, near: {miles: 50}}, 'the list of trips': {showing: {what: 'trips'}}, 'a trip': {showing: {what: 'trip', id: loop.id, from: '39161'}}, 'a trip the app does not have': {showing: {what: 'trip', id: 'gone', from: '39161'}}};
+const search = async (o, places) => (await load()).searchOf({near, trips, ...o}, places ?? await placed()), names = (s, places) => places.filter(s.includes).sort(s.order).map(p => p.county);
+
+test('what is showing decides which places there are, and in what order', async () => {
+  const places = await placed(), got = {}; for (const [name, o] of Object.entries(KINDS)) got[name] = names(await search(o, places), places);
+  assert.deepEqual(got, {'all of Ohio': ['Adams', 'Delaware', 'Van Wert'], 'near me': ['Delaware', 'Adams'], 'near me, with no starting point yet': ['Adams', 'Delaware', 'Van Wert'], 'the list of trips': ['Adams', 'Delaware', 'Van Wert'], 'a trip': ['Van Wert', 'Delaware'], 'a trip the app does not have': ['Adams', 'Delaware', 'Van Wert']});
+});
+test('a trip starts at the stop that was chosen, and the starting point of near me does not matter to it', async () => {
+  const places = await placed(), s = await search({showing: {what: 'trip', id: loop.id, from: '39041'}, near: {miles: 1}}, places); assert.deepEqual(names(s, places), ['Delaware', 'Van Wert']); assert.equal(s.map.circle, null);
+});
+test('all of Ohio leaves nothing out, says nothing extra and draws nothing, and only it has the search box', async () => {
+  const {EVERYWHERE} = await plain(), places = await placed(); for (const [name, o] of Object.entries(KINDS)) { const s = await search(o, places); assert.equal(s === EVERYWHERE, !['near me', 'a trip'].includes(name), name); assert.equal(s.byName, s === EVERYWHERE, name); }
+  for (const p of places) assert.deepEqual([EVERYWHERE.includes(p), EVERYWHERE.label(p), EVERYWHERE.number(p), EVERYWHERE.fact(p)], [true, '', '', '']); assert.deepEqual([EVERYWHERE.after, EVERYWHERE.empty('all', true), EVERYWHERE.empty('done', false), EVERYWHERE.map], ['', '', '', {circle: null, loop: [], next: null}]);
+});
+for (const [name, o] of Object.entries(KINDS)) test(`${name}: every question has an answer for every place, before the map has loaded too`, async () => {
+  for (const places of [[], await placed()]) {
+    const s = await search(o, places), inside = places.filter(s.includes); for (const p of places) for (const ask of ['label', 'number', 'fact']) assert.equal(typeof s[ask](p), 'string', ask); for (const tab of ['all', 'todo', 'done']) for (const ready of [true, false]) assert.equal(typeof s.empty(tab, ready), 'string'); assert.equal(typeof s.after, 'string');
+    for (const a of inside) for (const b of inside) assert.ok(Number.isFinite(s.order(a, b)) && Math.sign(s.order(a, b)) === -Math.sign(s.order(b, a)), 'an order that can be trusted');
+    assert.deepEqual(s.map.loop.filter(id => !inside.some(p => p.id === id)), [], 'the line only goes to places that are shown'); if (s.map.next) assert.ok(s.map.loop.includes(s.map.next)); if (!s.byName) for (const p of inside) assert.notEqual(s.label(p), '', 'a row says how far');
+  }
+});

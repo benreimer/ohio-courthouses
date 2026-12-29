@@ -1,10 +1,11 @@
 // Near me: asking the phone where it is, and what the panel says.
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
+import {north} from './made-up.js';
 const load = () => import('../../app/nearView.ts'), find = async (...a) => (await import('../../app/location.ts')).findMe(...a), wait = ms => new Promise(ok => setTimeout(ok, ms));
 const answers = (latitude, longitude) => ({getCurrentPosition: ok => setTimeout(() => ok({coords: {latitude, longitude}}), 1)}), refuses = code => ({getCurrentPosition: (ok, no) => setTimeout(() => no({code}), 1)});
 const towns = [['Columbus', 39.9612, -82.9988], ['Findlay', 41.04, -83.65]], near = {on: true, miles: 50, lat: 39.96, lng: -83, label: 'where you are', gps: true, setAt: '2026-01-05T15:04:00.000Z'}, now = new Date('2026-01-07T12:00:00');
-const place = (county, miles, been = false) => ({id: county, county, seat: '', visit: null, friends: [], been, miles});
+const place = (county, miles, been = false) => ({id: county, county, seat: '', at: north([near.lat, near.lng], miles), visit: null, friends: [], been});
 
 test('where the phone is, to about three feet', async () => { assert.deepEqual(await find(answers(39.9612 + 3.4e-5, -82.9988 - 7.7e-5)), {lng: -82.99888, lat: 39.96123}); });
 test('asks for a fresh and exact place', async () => { let asked; await find({getCurrentPosition: (ok, no, how) => { asked = how; ok({coords: {latitude: 40, longitude: -83}}); }}); assert.deepEqual(asked, {enableHighAccuracy: true, timeout: 12000, maximumAge: 0}); });
@@ -25,3 +26,19 @@ test('the hint: a problem first, then what to do, then where you were found', as
 });
 test('only a real move is worth moving the map for', async () => { const {moved} = await load(); assert.equal(moved(near, {lat: 39.961, lng: -83}), false); assert.equal(moved(near, {lat: 39.97, lng: -83}), true); assert.equal(moved({...near, gps: false}, {lat: 39.96, lng: -83}), true, 'it was a town before'); assert.equal(moved({on: true, miles: 50}, {lat: 39.96, lng: -83}), true); });
 test('whether the starting point is still the one it was', async () => { const {sameStart} = await load(); assert.equal(sameStart(near, {...near, miles: 10}), true); for (const o of [{lat: 40}, {lng: -82}, {on: false}, {gps: false, label: 'Columbus'}]) assert.equal(sameStart(near, {...near, ...o}), false); });
+
+/* ---------- near me as a search: what the list, the map and the card ask it ---------- */
+const from = (places, o = {}) => load().then(v => v.nearSearch({...near, ...o}, places)), three = [place('Adams', 60), place('Franklin', 3, true), place('Madison', 25.4)], [adams, franklin, madison] = three;
+test('near me stops at the edge, sorts by distance, and says how far', async () => {
+  const s = await from(three); assert.deepEqual(three.map(s.includes), [false, true, true]); assert.deepEqual([...three].sort(s.order), [franklin, madison, adams]); assert.deepEqual(three.map(s.label), ['60 mi', '3 mi', '25 mi']); assert.deepEqual(three.map(s.number), ['', '', '']); assert.equal(s.byName, false); assert.equal(s.after, '');
+  assert.equal((await from(three, {miles: 25})).includes(madison), false); assert.equal((await from(three, {miles: 26})).includes(madison), true); assert.equal(s.fact(madison), '25 miles from where you are.'); assert.equal((await from(three, {label: 'Lima'})).fact(place('Adams', 60)), '60 miles from Lima.', 'also when it is too far for the list');
+});
+test('near me draws a circle, and nothing else', async () => { const {map} = await from(three, {miles: 30}); assert.deepEqual([map.circle.lat, map.circle.lng, map.circle.miles], [39.96, -83, 30]); assert.deepEqual([map.loop, map.next], [[], null]); });
+test('near me says what is left when nothing is in range', async () => {
+  const s = await from(three, {miles: 10}), all = await from(three.map(p => ({...p, been: true})), {miles: 1}), words = 'Nothing left to visit in this range. The closest one left is Madison County, 25 miles away.'; assert.equal(s.empty('todo', true), words); assert.equal(s.empty('all', true), words);
+  assert.equal(s.empty('done', true), 'No visits in this range yet.'); assert.equal(s.empty('done', false), 'No visits in this range yet.'); assert.equal(all.empty('todo', true), '', 'the list has its own words when every one is visited');
+});
+test('near me is on for its panel only while it is what is showing', async () => {
+  const {nearOf, nearing} = await load(), {on, ...rest} = near; assert.deepEqual(nearOf({showing: {what: 'near'}, near: rest}), near); for (const what of ['ohio', 'trips', 'trip']) assert.deepEqual(nearOf({showing: {what}, near: rest}), {...near, on: false}); assert.equal(nearing(near), true); assert.equal(nearing({...near, on: false}), false); assert.equal(nearing({on: true, miles: 50}), false, 'no starting point yet');
+});
+test('a spot on the map is named after the closest town', async () => { const {spotLabel} = await load(); assert.equal(spotLabel(towns, {lat: 40, lng: -83}), 'your spot near Columbus'); assert.equal(spotLabel([], {lat: 40, lng: -83}), 'your spot'); });

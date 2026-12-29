@@ -10,7 +10,7 @@ test('only state.ts saves, so no screen can change what is kept behind the other
 });
 test('only store.ts talks to the database', () => { assert.deepEqual(using(/\bindexedDB\b/), ['store.ts']); });
 test('React starts in one place', () => { assert.deepEqual(using(/\bcreateRoot\(/), ['screens.tsx']); assert.equal(code['screens.tsx'].match(/\.render\(/g).length, 1, 'one drawing for every part'); });
-test('the rules and the shared data know nothing about the screen', () => { for (const f of ['logic.ts', 'ids.ts', 'ohio.ts', 'places.ts', 'listView.ts', 'friendsView.ts', 'backupView.ts', 'askView.ts', 'cardView.ts', 'nearView.ts', 'tripView.ts', 'mapView.ts', 'headerView.ts', 'location.ts', 'note.ts', 'state.ts', 'store.ts']) { assert.ok(code[f], `${f} is missing`); assert.doesNotMatch(code[f], /\bdocument\b|from 'react/, f); } });
+test('the rules and the shared data know nothing about the screen', () => { for (const f of ['logic.ts', 'ids.ts', 'ohio.ts', 'places.ts', 'listView.ts', 'friendsView.ts', 'backupView.ts', 'askView.ts', 'cardView.ts', 'nearView.ts', 'tripView.ts', 'search.ts', 'showing.ts', 'mapView.ts', 'headerView.ts', 'location.ts', 'note.ts', 'state.ts', 'store.ts']) { assert.ok(code[f], `${f} is missing`); assert.doesNotMatch(code[f], /\bdocument\b|from 'react/, f); } });
 test('React draws the whole screen: the page only holds the styles and a place to start', () => {
   const page = fs.readFileSync(new URL('index.html', app), 'utf8'), body = page.slice(page.indexOf('<body>')); assert.deepEqual([...body.matchAll(/ id="([^"]+)"/g)].map(m => m[1]), ['screen']); assert.doesNotMatch(body, /<style|<svg|<button|<input/);
 });
@@ -25,3 +25,9 @@ test('what is kept has its own file, so the rules and storage never lean on a fi
   for (const f of ['ids.ts', 'types.ts', 'logic.ts', 'store.ts', 'zip.ts', 'ohio.ts']) { assert.ok(code[f], `${f} is missing`); assert.doesNotMatch(code[f], /from '\.\/(\w*View|state|actions|screens)\.tsx?'/, f); }
 });
 test('the size and the edges of Ohio are written down once', () => { assert.deepEqual(using(/\b88\b/).filter(f => f !== 'changes.ts'), ['ohio.ts']); assert.deepEqual(using(/-90\b.*-75\b/), ['ohio.ts']); });
+test('the list, the map and the card only ask the search, so they never know which kind it is', () => {   // the ids are names on the page, and the tests of the whole app go by them
+  for (const f of ['search.ts', 'listView.ts', 'List.tsx', 'OhioMap.tsx', 'mapView.ts', 'cardView.ts', 'Card.tsx', 'places.ts']) assert.doesNotMatch(code[f]?.replace(/\/\*[^]*?\*\//g, '').replace(/ id="[^"]*"/g, '') ?? 'trip', /\bnear(?!est)|Near(?!est)|trip/i, f);
+});
+test('each kind of search is chosen in one place, and has its panel in one place', () => {
+  assert.deepEqual(using(/\b(nearSearch|tripSearch)\(/).sort(), ['nearView.ts', 'showing.ts', 'tripView.ts']); assert.deepEqual(using(/<(NearMe|Trips)\b/), ['screens.tsx']); assert.doesNotMatch(code['showing.ts'], /default:/, 'so TypeScript finds a kind that was forgotten');
+});

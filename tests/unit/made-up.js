@@ -8,6 +8,8 @@ export const delaware = {fips: '39041', county: 'Delaware', seat: 'Delaware', ma
 export const vanWert = {fips: '39161', county: 'Van Wert', seat: 'Van Wert', main: building('Van Wert County Courthouse', 'Van Wert')};
 export const counties = [adams, delaware, vanWert], by = new Map(counties.map(c => [c.fips, c]));
 
+export const north = ([lat, lng], miles) => [lat + miles / (3958.8 * Math.PI / 180), lng];   // a place that many miles away
+
 export const early = '2026-01-01T10:00:00.000Z', late = '2026-02-01T10:00:00.000Z';
 export const me = 'u-0123456789abcdef';
 export const jpeg = (...rest) => new Uint8Array([0xff, 0xd8, 0xff, ...rest]);

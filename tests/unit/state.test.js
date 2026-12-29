@@ -15,17 +15,17 @@ async function start({visits = [], friends = [], settings = {me}} = {}) {   // t
 const wait = ms => new Promise(ok => setTimeout(ok, ms));
 
 test('before anything has loaded there is nothing to show, and nothing is claimed', async () => {
-  const s = (await load()).makeShared(store).get(); assert.deepEqual([s.counties.length, s.towns.length, s.visits.size, s.friends.size, s.ready, s.trouble, s.open, s.goal, s.lastBackup, s.update, s.adding.size, s.picking, s.fit], [0, 0, 0, 0, false, '', null, 'mine', '', false, 0, false, 0]); assert.deepEqual(s.near, {on: false, miles: 50});
+  const s = (await load()).makeShared(store).get(); assert.deepEqual([s.counties.length, s.towns.length, s.visits.size, s.friends.size, s.ready, s.trouble, s.open, s.goal, s.lastBackup, s.update, s.adding.size, s.picking, s.fit], [0, 0, 0, 0, false, '', null, 'mine', '', false, 0, false, 0]); assert.deepEqual([s.near, s.showing], [{miles: 50}, {what: 'ohio'}]);
 });
 test('opening reads everything the phone has, in one go', async () => {
-  const near = {on: true, miles: 30, lat: 40, lng: -83, label: 'Lima', gps: false, setAt: ''}, s = await start({visits: [['39001', visit('2026-01-02', 'Hi', ['p-abc123'])], ['39041-2', visit('2026-01-03')]], friends: [sam], settings: {me, goal: 'all', mapsApp: 'waze', lastBackup: late, near}});
-  const d = s.get(); assert.deepEqual([...d.visits], [['39001', visit('2026-01-02', 'Hi', ['p-abc123'])], ['39041-2', visit('2026-01-03')]]); assert.deepEqual([...d.friends.values()], [sam]); assert.deepEqual([d.me, d.goal, d.mapsApp, d.lastBackup, d.near, d.ready, d.trouble], [me, 'all', 'waze', late, near, true, '']); assert.deepEqual(kept, [], 'nothing had to be saved');
+  const near = {on: true, miles: 30, lat: 40, lng: -83, label: 'Lima', gps: false, setAt: ''}, {on, ...spot} = near, s = await start({visits: [['39001', visit('2026-01-02', 'Hi', ['p-abc123'])], ['39041-2', visit('2026-01-03')]], friends: [sam], settings: {me, goal: 'all', mapsApp: 'waze', lastBackup: late, near}});
+  const d = s.get(); assert.deepEqual([...d.visits], [['39001', visit('2026-01-02', 'Hi', ['p-abc123'])], ['39041-2', visit('2026-01-03')]]); assert.deepEqual([...d.friends.values()], [sam]); assert.deepEqual([d.me, d.goal, d.mapsApp, d.lastBackup, d.near, d.showing, d.ready, d.trouble], [me, 'all', 'waze', late, spot, {what: 'near'}, true, '']); assert.deepEqual(kept, [], 'nothing had to be saved');
   assert.equal(d.fit, 1, 'the map goes to near me'); assert.equal((await start({settings: {me, near: {on: false, miles: 50}}})).get().fit, 0, 'and stays when it is off');
   const again = (await load()).makeShared(store); again.setPlaces(counties, towns); let told = 0; again.watch(() => told++); await again.load(); assert.equal(told, 1);
 });
 test('odd things on the phone are left out, and a phone with no id gets one that is kept', async () => {
   const s = await start({visits: [['99999', visit('2026-01-02')], ['39001', visit('sometime')], ['39161', visit('2026-01-04')]], settings: {goal: 'theirs', mapsApp: 'constructor', lastBackup: 'yesterday', near: 5, me: 'x'}}), d = s.get();
-  assert.deepEqual([...d.visits.keys()], ['39161']); assert.deepEqual([d.goal, d.lastBackup, d.near.on, d.near.miles], ['mine', '', false, 50]); assert.ok(['apple', 'google'].includes(d.mapsApp)); assert.match(d.me, /^u-[0-9a-f]{16}$/); assert.deepEqual(kept, [['me', d.me]]);
+  assert.deepEqual([...d.visits.keys()], ['39161']); assert.deepEqual([d.goal, d.lastBackup, d.near, d.showing], ['mine', '', {miles: 50}, {what: 'ohio'}]); assert.ok(['apple', 'google'].includes(d.mapsApp)); assert.match(d.me, /^u-[0-9a-f]{16}$/); assert.deepEqual(kept, [['me', d.me]]);
 });
 test('if the phone cannot be read, the app says so and nothing counts as loaded', async () => {
   db.refuse = 9; const s = (await load()).makeShared(store); s.setPlaces(counties, towns); await s.load(); assert.equal(s.get().ready, false); assert.match(s.get().trouble, /won't let the app save visits/); assert.equal(s.get().visits.size, 0);
@@ -95,8 +95,9 @@ test('choices are kept on the phone', async () => {
   const s = await start(); s.setGoal('all'); s.useMapsApp('waze'); s.backedUp(late); assert.deepEqual([s.get().goal, s.get().mapsApp, s.get().lastBackup], ['all', 'waze', late]); assert.deepEqual(kept, [['goal', 'all'], ['mapsApp', 'waze'], ['lastBackup', late]]);
 });
 test('the starting point is put right at once, and written once the slider stops', async () => {
-  const s = await start(); for (const miles of [10, 20, 30]) s.moveNear({on: true, miles}); assert.deepEqual(s.get().near, {on: true, miles: 30}); assert.deepEqual(kept, []); await wait(500); assert.deepEqual(kept, [['near', {on: true, miles: 30}]]);
-  s.moveNear({lat: 40.5, lng: -83.5, label: 'Marion', gps: false, setAt: ''}); assert.deepEqual(s.get().near, {on: true, miles: 30, lat: 40.5, lng: -83.5, label: 'Marion', gps: false, setAt: ''}); s.moveNear({miles: 900}); assert.equal(s.get().near.miles, 50);
+  const s = await start(); for (const miles of [10, 20, 30]) s.moveNear({on: true, miles}); assert.deepEqual([s.get().near, s.get().showing], [{miles: 30}, {what: 'near'}]); assert.deepEqual(kept, []); await wait(500); assert.deepEqual(kept, [['near', {on: true, miles: 30}]]);
+  s.moveNear({lat: 40.5, lng: -83.5, label: 'Marion', gps: false, setAt: ''}); assert.deepEqual(s.get().near, {miles: 30, lat: 40.5, lng: -83.5, label: 'Marion', gps: false, setAt: ''}); s.moveNear({miles: 900}); assert.equal(s.get().near.miles, 50);
+  s.moveNear({on: false}); assert.deepEqual(s.get().showing, {what: 'ohio'}); await wait(500); assert.deepEqual(kept.at(-1), ['near', {on: false, miles: 50, lat: 40.5, lng: -83.5, label: 'Marion', gps: false, setAt: ''}], 'off, with its place kept');
 });
 
 test('the map is told to show near me again, except after a small move', async () => {
@@ -110,19 +111,22 @@ test('waiting for a tap on the map closes the card, and ends with a starting poi
 
 const loop = {id: 'oh-loop-test', name: 'Test loop', hours: [2, 3], stops: [['39001', 60, 70], ['39161', 30, 41], ['39041', 25, 42]]}, trips = [loop];
 async function onTrips(settings = {}) { for (const [id, value] of Object.entries({me, ...settings})) await store.setSetting(id, value); kept.length = 0; const s = (await load()).makeShared(store); s.setPlaces(counties, towns, trips); await s.load(); return s; }
-const here = {on: true, miles: 30, lat: 40, lng: -83, label: 'Lima', gps: false, setAt: ''}, tripNow = s => [s.get().planning, s.get().trip];
+const here = {on: true, miles: 30, lat: 40, lng: -83, label: 'Lima', gps: false, setAt: ''}, {on: _, ...lima} = here, now = s => s.get().showing, OHIO = {what: 'ohio'}, NEAR = {what: 'near'}, TRIPS = {what: 'trips'}, on = from => ({what: 'trip', id: loop.id, from});
 test('planning a trip, opening one, starting it somewhere else and closing it', async () => {
-  const s = await onTrips(), n = () => s.get().fit; assert.deepEqual(tripNow(s), [false, null]); s.planTrip(); assert.deepEqual(tripNow(s), [true, null]); let was = n(); s.openTrip(loop.id); assert.deepEqual(tripNow(s), [false, {id: loop.id, from: '39001'}]); assert.equal(n(), was + 1, 'the map goes to it'); assert.deepEqual(kept.at(-1), ['trip', {id: loop.id, from: '39001'}]);
-  was = n(); s.startTripAt('39041'); assert.deepEqual(s.get().trip, {id: loop.id, from: '39041'}); assert.equal(n(), was, 'the same loop, so the map stays'); assert.deepEqual(kept.at(-1), ['trip', {id: loop.id, from: '39041'}]); s.closeTrip(); assert.deepEqual(tripNow(s), [false, null]); assert.equal(n(), was + 1); assert.deepEqual(kept.at(-1), ['trip', null]);
-  s.openTrip('oh-loop-gone'); assert.equal(s.get().trip, null, 'only a trip the app has'); s.startTripAt('39041'); assert.equal(s.get().trip, null, 'nothing to start');
+  const s = await onTrips(), n = () => s.get().fit; assert.deepEqual(now(s), OHIO); s.planTrip(); assert.deepEqual(now(s), TRIPS); let was = n(); s.openTrip(loop.id); assert.deepEqual(now(s), on('39001')); assert.equal(n(), was + 1, 'the map goes to it'); assert.deepEqual(kept.at(-1), ['trip', {id: loop.id, from: '39001'}]);
+  was = n(); s.startTripAt('39041'); assert.deepEqual(now(s), on('39041')); assert.equal(n(), was, 'the same loop, so the map stays'); assert.deepEqual(kept.at(-1), ['trip', {id: loop.id, from: '39041'}]); s.closeTrip(); assert.deepEqual(now(s), OHIO); assert.equal(n(), was + 1); assert.deepEqual(kept.at(-1), ['trip', null]);
+  s.openTrip('oh-loop-gone'); assert.deepEqual(now(s), OHIO, 'only a trip the app has'); s.startTripAt('39041'); assert.deepEqual(now(s), OHIO, 'nothing to start'); s.openTrip(loop.id); s.planTrip(); assert.deepEqual([now(s), kept.at(-1)], [TRIPS, ['trip', null]], 'back to all the trips');
 });
-test('a trip and near me are never on together, whichever comes second', async () => {
-  const s = await onTrips({near: here}); s.openCounty('39001', 'list'); s.planTrip(); assert.deepEqual([s.get().near, s.get().open], [{...here, on: false}, null], 'near me goes off, and keeps its place'); assert.deepEqual(kept.filter(k => k[0] === 'near').at(-1), ['near', {...here, on: false}], 'and stays off when the app is opened again');
-  s.openTrip(loop.id); s.moveNear({on: true}); assert.deepEqual(tripNow(s), [false, null]); assert.equal(s.get().near.on, true); assert.deepEqual(kept.filter(k => k[0] === 'trip').at(-1), ['trip', null]); s.planTrip(); s.moveNear({on: true}); assert.deepEqual(tripNow(s), [false, null]);
+test('one thing is showing at a time, whichever comes second', async () => {
+  const s = await onTrips({near: here}); assert.deepEqual(now(s), NEAR); s.openCounty('39001', 'list'); s.planTrip(); assert.deepEqual([now(s), s.get().near, s.get().open], [TRIPS, lima, null], 'near me goes off, and keeps its place'); assert.deepEqual(kept.filter(k => k[0] === 'near'), [['near', {...here, on: false}]], 'and stays off when the app is opened again');
+  s.openTrip(loop.id); s.moveNear({on: true}); assert.deepEqual(now(s), NEAR); assert.deepEqual(kept.filter(k => k[0] === 'trip').at(-1), ['trip', null]); s.planTrip(); s.moveNear({on: true}); assert.deepEqual(now(s), NEAR); s.openTrip(loop.id); assert.deepEqual([now(s), kept.filter(k => k[0] === 'near').at(-1)], [on('39001'), ['near', {...here, on: false}]]);
   s.aim(true); s.planTrip(); assert.equal(s.get().picking, false, 'a tap is no longer waited for');
 });
+test('near me can change without coming on, and turning it off leaves a trip alone', async () => {
+  const s = await onTrips(); s.openTrip(loop.id); kept.length = 0; s.moveNear({miles: 20}); s.moveNear({on: false}); assert.deepEqual([now(s), s.get().near], [on('39001'), {miles: 20}]); await wait(500); assert.deepEqual(kept, [['near', {on: false, miles: 20}]], 'and the trip is not saved again');
+});
 test('an open trip is there again after closing the app, and an odd one is not', async () => {
-  let s = await onTrips({trip: {id: loop.id, from: '39161'}, near: here}); assert.deepEqual(tripNow(s), [false, {id: loop.id, from: '39161'}]); assert.equal(s.get().near.on, false, 'the app was closed before near me was written as off'); assert.equal(s.get().fit, 1); s = await onTrips({trip: {id: 'oh-loop-gone', from: '39161'}, near: {on: false, miles: 50}}); assert.deepEqual(tripNow(s), [false, null]); assert.equal(s.get().fit, 0);
+  let s = await onTrips({trip: {id: loop.id, from: '39161'}, near: here}); assert.deepEqual([now(s), s.get().near], [on('39161'), lima], 'the app was closed before near me was written as off'); assert.equal(s.get().fit, 1); s = await onTrips({trip: {id: 'oh-loop-gone', from: '39161'}, near: {on: false, miles: 50}}); assert.deepEqual(now(s), OHIO); assert.equal(s.get().fit, 0);
 });
 
 // One line for each action. Everything below holds for all of them.
