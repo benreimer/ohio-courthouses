@@ -1,0 +1,98 @@
+// The data every screen shares, and the actions that change it. No browser: storage is the real file on a stand-in database.
+import {test, beforeEach} from 'node:test';
+import assert from 'node:assert/strict';
+import {fakeDb} from './fake-db.js';
+import {counties, visit, early, late, me, jpeg, file, plainFile} from './made-up.js';
+const load = () => import('../../app/state.ts');
+let db, store, n = 0; const kept = [], towns = [['Lima', 40.74, -84.1]], other = 'u-fedcba9876543210';
+beforeEach(async () => { db = fakeDb(); globalThis.indexedDB = db.indexedDB; kept.length = 0; const s = await import(`../../app/store.js?state${++n}`); store = {...s, setSetting: (id, value) => { kept.push([id, value]); return s.setSetting(id, value); }}; });
+const pic = id => ({id, type: 'image/jpeg', data: jpeg(1).buffer}), full = "That didn't save: the phone is out of storage.";
+const sam = {id: 'f-1', name: 'Sam', owner: other, mergedAt: early, visits: {39001: {visitedOn: '2026-01-05', notes: '', photoIds: ['f-1-p-abc123']}}};
+async function start({visits = [], friends = [], settings = {me}} = {}) {   // the app, opened on a phone that already holds these
+  for (const [id, v] of visits) await store.saveVisit(id, v); for (const f of friends) await store.saveFriend(f, {add: [pic('f-1-p-abc123')]}); for (const [id, value] of Object.entries(settings)) await store.setSetting(id, value); kept.length = 0;
+  const shared = (await load()).makeShared(store); shared.setPlaces(counties, towns); await shared.load(); return shared;
+}
+const wait = ms => new Promise(ok => setTimeout(ok, ms));
+
+test('before anything has loaded there is nothing to show, and nothing is claimed', async () => {
+  const s = (await load()).makeShared(store).get(); assert.deepEqual([s.counties.length, s.towns.length, s.visits.size, s.friends.size, s.ready, s.trouble, s.open, s.goal, s.lastBackup, s.update], [0, 0, 0, 0, false, '', '', 'mine', '', false]); assert.deepEqual(s.near, {on: false, miles: 50});
+});
+test('opening reads everything the phone has, in one go', async () => {
+  const near = {on: true, miles: 30, lat: 40, lng: -83, label: 'Lima', gps: false, setAt: ''}, s = await start({visits: [['39001', visit('2026-01-02', 'Hi', ['p-abc123'])], ['39041-2', visit('2026-01-03')]], friends: [sam], settings: {me, goal: 'all', mapsApp: 'waze', lastBackup: late, near}});
+  const d = s.get(); assert.deepEqual([...d.visits], [['39001', visit('2026-01-02', 'Hi', ['p-abc123'])], ['39041-2', visit('2026-01-03')]]); assert.deepEqual([...d.friends.values()], [sam]); assert.deepEqual([d.me, d.goal, d.mapsApp, d.lastBackup, d.near, d.ready, d.trouble], [me, 'all', 'waze', late, near, true, '']); assert.deepEqual(kept, [], 'nothing had to be saved');
+  const again = (await load()).makeShared(store); again.setPlaces(counties, towns); let told = 0; again.watch(() => told++); await again.load(); assert.equal(told, 1);
+});
+test('odd things on the phone are left out, and a phone with no id gets one that is kept', async () => {
+  const s = await start({visits: [['99999', visit('2026-01-02')], ['39001', visit('sometime')], ['39161', visit('2026-01-04')]], settings: {goal: 'theirs', mapsApp: 'constructor', lastBackup: 'yesterday', near: 5, me: 'x'}}), d = s.get();
+  assert.deepEqual([...d.visits.keys()], ['39161']); assert.deepEqual([d.goal, d.lastBackup, d.near.on, d.near.miles], ['mine', '', false, 50]); assert.ok(['apple', 'google'].includes(d.mapsApp)); assert.match(d.me, /^u-[0-9a-f]{16}$/); assert.deepEqual(kept, [['me', d.me]]);
+});
+test('if the phone cannot be read, the app says so and nothing counts as loaded', async () => {
+  db.refuse = 9; const s = (await load()).makeShared(store); s.setPlaces(counties, towns); await s.load(); assert.equal(s.get().ready, false); assert.match(s.get().trouble, /won't let the app save visits/); assert.equal(s.get().visits.size, 0);
+});
+
+test('a visit shows at once, is dated, and is on the phone when the save is done', async () => {
+  const s = await start(); const job = s.saveVisit('39001', visit('2026-01-02', 'Hi', ['p-abc123']), {add: [pic('p-abc123')]}); const v = s.get().visits.get('39001'); assert.equal(v.n, 'Hi'); assert.ok(v.at > late, 'stamped now'); assert.deepEqual(db.rows('visits'), [], 'not written yet');
+  assert.equal(await job, true); assert.equal(db.rows('visits')[0].updatedAt, v.at); assert.equal(db.rows('photos').length, 1); assert.equal(await s.saveVisit('39001', null, {drop: ['p-abc123']}), true); assert.equal(s.get().visits.size, 0); assert.deepEqual([db.rows('visits'), db.rows('photos')], [[], []]);
+});
+test('a screen told about a new photo can already ask for it', async () => {
+  const s = await start(); let asked; s.watch(() => { asked ??= store.photo('p-abc123'); }); await s.saveVisit('39001', visit('2026-01-02', '', ['p-abc123']), {add: [pic('p-abc123')]}); assert.equal((await asked)?.id, 'p-abc123');
+});
+test('a visit that could not be saved is taken back, with the reason', async () => {
+  const old = visit('2026-01-02', 'Old'), s = await start({visits: [['39001', old]]}); db.full = 'p-toobig'; const told = []; s.watch(() => told.push([s.get().visits.get('39001')?.n, s.get().trouble]));
+  assert.equal(await s.saveVisit('39001', {...old, n: 'New', p: ['p-toobig']}, {add: [pic('p-toobig')]}), false); assert.deepEqual(told, [['New', ''], ['Old', full]]); assert.deepEqual(s.get().visits.get('39001'), old);
+  assert.equal(await s.saveVisit('39041', visit('2026-01-03')), true); assert.equal(s.get().trouble, '', 'the next save that works clears it');
+});
+test('a save that fails late does not undo a newer change to the same visit', async () => {
+  const s = await start(); db.full = 'p-toobig'; const a = s.saveVisit('39001', visit('2026-01-02', 'first', ['p-toobig']), {add: [pic('p-toobig')]}), b = s.saveVisit('39001', visit('2026-01-02', 'second')); assert.deepEqual([await a, await b], [false, true]); assert.equal(s.get().visits.get('39001').n, 'second');
+});
+
+test('restore adds what is missing, keeps what is newer here, and says what it did', async () => {
+  const s = await start({visits: [['39001', visit('2026-01-02', 'Mine', [], late)]]}); const text = await s.restore(await file([{fips: '39001', visitedOn: '2026-01-01', updatedAt: early}, {fips: '39161', visitedOn: '2026-01-03', photos: [{id: 'p-abc123', file: 'photos/a.jpg'}]}], {'photos/a.jpg': jpeg(1)}));
+  assert.equal(text, '1 visit added, 1 visit already here.'); assert.equal(s.get().visits.get('39001').n, 'Mine'); assert.deepEqual(s.get().visits.get('39161').p, ['p-abc123']); assert.equal(db.rows('photos').length, 1);
+});
+test('a visit marked while a restore is being written is kept', async () => {
+  const s = await start(), job = s.restore(plainFile([{fips: '39001', visitedOn: '2026-01-01'}])); await wait(0); const mark = s.saveVisit('39161', visit('2026-01-09')); await Promise.all([job, mark]); assert.deepEqual([...s.get().visits.keys()].sort(), ['39001', '39161']);
+});
+test('a new phone carries on as the same person, and a phone with a backup of its own does not', async () => {
+  const theirs = () => file([{fips: '39001', visitedOn: '2026-01-01'}], {}, other); let s = await start(); await s.restore(await theirs()); assert.equal(s.get().me, other); assert.deepEqual(kept, [['me', other]]);
+  db = fakeDb(); globalThis.indexedDB = db.indexedDB; store = {...await import(`../../app/store.js?state${++n}`)}; s = await start({settings: {me, lastBackup: late}}); await s.restore(await theirs()); assert.equal(s.get().me, me);
+});
+test('a restore that does not fit changes nothing', async () => {
+  const s = await start({visits: [['39001', visit('2026-01-02')]]}), before = s.get().visits; db.full = 'p-toobig'; const text = await s.restore(await file([{fips: '39161', visitedOn: '2026-01-03', photos: [{id: 'p-toobig', file: 'photos/a.jpg'}]}], {'photos/a.jpg': jpeg(1)})); assert.match(text, /out of storage, so nothing was restored/); assert.equal(s.get().visits, before);
+});
+
+test('a friend is merged, merged again, renamed and removed', async () => {
+  const s = await start(), only = () => [...s.get().friends.values()]; assert.match(await s.merge(await file([{fips: '39001', visitedOn: '2026-01-05'}], {}, other), undefined, 'Sam'), /^Merged Sam's file: 1 visit/); const [first] = only(); assert.match(first.id, /^f-[0-9a-f]{8}$/); assert.deepEqual([first.name, first.owner], ['Sam', other]); assert.equal(s.get().visits.size, 0, 'yours are left alone');
+  assert.match(await s.merge(plainFile([{fips: '39161', visitedOn: '2026-01-06'}]), first, 'ignored'), /1 new, 1 removed/); assert.deepEqual([only().length, only()[0].name, only()[0].owner, Object.keys(only()[0].visits)], [1, 'Sam', other, ['39161']]);
+  assert.equal(await s.rename(only()[0], 'Samuel'), ''); assert.equal(only()[0].name, 'Samuel'); assert.equal(db.rows('friends')[0].name, 'Samuel'); assert.match(await s.remove(only()[0]), /^Removed Samuel's visits/); assert.deepEqual([only(), db.rows('friends')], [[], []]);
+  assert.match(await s.merge(plainFile([]), undefined, 'Nobody'), /nothing was merged/); assert.deepEqual(only(), []);
+});
+test('a friend that could not be saved changes nothing, and the reason is given', async () => {
+  const s = await start({friends: [sam]}), before = s.get().friends; db.full = 'f-1'; assert.match(await s.merge(plainFile([{fips: '39161', visitedOn: '2026-01-06'}]), sam, 'Sam'), /out of storage, so nothing was merged/); assert.equal(await s.rename(sam, 'Samuel'), full); assert.equal(s.get().friends, before);
+});
+
+test('choices are kept on the phone', async () => {
+  const s = await start(); s.setGoal('all'); s.useMapsApp('waze'); s.backedUp(late); assert.deepEqual([s.get().goal, s.get().mapsApp, s.get().lastBackup], ['all', 'waze', late]); assert.deepEqual(kept, [['goal', 'all'], ['mapsApp', 'waze'], ['lastBackup', late]]);
+});
+test('the starting point is put right at once, and written once the slider stops', async () => {
+  const s = await start(); for (const miles of [10, 20, 30]) s.moveNear({on: true, miles}); assert.deepEqual(s.get().near, {on: true, miles: 30}); assert.deepEqual(kept, []); await wait(500); assert.deepEqual(kept, [['near', {on: true, miles: 30}]]);
+  s.moveNear({lat: 40.5, lng: -83.5, label: 'Marion', gps: false, setAt: ''}); assert.deepEqual(s.get().near, {on: true, miles: 30, lat: 40.5, lng: -83.5, label: 'Marion', gps: false, setAt: ''}); s.moveNear({miles: 900}); assert.equal(s.get().near.miles, 50);
+});
+
+// One line for each action. Everything below holds for all of them.
+const seed = {visits: [['39001', visit('2026-01-02', 'Hi', ['p-abc123'])]], friends: [sam]};
+const ACTIONS = {
+  'places loaded': s => s.setPlaces([...counties], [...towns]), 'a visit saved': s => s.saveVisit('39161', visit('2026-01-05')), 'a visit changed': s => s.saveVisit('39001', visit('2026-01-05')), 'a visit removed': s => s.saveVisit('39001', null),
+  'a restore': async s => s.restore(plainFile([{fips: '39161', visitedOn: '2026-01-01'}])), 'a friend merged': async s => s.merge(plainFile([{fips: '39161', visitedOn: '2026-01-06'}]), undefined, 'Alex'), 'a friend merged again': async s => s.merge(plainFile([{fips: '39161', visitedOn: '2026-01-06'}]), s.get().friends.get('f-1'), 'Sam'),
+  'a friend renamed': s => s.rename(s.get().friends.get('f-1'), 'Samuel'), 'a friend removed': s => s.remove(s.get().friends.get('f-1')), 'the goal': s => s.setGoal('all'), 'the maps app': s => s.useMapsApp('waze'), 'a backup made': s => s.backedUp(late), 'near me': s => s.moveNear({on: true}), 'a county opened': s => s.openCounty('39001'), 'a new version': s => s.updateReady(),
+};
+for (const [name, act] of Object.entries(ACTIONS)) test(`${name}: the old copy is untouched, the rest stays the same, and screens are told once`, async () => {
+  const s = await start(seed), before = s.get(), was = structuredClone(before); let told = 0; const stop = s.watch(() => { told++; assert.notEqual(s.get(), before, 'the new data is there when they are told'); }); await act(s); const after = s.get();
+  assert.deepEqual(before, was, 'the old copy'); assert.notEqual(after, before); assert.equal(told, 1); let changed = 0;
+  for (const k of Object.keys(before)) { try { assert.deepEqual(after[k], before[k]); } catch { changed++; assert.notEqual(after[k], before[k]); continue; } if (name !== 'places loaded') assert.equal(after[k], before[k], `${k} did not change, so nothing about it is drawn again`); }
+  if (name !== 'places loaded') assert.ok(changed >= 1); stop(); s.openCounty('39161'); assert.equal(told, 1, 'not told after it stops watching');
+});
+test('every action is in the list above', async () => {
+  const s = (await load()).makeShared(store), covered = Object.values(ACTIONS).map(String).join(); for (const k of Object.keys(s).filter(k => !['get', 'watch', 'load'].includes(k))) assert.ok(covered.includes(`s.${k}(`), k);
+});
+test('nobody is told when nothing changed', async () => { const s = await start(); let told = 0; s.watch(() => told++); s.setGoal('mine'); s.openCounty(''); s.useMapsApp(s.get().mapsApp); assert.equal(told, 0); });
