@@ -1,25 +1,12 @@
 // The app's rules: no screen, storage or phone in here, so tests/unit can check each one directly.
 import {counted, countyIn, courthouse, placesIn, secondBuilding, type CountyCode, type PlaceId} from './ids.ts';
+import {isStamp, okDate} from './dates.ts';
 import {OHIO} from './ohio.ts';
 import {readZip} from './zip.ts';
 import type {Building, County, Friend, Near, Photo, Town, Visit} from './types.ts';
 type Codes = ReadonlyMap<CountyCode, County>;
 type Visits = ReadonlyMap<PlaceId, Visit>;
 
-/* ---------- dates ---------- */
-const pad = (n: number) => String(n).padStart(2, '0');
-export const today = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-const parts = (s: string) => s.split('-').map(Number) as [number, number, number];
-export const nice = (s: string) => { const [y, m, d] = parts(s); return new Date(y, m - 1, d).toLocaleDateString('en-US', {month: 'short', day: 'numeric', year: 'numeric'}); };
-export function when(iso: string, now = new Date()): string {
-  const d = new Date(iso); if (isNaN(+d)) return '';
-  const t = d.toLocaleTimeString('en-US', {hour: 'numeric', minute: '2-digit'});
-  return (d.toDateString() === now.toDateString() ? 'today' : d.toLocaleDateString('en-US', {month: 'short', day: 'numeric'})) + ' at ' + t;
-}
-export const isStamp = (s: unknown): s is string => typeof s === 'string' && /^\d{4}-\d\d-\d\dT/.test(s) && !isNaN(Date.parse(s));
-export const isDate = (s: unknown): s is string => typeof s === 'string' && /^\d{4}-\d\d-\d\d$/.test(s);
-const real = (s: string) => { const [y, m, d] = parts(s), t = new Date(Date.UTC(y, m - 1, d)); return t.getUTCMonth() === m - 1 && t.getUTCDate() === d; };   // no month 13 or 30 February
-export const okDate = (d: unknown): d is string => isDate(d) && real(d) && d >= '1900-01-01' && d <= today();
 
 /* ---------- courthouses ---------- */
 export const full = (b: Building) => `${b.street}, ${b.city}, OH ${b.zip}`;

@@ -36,4 +36,4 @@ test('each kind of search is chosen in one place, and has its panel in one place
 test('each file of rules has one job, and leans only on what that job needs', () => {
   assert.equal(code['logic.ts'], undefined, 'it did six jobs'); for (const [f, may] of Object.entries(RULES)) { assert.ok(code[f], `${f} is missing`); assert.deepEqual([...code[f].matchAll(/from '\.\/(\w+)\.tsx?'/g)].map(m => m[1]).filter(x => !may.includes(x)), [], f); }
 });
-test('what people are told is worded in the View files, not where things are kept or saved', () => { for (const f of ['state.ts', 'store.ts', ...Object.keys(RULES)]) assert.doesNotMatch(code[f] ?? 'missing', /"[A-Z][^"\n]* [^"\n]*\."|'[A-Z][^'\n]* [^'\n]*\.'|`[A-Z][^`\n]* [^`\n]*\.`/, f); });
+test('what people are told is worded in the View files, not where things are kept or saved', () => { for (const f of ['state.ts', 'store.ts', ...Object.keys(RULES)]) assert.deepEqual((code[f] ?? '').match(/"[A-Z][^"\n]* [^"\n]*\."|'[A-Z][^'\n]* [^'\n]*\.'|`[A-Z][^`\n]* [^`\n]*\.`/g) ?? [], [], f); });

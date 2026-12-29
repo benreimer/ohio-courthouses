@@ -1,5 +1,6 @@
 // Makes the files that leave the app: a backup, and a spreadsheet. share.ts hands them over.
-import {backupText, csv, entry, logged, photoFile, today} from './logic.ts';
+import {backupText, csv, entry, logged, photoFile} from './logic.ts';
+import {today} from './dates.ts';
 import {makeZip} from './zip.ts';
 import {photo} from './store.ts';
 import type {State} from './state.ts';

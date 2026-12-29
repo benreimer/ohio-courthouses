@@ -1,5 +1,6 @@
 // What the county card says. No screen in here, so tests/unit can check it directly.
-import {about, joined, nice, okDate} from './logic.ts';
+import {about, joined} from './logic.ts';
+import {nice, okDate} from './dates.ts';
 import {friendsAt} from './places.ts';
 import type {PlaceId} from './ids.ts';
 import type {Building, Friend, Visit} from './types.ts';

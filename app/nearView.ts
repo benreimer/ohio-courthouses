@@ -1,5 +1,6 @@
 // Near me: what its panel says, and its answers for the list, the map and the card. No screen in here, so tests/unit can check it directly.
-import {far, gap, mi, nearest, when} from './logic.ts';
+import {far, gap, mi, nearest} from './logic.ts';
+import {when} from './dates.ts';
 import type {Place} from './places.ts';
 import type {Search} from './search.ts';
 import type {State} from './state.ts';

@@ -1,5 +1,6 @@
 // Whose file is it, and what the friends list says. No screen in here, so tests/unit can check it directly.
-import {mains, when} from './logic.ts';
+import {mains} from './logic.ts';
+import {when} from './dates.ts';
 import type {Friend} from './types.ts';
 
 export const named = (friends: Friend[], name: string) => friends.find(p => p.name.toLowerCase() === name.toLowerCase());

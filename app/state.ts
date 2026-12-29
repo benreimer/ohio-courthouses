@@ -2,7 +2,8 @@
 // Nothing in here is ever changed where it is. An action puts a new copy in its place, so a screen can tell what changed by comparing.
 // What only one screen needs, such as how far the map is zoomed in, stays with that screen.
 import * as phone from './store.ts';
-import {clean, isDate, isId, isMapsApp, isStamp, mergedText, newId, oldPhotos, planMerge, planRestore, random, rec, restoredText, type BackupFile, type MapsApp} from './logic.ts';
+import {clean, isId, isMapsApp, mergedText, newId, oldPhotos, planMerge, planRestore, random, rec, restoredText, type BackupFile, type MapsApp} from './logic.ts';
+import {isDate, isStamp} from './dates.ts';
 import {known, type CountyCode, type PlaceId} from './ids.ts';
 import {nearOf} from './nearView.ts';
 import {cleanTrip} from './tripView.ts';
