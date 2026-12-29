@@ -15,7 +15,7 @@ async function start({visits = [], friends = [], settings = {me}} = {}) {   // t
 const wait = ms => new Promise(ok => setTimeout(ok, ms));
 
 test('before anything has loaded there is nothing to show, and nothing is claimed', async () => {
-  const s = (await load()).makeShared(store).get(); assert.deepEqual([s.counties.length, s.towns.length, s.visits.size, s.friends.size, s.ready, s.trouble, s.open, s.goal, s.lastBackup, s.update, s.adding.size], [0, 0, 0, 0, false, '', null, 'mine', '', false, 0]); assert.deepEqual(s.near, {on: false, miles: 50});
+  const s = (await load()).makeShared(store).get(); assert.deepEqual([s.counties.length, s.towns.length, s.visits.size, s.friends.size, s.ready, s.trouble, s.open, s.goal, s.lastBackup, s.update, s.adding.size, s.picking, s.fit], [0, 0, 0, 0, false, '', null, 'mine', '', false, 0, false, 0]); assert.deepEqual(s.near, {on: false, miles: 50});
 });
 test('opening reads everything the phone has, in one go', async () => {
   const near = {on: true, miles: 30, lat: 40, lng: -83, label: 'Lima', gps: false, setAt: ''}, s = await start({visits: [['39001', visit('2026-01-02', 'Hi', ['p-abc123'])], ['39041-2', visit('2026-01-03')]], friends: [sam], settings: {me, goal: 'all', mapsApp: 'waze', lastBackup: late, near}});
@@ -98,12 +98,21 @@ test('the starting point is put right at once, and written once the slider stops
   s.moveNear({lat: 40.5, lng: -83.5, label: 'Marion', gps: false, setAt: ''}); assert.deepEqual(s.get().near, {on: true, miles: 30, lat: 40.5, lng: -83.5, label: 'Marion', gps: false, setAt: ''}); s.moveNear({miles: 900}); assert.equal(s.get().near.miles, 50);
 });
 
+test('the map is told to show near me again, except after a small move', async () => {
+  const s = await start(), n = s.get().fit; s.moveNear({on: true, miles: 20}); assert.equal(s.get().fit, n + 1); s.moveNear({on: true, miles: 20}); assert.equal(s.get().fit, n + 2, 'choosing the same place again brings it back into view'); s.moveNear({lat: 40.5001}, false); assert.equal(s.get().fit, n + 2);
+});
+test('waiting for a tap on the map closes the card, and ends with a starting point, a cancel, or near me turned off', async () => {
+  const s = await start(), n = () => s.get().fit; s.openCounty('39001', 'list'); let was = n(); s.aim(true); assert.deepEqual([s.get().picking, s.get().open, n()], [true, null, was + 1]); let told = 0; s.watch(() => told++); s.aim(true); assert.equal(told, 0);
+  s.moveNear({miles: 30}); assert.equal(s.get().picking, true, 'the distance can still be changed'); was = n(); s.aim(false); assert.deepEqual([s.get().picking, n()], [false, was + 1]);
+  s.aim(true); s.moveNear({on: true, lat: 40.5, lng: -83.5, label: 'Marion', gps: false, setAt: ''}); assert.equal(s.get().picking, false); s.aim(true); s.moveNear({on: false}); assert.equal(s.get().picking, false);
+});
+
 // One line for each action. Everything below holds for all of them.
 const seed = {visits: [['39001', visit('2026-01-02', 'Hi', ['p-abc123'])]], friends: [sam]};
 const ACTIONS = {
   'places loaded': s => s.setPlaces([...counties], [...towns]), 'a visit saved': s => s.saveVisit('39161', visit('2026-01-05')), 'a visit changed': s => s.saveVisit('39001', visit('2026-01-05')), 'a visit removed': s => s.saveVisit('39001', null),
   'a restore': async s => s.restore(plainFile([{fips: '39161', visitedOn: '2026-01-01'}])), 'a friend merged': async s => s.merge(plainFile([{fips: '39161', visitedOn: '2026-01-06'}]), undefined, 'Alex'), 'a friend merged again': async s => s.merge(plainFile([{fips: '39161', visitedOn: '2026-01-06'}]), s.get().friends.get('f-1'), 'Sam'),
-  'a friend renamed': s => s.rename(s.get().friends.get('f-1'), 'Samuel'), 'a friend removed': s => s.remove(s.get().friends.get('f-1')), 'the goal': s => s.setGoal('all'), 'the maps app': s => s.useMapsApp('waze'), 'a backup made': s => s.backedUp(late), 'near me': s => s.moveNear({on: true}), 'a county opened': s => s.openCounty('39001', 'list'), 'the same county opened again': s => s.openCounty('39161', 'map'), 'the card closed': s => s.closeCounty(), 'photos added': s => s.addPhotos('39001', ['a file'], async () => jpeg(1).buffer), 'a new version': s => s.updateReady(),
+  'a friend renamed': s => s.rename(s.get().friends.get('f-1'), 'Samuel'), 'a friend removed': s => s.remove(s.get().friends.get('f-1')), 'the goal': s => s.setGoal('all'), 'the maps app': s => s.useMapsApp('waze'), 'a backup made': s => s.backedUp(late), 'near me': s => s.moveNear({on: true}), 'near me, with no need to move the map': s => s.moveNear({miles: 20}, false), 'waiting for a tap on the map': s => s.aim(true), 'a county opened': s => s.openCounty('39001', 'list'), 'the same county opened again': s => s.openCounty('39161', 'map'), 'the card closed': s => s.closeCounty(), 'photos added': s => s.addPhotos('39001', ['a file'], async () => jpeg(1).buffer), 'a new version': s => s.updateReady(),
 };
 const FIRST = {'the card closed': s => s.openCounty('39161', 'map'), 'the same county opened again': s => s.openCounty('39161', 'map')}, TWICE = ['photos added'];   // photos say they are coming, and then that they are there
 for (const [name, act] of Object.entries(ACTIONS)) test(`${name}: the old copy is untouched, the rest stays the same, and screens are told once`, async () => {

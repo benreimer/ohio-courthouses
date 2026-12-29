@@ -68,3 +68,10 @@ it('coming back only looks again if the phone will not ask, and says nothing if 
 it('a small move keeps the zoom', async ({phone}) => {
   const p = await phone(here), app = await p.open(); await app.tap('#nearon'); await app.see('#found', /^17/); await app.tap('#zin'); const k = await size(app); await p.setGeolocation({latitude: 39.9622, longitude: -82.9988}); await app.tap('#me'); await until(async () => (await app.stored('settings')).find(s => s.id === 'near')?.value.lat, 39.9622); assert.equal(await size(app), k); await p.setGeolocation({latitude: 40.3, longitude: -83.07}); await app.tap('#me'); await until(() => size(app), n => n !== k);
 });
+it('a town chosen while the phone is still looking is kept, and so is turning near me off', async ({phone}) => {
+  const app = await (await phone({}, slow)).open(); await app.tap('#nearon'); await app.see('#me', 'Finding you…'); await app.$('#town').fill('lima'); await app.$('#town').press('Enter'); await app.see('#found', /of Lima/); await app.page.evaluate(() => answer(39.9612, -82.9988)); await app.see('#me', 'Use my location'); await app.see('#found', /of Lima/);
+  await app.tap('#me'); await app.tap('#nearoff'); await app.page.evaluate(() => answer(39.9612, -82.9988)); await pause(150); assert.equal(await app.$('#nearin').isVisible(), false); assert.equal((await app.rows()).length, 88);
+});
+it('if near me cannot be drawn, it says so, and the list and the card keep going', async ({phone}) => {
+  const app = await (await phone(here)).open(); await app.page.evaluate(() => { Date.prototype.toLocaleTimeString = () => { throw new Error('made up'); }; }); await app.tap('#nearon'); await app.see('#near .failed', /^Near me stopped working\./); await app.mark('39001'); await app.count(1);
+});
