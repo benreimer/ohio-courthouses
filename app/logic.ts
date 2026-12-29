@@ -1,20 +1,13 @@
 // The app's rules: no screen, storage or phone in here, so tests/unit can check each one directly.
 import {counted, countyIn, courthouse, placesIn, secondBuilding, type CountyCode, type PlaceId} from './ids.ts';
 import {isStamp, okDate} from './dates.ts';
+import {full} from './directions.ts';
 import {readZip} from './zip.ts';
-import type {Building, County, Friend, Photo, Visit} from './types.ts';
+import type {County, Friend, Photo, Visit} from './types.ts';
 type Codes = ReadonlyMap<CountyCode, County>;
 type Visits = ReadonlyMap<PlaceId, Visit>;
 
 
-/* ---------- courthouses ---------- */
-export const full = (b: Building) => `${b.street}, ${b.city}, OH ${b.zip}`;
-export const about = (b: Building) => [b.built && 'Built ' + b.built, b.use].filter(Boolean).join('. ') + '.';
-// Which maps app Directions opens.
-export const APPS = {apple: 'https://maps.apple.com/?daddr=', google: 'https://www.google.com/maps/dir/?api=1&destination=', waze: 'https://waze.com/ul?navigate=yes&q='};
-export type MapsApp = keyof typeof APPS;
-export const isMapsApp = (x: unknown): x is MapsApp => typeof x === 'string' && Object.hasOwn(APPS, x);
-export const route = (app: MapsApp, b: Building) => APPS[app] + encodeURIComponent(full(b));
 
 /* ---------- visits ---------- */
 export const isPic = (x: unknown): x is string => typeof x === 'string' && /^[\w-]{6,80}$/.test(x);
