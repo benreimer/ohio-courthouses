@@ -39,7 +39,7 @@ const TYPES = {'.html': 'text/html', '.js': 'text/javascript', '.json': 'applica
 export const site = {edit: null, down: false};   // edit(name, bytes): lets a test serve a different release. down: no signal
 const server = http.createServer((q, r) => {
   if (site.down) return q.socket.destroy();
-  const u = new URL(q.url, 'http://x').pathname, name = u === base ? 'index.html' : u.replace(base, ''), f = path.join(dist, name);
+  const u = new URL(q.url, 'http://x').pathname, name = u === base ? 'index.html' : u.replace(base, ''), f = path.join(site.old ? fixture('old') : dist, name);
   if (!u.startsWith(base) || !fs.existsSync(f)) { r.writeHead(404); return r.end(); }
   const b = fs.readFileSync(f); r.writeHead(200, {'content-type': TYPES[path.extname(f)] || 'application/octet-stream', 'cache-control': 'max-age=600'}); r.end(site.edit ? site.edit(name, b) : b);
 });
