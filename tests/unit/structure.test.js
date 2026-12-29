@@ -41,4 +41,8 @@ test('no file leans on one that leans back on it, counting types too', () => {
   const uses = Object.fromEntries(Object.keys(code).map(f => [f, [...code[f].matchAll(/^import .*? from '\.\/([\w.]+)'/gm)].map(m => m[1])])), circles = new Set();
   const follow = (f, path) => { const i = path.indexOf(f); if (i >= 0) circles.add(path.slice(i).sort().join(' + ')); else for (const next of uses[f] ?? []) follow(next, [...path, f]); }; for (const f of Object.keys(uses)) follow(f, []); assert.deepEqual([...circles], []);
 });
-test('a View file only words things: finding the friend a file belongs to is a rule', async () => { const {named, whose} = await import('../../app/friends.ts'); assert.equal(typeof named, 'function'); assert.equal(typeof whose, 'function'); });
+test('a View file only words things: finding the friend a file belongs to is a rule', async () => { const rules = await import('../../app/friends.ts'); for (const name of ['named', 'whose', 'replacedBy']) assert.equal(typeof rules[name], 'function', name); });
+test('one name means one thing: no two files export the same one', () => {
+  const where = {}; for (const f of Object.keys(code)) for (const [, name] of code[f].matchAll(/^export (?:async )?(?:const|function|type) (\w+)/gm)) (where[name] ??= []).push(f);
+  assert.ok(Object.keys(where).length > 100); assert.deepEqual(Object.entries(where).filter(([, files]) => files.length > 1), []);
+});
