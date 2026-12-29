@@ -1,6 +1,6 @@
 // Pre-built trips: "Plan a trip" in the menu, the panel, the list in driving order and the line on the map.
 import assert from 'node:assert/strict';
-import {it, until, pause, tempFile, statehouse, loseSignal, day} from './phone.js';
+import {it, until, tempFile, statehouse, loseSignal, site} from './phone.js';
 const CENTRAL = ['Franklin', 'Madison', 'Fayette', 'Ross', 'Pickaway', 'Fairfield', 'Licking', 'Knox', 'Richland', 'Crawford', 'Marion', 'Morrow', 'Delaware', 'Union'], CODES = ['39049', '39097', '39047', '39141', '39129', '39045', '39089', '39083', '39139', '39033', '39101', '39117', '39041', '39159'];
 const numbered = names => names.map((n, i) => `${i + 1} ${n}`), size = app => app.page.evaluate(() => +document.querySelector('#map g').getAttribute('transform').match(/scale\((.*)\)/)[1]), focus = app => app.page.evaluate(() => document.activeElement.id);
 const visited = codes => tempFile('visited.json', {visits: codes.map(fips => ({fips, visitedOn: '2026-01-05'}))}), restore = async (app, codes) => { await app.give('#old', visited(codes)); await app.see('#told', /added/); };
@@ -59,6 +59,9 @@ it('About this trip answers the questions people may have', async ({phone}) => {
 });
 it('a backup is the same with a trip open or closed', async ({phone}) => {
   const app = await (await phone()).open(); await app.mark('39049'); const inside = async () => { await app.backup(); const text = (await app.shared()).toString('latin1'); return text.replace(/"madeAt": "[^"]+"/, '').replace(/[^\x20-\x7e]+/g, ' ').match(/\{.*"visits".*\}/s)[0]; }; const before = await inside(); await app.trip('Central Ohio'); const after = await inside(); assert.equal(after, before); assert.doesNotMatch(after, /loop|trip/i);
+});
+it('if the trips do not load, everything else still works', async ({phone}) => {
+  site.edit = (name, bytes) => name === 'trips.json' ? 'not a list' : bytes; const app = await (await phone()).open(); await app.tap('#menuon'); assert.equal(await app.$('#plan').isDisabled(), true); await app.tap('#menuoff'); await app.mark('39049'); await app.count(1); assert.equal((await app.rows()).length, 88);
 });
 it('it fits a small phone, in dark mode too, and everything to tap is big enough', async ({phone}) => {
   for (const o of [{viewport: {width: 320, height: 568}}, {viewport: {width: 390, height: 760}, colorScheme: 'dark'}]) {
