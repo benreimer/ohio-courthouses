@@ -7,5 +7,5 @@ const using = pattern => Object.keys(code).filter(f => pattern.test(code[f]));
 
 test('only state.ts saves, so no screen can change what is kept behind the others', () => { assert.deepEqual(using(/\b(saveVisit|applyRestore|saveFriend|removeFriend|setSetting)\b/).filter(f => f !== 'store.js' && f !== 'main.js'), ['state.ts']); assert.doesNotMatch(code['main.js'], /store\.(saveVisit|applyRestore|saveFriend|removeFriend|setSetting)\b/); });
 test('only store.js talks to the database', () => { assert.deepEqual(using(/\bindexedDB\b/), ['store.js']); });
-test('React starts in one place', () => { assert.deepEqual(using(/\bcreateRoot\(/), ['screens.tsx']); assert.equal(code['screens.tsx'].match(/\bcreateRoot\(/g).length, 1); });
+test('React starts in one place', () => { assert.deepEqual(using(/\bcreateRoot\(/), ['screens.tsx']); assert.equal(code['screens.tsx'].match(/\.render\(/g).length, 1, 'one drawing for every part'); });
 test('the rules and the shared data know nothing about the screen', () => { for (const f of ['logic.js', 'places.ts', 'listView.ts', 'friendsView.ts', 'backupView.ts', 'state.ts', 'store.js']) { assert.ok(code[f], `${f} is missing`); assert.doesNotMatch(code[f], /\bdocument\b|from 'react/, f); } });

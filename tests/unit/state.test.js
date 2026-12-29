@@ -53,6 +53,9 @@ test('restore adds what is missing, keeps what is newer here, and says what it d
 test('a visit marked while a restore is being written is kept', async () => {
   const s = await start(), job = s.restore(plainFile([{fips: '39001', visitedOn: '2026-01-01'}])); await wait(0); const mark = s.saveVisit('39161', visit('2026-01-09')); await Promise.all([job, mark]); assert.deepEqual([...s.get().visits.keys()].sort(), ['39001', '39161']);
 });
+test('if the same county is marked while a restore writes it, the screen and the phone still agree', async () => {
+  const s = await start(), job = s.restore(plainFile([{fips: '39001', visitedOn: '2026-01-01'}])); await wait(0); const mark = s.saveVisit('39001', visit('2026-01-09', 'just now')); await Promise.all([job, mark]); assert.equal(db.rows('visits')[0].visitedOn, '2026-01-09'); assert.equal(s.get().visits.get('39001').d, '2026-01-09');
+});
 test('a new phone carries on as the same person, and a phone with a backup of its own does not', async () => {
   const theirs = () => file([{fips: '39001', visitedOn: '2026-01-01'}], {}, other); let s = await start(); await s.restore(await theirs()); assert.equal(s.get().me, other); assert.deepEqual(kept, [['me', other]]);
   db = fakeDb(); globalThis.indexedDB = db.indexedDB; store = {...await import(`../../app/store.js?state${++n}`)}; s = await start({settings: {me, lastBackup: late}}); await s.restore(await theirs()); assert.equal(s.get().me, me);
