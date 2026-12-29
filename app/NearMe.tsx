@@ -1,7 +1,7 @@
 // Near me: a starting point and a distance. The starting point is the phone's own location, a town, or a tap on the map.
 // It stays on this phone and is left out of backups.
 import {useEffect, useRef, useState, type KeyboardEvent} from 'react';
-import {cap, findTowns} from './logic.ts';
+import {cap, findTowns} from './distance.ts';
 import {findMe, willNotAsk} from './location.ts';
 import {foundLine, hintLine, moved, nearing, sameStart} from './nearView.ts';
 import {useToday} from './useToday.ts';

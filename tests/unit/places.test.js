@@ -1,7 +1,8 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {gap, far, mi, cap, clean, nearest, findTowns, full, about, route} from '../../app/logic.ts';
+import {full, about, route} from '../../app/logic.ts';
+import {gap, far, mi, cap, clean, nearest, findTowns} from '../../app/distance.ts';
 import {adams, delaware} from './made-up.js';
 const towns = JSON.parse(fs.readFileSync(new URL('../../app/towns.json', import.meta.url)));
 const COLUMBUS = [39.9612, -82.9988], CLEVELAND = [41.4993, -81.6944];

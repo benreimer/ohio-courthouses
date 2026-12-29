@@ -1,6 +1,6 @@
 // Pre-built trips: loops that stop at each courthouse once. The order of the stops, which one is next, what the panel says, and the answers for the list and the map.
 // No screen in here, so tests/unit can check it directly.
-import {gap, mi} from './logic.ts';
+import {gap, mi} from './distance.ts';
 import type {Place} from './places.ts';
 import type {Search} from './search.ts';
 import type {CountyCode} from './ids.ts';

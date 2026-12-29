@@ -1,5 +1,5 @@
 // Asks the phone where it is. When that doesn't work, the error's message is what to tell the person.
-import {nearOhio} from './logic.ts';
+import {nearOhio} from './distance.ts';
 export type Spot = {lat: number; lng: number};
 export type NoSpot = 'slow' | 'none' | 'far' | 'refused' | 'lost';
 export class NoLocation extends Error { why: NoSpot; constructor(why: NoSpot, message: string) { super(message); this.why = why; } }
