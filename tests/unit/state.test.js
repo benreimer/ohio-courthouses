@@ -84,6 +84,22 @@ test('changes to a friend are made one at a time, each to what is there by then'
   assert.equal(await s.remove('f-1'), "That friend isn't on this phone any more."); assert.match(await s.merge(newer(), 'f-1', 'Sam'), /^Merged Sam's file: 2 visits\.$/, 'a file for a friend who was removed starts a new list'); assert.deepEqual(now(s), [['Sam', ['39041', '39161']]]);
   db.full = 'f-1'; s = await start({friends: []}); db.full = null; await s.merge(newer(), undefined, 'Sam'); const [{id}] = s.get().friends.values(); db.full = id; assert.equal(await s.rename(id, 'Samuel'), full); db.full = null; assert.equal(await s.rename(id, 'Samuel'), '', 'one that fails does not hold up the next');
 });
+test('two backups restored at the same moment: the newer visit is kept, on the screen and on the phone', async () => {
+  const of = (at, notes, photo) => file([{fips: '39001', visitedOn: '2026-01-02', notes, updatedAt: at, photos: [{id: photo, file: 'photos/a.jpg'}]}], {'photos/a.jpg': jpeg(1)}), newer = await of(late, 'Newer', 'p-newer1'), older = await of(early, 'Older', 'p-older1');
+  for (const [files, last] of [[[newer, older], /^1 visit already here/], [[older, newer], /^1 visit updated/]]) {
+    db = fakeDb(); globalThis.indexedDB = db.indexedDB; store = await import(`../../app/store.ts?state${++n}`); const s = await start(), said = await Promise.all(files.map(b => s.restore(b))); assert.equal(said[0], '1 visit added.'); assert.match(said[1], last, 'worked out from what the first one left');
+    assert.equal(s.get().visits.get('39001').n, 'Newer'); assert.deepEqual(db.rows('visits').map(v => [v.notes, v.photoIds]), [['Newer', ['p-newer1']]]); assert.deepEqual(db.rows('photos').map(p => p.id), ['p-newer1'], 'and only its photo');
+  }
+});
+test('two files from one new friend at the same moment make one friend', async () => {
+  const visits = codes => codes.map(fips => ({fips, visitedOn: '2026-01-05'})), now = s => [...s.get().friends.values()].map(f => [f.name, Object.keys(f.visits)]), one = [['Sam', ['39041', '39161']]];
+  let s = await start(); await Promise.all([s.merge(await file(visits(['39001']), {}, other), undefined, 'Sam'), s.merge(await file(visits(['39041', '39161']), {}, other), undefined, 'Samuel')]); assert.deepEqual([now(s), db.rows('friends').length], [one, 1], 'known by the id in the file');
+  for (const f of [...s.get().friends.keys()]) await s.remove(f); await Promise.all([s.merge(plainFile(visits(['39001'])), undefined, 'Sam'), s.merge(plainFile(visits(['39041', '39161'])), undefined, 'sam')]); assert.deepEqual([now(s), db.rows('friends').length], [one, 1], 'or by the name, when the file has no id');
+});
+test('a restore that fails does not hold up the next one, or a merge', async () => {
+  const s = await start({friends: [sam]}), big = await file([{fips: '39161', visitedOn: '2026-01-03', photos: [{id: 'p-toobig', file: 'photos/a.jpg'}]}], {'photos/a.jpg': jpeg(1)}); db.full = 'p-toobig';
+  const said = await Promise.all([s.restore(big), s.restore(plainFile([{fips: '39001', visitedOn: '2026-01-02'}])), s.rename('f-1', 'Samuel')]); assert.match(said[0], /out of storage, so nothing was restored/); assert.deepEqual(said.slice(1), ['1 visit added.', '']); assert.deepEqual([...s.get().visits.keys()], ['39001']);
+});
 test('a friend that could not be saved changes nothing, and the reason is given', async () => {
   const s = await start({friends: [sam]}), before = s.get().friends; db.full = 'f-1'; assert.match(await s.merge(plainFile([{fips: '39161', visitedOn: '2026-01-06'}]), 'f-1', 'Sam'), /out of storage, so nothing was merged/); assert.equal(await s.rename('f-1', 'Samuel'), full); assert.equal(s.get().friends, before);
 });
