@@ -11,8 +11,8 @@ it('opens and saves with no signal', async ({phone, url}) => {
 });
 it('a new release is offered, and visits and friends stay', async ({phone}) => {
   const p = await phone(); let app = await p.open(); await kept(app, VERSION); await app.mark('39001', 'Before'); await app.close();
-  site.edit = release('app-next', t => t.replace('Ohio courthouses</h1>', 'Newer app</h1>')); app = await p.open(); await app.see('#note', /^A new version is ready\./); await app.see('h1', 'Ohio courthouses'); await app.county('39001'); await app.$('#notes').fill('Typed just before'); await app.$('#x').tap();
-  await app.tap('#fresh'); await app.see('h1', 'Newer app'); await app.count(1); assert.equal((await app.visit('39001')).notes, 'Typed just before'); assert.equal((await app.page.evaluate(() => caches.keys())).includes(VERSION), false, 'the old copy is cleared');
+  site.edit = release('app-next', t => t.replace('<title>Ohio courthouses', '<title>Newer app')); app = await p.open(); await app.see('#note', /^A new version is ready\./); assert.equal(await app.page.title(), 'Ohio courthouses'); await app.county('39001'); await app.$('#notes').fill('Typed just before'); await app.$('#x').tap();
+  await app.tap('#fresh'); await until(() => app.page.title(), 'Newer app'); await app.count(1); assert.equal((await app.visit('39001')).notes, 'Typed just before'); assert.equal((await app.page.evaluate(() => caches.keys())).includes(VERSION), false, 'the old copy is cleared');
 });
 it('a half-finished release is ignored', async ({phone}) => {
   const p = await phone(); let app = await p.open(); await kept(app, VERSION); await app.close(); let asked = 0;

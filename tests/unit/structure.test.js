@@ -10,6 +10,12 @@ test('only state.ts saves, so no screen can change what is kept behind the other
 });
 test('only store.js talks to the database', () => { assert.deepEqual(using(/\bindexedDB\b/), ['store.js']); });
 test('React starts in one place', () => { assert.deepEqual(using(/\bcreateRoot\(/), ['screens.tsx']); assert.equal(code['screens.tsx'].match(/\.render\(/g).length, 1, 'one drawing for every part'); });
-test('the rules and the shared data know nothing about the screen', () => { for (const f of ['logic.js', 'places.ts', 'listView.ts', 'friendsView.ts', 'backupView.ts', 'cardView.ts', 'nearView.ts', 'location.ts', 'note.ts', 'state.ts', 'store.js']) { assert.ok(code[f], `${f} is missing`); assert.doesNotMatch(code[f], /\bdocument\b|from 'react/, f); } });
-test('the card is drawn by React, not by the old script or the page', () => { const page = fs.readFileSync(new URL('index.html', app), 'utf8'); assert.doesNotMatch(page, /id="(card|who|notes|pics|pals|also|big|bin)"/); assert.doesNotMatch(code['main.js'], /'(notes|pics|pals|mark|drop|big|bin|file|date)'/); });
-test('near me is drawn by React, not by the old script or the page', () => { const page = fs.readFileSync(new URL('index.html', app), 'utf8'); assert.doesNotMatch(page, /id="(nearon|nearin|town|hits|slide|miles|found|hint)"/); assert.doesNotMatch(code['main.js'], /'(nearon|nearin|town|hits|slide|miles|found|hint|me|spot)'|geolocation/); assert.deepEqual(using(/geolocation/), ['location.ts']); });
+test('the rules and the shared data know nothing about the screen', () => { for (const f of ['logic.js', 'places.ts', 'listView.ts', 'friendsView.ts', 'backupView.ts', 'cardView.ts', 'nearView.ts', 'mapView.ts', 'headerView.ts', 'location.ts', 'note.ts', 'state.ts', 'store.js']) { assert.ok(code[f], `${f} is missing`); assert.doesNotMatch(code[f], /\bdocument\b|from 'react/, f); } });
+test('React draws the whole screen: the page only holds the styles and a place to start', () => {
+  const page = fs.readFileSync(new URL('index.html', app), 'utf8'), body = page.slice(page.indexOf('<body>')); assert.deepEqual([...body.matchAll(/ id="([^"]+)"/g)].map(m => m[1]), ['app']); assert.doesNotMatch(body, /<style|<svg|<button|<input/);
+});
+test('nothing changes the screen behind React', () => {
+  const by = /\.(innerHTML|textContent|innerText|className) ?=[^=]|\.(append|appendChild|insertBefore|replaceChildren|setAttribute|toggleAttribute)\(|createElementNS/; assert.deepEqual(using(by), []); assert.doesNotMatch(code['main.js'], /getElementById|querySelector|createElement|\bpaint\b/);
+});
+test('main.js only starts things', () => { assert.ok(code['main.js'].split('\n').filter(l => l.trim()).length < 40); });
+test('only location.ts asks the phone where it is', () => { assert.deepEqual(using(/geolocation/), ['location.ts']); });

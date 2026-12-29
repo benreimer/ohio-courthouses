@@ -19,7 +19,7 @@ it('the map cannot be dragged off the screen', async ({phone}) => {
 });
 it('one finger moves a zoomed map, and scrolls the page when it is not zoomed', {skip: engine !== 'chromium' && 'only Chrome can fake a finger'}, async ({phone}) => {
   const p = await phone(), app = await p.open(), c = await p.newCDPSession(app.page), touch = (type, xs) => c.send('Input.dispatchTouchEvent', {type, touchPoints: xs.map(([x, y], id) => ({x, y, id}))}), swipe = async (x, y, dx, dy) => { await touch('touchStart', [[x, y]]); for (let i = 1; i <= 6; i++) { await touch('touchMove', [[x + dx * i / 6, y + dy * i / 6]]); await pause(16); } await touch('touchEnd', []); await pause(60); };
-  assert.equal(await app.$('#map').evaluate(e => getComputedStyle(e).touchAction), 'pan-y'); const [x, y] = await middle(app, '#map'); await swipe(x, y, 0, -120); await until(() => app.page.evaluate(() => scrollY), n => n > 40, 'the page scrolls'); await app.page.evaluate(() => scrollTo(0, 0)); assert.equal((await view(app)).x, 0);
+  assert.equal(await app.$('#map').evaluate(e => getComputedStyle(e).touchAction), 'pan-y'); const [x, y] = await middle(app, '#map'); await swipe(x, y, 0, -120); await until(() => app.page.evaluate(() => scrollY), n => n > 40, 'the page scrolls'); let last = -1; await until(async () => { const y = await app.page.evaluate(() => scrollY), same = y === last; last = y; await pause(100); return same; }, true, 'and comes to rest'); await app.page.evaluate(() => scrollTo(0, 0)); assert.equal((await view(app)).x, 0);
   await app.tap('#zin'); await app.tap('#zin'); const was = await view(app), top = await app.page.evaluate(() => scrollY); assert.equal(await app.$('#map').evaluate(e => getComputedStyle(e).touchAction), 'none'); await swipe(...await middle(app, '#map'), -60, -40); const now = await view(app); assert.ok(now.x < was.x && now.y < was.y); assert.equal(await app.page.evaluate(() => scrollY), top); assert.equal(await app.$('#card').isVisible(), false);
 });
 it('names show once there is room for them, at the same size on every screen', async ({phone}) => {
@@ -47,3 +47,7 @@ it('nothing is claimed before the visits have loaded', async ({phone}) => {
 it('if the county list cannot be reached, the app says so', async ({phone}) => {
   const p = await phone(); await p.route('**/counties.json*', r => r.abort()); const app = await p.open(false); await app.see('#note', "The map didn't load. Check your signal and open the app again."); await app.see('h1', 'Ohio courthouses');
 });
+it('if the map cannot be drawn, it says so, and the rest keeps going', async ({phone}) => {
+  const p = await phone(); await p.route('**/counties.json*', async r => { const j = await (await r.fetch()).json(); delete j[24].center; await r.fulfill({json: j}); }); const app = await p.open(false); await app.see('.map .failed', /^The map stopped working\. Your visits are safe on this phone\./); await app.count(0); await app.mark('39001'); await app.count(1); await app.see('#note', '87 to go.');
+});
+it('the header is there before the app has started', async ({phone}) => { const app = await (await phone({javaScriptEnabled: false}, null)).open(false); await app.see('h1', 'Ohio courthouses'); await app.see('#app', /Loading your visits…/); });

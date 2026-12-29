@@ -1,0 +1,26 @@
+// The map's sums: where each place goes, and what part of the map is in view.
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+const load = () => import('../../app/mapView.ts'), read = f => JSON.parse(fs.readFileSync(new URL('../../app/' + f, import.meta.url))), site = new Map(read('courthouses.json').map(s => [s.fips, s])), counties = read('counties.json').map(c => ({...c, ...site.get(c.fips)}));
+const close = (a, b, by = .01, why) => a.forEach((x, i) => assert.ok(Math.abs(x - b[i]) <= by, `${why ?? ''} ${a} is not ${b}`)), H = 1086;
+
+test('Ohio fills the map, north up, and every place can be read back', async () => {
+  const {chart, W} = await load(), ohio = chart(counties); assert.equal(W, 1000); assert.equal(ohio.H, H); assert.equal(ohio.shapes.length, 88); const xy = ohio.shapes.flatMap(s => [...s.outline.matchAll(/[ML]([\d.]+) ([\d.]+)/g)].map(m => [+m[1], +m[2]])), xs = xy.map(p => p[0]), ys = xy.map(p => p[1]);
+  close([Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)], [6, 994, 6, H - 6], .6); const at = f => ohio.shapes.find(s => s.id === f); assert.ok(at('39095').dot[1] < at('39049').dot[1], 'Toledo is north of Columbus'); assert.ok(at('39049').dot[0] < at('39035').dot[0], 'Cleveland is east of Columbus');
+  const [lat, lng] = ohio.toPlace(...ohio.toMap(39.9612, -82.9988)); close([lat, lng], [39.9612, -82.9988], 1e-9); assert.equal(at('39049').name, 'Franklin'); assert.match(at('39049').outline, /^M.*Z$/);
+});
+test('the view never leaves the map, and never zooms too far', async () => {
+  const {HOME, zoomed, shifted} = await load(); assert.deepEqual(HOME, {k: 1, x: 0, y: 0}); assert.deepEqual(shifted(HOME, 50, -50, H), HOME); const two = zoomed(HOME, 2, [500, 500], H); close([two.k, two.x, two.y], [2, -500, -500]); close([shifted(two, 9999, 9999, H).x, shifted(two, -9999, -9999, H).x, shifted(two, 0, -9999, H).y], [0, -1000, -H]);
+  assert.equal(zoomed(two, 100, [500, 500], H).k, 8); assert.deepEqual(zoomed(two, .1, [500, 500], H), HOME); const at = [300, 700], v = zoomed(two, 3, at, H), under = u => [(at[0] - u.x) / u.k, (at[1] - u.y) / u.k]; close(under(v), under(two), 1e-9, 'what was under the finger stays there');
+});
+test('two fingers: spreading them zooms, moving them together slides', async () => {
+  const {zoomed, HOME, pinched} = await load(), start = zoomed(HOME, 2, [500, 500], H); const wider = pinched(start, [[400, 500], [600, 500]], [[300, 500], [700, 500]], H); close([wider.k, wider.x, wider.y], [4, -1500, -1500]); const slid = pinched(start, [[400, 500], [600, 500]], [[430, 520], [630, 520]], H); close([slid.k, slid.x, slid.y], [2, -470, -480]); assert.equal(pinched(start, [[500, 500], [503, 500]], [[400, 500], [600, 500]], H), start, 'too close together to tell');
+});
+test('the circle has the distance as its radius, and the map zooms to the part of it in Ohio', async () => {
+  const {chart, circle, fitted, HOME} = await load(), {gap} = await import('../../app/logic.js'), ohio = chart(counties), near = {on: true, miles: 50, lat: 39.9612, lng: -82.9988}; const ring = circle(ohio, near); assert.equal(ring.length, 72); for (const p of ring) close([gap(near.lat, near.lng, ...ohio.toPlace(...p))], [50], .05);
+  const v = fitted(ring, H); assert.ok(v.k > 2 && v.k < 3); for (const [x, y] of ring) assert.ok(x * v.k + v.x >= 0 && x * v.k + v.x <= 1000 && y * v.k + v.y >= 0 && y * v.k + v.y <= H, 'all of it is in view'); assert.deepEqual(fitted([], H), HOME); assert.deepEqual(fitted(circle(ohio, {...near, miles: 300}), H), HOME); assert.equal(fitted(circle(ohio, {...near, miles: 1}), H).k, 8); assert.deepEqual(fitted([[2000, 10], [2100, 90]], H), HOME, 'none of it is in Ohio');
+});
+test("a name sits above its courthouse's dot, above the starting point if that is in the way, and in the middle when there is no dot", async () => {
+  const {nameSpot} = await load(), shape = {id: 'a', name: 'A', outline: '', middle: [100, 200], dot: [110, 220]}; assert.deepEqual(nameSpot(shape, false, null, 1), [100, 200]); assert.deepEqual(nameSpot(shape, true, [500, 500], 1), [110, 205]); assert.deepEqual(nameSpot(shape, true, [120, 215], 1), [110, 197]); assert.deepEqual(nameSpot(shape, true, [500, 500], 3), [110, 215], 'closer to the dot when zoomed in');
+});
