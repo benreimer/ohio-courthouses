@@ -17,7 +17,7 @@ it('the distance can be typed or slid', async ({phone}) => {
 });
 it('it is still on after closing the app, and follows you when you come back', async ({phone}) => {
   const p = await phone(here); let app = await p.open(); await app.tap('#nearon'); await app.see('#found', /^17/); await app.$('#miles').fill('30'); await app.$('#miles').blur(); await until(async () => (await app.stored('settings')).find(s => s.id === 'near')?.value.miles, 30);
-  await app.close(); app = await p.open(); await app.see('#found', /within 30 miles of where you are/); assert.equal((await app.rows())[0], 'Franklin Under 1 mi');
+  const near = await until(() => size(app), k => k > 1.5); await app.close(); app = await p.open(); await app.see('#found', /within 30 miles of where you are/); await until(() => size(app), near, 'the map is where it was'); assert.equal(await circle(app), true); assert.equal((await app.rows())[0], 'Franklin Under 1 mi');
   await p.setGeolocation({latitude: 40.30, longitude: -83.07}); await app.page.evaluate(() => { const d = Date.now; Date.now = () => d() + 120000; document.dispatchEvent(new Event('visibilitychange')); }); await until(async () => (await app.rows())[0], 'Delaware Under 1 mi');
 });
 it('a town works as the starting point', async ({phone}) => {
