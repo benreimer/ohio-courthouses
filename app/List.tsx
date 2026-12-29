@@ -8,12 +8,12 @@ export type ListProps = {places: Place[]; within: number | null; ready: boolean;
 
 export function List({places, within, ready, onOpen}: ListProps) {
   const [tab, setTab] = useState<Tab>('all'), [text, setText] = useState('');
-  const {rows, empty} = listView(places, {tab, text, within, ready});
+  const {rows, counts, empty} = listView(places, {tab, text, within, ready});
   return <>
     <div className="find">
       <input id="q" type="search" placeholder="Search county or county seat" aria-label="Search county or county seat" autoComplete="off" hidden={within !== null} value={text} onChange={e => setText(e.target.value)}/>
       <div className="tabs" id="tabs" role="group" aria-label="Show">
-        {TABS.map(([id, label]) => <button key={id} id={'t-' + id} aria-pressed={tab === id} onClick={() => setTab(id)}>{label}</button>)}
+        {TABS.map(([id, label]) => <button key={id} id={'t-' + id} aria-pressed={tab === id} onClick={() => setTab(id)}>{label}{counts && <> <small>{counts[id]}</small></>}</button>)}
       </div>
     </div>
     <ul id="rows">{rows.map(r => <Line key={r.id} {...r} onOpen={onOpen}/>)}</ul>

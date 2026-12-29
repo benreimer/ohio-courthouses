@@ -10,6 +10,7 @@ export type Place = {
   miles: number | null;      // from the starting point, when near me is on
 };
 export type Tab = 'all' | 'todo' | 'done';
+export type Counts = Record<Tab, number>;
 export type Row = {id: string; name: string; detail: string; distance: string; note: string; look: string};
 export type Search = {tab: Tab; text: string; within: number | null; ready: boolean};   // within: near me's distance, or null when it is off
 
@@ -24,11 +25,14 @@ export function rowOf({id, county, seat, visit, friends, miles}: Place): Row {
   };
 }
 
-export function listView(places: Place[], {tab, text, within, ready}: Search): {rows: Row[]; empty: string} {
+export function listView(places: Place[], {tab, text, within, ready}: Search): {rows: Row[]; counts: Counts | null; empty: string} {
   const near = within !== null, away = (p: Place) => p.miles ?? Infinity, q = near ? '' : text.trim().toLowerCase();   // near me has no search box
   const list = near ? [...places].sort((a, b) => away(a) - away(b)) : places;
-  const rows = list.filter(p => (!q || p.county.toLowerCase().includes(q) || p.seat.toLowerCase().includes(q)) && (tab === 'all' || (tab === 'done') === p.been) && (!near || away(p) <= within)).map(rowOf);
-  return {rows, empty: rows.length || !places.length ? '' : reason()};
+  const found = list.filter(p => (!q || p.county.toLowerCase().includes(q) || p.seat.toLowerCase().includes(q)) && (!near || away(p) <= within));
+  const tabs: Record<Tab, Place[]> = {all: found, todo: found.filter(p => !p.been), done: found.filter(p => p.been)}, rows = tabs[tab].map(rowOf);
+  // Until the visits have loaded, 0 visited could be untrue, so there are no numbers at all.
+  const counts = ready && places.length ? {all: tabs.all.length, todo: tabs.todo.length, done: tabs.done.length} : null;
+  return {rows, counts, empty: rows.length || !places.length ? '' : reason()};
 
   function reason() {
     const next = near && list.find(p => !p.been);
