@@ -22,7 +22,7 @@ test('nothing changes the screen behind React', () => {
 test('main.js only starts things', () => { assert.ok(code['main.js'].split('\n').filter(l => l.trim()).length < 40); });
 test('only location.ts asks the phone where it is', () => { assert.deepEqual(using(/geolocation/), ['location.ts']); });
 test('the rules and storage are TypeScript: only the two files that start things are plain JavaScript', () => { assert.deepEqual(Object.keys(code).filter(f => f.endsWith('.js')), ['main.js', 'sw.js']); });
-test('only ids.ts knows what an ID looks like, and nothing else turns plain text into one', () => { assert.deepEqual(using(/'-2'|`[^`]*-2`/), ['ids.ts']); assert.deepEqual(using(/\bas (string as )?(CountyCode|PlaceId)\b/), ['ids.ts']); });
+test('only ids.ts knows what an ID looks like, and nothing else turns plain text into one', () => { assert.deepEqual(using(/'-2'|`[^`]*-2`|'[upf]-'|\^u-|\[\\w-\]/), ['ids.ts']); assert.deepEqual(using(/\bas (string as )?(CountyCode|PlaceId|FriendId)\b/), ['ids.ts']); });
 test('what is kept has its own file, so the rules and storage never lean on a file about the screen', () => {
   for (const f of [...Object.keys(RULES), 'ids.ts', 'types.ts', 'store.ts', 'zip.ts', 'ohio.ts']) { assert.ok(code[f], `${f} is missing`); assert.doesNotMatch(code[f], /from '\.\/(\w*View|state|actions|screens)\.tsx?'/, f); }
 });
@@ -37,3 +37,8 @@ test('each file of rules has one job, and leans only on what that job needs', ()
   assert.equal(code['logic.ts'], undefined, 'it did six jobs'); for (const [f, may] of Object.entries(RULES)) { assert.ok(code[f], `${f} is missing`); assert.deepEqual([...code[f].matchAll(/from '\.\/(\w+)\.tsx?'/g)].map(m => m[1]).filter(x => !may.includes(x)), [], f); }
 });
 test('what people are told is worded in the View files, not where things are kept or saved', () => { for (const f of ['state.ts', 'store.ts', ...Object.keys(RULES)]) assert.deepEqual((code[f] ?? '').match(/"[A-Z][^"\n]* [^"\n]*\."|'[A-Z][^'\n]* [^'\n]*\.'|`[A-Z][^`\n]* [^`\n]*\.`/g) ?? [], [], f); });
+test('no file leans on one that leans back on it, counting types too', () => {
+  const uses = Object.fromEntries(Object.keys(code).map(f => [f, [...code[f].matchAll(/^import .*? from '\.\/([\w.]+)'/gm)].map(m => m[1])])), circles = new Set();
+  const follow = (f, path) => { const i = path.indexOf(f); if (i >= 0) circles.add(path.slice(i).sort().join(' + ')); else for (const next of uses[f] ?? []) follow(next, [...path, f]); }; for (const f of Object.keys(uses)) follow(f, []); assert.deepEqual([...circles], []);
+});
+test('a View file only words things: finding the friend a file belongs to is a rule', async () => { const {named, whose} = await import('../../app/friends.ts'); assert.equal(typeof named, 'function'); assert.equal(typeof whose, 'function'); });

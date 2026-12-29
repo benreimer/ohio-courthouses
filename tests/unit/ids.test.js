@@ -18,3 +18,7 @@ test('a county is looked up by a code from a file, whatever that turns out to be
   const {countyIn} = await load(); assert.equal(countyIn('39001', by), adams); assert.equal(countyIn('39041', by), delaware);
   for (const bad of ['39041-2', '99999', '', undefined, null, 39001, {}]) assert.equal(countyIn(bad, by), undefined, String(bad));
 });
+test('IDs for photos, people and friends are new each time, and look the way the app expects', async () => {
+  const {newPhotoId, newOwnerId, newFriendId, isPhotoId, isOwnerId} = await import('../../app/ids.ts'); for (const make of [newPhotoId, newOwnerId, newFriendId]) assert.notEqual(make(), make());
+  assert.equal(isPhotoId(newPhotoId()), true); assert.equal(isOwnerId(newOwnerId()), true); assert.match(newFriendId(), /^f-[0-9a-f]{8}$/); assert.equal(isOwnerId(newFriendId()), false); assert.equal(isPhotoId(newFriendId() + '-' + newPhotoId()), true, "a friend's photo goes by both");
+});

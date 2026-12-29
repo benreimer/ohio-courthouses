@@ -1,12 +1,13 @@
 // County codes and place IDs look alike, and on the phone both are plain text. Every line marked @ts-expect-error is a mix-up that has to stop "npm run types".
 // If one of them ever gets past, TypeScript says its mark isn't needed, and that stops it too. Nothing in here is run.
-import {courthouse, secondBuilding, type CountyCode, type PlaceId} from '../../app/ids.ts';
+import {courthouse, secondBuilding, type CountyCode, type FriendId, type PlaceId} from '../../app/ids.ts';
 import {friendsAt} from '../../app/places.ts';
 import {planRestore} from '../../app/backup.ts';
 import {saveVisit} from '../../app/store.ts';
 import {shared} from '../../app/state.ts';
-import type {CardActions, MapActions} from '../../app/actions.ts';
+import type {CardActions, FriendsActions, MapActions} from '../../app/actions.ts';
 import type {Friend, Visit} from '../../app/types.ts';
+declare const friendId: FriendId, name: string, friends: FriendsActions, file: Parameters<FriendsActions['merge']>[0];
 declare const county: CountyCode, place: PlaceId, visit: Visit, friend: Friend, card: CardActions, map: MapActions, backup: Parameters<typeof planRestore>[0];
 const {visits, byCode, adding} = shared.get();
 
@@ -50,3 +51,14 @@ planRestore(backup, visits, byCode);
 shared.openCounty('39049', 'list');
 // @ts-expect-error
 visits.get('39049');
+
+/* ---------- a friend's name where their ID belongs ---------- */
+friends.rename(friendId, name); friends.remove(friendId); friends.merge(file, friendId, name); friends.merge(file, undefined, name); shared.get().friends.get(friendId);
+// @ts-expect-error
+friends.rename(name, friendId);
+// @ts-expect-error
+friends.remove(name);
+// @ts-expect-error
+friends.merge(file, name, friendId);
+// @ts-expect-error
+shared.get().friends.get(name);
