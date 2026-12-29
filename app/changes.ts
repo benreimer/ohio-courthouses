@@ -2,6 +2,10 @@
 // Every release adds its notes here. They are for the people who use the app, and anyone can read them, so nothing personal goes in.
 export type Change = {version: string; date: string; notes: string[]};
 export const CHANGES: Change[] = [
+  {version: '1.1.4', date: '2026-12-29', notes: [
+    'Fixed: choosing a second backup while the first was still being restored could leave older notes on the phone.',
+    'Fixed: opening two files from the same new friend at the same moment could list that friend twice.',
+  ]},
   {version: '1.1.3', date: '2026-12-29', notes: [
     'Nothing should look different. The app’s biggest file of rules is now six smaller ones, so each is easier to change safely.',
   ]},

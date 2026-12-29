@@ -1,7 +1,7 @@
 import {test, afterEach} from 'node:test';
 import assert from 'node:assert/strict';
 import {askHint, friendLines} from '../../app/friendsView.ts';
-import {named, whose} from '../../app/friends.ts';
+import {named, replacedBy, whose} from '../../app/friends.ts';
 import {keptText} from '../../app/backupView.ts';
 import {hand} from '../../app/share.ts';
 const sam = {id: 'f-1', name: 'Sam', owner: 'u-sam', mergedAt: new Date(2026, 4, 11, 9, 5).toISOString(), visits: {39001: {}, 39041: {}, '39041-2': {}}}, alex = {id: 'f-2', name: 'Alex', owner: '', mergedAt: new Date(2026, 4, 10, 21, 30).toISOString(), visits: {39001: {}}}, now = new Date(2026, 4, 11, 18, 0);
@@ -9,6 +9,11 @@ const sam = {id: 'f-1', name: 'Sam', owner: 'u-sam', mergedAt: new Date(2026, 4,
 test('a file belongs to you, to a friend, or to someone the app has to ask about', () => {
   assert.equal(whose('u-me', 'u-me', [sam]), 'you'); assert.equal(whose('u-sam', 'u-me', [alex, sam]), sam); assert.equal(whose('u-new', 'u-me', [sam]), undefined);
   assert.equal(whose('', '', [alex]), undefined, 'a file with no id is nobody\'s yet, even next to a friend with no id');
+});
+test('whose list a new file replaces: the id in the file first, then the friend who was picked, then the name', () => {
+  const alex = {id: 'f-1', name: 'Alex', owner: '', visits: {}}, sam = {id: 'f-2', name: 'Sam', owner: 'u-sam', visits: {}}, all = [alex, sam];
+  assert.equal(replacedBy('u-sam', 'f-1', 'Alex', all), sam); assert.equal(replacedBy('u-new', 'f-1', 'Sam', all), alex); assert.equal(replacedBy('u-new', undefined, 'sam', all), sam);
+  assert.equal(replacedBy('', 'f-1', 'Whoever', all), alex); assert.equal(replacedBy('', 'f-gone', 'Kim', all), undefined); assert.equal(replacedBy('', undefined, 'Kim', all), undefined, 'no id in the file is not the same as Alex, who has none either');
 });
 test('friends are found by name, whatever the capitals', () => { assert.equal(named([alex, sam], 'sAM'), sam); assert.equal(named([alex], 'Sam'), undefined); });
 test('the name question says what typing a known name does', () => { assert.equal(askHint([]), 'Next time, this app will know the file is theirs.'); assert.equal(askHint([sam, alex]), 'To replace a list you already have, type the same name: Sam, Alex.'); });

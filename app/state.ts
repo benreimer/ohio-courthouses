@@ -4,7 +4,7 @@
 import * as phone from './store.ts';
 import {planRestore, type BackupFile} from './backup.ts';
 import {restoredText} from './backupView.ts';
-import {oldPhotos, planMerge} from './friends.ts';
+import {oldPhotos, planMerge, replacedBy} from './friends.ts';
 import {GONE, mergedText, NOTHING_MERGED, removedText} from './friendsView.ts';
 import {NO_MAP, NO_STORAGE, notMerged, notRestored, notSaved} from './troubleView.ts';
 import {makeVisit} from './visits.ts';
@@ -43,7 +43,7 @@ export function makeShared(store: typeof phone) {
     }
   }
 
-  let turn: Promise<unknown> = Promise.resolve();   // changes to friends are made one at a time, so each starts from what the one before it left
+  let turn: Promise<unknown> = Promise.resolve();   // restores and changes to friends are made one at a time, so each starts from what the one before it left
   const inTurn = (job: () => Promise<string>) => { const mine = turn.then(job); turn = mine.catch(() => {}); return mine; };
   const keepNear = () => { clearTimeout(slow); store.setSetting('near', nearOf(now)); };
   function show(showing: Showing, also: Partial<State>) {   // the only way to change what is showing, so the phone always has the trip that is open, or none
@@ -82,7 +82,7 @@ export function makeShared(store: typeof phone) {
       }
       return bad;
     },
-    async restore(b: BackupFile): Promise<string> {
+    restore: (b: BackupFile) => inTurn(async () => {
       try {
         await store.settled(); const was = now.visits, had = kept, plan = planRestore(b, now.byCode, was); await store.applyRestore(plan);
         const bring = (into: State['visits'], before: State['visits']) => { const all = new Map(into); for (const [id, v] of plan.take) if (all.get(id) === before.get(id)) all.set(id, v); return all; };   // one marked in the meantime was written after this, so it stays
@@ -90,13 +90,13 @@ export function makeShared(store: typeof phone) {
         const me = b.owner && b.owner !== now.me && !now.lastBackup ? b.owner : now.me; if (me !== now.me) store.setSetting('me', me);   // a new phone carries on as the same person
         set({visits, me, trouble: ''}); return restoredText(plan);
       } catch (e) { return notRestored(store.isFull(e)); }
-    },
+    }),
     backedUp(at: string) { set({lastBackup: at}); store.setSetting('lastBackup', at); },
 
     /* ---------- friends ---------- */
     // Each takes an id and looks the friend up when its turn comes, because the screen may still show them as they were.
-    merge: (b: BackupFile, friend: FriendId | undefined, name: string) => inTurn(async () => {   // friend: whose list this replaces
-      const old = friend === undefined ? undefined : now.friends.get(friend), id = old ? old.id : newFriendId(), {visits, photos, missing} = planMerge(b, now.byCode, id);
+    merge: (b: BackupFile, friend: FriendId | undefined, name: string) => inTurn(async () => {   // friend: who was picked, if the screen knew them
+      const old = replacedBy(b.owner, friend, name, [...now.friends.values()]), id = old ? old.id : newFriendId(), {visits, photos, missing} = planMerge(b, now.byCode, id);
       if (!Object.keys(visits).length) return NOTHING_MERGED;
       const p: Friend = {id, name: old ? old.name : name, owner: b.owner || (old ? old.owner : ''), mergedAt: new Date().toISOString(), visits};
       try { await store.saveFriend(p, {add: photos, drop: oldPhotos(old, photos)}); } catch (e) { return notMerged(store.isFull(e)); }
