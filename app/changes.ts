@@ -1,0 +1,21 @@
+// What changed in each version, newest first, shown when the version number in the menu is tapped.
+// Every release adds its notes here. They are for the people who use the app, and anyone can read them, so nothing personal goes in.
+export type Change = {version: string; date: string; notes: string[]};
+export const CHANGES: Change[] = [
+  {version: '0.0.9', date: '2026-12-29', notes: [
+    'Tap the version number to see what changed in each version.',
+  ]},
+  {version: '0.0.8', date: '2026-12-28', notes: [
+    'Each tab shows how many courthouses it holds.',
+    'The numbers follow your search, near me and a goal shared with friends.',
+    'Versions are now numbered like this one. The version before it was app-7.',
+  ]},
+  {version: 'app-7', date: '2026-12-28', notes: [
+    'A Menu button at the top opens Backup, Friends and Settings, so there is no scrolling past the counties.',
+    'If one part of the app stops working, the rest keeps going.',
+  ]},
+  {version: 'app-6', date: '2026-12-28', notes: [
+    'A photo you just added shows right away. It could say “Photo not available” before.',
+    'A backup made by a newer version is turned down, and nothing is changed.',
+  ]},
+];
