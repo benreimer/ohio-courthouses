@@ -2,7 +2,8 @@
 // It takes near me's place on the screen. The list and the map show the stops themselves.
 import {directionsLink} from './directions.ts';
 import {useLocate} from './useLocate.ts';
-import {ABOUT, closestStop, daysLine, doneLine, DRIVING, nextLine, nextOf, noStart, sameTrip, stopsOn, tripLine} from './tripView.ts';
+import {closestStop, sameTrip} from './trips.ts';
+import {ABOUT, daysLine, doneLine, DRIVING, nextLine, nextOf, noStart, stopsOn, tripLine} from './tripView.ts';
 import type {TripActions} from './actions.ts';
 import type {Place} from './places.ts';
 import type {County, MapsApp, OpenTrip, Trip} from './types.ts';

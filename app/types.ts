@@ -16,6 +16,14 @@ export type Reach = {miles: number} & Partial<Start>;    // how far, and from wh
 export type Near = Reach & {on: boolean};
 export type MapsApp = 'apple' | 'google' | 'waze';
 export type OpenTrip = {id: string; from: CountyCode};   // from: the stop it starts at
+export type SavedSettings = {        // savedSettings.ts has the list
+  near: Near;                   // stays on this phone and out of backups, because it can say where someone is
+  trip: OpenTrip | null;        // the trip that is open
+  goal: 'mine' | 'all';         // whose visits count
+  mapsApp: MapsApp;             // which app Directions opens
+  lastBackup: string;           // the moment it is from
+  me: string;                   // a random id that marks this phone's backups, so a friend's app knows whose they are
+};
 
 /* ---------- what the list and the map are showing ---------- */
 export type Showing = {what: 'ohio'} | {what: 'near'} | {what: 'trips'} | {what: 'trip'} & OpenTrip;   // one at a time. trips: they are listed, and none is chosen yet
@@ -24,12 +32,10 @@ export type Showing = {what: 'ohio'} | {what: 'near'} | {what: 'trips'} | {what:
 export type Visits = ReadonlyMap<PlaceId, Visit>;
 export type Codes = ReadonlyMap<CountyCode, County>;
 export type Open = {id: CountyCode; from: 'list' | 'map'; n: number};   // n is new every time, so opening the same county again starts its card over
-export type State = Readonly<{
+export type State = Readonly<Pick<SavedSettings, 'goal' | 'mapsApp' | 'lastBackup' | 'me'> & {
   counties: readonly County[]; byCode: Codes; towns: readonly Town[]; trips: readonly Trip[];   // these come with the app
   visits: Visits;                         // yours
   friends: ReadonlyMap<FriendId, Friend>;
-  me: string;                             // a random id that marks this phone's backups, so a friend's app knows whose they are
-  goal: 'mine' | 'all'; mapsApp: MapsApp; lastBackup: string;
   ready: boolean;                         // the visits have loaded
   trouble: string;                        // why the last save didn't work
   open: Open | null;                      // the county whose card is open

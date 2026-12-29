@@ -8,21 +8,22 @@ import {oldPhotos, planMerge, replacedBy} from './friends.ts';
 import {GONE, mergedText, NOTHING_MERGED, removedText} from './friendsView.ts';
 import {NO_MAP, NO_STORAGE, notMerged, notRestored, notSaved} from './troubleView.ts';
 import {makeVisit} from './visits.ts';
-import {isOwnerId, known, newFriendId, newOwnerId, newPhotoId, type CountyCode, type FriendId, type PlaceId} from './ids.ts';
+import {known, newFriendId, newOwnerId, newPhotoId, type CountyCode, type FriendId, type PlaceId} from './ids.ts';
 import {isMapsApp} from './directions.ts';
 import {cleanNear} from './distance.ts';
-import {isDate, isStamp} from './dates.ts';
+import {isDate} from './dates.ts';
+import {firstSettings, readSettings} from './savedSettings.ts';
 import {nearOf} from './nearView.ts';
-import {cleanTrip} from './tripView.ts';
+import {cleanTrip} from './trips.ts';
 import type {County, Friend, Near, Open, Reach, Showing, State, Town, Trip, Visit} from './types.ts';
 
 const NONE: State['adding'] = new Map(), OHIO: Showing = {what: 'ohio'}, NEAR: Showing = {what: 'near'}, TRIPS: Showing = {what: 'trips'};
-const reach = (saved: unknown): Reach | null => { const near = cleanNear(saved); if (!near) return null; const {on, ...rest} = near; return rest; };
+const reachOf = ({on, ...reach}: Near): Reach => reach;   // where from and how far, without whether it is on
 
 export function makeShared(store: typeof phone) {
-  let now: State = {
-    counties: [], byCode: new Map(), towns: [], trips: [], visits: new Map(), friends: new Map(), me: '', goal: 'mine', mapsApp: /iPhone|iPad|iPod|Macintosh/.test(globalThis.navigator?.userAgent ?? '') ? 'apple' : 'google', lastBackup: '',
-    showing: OHIO, near: {miles: 50}, ready: false, trouble: '', open: null, adding: NONE, picking: false, fit: 0, update: false,
+  const {near, me, goal, mapsApp, lastBackup} = firstSettings(); let now: State = {
+    counties: [], byCode: new Map(), towns: [], trips: [], visits: new Map(), friends: new Map(), me, goal, mapsApp, lastBackup,
+    showing: OHIO, near: reachOf(near), ready: false, trouble: '', open: null, adding: NONE, picking: false, fit: 0, update: false,
   };
   const watching = new Set<() => void>();
   function set(part: Partial<State>) {
@@ -62,11 +63,11 @@ export function makeShared(store: typeof phone) {
     noPlaces() { set({trouble: NO_MAP}); },
     async load() {   // what the phone has kept, with anything odd left out
       try {
-        const {visits, friends, settings: s} = await store.loadAll(), mine = new Map<PlaceId, Visit>();
+        const {visits, friends, settings} = await store.loadAll(), mine = new Map<PlaceId, Visit>();
         for (const v of visits) if (known(v.id, now.byCode) && isDate(v.visitedOn)) mine.set(v.id, makeVisit(v.visitedOn, v.notes, v.photoIds, v.updatedAt));
-        const me = isOwnerId(s.me) ? s.me : newOwnerId(); if (me !== s.me) store.setSetting('me', me);
-        const trip = cleanTrip(s.trip, now.trips), near = cleanNear(s.near), showing: Showing = trip ? {what: 'trip', ...trip} : near?.on ? NEAR : now.showing; kept = mine;   // if both were saved, the app was closed before near me was written as off
-        set({showing, near: reach(s.near) ?? now.near, fit: now.fit + (trip || near?.on ? 1 : 0), visits: mine, friends: new Map(friends.map(p => [p.id, p])), me, goal: s.goal === 'all' ? 'all' : 'mine', mapsApp: isMapsApp(s.mapsApp) ? s.mapsApp : now.mapsApp, lastBackup: isStamp(s.lastBackup) ? s.lastBackup : '', ready: true});
+        const {near, trip, ...choices} = readSettings(settings, now.trips), me = choices.me ?? newOwnerId(); if (!choices.me) store.setSetting('me', me);
+        const showing: Showing = trip ? {what: 'trip', ...trip} : near?.on ? NEAR : now.showing; kept = mine;   // if both were saved, the app was closed before near me was written as off
+        set({...choices, me, showing, near: near ? reachOf(near) : now.near, fit: now.fit + (trip || near?.on ? 1 : 0), visits: mine, friends: new Map(friends.map(p => [p.id, p])), ready: true});
       } catch { set({trouble: NO_STORAGE}); }
     },
 
@@ -117,7 +118,7 @@ export function makeShared(store: typeof phone) {
     setGoal(goal: State['goal']) { set({goal}); store.setSetting('goal', goal); },
     useMapsApp(mapsApp: string) { if (!isMapsApp(mapsApp)) return; set({mapsApp}); store.setSetting('mapsApp', mapsApp); },
     moveNear({on, ...part}: Partial<Near>, refit = true) {   // on: left out, near me stays on or off. Written once the slider stops
-      const showing = on ? NEAR : on === false && now.showing.what === 'near' ? OHIO : now.showing, near = Object.keys(part).length && reach({...now.near, ...part}) || now.near;
+      const showing = on ? NEAR : on === false && now.showing.what === 'near' ? OHIO : now.showing, to = Object.keys(part).length ? cleanNear({...now.near, ...part}) : null, near = to ? reachOf(to) : now.near;
       show(showing, {near, fit: now.fit + (refit ? 1 : 0), picking: now.picking && part.lat === undefined && on !== false}); clearTimeout(slow); slow = setTimeout(keepNear, 400);
     },
     aim(picking: boolean) { if (picking !== now.picking) set({picking, fit: now.fit + 1, open: picking ? null : now.open}); },   // the card makes way for the map

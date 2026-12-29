@@ -3,7 +3,7 @@ import {test, afterEach} from 'node:test';
 import assert from 'node:assert/strict';
 import {fakeDb} from './fake-db.js';
 import {counties, late, me} from './made-up.js';
-const load = () => import('../../app/settings.ts'), trips = [{id: 'oh-loop-test', name: 'Test loop', hours: [1, 2], stops: [['39001', 1, 2], ['39041', 1, 2]]}], real = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
+const load = () => import('../../app/savedSettings.ts'), trips = [{id: 'oh-loop-test', name: 'Test loop', hours: [1, 2], stops: [['39001', 1, 2], ['39041', 1, 2]]}], real = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
 const lima = {on: true, miles: 30, lat: 40.74, lng: -84.1, label: 'Lima', gps: false, setAt: ''}, good = {near: lima, trip: {id: 'oh-loop-test', from: '39041'}, goal: 'all', mapsApp: 'waze', lastBackup: late, me};
 const device = userAgent => Object.defineProperty(globalThis, 'navigator', {configurable: true, value: {userAgent}}); afterEach(() => { if (real) Object.defineProperty(globalThis, 'navigator', real); else delete globalThis.navigator; });
 
@@ -20,7 +20,8 @@ test('anything odd is left out, and so is a setting this version does not know',
 });
 test('whatever the app saves is a setting on the list, and comes back the same', async () => {
   const db = fakeDb(); globalThis.indexedDB = db.indexedDB; const store = await import('../../app/store.ts?settings'), {makeShared} = await import('../../app/state.ts'), {readSettings, firstSettings} = await load(), open = async () => { const s = makeShared(store); s.setPlaces(counties, [], trips); await s.load(); return s; };
-  const s = await open(); s.setGoal('all'); s.useMapsApp('waze'); s.backedUp(late); s.moveNear(lima); await new Promise(ok => setTimeout(ok, 450)); s.openTrip('oh-loop-test'); s.startTripAt('39041'); await new Promise(ok => setTimeout(ok, 20));
+  const s = await open(), wait = ms => new Promise(ok => setTimeout(ok, ms));
+  for (const change of [() => s.setGoal('all'), () => s.useMapsApp('waze'), () => s.backedUp(late), () => s.moveNear(lima), () => wait(430), () => s.openTrip('oh-loop-test'), () => s.startTripAt('39041')]) { await wait(15); await change(); } await wait(15);    // one after another, because the stand-in database can't queue two saves
   const {settings} = await store.loadAll(), {me: mine, near, ...rest} = settings; assert.deepEqual(Object.keys(settings).sort(), Object.keys(firstSettings()).sort()); assert.deepEqual(readSettings(settings, trips), settings); assert.deepEqual(rest, {goal: 'all', mapsApp: 'waze', lastBackup: late, trip: {id: 'oh-loop-test', from: '39041'}}); assert.deepEqual(near, {...lima, on: false}); assert.match(mine, /^u-[0-9a-f]{16}$/);
   const {showing, goal, mapsApp, lastBackup, me: same, near: reach} = (await open()).get(), {on, ...spot} = near; assert.deepEqual([showing, goal, mapsApp, lastBackup, same, reach], [{what: 'trip', id: 'oh-loop-test', from: '39041'}, 'all', 'waze', late, mine, spot]);
 });

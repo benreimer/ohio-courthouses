@@ -1,28 +1,13 @@
-// Pre-built trips: loops that stop at each courthouse once. The order of the stops, which one is next, what the panel says, and the answers for the list and the map.
+// Pre-built trips: loops that stop at each courthouse once. Which stop is next, what the panel says, and the answers for the list and the map. The order of the stops is worked out in trips.ts.
 // No screen in here, so tests/unit can check it directly.
-import {milesBetween, shortMiles} from './distance.ts';
+import {shortMiles} from './distance.ts';
+import {stopsOf, type Stop} from './trips.ts';
 import type {Place} from './places.ts';
 import type {Search} from './search.ts';
-import type {CountyCode} from './ids.ts';
-import type {County, OpenTrip, Trip} from './types.ts';
-import type {NoSpot, Spot} from './location.ts';
+import type {Trip} from './types.ts';
+import type {NoSpot} from './location.ts';
 import {noSpot} from './locationView.ts';
-export type Stop = {id: CountyCode; n: number; miles: number; minutes: number};   // the drive is the one from the stop before. For stop 1 that is the way back
 export type OnTrip = Place & {stop: Stop};
-
-export function stopsOf({stops}: Trip, from?: string): Stop[] {   // from: the first stop, or as the trip has it
-  const start = Math.max(0, stops.findIndex(s => s[0] === from)), at = (i: number) => stops[(start + i + stops.length) % stops.length]!;
-  return stops.map((_, i) => ({id: at(i)[0], n: i + 1, miles: at(i - 1)[1], minutes: at(i - 1)[2]}));
-}
-export function cleanTrip(v: unknown, trips: readonly Trip[]): OpenTrip | null {   // a saved trip, if the app still has it
-  const {id, from} = (v ?? {}) as Partial<OpenTrip>, trip = trips.find(t => t.id === id);
-  return trip ? {id: trip.id, from: trip.stops.some(s => s[0] === from) ? from! : trip.stops[0]![0]} : null;
-}
-export function closestStop({stops}: Trip, counties: readonly County[], {lat, lng}: Spot): CountyCode {
-  const at = new Map(counties.map(c => [c.fips, c.main.at])), far = (id: CountyCode) => milesBetween(lat, lng, ...at.get(id)!); return stops.map(s => s[0]).reduce((a, b) => far(b) < far(a) ? b : a);
-}
-
-export const sameTrip = (a: OpenTrip | null, b: OpenTrip | null) => a?.id === b?.id && a?.from === b?.from;   // open at the same stop
 
 /* ---------- the stops, with what is known about each place ---------- */
 export function stopsOn(trip: Trip, places: readonly Place[], from?: string): OnTrip[] {

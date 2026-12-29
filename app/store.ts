@@ -3,12 +3,12 @@
 //   photos:   {id, type, data: the JPEG's bytes}
 //   friends:  {id, name, owner: the id in their backup files, mergedAt, visits: {place: {visitedOn, notes, photoIds}}}
 //             a copy of what a friend's last file said; their photos are in photos, with the friend's id in front
-//   settings: {id: 'near' | 'mapsApp' | 'lastBackup' | 'goal' | 'me', value}
+//   settings: {id: its name, value}. The list of them is in savedSettings.ts
 // Each action settles only once the phone has written everything, or nothing.
 import type {RestorePlan} from './backup.ts';
 import {visitRow} from './visits.ts';
 import type {PlaceId} from './ids.ts';
-import type {Friend, Photo, Visit} from './types.ts';
+import type {Friend, Photo, SavedSettings, Visit} from './types.ts';
 export type Pictures = {add?: Photo[]; drop?: string[]};   // photos to write with a save, and ids of photos to delete
 const NAME = 'courthouses', STORES = ['visits', 'photos', 'settings', 'friends'];   // the name can't change: saved visits are under it
 
@@ -65,5 +65,5 @@ export const saveFriend = (friend: Friend, {add = [], drop = []}: Pictures = {})
 export const removeFriend = (friend: Friend) => write(['friends', 'photos'], (fs, ps) => {
   fs.delete(friend.id); for (const v of Object.values(friend.visits)) for (const id of v.photoIds) ps.delete(id);
 });
-export const setSetting = (id: string, value: unknown) => write(['settings'], s => s.put({id, value})).catch(() => {});   // losing a setting isn't worth a message
+export const setSetting = <K extends keyof SavedSettings>(id: K, value: SavedSettings[K]) => write(['settings'], s => s.put({id, value})).catch(() => {});   // losing a setting isn't worth a message
 export const clearPhoneCheck = () => { try { indexedDB.deleteDatabase('phone-check'); } catch {} };   // left over from the first test page
