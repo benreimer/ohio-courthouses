@@ -9,6 +9,8 @@ import {askDeletePhoto, askRemoveVisit} from './askView.ts';
 import {usePicture} from './photos.ts';
 import {useToday} from './useToday.ts';
 import {Ask} from './Ask.tsx';
+import {Box} from './Box.tsx';
+import {MapsMenu} from './MapsMenu.tsx';
 import {Safe} from './Safe.tsx';
 import type {CardActions} from './actions.ts';
 import {courthouse, secondBuilding, type PlaceId} from './ids.ts';
@@ -32,9 +34,9 @@ export function Card(props: CardProps) {
     return () => { room.disconnect(); document.body.classList.remove('open'); };
   }, [from]);
   useEffect(() => {
-    const key = (e: KeyboardEvent) => { if (e.key !== 'Escape' || e.defaultPrevented || document.querySelector('dialog[open]')) return; if (shown) show(null); else actions.close(); };   // the menu closes itself
+    const key = (e: KeyboardEvent) => { if (e.key === 'Escape' && !e.defaultPrevented && !document.querySelector('dialog[open]')) actions.close(); };   // a photo, a question and the menu close themselves
     addEventListener('keydown', key); return () => removeEventListener('keydown', key);
-  }, [shown, actions]);
+  }, [actions]);
   function erase({id}: Shown) { const here = courthouse(county.fips), v = actions.visitNow(here); if (v) actions.save(here, {...v, p: v.p.filter(p => p !== id)}, {drop: [id]}); show(null); }
   return <>
     <section id="card" ref={card} tabIndex={-1} aria-labelledby="who">
@@ -54,7 +56,7 @@ function Inside({county, visit, second, adding, fact, friends, mapsApp, ready, t
       <div><p id="where">{`${main.street}, ${main.city}`}</p><p id="fact">{factLine(main, fact)}</p></div>
       <a id="go" {...way(main)}>Directions</a>
     </div>
-    <label className="app" htmlFor="app">Directions open in <select id="app" value={mapsApp} onChange={e => actions.useMapsApp(e.target.value)}><option value="apple">Apple Maps</option><option value="google">Google Maps</option><option value="waze">Waze</option></select></label>
+    <label className="app" htmlFor="app">Directions open in <MapsMenu id="app" mapsApp={mapsApp} actions={actions}/></label>
     <YourVisit {...{id, county: county.county, visit, ready, trouble, actions}}/>
     {visit && <div id="more">
       <Notes {...{id, visit, actions}}/>
@@ -130,11 +132,11 @@ function Thumb({id, label, gone, yours, onShow}: {id: string; label: string; gon
 
 /* ---------- one photo, as big as the screen ---------- */
 function Viewer({photo, county, card, onDelete, onClose}: {photo: Shown; county: string; card: RefObject<HTMLElement | null>; onDelete: (photo: Shown) => void; onClose: () => void}) {
-  const url = usePicture(photo.id), [asking, ask] = useState(false), box = useRef<HTMLElement>(null);
-  useEffect(() => { box.current!.focus(); return () => (photo.button.isConnected ? photo.button : card.current)?.focus({preventScroll: true}); }, [photo, card]);
-  return <section id="big" ref={box} role="dialog" aria-modal="true" aria-label="Photo" tabIndex={-1}>
+  const url = usePicture(photo.id), [asking, ask] = useState(false);
+  useEffect(() => () => (photo.button.isConnected ? photo.button : card.current)?.focus({preventScroll: true}), [photo, card]);   // an iPhone doesn't focus a button that is tapped, so the box can't know where to go back to
+  return <Box id="big" aria-label="Photo" onClose={onClose}>
     <img id="bigimg" alt={photo.label} src={url || undefined}/>
     <div>{photo.yours && <button id="bin" onClick={() => ask(true)}>Delete photo</button>}<button id="shut" onClick={onClose}>Close</button></div>
     {asking && <Ask question={askDeletePhoto(county, photo.label)} onYes={() => onDelete(photo)} onNo={() => ask(false)}/>}
-  </section>;
+  </Box>;
 }

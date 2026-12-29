@@ -1,9 +1,10 @@
 // Back up, restore and the spreadsheet.
-import {useRef, useState, type ChangeEvent} from 'react';
-import {readBackup, type BackupFile} from './backup.ts';
-import {keptText, unreadable} from './backupView.ts';
+import {useRef, useState} from 'react';
+import {PickBackup} from './PickBackup.tsx';
+import {keptText} from './backupView.ts';
 import {hand} from './share.ts';
 import type {BackupActions, Finished} from './actions.ts';
+import type {BackupFile} from './backup.ts';
 
 export type BackupProps = {visits: number; changed: number; lastBackup: string; ready: boolean; me: string; actions: BackupActions};
 export function Backup({visits, changed, lastBackup, ready, me, actions, onFriendsFile}: BackupProps & {onFriendsFile: (b: BackupFile) => void}) {
@@ -26,19 +27,14 @@ export function Backup({visits, changed, lastBackup, ready, me, actions, onFrien
     const file = actions.spreadsheet(); tell(await hand(file, true) === 'made' ? `Made ${file.name}.` : 'Nothing was saved.');
   }
   async function restore(b: BackupFile) { setAsked(null); tell('Restoring…'); tell(await actions.restore(b)); }
-  async function chosen(e: ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0]; e.target.value = ''; if (!file) return;
-    actions.finishTyping(); setAsked(null); let b: BackupFile;
-    try { b = readBackup(await file.arrayBuffer()); } catch (e) { return tell(unreadable(file.name, e)); }
-    if (b.owner && b.owner !== me) { tell(''); setAsked(b); } else restore(b);
-  }
+  function read(b: BackupFile) { if (b.owner && b.owner !== me) { tell(''); setAsked(b); } else restore(b); }
   return <div id="export">
     <h2>Backup</h2>
     <p>Your visits are only on this phone. A backup file holds your visits, notes and photos, so keep one somewhere else.</p>
     <p id="kept">{keptText({visits, lastBackup, changed})}</p>
     <div>
       <button id="zip" disabled={!visits} onClick={backUp}>{waiting ? 'Save backup file' : 'Back up'}</button>
-      <label className="pick" htmlFor="old">Restore<input id="old" type="file" accept=".zip,.json,application/zip,application/json" disabled={!ready} onChange={chosen}/></label>
+      <PickBackup id="old" label="Restore" ready={ready} onStart={() => { actions.finishTyping(); setAsked(null); }} onRead={read} onBad={tell}/>
       <button id="csv" disabled={!visits} onClick={spreadsheet}>Spreadsheet (CSV)</button>
     </div>
     <p id="told" role="status">{asked ? <>That backup was made on another phone. Whose is it? <button id="ismine" onClick={() => restore(asked)}>Mine</button> <button id="istheirs" onClick={() => { setAsked(null); onFriendsFile(asked); }}>A friend's</button></> : told}</p>

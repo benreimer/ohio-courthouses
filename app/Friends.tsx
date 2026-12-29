@@ -1,12 +1,12 @@
 // Friends: merging their backup files, and renaming or removing them. Their visits are never mixed into yours.
-import {useRef, useState, type ChangeEvent, type FormEvent} from 'react';
-import {readBackup, type BackupFile} from './backup.ts';
-import {unreadable} from './backupView.ts';
+import {useRef, useState, type FormEvent} from 'react';
+import {PickBackup} from './PickBackup.tsx';
 import {named, tidyName, whose} from './friends.ts';
 import {Ask} from './Ask.tsx';
 import {askRemoveFriend} from './askView.ts';
 import {askHint, friendLines} from './friendsView.ts';
 import type {FriendsActions} from './actions.ts';
+import type {BackupFile} from './backup.ts';
 import type {FriendId} from './ids.ts';
 import type {Friend} from './types.ts';
 
@@ -36,12 +36,6 @@ export function useFriends({friends, me, actions}: FriendsProps) {
 export function Friends({friends, ready, actions, flow}: FriendsProps & {flow: ReturnType<typeof useFriends>}) {
   const {met, say, asking, setAsking, leaving, setLeaving, meet, answer} = flow, lines = friendLines(friends);
   const goes = lines.find(l => l.friend.id === leaving), renamed = asking && 'rename' in asking ? friends.find(p => p.id === asking.rename) : undefined;   // looked up each time, so a friend who is gone is asked about no more
-  async function chosen(e: ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0]; e.target.value = ''; if (!file) return;
-    actions.finishTyping(); setAsking(null); say('Reading the file…');
-    let b: BackupFile; try { b = readBackup(await file.arrayBuffer()); } catch (e) { return say(unreadable(file.name, e)); }
-    meet(b);
-  }
   async function remove(id: FriendId) { setLeaving(null); say(await actions.remove(id)); }
   return <div id="friends">
     <h2>Friends</h2>
@@ -52,7 +46,7 @@ export function Friends({friends, ready, actions, flow}: FriendsProps & {flow: R
     {goes && <Ask question={askRemoveFriend(goes.friend.name, goes.detail)} onYes={() => remove(goes.friend.id)} onNo={() => setLeaving(null)}/>}
     {asking && 'merge' in asking && <NameForm key="merge" ask="Whose file is this?" hint={askHint(friends)} go="Merge" onName={answer} onCancel={() => setAsking(null)}/>}
     {renamed && <NameForm key={renamed.id} ask="New name" hint="" go="Save" first={renamed.name} onName={answer} onCancel={() => setAsking(null)}/>}
-    <div><label className="pick" htmlFor="pal">Merge a friend's file<input id="pal" type="file" accept=".zip,.json,application/zip,application/json" disabled={!ready} onChange={chosen}/></label></div>
+    <div><PickBackup id="pal" label="Merge a friend's file" ready={ready} onStart={() => { actions.finishTyping(); setAsking(null); say('Reading the file…'); }} onRead={meet} onBad={say}/></div>
     <p id="met" role="status">{met}</p>
     <p>To share yours, tap Back up and send them the file. It holds your notes and photos, but not your friends' visits or your location.</p>
   </div>;

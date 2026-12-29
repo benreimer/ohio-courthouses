@@ -22,7 +22,7 @@ In `app/`, the rules are in six files, one job each: `dates.ts`, `directions.ts`
 Near me and trips are two kinds of search. `search.ts` lists what a search has to answer: which courthouses, in what order, what to say beside each one, and what to draw on the map. The list, the map and the card only ask those questions, so they never know which kind it is. To add another kind, name it in `Showing` in `types.ts`, write its answers in a file of its own, and give it a panel. TypeScript points to the two places that need it, `showing.ts` and `screens.tsx`. If it draws something new, such as a line that isn't a loop, add that to `Drawing` in `search.ts` and to the map.
 
 - `types.ts` has the shapes of what the app keeps: counties, visits, friends and photos
-- `ids.ts` has the two kinds of ID, a county's code and a place to visit. They look alike, so each has its own type, and `npm run types` fails if one is passed for the other. Only this file knows how a second building's ID is made
+- `ids.ts` has every kind of ID. A county's code, a place to visit and a friend look alike, so each has its own type, and `npm run types` fails if one is passed for the other. Only this file knows how a second building's ID is made
 - `ohio.ts` has the numbers that are only true of Ohio
 - `*View.ts` files work out what a part of the screen should say, with no screen in them
 - `*.tsx` files draw it
@@ -35,7 +35,10 @@ Near me and trips are two kinds of search. `search.ts` lists what a search has t
 - `location.ts` asks the phone where it is
 - `photos.ts` makes a photo small on its way in, and reads it back to show
 - `useFingers.ts` moves and zooms the map with fingers, a mouse or the wheel
+- `Box.tsx` is a box over the whole app, which a keyboard can't leave until it is closed. The photo viewer and the question before a delete are made from it
 - `Ask.tsx` is the one box that asks before anything is deleted, and `askView.ts` has its words
+- `PickBackup.tsx` asks for a backup file and reads it, for Restore and Merge alike
+- `MapsMenu.tsx` is the menu of maps apps, for the card and Settings. To add an app, add its name and link in `directions.ts`
 - `Safe.tsx` keeps one failing part from taking the others with it
 
 ## Tests
