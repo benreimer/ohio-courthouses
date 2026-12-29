@@ -37,7 +37,7 @@ GitHub also runs them after every push (the Actions tab), in Chrome's engine and
 
 ## Releasing
 
-To release a change, set a new version in both `app/sw.js` (`VERSION`) and `app/index.html` (`app-version`). Phones pick it up the next time the app is opened with a signal.
+To release a change, set a new version in both `app/sw.js` (`VERSION`) and `app/index.html` (`app-version`). Versions are 0.0.x until every screen is in React, and that release is 1.0.0. Releases before 0.0.8 were called app-1 to app-7. Phones pick it up the next time the app is opened with a signal.
 
 Nothing personal belongs in this repository. Tests use made-up visits and public places, and a unit test looks for private details.
 
