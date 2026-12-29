@@ -1,15 +1,14 @@
 // The county card: the courthouse, your visit with its notes and photos, a second building if there is one, and friends' visits.
 // It starts over every time a county is opened. A date or an answer that wasn't used is forgotten, and a note is saved on the way out.
-import {useEffect, useLayoutEffect, useRef, useState, type ChangeEvent, type RefObject} from 'react';
+import {useEffect, useLayoutEffect, useRef, useState, type ChangeEvent} from 'react';
 import {makeVisit} from './visits.ts';
 import {buildingFacts, directionsLink} from './directions.ts';
 import {okDate, shortDate, today} from './dates.ts';
-import {cardSays, factLine, friendsSaid, seenBy, unread} from './cardView.ts';
-import {askDeletePhoto, askRemoveVisit} from './askView.ts';
-import {usePicture} from './photos.ts';
+import {cardSays, factLine, friendsSaid, seenBy} from './cardView.ts';
+import {askRemoveVisit} from './askView.ts';
+import {Photos, Thumb, Viewer, type OnShow, type Shown} from './PhotoViews.tsx';
 import {useToday} from './useToday.ts';
 import {Ask} from './Ask.tsx';
-import {Box} from './Box.tsx';
 import {MapsMenu} from './MapsMenu.tsx';
 import {Safe} from './Safe.tsx';
 import type {CardActions} from './actions.ts';
@@ -23,8 +22,6 @@ export type CardProps = {
   fact: string;                                // what the search says about it, such as how far away it is
   friends: Friend[]; mapsApp: MapsApp; ready: boolean; trouble: string; actions: CardActions;
 };
-type Shown = {id: string; label: string; yours: boolean; button: HTMLElement};   // a photo that was tapped, and what to go back to
-type OnShow = (photo: Shown) => void;
 
 export function Card(props: CardProps) {
   const {county, from, actions} = props, card = useRef<HTMLElement>(null), [shown, show] = useState<Shown | null>(null);
@@ -105,38 +102,11 @@ function YourVisit({id, county, visit, ready, trouble, actions}: Pick<CardProps,
   </>;
 }
 
-/* ---------- notes and photos ---------- */
+/* ---------- notes ---------- */
 function Notes({id, visit, actions}: {id: PlaceId; visit: Visit; actions: CardActions}) {
   const [typed, setTyped] = useState<string | null>(null), box = useRef<HTMLTextAreaElement>(null), text = typed ?? visit.n;   // typed: words the phone doesn't have yet
   useLayoutEffect(() => { const t = box.current!; t.style.height = 'auto'; t.style.height = Math.min(220, t.scrollHeight + 2) + 'px'; }, [text]);
   useEffect(() => () => { actions.leaveNote(); }, [actions]);
   function type(e: ChangeEvent<HTMLTextAreaElement>) { const t = e.target.value; setTyped(t); actions.typeNote(id, t, saved => setTyped(now => now === saved ? null : now)); }
   return <label className="t" htmlFor="notes">Notes<textarea id="notes" ref={box} rows={2} maxLength={5000} placeholder="What stood out?" value={text} onChange={type} onBlur={actions.finishTyping}/></label>;
-}
-function Photos({id, visit, adding, actions, onShow}: {id: PlaceId; visit: Visit; adding: number; actions: CardActions; onShow: OnShow}) {
-  const [bad, setBad] = useState(0), n = visit.p.length;
-  async function chosen(e: ChangeEvent<HTMLInputElement>) { const files = [...e.target.files ?? []]; e.target.value = ''; setBad(0); setBad(await actions.addPhotos(id, files)); }
-  return <>
-    <div id="pics" role="group" aria-label="Photos">
-      <label id="add" htmlFor="file">Add photos<input id="file" type="file" accept="image/*" multiple onChange={chosen}/></label>
-      {visit.p.map((p, i) => <Thumb key={p} id={p} label={`Photo ${i + 1} of ${n}`} gone="Photo not available" yours onShow={onShow}/>)}
-      {adding > 0 && <span><em>Saving…</em></span>}
-    </div>
-    <p id="oops" role="status" hidden={!bad}>{unread(bad)}</p>
-  </>;
-}
-function Thumb({id, label, gone, yours, onShow}: {id: string; label: string; gone: string; yours: boolean; onShow: OnShow}) {
-  const url = usePicture(id), [broken, setBroken] = useState(false);
-  return <button data-p={id} aria-label={label} onClick={e => onShow({id, label, yours, button: e.currentTarget})}>{url === null || broken ? yours ? <em>{gone}</em> : gone : <img alt="" src={url || undefined} onError={() => setBroken(true)}/>}</button>;
-}
-
-/* ---------- one photo, as big as the screen ---------- */
-function Viewer({photo, county, card, onDelete, onClose}: {photo: Shown; county: string; card: RefObject<HTMLElement | null>; onDelete: (photo: Shown) => void; onClose: () => void}) {
-  const url = usePicture(photo.id), [asking, ask] = useState(false);
-  useEffect(() => () => (photo.button.isConnected ? photo.button : card.current)?.focus({preventScroll: true}), [photo, card]);   // an iPhone doesn't focus a button that is tapped, so the box can't know where to go back to
-  return <Box id="big" aria-label="Photo" onClose={onClose}>
-    <img id="bigimg" alt={photo.label} src={url || undefined}/>
-    <div>{photo.yours && <button id="bin" onClick={() => ask(true)}>Delete photo</button>}<button id="shut" onClick={onClose}>Close</button></div>
-    {asking && <Ask question={askDeletePhoto(county, photo.label)} onYes={() => onDelete(photo)} onNo={() => ask(false)}/>}
-  </Box>;
 }
