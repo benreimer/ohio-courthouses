@@ -37,3 +37,26 @@ test('near me says what is left when nothing is in range', () => {
   assert.deepEqual(view(near, {within: 10, tab: 'todo'}), [[], 'Nothing left to visit in this range. The closest one left is Madison County, 25 miles away.']);
   assert.deepEqual(view(near.slice(0, 1), {within: 10, tab: 'done'}), [[], 'No visits in this range yet.']); assert.deepEqual(view([{...franklin, miles: 90}], {within: 10}), [[], 'Every courthouse is visited.']);
 });
+
+/* the number on each tab */
+const counts = (places, search = {}) => listView(places, {tab: 'all', text: '', within: null, ready: true, ...search}).counts;
+test('each tab is counted, whichever one is open', () => {
+  for (const tab of ['all', 'todo', 'done']) assert.deepEqual(counts(all, {tab}), {all: 3, todo: 2, done: 1});
+  assert.deepEqual(counts([adams]), {all: 1, todo: 1, done: 0}, 'none is 0, not blank');
+});
+test('a tab counts the goal that is switched on, so a friend can count', () => {
+  assert.deepEqual(counts([{...adams, friends: ['Sam'], been: true}, franklin, madison]), {all: 3, todo: 1, done: 2}); assert.deepEqual(counts([{...adams, friends: ['Sam']}, franklin, madison]), {all: 3, todo: 2, done: 1});
+});
+test('a tab counts only what a search or near me leaves in the list', () => {
+  assert.deepEqual(counts(all, {text: 'on'}), {all: 2, todo: 2, done: 0}); assert.deepEqual(counts(all, {text: 'zzz'}), {all: 0, todo: 0, done: 0});
+  const near = [{...adams, miles: 60}, {...franklin, miles: 3}, {...madison, miles: 25}]; assert.deepEqual(counts(near, {within: 25}), {all: 2, todo: 1, done: 1}); assert.deepEqual(counts(near, {within: 1}), {all: 0, todo: 0, done: 0});
+  assert.deepEqual(counts(near, {within: 100, text: 'adams'}), {all: 3, todo: 2, done: 1}, 'near me has no search box');
+});
+test('the number on a tab is always how many rows it opens', () => {
+  const near = [{...adams, miles: 60, friends: ['Sam'], been: true}, {...franklin, miles: 3}, {...madison, miles: 25}, place('39041', 'Delaware', 'Delaware')];
+  for (const text of ['', 'a', 'on', 'zzz']) for (const within of [null, 1, 25, 300]) for (const tab of ['all', 'todo', 'done'])
+    assert.equal(counts(near, {text, within})?.[tab], listView(near, {tab, text, within, ready: true}).rows.length, JSON.stringify({text, within, tab}));
+});
+test('nothing is counted until the visits have loaded', () => {
+  assert.equal(counts(all, {ready: false}), null); assert.equal(counts([], {ready: false}), null); assert.equal(counts([]), null, 'or before the map has');
+});
