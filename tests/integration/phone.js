@@ -64,7 +64,7 @@ class App {   // the app, open on a phone
   see(s, want, message) { return until(() => this.text(s), want, message || s); }
   count(n) { return until(async () => parseInt(await this.text('#count')), n, 'courthouses counted'); }
   async reach(s) {   // opens the menu for the things that are in it, and closes it for the things that aren't
-    const inside = /^#(zip|csv|old|ismine|istheirs|pal|palname|palok|palno|pallist|app2|news|menuoff)\b/.test(s), open = await this.page.evaluate(() => !!document.querySelector('#menubox[open]'));
+    const inside = /^#(plan|zip|csv|old|ismine|istheirs|pal|palname|palok|palno|pallist|app2|news|menuoff)\b/.test(s), open = await this.page.evaluate(() => !!document.querySelector('#menubox[open]'));
     if (inside !== open) await this.$(inside ? '#menuon' : '#menuoff').tap();
   }
   async tap(s) { await this.reach(s); return this.$(s).tap(); }
@@ -73,6 +73,8 @@ class App {   // the app, open on a phone
   county(f) { return this.tap(`#rows button[data-f="${f}"]`); }
   line(f) { return this.text(`#rows button[data-f="${f}"]`); }
   color(f) { return this.$(`path[data-f="${f}"]`).getAttribute('class'); }
+  stops() { return this.page.evaluate(() => [...document.querySelectorAll('#rows li')].map(l => l.querySelector('.stop').textContent + ' ' + l.querySelector('b').textContent)); }
+  async trip(name) { await this.tap('#plan'); await this.$('#trips button').filter({hasText: name}).tap(); await this.see('#trip h2', name); }
   rows() { return this.page.evaluate(() => [...document.querySelectorAll('#rows li:not([hidden])')].map(l => (l.querySelector('b').textContent + ' ' + l.querySelector('em').textContent).trim())); }
   async give(s, files) { await this.reach(s); return this.$(s).setInputFiles(files); }
   async mark(f, note) { await this.county(f); await this.tap('#mark'); await this.see('#say', 'Saved.'); if (note) { await this.$('#notes').fill(note); await this.$('#notes').blur(); } await this.tap('#x'); await until(() => this.visit(f), v => v && v.notes === (note || ''), 'visit saved'); }

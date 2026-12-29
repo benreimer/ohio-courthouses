@@ -10,7 +10,7 @@ test('only state.ts saves, so no screen can change what is kept behind the other
 });
 test('only store.js talks to the database', () => { assert.deepEqual(using(/\bindexedDB\b/), ['store.js']); });
 test('React starts in one place', () => { assert.deepEqual(using(/\bcreateRoot\(/), ['screens.tsx']); assert.equal(code['screens.tsx'].match(/\.render\(/g).length, 1, 'one drawing for every part'); });
-test('the rules and the shared data know nothing about the screen', () => { for (const f of ['logic.js', 'places.ts', 'listView.ts', 'friendsView.ts', 'backupView.ts', 'askView.ts', 'cardView.ts', 'nearView.ts', 'mapView.ts', 'headerView.ts', 'location.ts', 'note.ts', 'state.ts', 'store.js']) { assert.ok(code[f], `${f} is missing`); assert.doesNotMatch(code[f], /\bdocument\b|from 'react/, f); } });
+test('the rules and the shared data know nothing about the screen', () => { for (const f of ['logic.js', 'places.ts', 'listView.ts', 'friendsView.ts', 'backupView.ts', 'askView.ts', 'cardView.ts', 'nearView.ts', 'tripView.ts', 'mapView.ts', 'headerView.ts', 'location.ts', 'note.ts', 'state.ts', 'store.js']) { assert.ok(code[f], `${f} is missing`); assert.doesNotMatch(code[f], /\bdocument\b|from 'react/, f); } });
 test('React draws the whole screen: the page only holds the styles and a place to start', () => {
   const page = fs.readFileSync(new URL('index.html', app), 'utf8'), body = page.slice(page.indexOf('<body>')); assert.deepEqual([...body.matchAll(/ id="([^"]+)"/g)].map(m => m[1]), ['screen']); assert.doesNotMatch(body, /<style|<svg|<button|<input/);
 });

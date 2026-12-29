@@ -24,3 +24,6 @@ test('the circle has the distance as its radius, and the map zooms to the part o
 test("a name sits above its courthouse's dot, above the starting point if that is in the way, and in the middle when there is no dot", async () => {
   const {nameSpot} = await load(), shape = {id: 'a', name: 'A', outline: '', middle: [100, 200], dot: [110, 220]}; assert.deepEqual(nameSpot(shape, false, null, 1), [100, 200]); assert.deepEqual(nameSpot(shape, true, [500, 500], 1), [110, 205]); assert.deepEqual(nameSpot(shape, true, [120, 215], 1), [110, 197]); assert.deepEqual(nameSpot(shape, true, [500, 500], 3), [110, 215], 'closer to the dot when zoomed in');
 });
+test('a name moves up a little more when its dot has a number in it', async () => {
+  const {nameSpot} = await load(), shape = {id: 'a', name: 'A', outline: '', middle: [100, 200], dot: [110, 220]}; assert.deepEqual(nameSpot(shape, true, null, 1, 20), [110, 200]); assert.deepEqual(nameSpot(shape, true, null, 2, 20), [110, 210]); assert.deepEqual(nameSpot(shape, false, null, 1, 20), [100, 200]);
+});

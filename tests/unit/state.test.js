@@ -108,14 +108,32 @@ test('waiting for a tap on the map closes the card, and ends with a starting poi
   s.aim(true); s.moveNear({on: true, lat: 40.5, lng: -83.5, label: 'Marion', gps: false, setAt: ''}); assert.equal(s.get().picking, false); s.aim(true); s.moveNear({on: false}); assert.equal(s.get().picking, false);
 });
 
+const loop = {id: 'oh-loop-test', name: 'Test loop', hours: [2, 3], stops: [['39001', 60, 70], ['39161', 30, 41], ['39041', 25, 42]]}, trips = [loop];
+async function onTrips(settings = {}) { for (const [id, value] of Object.entries({me, ...settings})) await store.setSetting(id, value); kept.length = 0; const s = (await load()).makeShared(store); s.setPlaces(counties, towns, trips); await s.load(); return s; }
+const here = {on: true, miles: 30, lat: 40, lng: -83, label: 'Lima', gps: false, setAt: ''}, tripNow = s => [s.get().planning, s.get().trip];
+test('planning a trip, opening one, starting it somewhere else and closing it', async () => {
+  const s = await onTrips(), n = () => s.get().fit; assert.deepEqual(tripNow(s), [false, null]); s.planTrip(); assert.deepEqual(tripNow(s), [true, null]); let was = n(); s.openTrip(loop.id); assert.deepEqual(tripNow(s), [false, {id: loop.id, from: '39001'}]); assert.equal(n(), was + 1, 'the map goes to it'); assert.deepEqual(kept.at(-1), ['trip', {id: loop.id, from: '39001'}]);
+  was = n(); s.startTripAt('39041'); assert.deepEqual(s.get().trip, {id: loop.id, from: '39041'}); assert.equal(n(), was, 'the same loop, so the map stays'); assert.deepEqual(kept.at(-1), ['trip', {id: loop.id, from: '39041'}]); s.closeTrip(); assert.deepEqual(tripNow(s), [false, null]); assert.equal(n(), was + 1); assert.deepEqual(kept.at(-1), ['trip', null]);
+  s.openTrip('oh-loop-gone'); assert.equal(s.get().trip, null, 'only a trip the app has'); s.startTripAt('39041'); assert.equal(s.get().trip, null, 'nothing to start');
+});
+test('a trip and near me are never on together, whichever comes second', async () => {
+  const s = await onTrips({near: here}); s.openCounty('39001', 'list'); s.planTrip(); assert.deepEqual([s.get().near, s.get().open], [{...here, on: false}, null], 'near me goes off, and keeps its place'); assert.deepEqual(kept.filter(k => k[0] === 'near').at(-1), ['near', {...here, on: false}], 'and stays off when the app is opened again');
+  s.openTrip(loop.id); s.moveNear({on: true}); assert.deepEqual(tripNow(s), [false, null]); assert.equal(s.get().near.on, true); assert.deepEqual(kept.filter(k => k[0] === 'trip').at(-1), ['trip', null]); s.planTrip(); s.moveNear({on: true}); assert.deepEqual(tripNow(s), [false, null]);
+  s.aim(true); s.planTrip(); assert.equal(s.get().picking, false, 'a tap is no longer waited for');
+});
+test('an open trip is there again after closing the app, and an odd one is not', async () => {
+  let s = await onTrips({trip: {id: loop.id, from: '39161'}, near: here}); assert.deepEqual(tripNow(s), [false, {id: loop.id, from: '39161'}]); assert.equal(s.get().near.on, false, 'the app was closed before near me was written as off'); assert.equal(s.get().fit, 1); s = await onTrips({trip: {id: 'oh-loop-gone', from: '39161'}, near: {on: false, miles: 50}}); assert.deepEqual(tripNow(s), [false, null]); assert.equal(s.get().fit, 0);
+});
+
 // One line for each action. Everything below holds for all of them.
-const seed = {visits: [['39001', visit('2026-01-02', 'Hi', ['p-abc123'])]], friends: [sam]};
+const seed = {visits: [['39001', visit('2026-01-02', 'Hi', ['p-abc123'])]], friends: [sam]}, opened = s => { s.setPlaces(s.get().counties, s.get().towns, trips); s.openTrip(loop.id); };
 const ACTIONS = {
+  'planning a trip': s => s.planTrip(), 'a trip opened': s => s.openTrip(loop.id), 'a trip started somewhere else': s => s.startTripAt('39161'), 'a trip closed': s => s.closeTrip(),
   'places loaded': s => s.setPlaces([...counties], [...towns]), 'a visit saved': s => s.saveVisit('39161', visit('2026-01-05')), 'a visit changed': s => s.saveVisit('39001', visit('2026-01-05')), 'a visit removed': s => s.saveVisit('39001', null),
   'a restore': async s => s.restore(plainFile([{fips: '39161', visitedOn: '2026-01-01'}])), 'a friend merged': async s => s.merge(plainFile([{fips: '39161', visitedOn: '2026-01-06'}]), undefined, 'Alex'), 'a friend merged again': async s => s.merge(plainFile([{fips: '39161', visitedOn: '2026-01-06'}]), s.get().friends.get('f-1'), 'Sam'),
   'a friend renamed': s => s.rename(s.get().friends.get('f-1'), 'Samuel'), 'a friend removed': s => s.remove(s.get().friends.get('f-1')), 'the goal': s => s.setGoal('all'), 'the maps app': s => s.useMapsApp('waze'), 'a backup made': s => s.backedUp(late), 'near me': s => s.moveNear({on: true}), 'near me, with no need to move the map': s => s.moveNear({miles: 20}, false), 'waiting for a tap on the map': s => s.aim(true), 'places that could not be reached': s => s.noPlaces(), 'a county opened': s => s.openCounty('39001', 'list'), 'the same county opened again': s => s.openCounty('39161', 'map'), 'the card closed': s => s.closeCounty(), 'photos added': s => s.addPhotos('39001', ['a file'], async () => jpeg(1).buffer), 'a new version': s => s.updateReady(),
 };
-const FIRST = {'the card closed': s => s.openCounty('39161', 'map'), 'the same county opened again': s => s.openCounty('39161', 'map')}, TWICE = ['photos added'];   // photos say they are coming, and then that they are there
+const FIRST = {'a trip opened': s => s.setPlaces(s.get().counties, s.get().towns, trips), 'a trip started somewhere else': opened, 'a trip closed': opened, 'the card closed': s => s.openCounty('39161', 'map'), 'the same county opened again': s => s.openCounty('39161', 'map')}, TWICE = ['photos added'];   // photos say they are coming, and then that they are there
 for (const [name, act] of Object.entries(ACTIONS)) test(`${name}: the old copy is untouched, the rest stays the same, and screens are told once`, async () => {
   const s = await start(seed); FIRST[name]?.(s); const before = s.get(), was = structuredClone(before); let told = 0; const stop = s.watch(() => { told++; assert.notEqual(s.get(), before, 'the new data is there when they are told'); }); await act(s); const after = s.get();
   assert.deepEqual(before, was, 'the old copy'); assert.notEqual(after, before); const times = TWICE.includes(name) ? 2 : 1; assert.equal(told, times); let changed = 0;
