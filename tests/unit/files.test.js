@@ -68,7 +68,15 @@ test('a photo the phone no longer has, or cannot read, is not in the backup, and
   const {data, zip} = readBackup(await file.arrayBuffer());
   assert.deepEqual(
     data.visits.map(v => v.photos.map(p => p.id)),
-    [['p-abc123'], ['p-herecc']],
+    [
+      ['p-abc123', 'p-gonedd'],
+      ['p-goneaa', 'p-gonebb', 'p-broken', 'p-empty1', 'p-herecc'],
+    ],
+    'they are named, so another phone knows they were not deleted',
+  );
+  assert.deepEqual(
+    data.visits.flatMap(v => v.photos.filter(p => p.file).map(p => p.id)),
+    ['p-abc123', 'p-herecc'],
   );
   assert.equal(zip.size, 3, 'the visits and two photos');
   assert.deepEqual(shared.get().visits.get('39161').photoIds, ids, 'your visit is as it was');

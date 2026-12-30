@@ -8,6 +8,7 @@ import {
   FORMAT,
   NewerFile,
   photoFileName,
+  pictureIn,
   planRestore,
   readBackup,
   readVisits,
@@ -218,6 +219,46 @@ test('restore keeps what is here unless the file is newer', async () => {
   assert.deepEqual(r.drop, ['p-old111'], 'only the photo that is no longer used is deleted');
   assert.equal(r.text, '1 visit updated.');
 });
+const pictured = (photos, updatedAt, files = {'photos/a.jpg': jpeg(1)}) =>
+  file([{fips: '39001', visitedOn: '2026-01-02', notes: 'file', updatedAt, photos}], files);
+const a = id => ({id, file: 'photos/a.jpg'});
+test('a photo the other phone lost is not one it deleted, so the copy here stays', async () => {
+  const saved = new Map([
+    ['39001', visit('2026-01-02', 'mine', ['p-first1', 'p-lost11', 'p-binned'], early)],
+  ]);
+  const b = await pictured([a('p-first1'), {id: 'p-lost11'}, a('p-newest')], late);
+  const r = restore(b, saved);
+  assert.deepEqual(r.take[0][1].photoIds, ['p-first1', 'p-lost11', 'p-newest'], 'in their order');
+  assert.deepEqual(r.drop, ['p-binned'], 'one the file does not mention was deleted there');
+  assert.deepEqual(
+    r.photos.map(p => p.id),
+    ['p-first1', 'p-newest'],
+  );
+  assert.equal(r.text, '1 visit updated.', 'nothing has to be added again');
+  const fresh = restore(b);
+  assert.deepEqual(fresh.take[0][1].photoIds, ['p-first1', 'p-newest']);
+  assert.equal(fresh.text, '1 visit added. 1 photo wasn’t in the file, so add it again.');
+  const same = restore(b, new Map([['39001', visit('2026-01-02', 'x', ['p-lost11'], late)]]));
+  assert.equal(same.text, '1 visit already here.', 'this phone lists it, so it is not missing');
+});
+test('photos of a visit that stays as it is are put aside, in case the phone has lost them', async () => {
+  const b = await pictured([a('p-both11'), a('p-binned'), {id: 'p-lost11'}], early);
+  const saved = new Map([['39001', visit('2026-01-02', 'mine', ['p-both11', 'p-lost11'], late)]]);
+  const r = restore(b, saved);
+  assert.deepEqual([r.take, r.photos, r.drop], [[], [], []]);
+  assert.deepEqual(
+    r.spare.map(s => [s.id, s.photo.id]),
+    [['39001', 'p-both11']],
+    'not one that was deleted here',
+  );
+  assert.deepEqual(restore(b).spare, [], 'a visit that is new here brings its photos anyway');
+});
+test('a picture can be shown, or it is as good as gone', () => {
+  const data = jpeg(1).buffer;
+  assert.deepEqual([...pictureIn({id: 'p-abc123', type: 'image/jpeg', data})], [...jpeg(1)]);
+  for (const bad of [undefined, {data: undefined}, {data: bytes('no').buffer}])
+    assert.equal(pictureIn(bad), null);
+});
 test('restore skips anything that makes no sense', async () => {
   const r = restore(
     await file([
@@ -265,5 +306,11 @@ test('restore sums up', () => {
   assert.equal(
     restoredText({added: 2, newer: 1, same: 3, missing: 0}),
     '2 visits added, 1 visit updated, 3 visits already here.',
+  );
+  const here = {added: 0, newer: 0, same: 1, missing: 0};
+  assert.equal(restoredText({...here, back: 1}), '1 visit already here. 1 lost photo is back.');
+  assert.equal(
+    restoredText({...here, back: 2, missing: 1}),
+    '1 visit already here. 2 lost photos are back. 1 photo wasn’t in the file, so add it again.',
   );
 });

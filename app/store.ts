@@ -122,7 +122,8 @@ export const applyRestore = (
     for (const [id, v] of take) vs.put(visitRow(id, v));
     for (const p of photos) ps.put(p);
     for (const id of drop) ps.delete(id);
-    if (take.length) ss.put({id: 'restored' satisfies keyof SavedSettings, value: restored});
+    if (take.length || photos.length)
+      ss.put({id: 'restored' satisfies keyof SavedSettings, value: restored});
   });
 export const saveFriend = (friend: Friend, {add = [], drop = []}: Pictures = {}) =>
   write(['friends', 'photos'], (fs, ps) => {

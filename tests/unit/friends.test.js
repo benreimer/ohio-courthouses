@@ -84,8 +84,26 @@ test("a photo id too long to carry the friend's id counts as missing", async () 
 });
 test('a newer file from the same friend drops the photos it no longer has', () => {
   const old = {visits: {39001: {photoIds: ['f-1-a', 'f-1-b']}, 39041: {photoIds: ['f-1-c']}}};
-  assert.deepEqual(oldPhotos(old, [{id: 'f-1-b'}]), ['f-1-a', 'f-1-c']);
-  assert.deepEqual(oldPhotos(undefined, []), []);
+  assert.deepEqual(oldPhotos(old, {39001: {photoIds: ['f-1-b']}}), ['f-1-a', 'f-1-c']);
+  assert.deepEqual(oldPhotos(undefined, {}), []);
+});
+test("a photo a friend's phone has lost stays here, if it came with an earlier file", async () => {
+  const b = await file(
+    [
+      {
+        fips: '39001',
+        visitedOn: '2026-01-02',
+        photos: [{id: 'p-lost11'}, {id: 'p-abc123', file: 'photos/a.jpg'}, {id: 'p-never1'}],
+      },
+    ],
+    {'photos/a.jpg': jpeg(1)},
+  );
+  const old = {visits: {39001: {photoIds: ['f-1-p-lost11', 'f-1-p-binned']}}};
+  const p = planMerge(b, by, 'f-1', old);
+  assert.deepEqual(p.visits['39001'].photoIds, ['f-1-p-lost11', 'f-1-p-abc123']);
+  assert.deepEqual([p.photos.length, p.missing], [1, 1], 'only the one that was never here');
+  assert.deepEqual(oldPhotos(old, p.visits), ['f-1-p-binned']);
+  assert.equal(planMerge(b, by, 'f-1').missing, 2);
 });
 test('the message after merging', () => {
   const v = {39001: {}, 39041: {}, '39041-2': {}};

@@ -63,7 +63,9 @@ export const photoFileName = (c: County, v: Visit, id: string) =>
 const NO_VISIT = {visitedOn: null, notes: '', updatedAt: ''};
 // Everything a visit says goes in, with the photos' file names in place of their ids.
 const said = ({photoIds, ...rest}: Visit) => rest;
-export const backupEntry = ({c, v, w}: Logged, photos: {id: string; file: string}[]) => ({
+// A photo the phone has lost is named without a file, so another phone can tell that from one
+// that was deleted.
+export const backupEntry = ({c, v, w}: Logged, photos: {id: string; file?: string}[]) => ({
   fips: c.fips,
   county: c.county,
   courthouse: c.main.name,
@@ -115,23 +117,35 @@ export function readBackup(bytes: ArrayBuffer): BackupFile {
   return {data, zip, owner: isOwnerId(data.owner) ? data.owner : ''};
 }
 
-// The visits in a backup that make sense, for restore and merge alike. Each is {id, visit,
-// photos, missing}: photos holds the pictures found in the file, and missing counts the
-// ones it lists but doesn't hold.
-export const isJpeg = (b: Uint8Array) => b.length > 2 && b[0] === 0xff && b[1] === 0xd8;
+// The visits in a backup that make sense, for restore and merge alike. listed has every photo it
+// names, photos the pictures found in the file, and missing counts the ones it doesn't hold.
+const isJpeg = (b: Uint8Array) => b.length > 2 && b[0] === 0xff && b[1] === 0xd8;
+// null if the phone has lost it. A damaged one is as good as gone, because nothing can show it
+export function pictureIn(photo: Photo | undefined): Uint8Array<ArrayBuffer> | null {
+  const b = photo && new Uint8Array(photo.data);
+  return b && isJpeg(b) ? b : null;
+}
 const stamp = (s: unknown) => (isStamp(s) ? s : '');
-export type ReadVisit = {id: PlaceId; visit: Visit; photos: Photo[]; missing: number};
+export type ReadVisit = {
+  id: PlaceId;
+  visit: Visit;
+  listed: string[];
+  photos: Photo[];
+  missing: number;
+};
 export function readVisits({data, zip}: Pick<BackupFile, 'data' | 'zip'>, by: Codes): ReadVisit[] {
   const out: ReadVisit[] = [];
   for (const x of data.visits) {
     const county = x && countyIn(x.fips, by);
     if (!county) continue;
     if (okDate(x.visitedOn)) {
+      const listed: string[] = [];
       const photos: Photo[] = [];
       // the Claude version lists photos it can't hold
       let missing = Array.isArray(x.photoIds) ? x.photoIds.length : 0;
       for (const p of Array.isArray(x.photos) ? (x.photos as (Raw<'id' | 'file'> | null)[]) : []) {
         const id = p?.id;
+        if (isPhotoId(id)) listed.push(id);
         const b = isPhotoId(id) ? zip?.get(p?.file as string) : undefined;
         if (isPhotoId(id) && b && isJpeg(b))
           photos.push({id, type: 'image/jpeg', data: b.slice().buffer});
@@ -144,6 +158,7 @@ export function readVisits({data, zip}: Pick<BackupFile, 'data' | 'zip'>, by: Co
           photoIds: photos.map(p => p.id),
           updatedAt: stamp(x.updatedAt),
         }),
+        listed,
         photos,
         missing,
       });
@@ -153,6 +168,7 @@ export function readVisits({data, zip}: Pick<BackupFile, 'data' | 'zip'>, by: Co
       out.push({
         id: secondBuilding(county.fips),
         visit: makeVisit(two.seenOn, {updatedAt: stamp(two.updatedAt)}),
+        listed: [],
         photos: [],
         missing: 0,
       });
@@ -160,14 +176,24 @@ export function readVisits({data, zip}: Pick<BackupFile, 'data' | 'zip'>, by: Co
   return out;
 }
 
+// The same visit on a phone that already has some of its photos. One that is missing from the file
+// was lost on the phone that made it, not deleted, so the one that is here stays.
+export function withOwn(read: ReadVisit, isHere: (photo: string) => boolean): ReadVisit {
+  const own = read.listed.filter(id => !read.visit.photoIds.includes(id) && isHere(id));
+  const photoIds = read.listed.filter(id => read.visit.photoIds.includes(id) || own.includes(id));
+  return {...read, visit: {...read.visit, photoIds}, missing: read.missing - own.length};
+}
+
 /* ---------- restore ---------- */
 // Decides what a backup changes on this phone. Nothing already here is lost: a visit in the file is
 // used only if this phone doesn't have it, or if the file's copy is newer.
-// take and photos are written, and drop is deleted
+// take and photos are written, and drop is deleted. spare: photos of visits that stay as they are.
+// They are only needed if the phone has lost its own
 export type RestorePlan = {
   take: [PlaceId, Visit][];
   photos: Photo[];
   drop: string[];
+  spare: {id: PlaceId; photo: Photo}[];
   added: number;
   newer: number;
   same: number;
@@ -182,17 +208,21 @@ export function planRestore(
     take: [],
     photos: [],
     drop: [],
+    spare: [],
     added: 0,
     newer: 0,
     same: 0,
     missing: 0,
   };
-  for (const {id, visit, photos, missing} of readVisits(backup, by)) {
+  for (const read of readVisits(backup, by)) {
+    const {id, photos} = read;
     const old = saved.get(id);
+    const {visit, missing} = withOwn(read, p => !!old?.photoIds.includes(p));
     const counts = counted(id);
     plan.missing += missing;
     if (old && !(visit.updatedAt > old.updatedAt)) {
       if (counts) plan.same++;
+      for (const photo of photos) if (old.photoIds.includes(photo.id)) plan.spare.push({id, photo});
       continue;
     }
     if (old) plan.drop.push(...old.photoIds.filter(p => !visit.photoIds.includes(p)));

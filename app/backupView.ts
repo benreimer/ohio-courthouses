@@ -51,7 +51,9 @@ export function restoredText({
   newer,
   same,
   missing,
-}: Pick<RestorePlan, 'added' | 'newer' | 'same' | 'missing'>): string {
+  back = 0,
+}: Pick<RestorePlan, 'added' | 'newer' | 'same' | 'missing'> & {back?: number}): string {
+  // back: photos the phone had lost
   const many = (n: number, w: string) => `${n} ${n === 1 ? 'visit' : 'visits'} ${w}`;
   return (
     [
@@ -63,6 +65,7 @@ export function restoredText({
       .join(', ')
       .replace(/^$/, 'No visits in that file')
       .concat('.') +
+    (back ? ` ${back === 1 ? '1 lost photo is' : `${back} lost photos are`} back.` : '') +
     (missing
       ? ` ${missing === 1 ? '1 photo wasn’t' : missing + ' photos weren’t'} in the file, so add ${missing === 1 ? 'it' : 'them'} again.`
       : '')

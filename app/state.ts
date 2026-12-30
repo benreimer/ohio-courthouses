@@ -4,13 +4,14 @@
 // can tell what changed by comparing.
 // What only one screen needs, such as how far the map is zoomed in, stays with that screen.
 import * as phone from './store.ts';
-import {planRestore, type BackupFile} from './backup.ts';
+import {pictureIn, planRestore, type BackupFile} from './backup.ts';
 import {restoredText} from './backupView.ts';
 import {cleanFriends, oldPhotos, planMerge, replacedBy} from './friends.ts';
 import {GONE, mergedText, NOTHING_MERGED, removedText} from './friendsView.ts';
 import {NO_MAP, NO_STORAGE, notMerged, notRestored, notSaved} from './troubleView.ts';
 import {cleanVisits} from './visits.ts';
 import {
+  courthouse,
   isTripId,
   newFriendId,
   newOwnerId,
@@ -256,12 +257,15 @@ export function makeShared(store: typeof phone) {
           const was = now.visits;
           const had = kept;
           const plan = planRestore(b, now.byCode, was);
+          const back: typeof plan.spare = []; // photos the phone had lost
+          for (const x of plan.spare) if (!pictureIn(await store.photo(x.photo.id))) back.push(x);
           const at = new Date().toISOString();
-          const restored = {
-            ...now.restored,
-            ...Object.fromEntries(plan.take.map(([id]) => [id, at])),
-          };
-          await store.applyRestore(plan, restored);
+          const changed = [...plan.take.map(([id]) => id), ...back.map(x => x.id)];
+          const restored = changed.length
+            ? {...now.restored, ...Object.fromEntries(changed.map(id => [id, at]))}
+            : now.restored;
+          const photos = [...plan.photos, ...back.map(x => x.photo)];
+          await store.applyRestore({...plan, photos}, restored);
           // one marked in the meantime was written after this, so it stays
           const bring = (into: State['visits'], before: State['visits']) => {
             const all = new Map(into);
@@ -273,8 +277,17 @@ export function makeShared(store: typeof phone) {
           const me = b.owner && b.owner !== now.me && !now.lastBackup ? b.owner : now.me;
           // a new phone carries on as the same person
           if (me !== now.me) store.setSetting('me', me);
-          set({visits, me, restored, trouble: null});
-          return restoredText(plan);
+          const {open} = now;
+          // the card starts over, so it looks for its photos again
+          const anew = open && changed.includes(courthouse(open.id));
+          set({
+            visits,
+            me,
+            restored,
+            trouble: null,
+            open: anew ? {...open, n: ++opened} : open,
+          });
+          return restoredText({...plan, back: back.length});
         } catch (e) {
           return notRestored(store.isFull(e));
         }
@@ -292,7 +305,7 @@ export function makeShared(store: typeof phone) {
         // friend: who was picked, if the screen knew them
         const old = replacedBy(b.owner, friend, name, [...now.friends.values()]);
         const id = old ? old.id : newFriendId();
-        const {visits, photos, missing} = planMerge(b, now.byCode, id);
+        const {visits, photos, missing} = planMerge(b, now.byCode, id, old);
         if (!Object.keys(visits).length) return NOTHING_MERGED;
         const p: Friend = {
           id,
@@ -302,7 +315,7 @@ export function makeShared(store: typeof phone) {
           visits,
         };
         try {
-          await store.saveFriend(p, {add: photos, drop: oldPhotos(old, photos)});
+          await store.saveFriend(p, {add: photos, drop: oldPhotos(old, visits)});
         } catch (e) {
           return notMerged(store.isFull(e));
         }

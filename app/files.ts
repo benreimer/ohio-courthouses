@@ -1,5 +1,12 @@
 // Makes the files that leave the app: a backup, and a spreadsheet. share.ts hands them over.
-import {backupEntry, backupText, countiesWithVisits, csv, isJpeg, photoFileName} from './backup.ts';
+import {
+  backupEntry,
+  backupText,
+  countiesWithVisits,
+  csv,
+  photoFileName,
+  pictureIn,
+} from './backup.ts';
 import {today} from './dates.ts';
 import {courthouse} from './ids.ts';
 import {makeZip} from './zip.ts';
@@ -17,16 +24,17 @@ export async function backupFile(now: () => State): Promise<Finished> {
   const lost: Lost[] = [];
   for (const x of countiesWithVisits(counties, visits)) {
     const {c, v} = x;
-    const photos: {id: string; file: string}[] = [];
+    const photos: {id: string; file?: string}[] = [];
     let gone = 0;
     if (v)
       for (const id of v.photoIds) {
-        const p = await photo(id);
-        const picture = p && new Uint8Array(p.data);
-        // a damaged one is as good as gone: the card can't show it, and Restore wouldn't take it
-        if (!picture || !isJpeg(picture)) {
+        const picture = pictureIn(await photo(id));
+        if (!picture) {
           // unless it was deleted just now
-          if (now().visits.get(courthouse(c.fips))?.photoIds.includes(id)) gone++;
+          if (now().visits.get(courthouse(c.fips))?.photoIds.includes(id)) {
+            gone++;
+            photos.push({id});
+          }
           continue;
         }
         const file = photoFileName(c, v, id);

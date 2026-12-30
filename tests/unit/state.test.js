@@ -297,6 +297,61 @@ test('a visit that was restored since the last backup still has to be backed up'
   await again.restore(old('39041'));
   assert.equal(left(again), 0, 'a restore that did not fit leaves the count alone');
 });
+test('a lost photo comes back from an older backup, and its visit has to be backed up again', async () => {
+  const {notKept} = await import('../../app/visits.ts');
+  const mine = visit('2026-01-02', 'Mine', ['p-lost11', 'p-broken', 'p-here11'], early);
+  const s = await start({visits: [['39001', mine]]});
+  await store.saveVisit('39001', mine, {
+    add: [{...pic('p-broken'), data: new Uint8Array([1, 2]).buffer}, pic('p-here11')],
+  });
+  s.backedUp(new Date().toISOString());
+  await wait(2);
+  s.openCounty('39001', 'list');
+  const {open} = s.get();
+  const photos = ['p-lost11', 'p-broken', 'p-here11', 'p-binned'].map((id, i) => ({
+    id,
+    file: `photos/${i}.jpg`,
+  }));
+  const b = await file(
+    [{fips: '39001', visitedOn: '2020-01-01', updatedAt: '2020-01-01T10:00:00.000Z', photos}],
+    Object.fromEntries(photos.map((p, i) => [p.file, jpeg(i, 9)])),
+  );
+  assert.equal(await s.restore(b), '1 visit already here. 2 lost photos are back.');
+  assert.deepEqual(s.get().visits.get('39001'), mine, 'the visit itself is as it was');
+  assert.deepEqual(
+    db
+      .rows('photos')
+      .map(p => [p.id, new Uint8Array(p.data).at(-1)])
+      .sort(),
+    [
+      ['p-broken', 9],
+      ['p-here11', 1],
+      ['p-lost11', 9],
+    ],
+    'the good one is left alone, and the deleted one stays deleted',
+  );
+  assert.equal(notKept(s.get()), 1, 'the last backup does not have them');
+  assert.deepEqual([s.get().open.id, s.get().open.from], [open.id, open.from]);
+  assert.notEqual(s.get().open.n, open.n, 'an open card reads its photos again');
+  const again = s.get();
+  assert.equal(await s.restore(b), '1 visit already here.');
+  assert.deepEqual([s.get().restored, s.get().open], [again.restored, again.open]);
+});
+test('a photo another phone has lost is not deleted here, for you or for a friend', async () => {
+  const lost = (id, owner) =>
+    file([{fips: '39001', visitedOn: '2026-01-09', updatedAt: late, photos: [{id}]}], {}, owner);
+  const s = await start({friends: [sam]});
+  await store.saveVisit('39001', visit('2026-01-02', '', ['p-mine11']), {add: [pic('p-mine11')]});
+  await s.load();
+  assert.equal(await s.restore(await lost('p-mine11', me)), '1 visit updated.');
+  assert.deepEqual(s.get().visits.get('39001').photoIds, ['p-mine11']);
+  assert.match(await s.merge(await lost('p-abc123', other), 'f-1', 'Sam'), /1 visit, 0 new\.$/);
+  assert.deepEqual(s.get().friends.get('f-1').visits['39001'].photoIds, ['f-1-p-abc123']);
+  assert.deepEqual(
+    db.rows('photos').map(p => p.id),
+    ['f-1-p-abc123', 'p-mine11'],
+  );
+});
 test('what looks at everything waits for a restore, and the next restore waits for it', async () => {
   const s = await start();
   const seen = [];

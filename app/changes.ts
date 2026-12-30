@@ -4,6 +4,14 @@
 export type Change = {version: string; date: string; notes: string[]};
 export const CHANGES: Change[] = [
   {
+    version: '1.3.5',
+    date: '2026-12-30',
+    notes: [
+      'Fixed: restoring a backup from a phone that lost a photo no longer deletes the good copy on this one. The same goes for friends’ files.',
+      'Restore now brings back a photo this phone has lost, if the backup still has it.',
+    ],
+  },
+  {
     version: '1.3.4',
     date: '2026-12-30',
     notes: [

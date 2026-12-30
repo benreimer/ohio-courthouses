@@ -373,15 +373,8 @@ it('a file from a newer version of the app changes nothing, and says what to do'
   assert.deepEqual(await app.stored('friends'), []);
   await app.count(1);
 });
-it('a backup says so when the phone has lost a photo, and stops when it is dealt with', async ({
-  phone,
-}) => {
-  const height = 568; // the smallest phone, where the answer would end below the screen
-  const p = await phone({viewport: {width: 320, height}});
-  let app = await p.open();
-  await filled(app);
-  const lose = (await app.visit('39097')).photoIds[0];
-  await app.page.evaluate(
+const losePhoto = (app, id) =>
+  app.page.evaluate(
     id =>
       new Promise(ok => {
         const r = indexedDB.open('courthouses');
@@ -394,12 +387,60 @@ it('a backup says so when the phone has lost a photo, and stops when it is dealt
           };
         };
       }),
-    lose,
+    id,
   );
+it('a photo one phone has lost stays on the other, and comes back from its backup', async ({
+  phone,
+}) => {
+  const first = await phone();
+  let one = await first.open();
+  await filled(one);
+  const two = await (await phone()).open();
+  await two.give('#old', await one.backup('start.zip'));
+  await two.tap('#ismine');
+  await two.see('#told', '2 visits added.');
+  const ids = (await one.visit('39097')).photoIds;
+  await losePhoto(one, ids[0]);
+  await one.close();
+  one = await first.open(); // it reads the photo again
+  await one.county('39097');
+  await until(() => one.$('#pics button').filter({hasText: 'Photo not available'}).count(), 1);
+  await one.$('#notes').fill('Changed after the photo was lost');
+  await one.$('#notes').blur();
+  await until(async () => (await one.visit('39097')).notes, /^Changed/);
+  await one.tap('#x');
+  await two.give('#old', await one.backup('without.zip'));
+  await two.see('#told', '1 visit updated, 1 visit already here.');
+  assert.match((await two.visit('39097')).notes, /^Changed/);
+  assert.deepEqual((await two.visit('39097')).photoIds, ids);
+  await two.county('39097');
+  await until(() => two.pictures('#pics'), 2, 'both photos are still here');
+  await two.tap('#x');
+  const whole = await two.backup('whole.zip');
+  await one.county('39097');
+  await until(() => one.pictures('#pics'), 1);
+  await one.give('#old', whole);
+  await one.see('#told', '2 visits already here. 1 lost photo is back.');
+  await one.see('#kept', /1 visit has changed since\.$/, 'the last backup does not have it');
+  await one.$('#menuoff').tap();
+  await until(() => one.pictures('#pics'), 2, 'the card that was open shows it');
+});
+it('a backup says so when the phone has lost a photo, and stops when it is dealt with', async ({
+  phone,
+}) => {
+  const height = 568; // the smallest phone, where the answer would end below the screen
+  const p = await phone({viewport: {width: 320, height}});
+  let app = await p.open();
+  await filled(app);
+  const lose = (await app.visit('39097')).photoIds[0];
+  await losePhoto(app, lose);
   await app.close();
   app = await p.open();
   const {data, zip} = open(await app.backup());
-  assert.equal(data.visits.find(v => v.fips === '39097').photos.length, 1);
+  assert.deepEqual(
+    data.visits.find(v => v.fips === '39097').photos.map(p => !!p.file),
+    [false, true],
+  );
   assert.equal(zip.size, 2);
   await app.see(
     '#told',
