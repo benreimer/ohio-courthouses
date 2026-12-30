@@ -26,6 +26,29 @@ it('a half-finished release is ignored', async ({phone}) => {
   site.edit = (name, b) => { if (name === 'sw.js') asked++; return name === 'sw.js' ? release('app-half')(name, b) : b; }; app = await p.open(); await until(() => asked, n => n > 0); await pause(1000);
   assert.doesNotMatch(await app.text('#note'), /new version/); assert.ok((await app.page.evaluate(() => caches.keys())).includes(VERSION));
 });
+const newer = release('app-next', t => t.replace('<title>Ohio courthouses', '<title>Newer app')), checked = (app, want) => app.see('#checked', want);
+it('a new release is offered even when the visits take seconds to load', async ({phone}) => {
+  const p = await phone(); let app = await p.open(); await kept(app, VERSION); await app.close(); site.edit = newer;
+  await p.addInitScript(() => { const real = IDBFactory.prototype.open; IDBFactory.prototype.open = function (...a) { const r = {}; setTimeout(() => { const q = real.apply(this, a); for (const k of ['onsuccess', 'onerror', 'onupgradeneeded']) q[k] = e => { Object.defineProperty(r, 'result', {configurable: true, get: () => q.result}); r[k]?.(e); }; }, 4000); return r; }; });
+  app = await p.open(false); await app.see('#note', 'Loading your visits…'); await app.see('#count', /^0/); await app.see('#note', /^A new version is ready\./);
+});
+it('the menu checks for a new version: first there is none, then there is, and it opens with everything kept', async ({phone}) => {
+  const app = await (await phone()).open(); await kept(app, VERSION); await app.mark('39001', 'Before'); await app.merge(tempFile('sam.json', {visits: [{fips: '39007', visitedOn: '2026-01-05'}]}), 'Sam'); await checked(app, ''); await app.tap('#check'); await checked(app, `You have the latest version, ${VERSION}.`); assert.equal(await app.$('#fresh2').count(), 0);
+  await app.$('#menuoff').tap(); await app.$('#menuon').tap(); await checked(app, '', 'an old answer is forgotten'); site.edit = newer; await app.tap('#check'); await checked(app, /^A new version is ready\. Reload$/); assert.equal(await app.page.title(), 'Ohio courthouses', 'nothing opens by itself');
+  await app.county('39049'); await app.see('#note', /^A new version is ready\./); await app.tap('#mark'); await app.see('#say', 'Saved.'); await app.$('#notes').fill('Half typed'); await app.page.evaluate(() => document.querySelector('#menuon').click()); await checked(app, /^A new version is ready/, 'still there'); await app.tap('#fresh2');
+  await until(() => app.page.title(), 'Newer app'); await app.count(2); assert.equal((await app.visit('39049')).notes, 'Half typed'); await app.see('#g-all', '3 together');
+});
+it('with no signal, checking says so, and the app keeps working', async ({phone}) => {
+  const app = await (await phone()).open(); await kept(app, VERSION); loseSignal(); await app.tap('#check'); await checked(app, "Couldn't check. Make sure you have a signal, then try again."); await app.mark('39053'); await app.count(1); site.down = false; await app.tap('#check'); await checked(app, `You have the latest version, ${VERSION}.`);
+});
+it('a half-finished release is on its way, and is there once it is finished', async ({phone}) => {
+  const app = await (await phone()).open(); await kept(app, VERSION); site.edit = (name, b) => name === 'sw.js' ? release('app-next')(name, b) : b; await app.tap('#check'); await checked(app, 'A new version is on its way. Try again in a few minutes.'); assert.ok((await app.page.evaluate(() => caches.keys())).includes(VERSION)); site.edit = newer; await app.tap('#check'); await checked(app, /^A new version is ready/);
+});
+it('coming back to the app looks for a new version, at most once an hour', async ({phone}) => {
+  const app = await (await phone()).open(); await kept(app, VERSION); let asked = 0; site.edit = (name, b) => { if (name === 'sw.js') asked++; return newer(name, b); };
+  const back = minutes => app.page.evaluate(minutes => { self.late = (self.late ?? 0) + minutes * 60000; self.real ??= Date.now; Date.now = () => self.real() + self.late; document.dispatchEvent(new Event('visibilitychange')); }, minutes);
+  await back(50); await pause(700); assert.equal(asked, 0); await back(20); await app.see('#note', /^A new version is ready\. Reload$/); assert.equal(asked, 1);
+});
 it('visits saved by the first release are kept, and friends work there', async ({phone, url}) => {
   const p = await phone(), old = await p.newPage(); await old.route(url, r => r.fulfill({contentType: 'text/html', body: '<p>x'})); await old.goto(url);
   await old.evaluate(() => new Promise(ok => { const r = indexedDB.open('courthouses', 1); r.onupgradeneeded = () => { for (const n of ['visits', 'photos', 'settings']) r.result.createObjectStore(n, {keyPath: 'id'}); }; r.onsuccess = () => { const t = r.result.transaction('visits', 'readwrite'); t.objectStore('visits').put({id: '39001', visitedOn: '2026-01-02', notes: 'kept', photoIds: [], updatedAt: '2026-01-02T10:00:00.000Z'}); t.oncomplete = () => { r.result.close(); ok(); }; }; })); await old.close();

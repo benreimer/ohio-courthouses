@@ -17,7 +17,7 @@ it('what changed can be read with no signal', async ({phone}) => {
   const p = await phone(); let app = await p.open(); await until(() => app.page.evaluate(() => caches.keys()), k => k.includes(VERSION)); await app.close(); loseSignal(); app = await p.open(); await app.tap('#menuon'); await app.tap('#news'); await until(() => shown(app), true); assert.match(await app.text('#changes'), /A Menu button at the top/);
 });
 it('what changed fits a small phone, is easy to tap, and can be read to the end', async ({phone}) => {
-  const app = await (await phone({viewport: {width: 320, height: 568}})).open(); await app.tap('#menuon'); const box = await app.$('#news').boundingBox(); assert.ok(box.height >= 44 && box.width >= 44, JSON.stringify(box)); await app.tap('#news'); await until(() => shown(app), true);
+  const app = await (await phone({viewport: {width: 320, height: 568}})).open(); await app.tap('#menuon'); for (const b of ['#news', '#check']) { const box = await app.$(b).boundingBox(); assert.ok(box.height >= 44 && box.width >= 44, b + JSON.stringify(box)); } await app.tap('#news'); await until(() => shown(app), true);
   assert.deepEqual(await app.page.evaluate(() => ['#menubox', '#settings', '#changes'].filter(s => { const e = document.querySelector(s); return e.scrollWidth > e.clientWidth; })), [], 'nothing sticks out sideways');
   await app.$('#changes li').last().scrollIntoViewIfNeeded(); assert.equal(await app.$('#changes li').last().evaluate(e => { const r = e.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; }), true); await app.$('#menuoff').tap(); await until(() => app.$('#menubox').isVisible(), false, '× is still in reach');
 });

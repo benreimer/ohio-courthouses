@@ -66,7 +66,7 @@ class App {   // the app, open on a phone
   see(s, want, message) { return until(() => this.text(s), want, message || s); }
   count(n) { return until(async () => parseInt(await this.text('#count')), n, 'courthouses counted'); }
   async reach(s) {   // opens the menu for the things that are in it, and closes it for the things that aren't
-    const inside = /^#(plan|zip|csv|old|ismine|istheirs|pal|palname|palok|palno|pallist|app2|news|menuoff)\b/.test(s), open = await this.page.evaluate(() => !!document.querySelector('#menubox[open]'));
+    const inside = /^#(plan|zip|csv|old|ismine|istheirs|pal|palname|palok|palno|pallist|app2|news|check|checked|fresh2|menuoff)\b/.test(s), open = await this.page.evaluate(() => !!document.querySelector('#menubox[open]'));
     if (inside !== open) await this.$(inside ? '#menuon' : '#menuoff').tap();
   }
   async tap(s) { await this.reach(s); return this.$(s).tap(); }
