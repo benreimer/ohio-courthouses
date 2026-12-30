@@ -167,6 +167,12 @@ it('the menu checks for a new version: first there is none, then there is, and i
   site.edit = newer;
   await app.tap('#check');
   await checked(app, /^A new version is ready\. Reload$/);
+  assert.equal(await app.$('#check').count(), 0, 'there is nothing left to check');
+  assert.equal(
+    await app.page.evaluate(() => document.activeElement.id),
+    'fresh2',
+    'the button that was tapped is gone, so the keyboard goes on from Reload',
+  );
   assert.equal(await app.page.title(), 'Ohio courthouses', 'nothing opens by itself');
   await app.county('39049');
   await app.see('#note', /^A new version is ready\./);
@@ -180,6 +186,28 @@ it('the menu checks for a new version: first there is none, then there is, and i
   await app.count(2);
   assert.equal((await app.visit('39049')).notes, 'Half typed');
   await app.see('#g-all', '3 together');
+});
+it('when a new version is already waiting, the menu offers Reload and nothing to check', async ({
+  phone,
+}) => {
+  const p = await phone();
+  let app = await p.open();
+  await kept(app, VERSION);
+  await app.close();
+  site.edit = newer;
+  app = await p.open();
+  await app.see('#note', /^A new version is ready\./);
+  await app.tap('#menuon');
+  await checked(app, /^A new version is ready\. Reload$/);
+  assert.equal(await app.$('#check').count(), 0);
+  assert.equal(await app.text('#version'), `Version ${VERSION}`);
+  assert.equal(
+    await app.page.evaluate(() => document.activeElement.id),
+    'menubox',
+    'nobody tapped Check, so the menu opens as it always does',
+  );
+  await app.tap('#fresh2');
+  await until(() => app.page.title(), 'Newer app');
 });
 it('the answer is in view on every size of phone, without scrolling', async ({phone}) => {
   for (const [width, height] of [

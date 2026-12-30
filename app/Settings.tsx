@@ -31,6 +31,7 @@ export function Settings({
   onChecked,
 }: SettingsProps & Held) {
   const said = checkedText(checked, update, version);
+  const waiting = said === UPDATE_READY; // a new version is here, so there is nothing to check
   // not if the menu was closed in the meantime
   async function check() {
     onChecked('looking');
@@ -39,6 +40,7 @@ export function Settings({
   }
   const line = useRef<HTMLParagraphElement>(null);
   const answer = useRef<HTMLParagraphElement>(null);
+  const reload = useRef<HTMLButtonElement>(null);
   // the list opens below the end of the menu
   useEffect(() => {
     if (news) line.current?.scrollIntoView();
@@ -47,6 +49,11 @@ export function Settings({
   useEffect(() => {
     if (checked) answer.current?.scrollIntoView({block: 'nearest'});
   }, [checked]);
+  // Check was tapped, and is gone now. The new version can be here before the answer is
+  const asked = checked === 'looking' || checked === 'ready';
+  useEffect(() => {
+    if (waiting && asked) reload.current?.focus({preventScroll: true});
+  }, [waiting, asked]);
   return (
     <div id="settings">
       <h2>Settings</h2>
@@ -63,16 +70,18 @@ export function Settings({
         >
           Version {version}
         </button>
-        <button id="check" onClick={check}>
-          Check for a new version
-        </button>
+        {!waiting && (
+          <button id="check" onClick={check}>
+            Check for a new version
+          </button>
+        )}
       </p>
       <p id="checked" ref={answer} role="status">
         {said}
-        {said === UPDATE_READY && (
+        {waiting && (
           <>
             {' '}
-            <button id="fresh2" onClick={actions.reload}>
+            <button id="fresh2" ref={reload} onClick={actions.reload}>
               Reload
             </button>
           </>
