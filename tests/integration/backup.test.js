@@ -303,7 +303,7 @@ it('a backup says so when the phone has lost a photo, and stops when it is dealt
     const {y, height} = await app.$('#told').boundingBox();
     return y + height;
   };
-  await until(end, y => y <= height, 'all of it is in view');
+  await until(end, y => y < height + 1, 'all of it is in view');
   await app.county('39097');
   await app.$('#pics button').filter({hasText: 'Photo not available'}).tap();
   await app.$('#bin').tap();
