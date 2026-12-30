@@ -41,6 +41,7 @@ export function Trips(props: TripsProps) {
   const [said, setSaid] = useState({text: '', at: ''});
   // at: the trip it was said about, or '' for the list. Moving on clears it
   const say = (text: string) => setSaid({text, at: actions.openNow()?.id ?? ''});
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- it was said about another trip
   useEffect(() => setSaid(was => (was.at === id ? was : {text: '', at: id})), [id]);
   return (
     <div id="trip" className={trip ? '' : 'all'} role="group" aria-label="Trips" tabIndex={-1}>

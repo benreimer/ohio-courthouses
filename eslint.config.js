@@ -9,7 +9,7 @@ const TYPESCRIPT = ['**/*.ts', '**/*.tsx'];
 const unused = ['error', {ignoreRestSiblings: true}]; // {on, ...rest} is how something is left out
 
 export default [
-  {ignores: ['dist/']},
+  {ignores: ['dist/', 'tests/fixtures/']},
   js.configs.recommended,
   {
     plugins: {'@stylistic': stylistic},

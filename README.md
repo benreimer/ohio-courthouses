@@ -52,11 +52,15 @@ Near me and trips are two kinds of search. `search.ts` lists what a search has t
 npm ci && npx playwright install chromium
 npm test                  # builds the app, then runs everything
 npm run types             # TypeScript's checks
+npm run lint              # ESLint: likely mistakes, React's own rules, and lines that are too long
+npm run format            # Prettier lays out every file the same way. "npm run style" only checks
 npm run test:unit
 npm run test:integration  # BROWSER=webkit for Safari's engine
 ```
 
-GitHub also runs them after every push (the Actions tab), in Chrome's engine and Safari's. A push to `main` is published only if they all pass.
+GitHub also runs them after every push (the Actions tab), in Chrome's engine and Safari's. A push to `main` is published only if they all pass, and the style and ESLint's checks too.
+
+Lines are at most 100 characters, except sentences that people read, which stay whole so they can be searched for. The styles in `index.html` go to phones just as they are, so the tools leave that file alone. To let ESLint skip a line, say why after `--`.
 
 ## Packages
 

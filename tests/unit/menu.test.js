@@ -96,7 +96,7 @@ function device(userAgent, share) {
       canShare: share && (d => d.files.length === 1),
       share:
         share &&
-        (async d => {
+        (async () => {
           await share();
           got.push('shared');
         }),

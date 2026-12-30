@@ -14,7 +14,8 @@ const pack = (size: number, fields: readonly Field[]) => {
   const v = new DataView(new ArrayBuffer(size));
   let p = 0;
   for (const [n, x] of fields) {
-    n === 2 ? v.setUint16(p, x, true) : v.setUint32(p, x, true);
+    if (n === 2) v.setUint16(p, x, true);
+    else v.setUint32(p, x, true);
     p += n;
   }
   return new Uint8Array(v.buffer);

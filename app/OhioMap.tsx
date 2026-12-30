@@ -51,9 +51,11 @@ export function OhioMap({counties, places, search, open, picking, fit, actions}:
   }, [shapes, stops]);
   const looped = loop.length > 0;
   const track = path(loop);
-  // the zoom buttons are in that corner, and would hide a number
   useLayoutEffect(() => {
+    // the zoom buttons are in that corner, and would hide a number
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- fingers move the view too
     setView(looped ? fitted(loop, H, [53 / scale, 103 / scale]) : fitted(ring, H));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- turning the phone keeps your zoom
   }, [fit]);
   useEffect(() => {
     // heard before the card, because the card makes way when this starts

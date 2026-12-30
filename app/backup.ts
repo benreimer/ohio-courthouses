@@ -196,7 +196,8 @@ export function planRestore(
       continue;
     }
     if (old) plan.drop.push(...old.p.filter(p => !visit.p.includes(p)));
-    if (counts) old ? plan.newer++ : plan.added++;
+    if (counts && old) plan.newer++;
+    else if (counts) plan.added++;
     plan.take.push([id, visit]);
     plan.photos.push(...photos);
   }

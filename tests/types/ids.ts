@@ -95,7 +95,8 @@ friends.merge(file, name, friendId);
 // @ts-expect-error
 shared.get().friends.get(name);
 
-/* ---------- a saved trip's ID, which is not its name, a friend's ID or a pre-built trip's name ---------- */
+/* ---------- a saved trip's ID ---------- */
+// which is not its name, a friend's ID or a pre-built trip's name
 declare const tripId: TripId;
 declare const trips: TripActions;
 trips.rename(tripId, name);

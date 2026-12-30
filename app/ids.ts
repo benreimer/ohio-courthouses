@@ -25,7 +25,8 @@ export const known = (id: unknown, by: ReadonlyMap<CountyCode, unknown>): id is 
 export const placesIn = (visits: Readonly<Record<PlaceId, unknown>>) =>
   Object.keys(visits) as PlaceId[];
 
-/* ---------- photos, people, friends and saved trips: made at random, so two phones never make the same one ---------- */
+/* ---------- photos, people, friends and saved trips ---------- */
+// made at random, so two phones never make the same one
 export const randomHex = (n: number) =>
   [...crypto.getRandomValues(new Uint8Array(n))].map(b => b.toString(16).padStart(2, '0')).join('');
 export const newPhotoId = () => 'p-' + Date.now().toString(36) + '-' + randomHex(6);

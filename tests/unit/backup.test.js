@@ -17,7 +17,6 @@ import {planMerge} from '../../app/friends.ts';
 import {makeVisit, notKept, visitRow} from '../../app/visits.ts';
 import {isOwnerId, isPhotoId, newPhotoId, randomHex} from '../../app/ids.ts';
 import {
-  adams,
   by,
   bytes,
   counties,

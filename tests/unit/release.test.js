@@ -66,7 +66,7 @@ test('GitHub publishes the files it tested, and only if every test passed', () =
     fs
       .readFileSync(path.join(root, '.github/workflows/tests.yml'), 'utf8')
       .split(/^jobs:$/m)[1]
-      .split(/^  (?=\w+:$)/m)
+      .split(/^ {2}(?=\w+:$)/m)
       .slice(1)
       .map(j => [j.match(/^\w+/)[0], j]),
   );
@@ -78,7 +78,7 @@ test('GitHub publishes the files it tested, and only if every test passed', () =
   assert.match(jobs.tests, /needs: build\n[\s\S]*download-artifact@[\s\S]*name: site, path: dist/);
   assert.doesNotMatch(jobs.tests, /npm run build|npm test/);
   assert.doesNotMatch(jobs.build + jobs.tests, /continue-on-error|deploy-pages/);
-  assert.match(jobs.publish, /needs: tests\n    if: github\.ref == 'refs\/heads\/main'/);
+  assert.match(jobs.publish, /needs: tests\n {4}if: github\.ref == 'refs\/heads\/main'/);
   assert.match(
     jobs.publish,
     /download-artifact@[\s\S]*name: site, path: dist[\s\S]*upload-pages-artifact@[\s\S]*path: dist[\s\S]*deploy-pages@/,

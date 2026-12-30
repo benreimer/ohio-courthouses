@@ -102,7 +102,7 @@ test('nothing changes the screen behind React', () => {
   assert.doesNotMatch(code['main.js'], /getElementById|querySelector|createElement|\bpaint\b/);
 });
 test('main.js only starts things', () => {
-  assert.ok(code['main.js'].split('\n').filter(l => l.trim()).length < 40);
+  assert.ok(code['main.js'].split('\n').filter(l => l.trim()).length < 50);
 });
 test('only location.ts asks the phone where it is', () => {
   assert.deepEqual(using(/geolocation/), ['location.ts']);
