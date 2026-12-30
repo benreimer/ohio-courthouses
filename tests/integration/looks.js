@@ -87,8 +87,9 @@ function problems(safe) {
   // every choice in a list
   const pen = document.createElement('canvas').getContext('2d');
   for (const e of all('select')) {
-    const {font, paddingLeft, paddingRight} = style(e);
-    pen.font = font;
+    const {fontWeight, fontSize, paddingLeft, paddingRight} = style(e);
+    // about as wide as a phone's own font. Each browser here draws a list in a different one
+    pen.font = `${fontWeight} ${fontSize} Arial`;
     const arrow = 18; // what a list as wide as its longest choice keeps for it
     const room = e.clientWidth - parseFloat(paddingLeft) - parseFloat(paddingRight) - arrow;
     const cut = [...e.options].map(o => o.text).filter(t => pen.measureText(t).width > room);
