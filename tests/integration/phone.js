@@ -1,6 +1,8 @@
 // Runs the real app at iPhone size in a browser, with a real on-device database and service worker.
 // It tests dist/, the files that get published, so run "npm run build" after changing app/.
 // "npm test" does that by itself.
+// Every test also looks for anything covered, cut off or past the side of the screen. It looks
+// after each tap and each text it waits for, and at three sizes at the end. See looks.js.
 //   BROWSER=webkit       use Safari's engine instead of Chrome's
 //   NODE_LIBS=<folder>   where to find playwright, if it isn't in node_modules
 //   SHOTS=<folder>       save a picture of the screen when a test fails
@@ -13,6 +15,7 @@ import http from 'node:http';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import {look, lookAround} from './looks.js';
 
 const playwright = createRequire(process.env.NODE_LIBS || import.meta.url)('playwright');
 export const engine = process.env.BROWSER || 'chromium';
@@ -146,8 +149,9 @@ const fromIcon = () => {
 };
 class App {
   // the app, open on a phone
-  constructor(page) {
+  constructor(page, wrong) {
     this.page = page;
+    this.wrong = wrong; // what the test will fail for at its end
   }
   $(s) {
     return this.page.locator(s);
@@ -155,8 +159,14 @@ class App {
   text(s) {
     return this.$(s).innerText();
   }
-  see(s, want, message) {
-    return until(() => this.text(s), want, message || s);
+  async see(s, want, message) {
+    const got = await until(() => this.text(s), want, message || s);
+    await this.look(`with ${s} “${got.slice(0, 30)}”`);
+    return got;
+  }
+  async look(when) {
+    const {width, height} = this.page.viewportSize();
+    for (const p of await look(this.page)) this.wrong.push(`${width} by ${height}, ${when}: ${p}`);
   }
   count(n) {
     return until(async () => parseInt(await this.text('#count')), n, 'courthouses counted');
@@ -172,17 +182,20 @@ class App {
   }
   async tap(s) {
     await this.reach(s);
-    return this.$(s).tap();
+    await this.$(s).tap();
+    await this.look(`after tapping ${s}`);
   }
   // a moment later, because a second tap in the same moment is not an answer
   async yes() {
     await until(() => this.$('#ask').isVisible(), true, 'asks first');
+    await this.look('with the question');
     await pause(450);
     await this.$('#yes').tap();
     await until(() => this.$('#ask').count(), 0, 'the box closes');
   }
   async no() {
     await until(() => this.$('#ask').isVisible(), true, 'asks first');
+    await this.look('with the question');
     await this.$('#no').tap();
     await until(() => this.$('#ask').count(), 0, 'the box closes');
   }
@@ -320,6 +333,7 @@ export function it(name, options, fn = options) {
     const phones = [];
     const errors = [];
     const failed = [];
+    const wrong = [];
     site.edit = null;
     site.down = false;
     const phone = async (o = {}, init = fromIcon) => {
@@ -346,7 +360,7 @@ export function it(name, options, fn = options) {
           failed.push(`${new URL(r.url()).pathname} ${r.failure()?.errorText}`),
         );
         await page.goto(url);
-        const a = new App(page);
+        const a = new App(page, wrong);
         if (ready) await a.see('#count', /^\d/, 'visits loaded');
         return a;
       };
@@ -365,6 +379,12 @@ export function it(name, options, fn = options) {
             /\s+/g,
             ' ',
           ),
+        );
+      for (const page of phones.flatMap(c => c.pages()))
+        wrong.push(...(await lookAround(page, engine === 'chromium')).map(p => `at the end, ${p}`));
+      if (wrong.length)
+        throw new Error(
+          `the screen doesn't look right:\n${[...new Set(wrong)].slice(0, 12).join('\n')}`,
         );
     } catch (e) {
       if (process.env.SHOTS)

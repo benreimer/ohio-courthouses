@@ -6,6 +6,14 @@ export const SHOWN = 5;
 export type Change = {version: string; date: string; notes: string[]};
 export const CHANGES: Change[] = [
   {
+    version: '1.3.9',
+    date: '2026-12-30',
+    notes: [
+      'A friend’s long name no longer runs off the screen or into a county’s name.',
+      'On the smallest phones, Start at shows Washington Court House in full.',
+    ],
+  },
+  {
     version: '1.3.8',
     date: '2026-12-30',
     notes: [

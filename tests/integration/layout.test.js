@@ -1,14 +1,15 @@
-// Nothing covers a button, is cut off, or runs under the parts of the screen a phone keeps for
-// itself: the status bar, the camera cutout and the line at the bottom.
+// Layout problems that were found once, and what looks.js can't see by itself.
+// looks.js finds anything covered, cut off or past the side of the screen, in every whole-app test.
 // GitHub's computers have a wider font than most, so a screen can pass here and be cut off there.
 import assert from 'node:assert/strict';
 import {engine, it, tempFile, until} from './phone.js';
+import {keepClear, look, lookAround, NONE, SIDEWAYS} from './looks.js';
 
 const UPRIGHT = {top: 59, right: 0, bottom: 34, left: 0};
-const SIDEWAYS = {top: 0, right: 59, bottom: 21, left: 59};
 const TABLET = {top: 24, right: 0, bottom: 20, left: 0};
-const NONE = {top: 0, right: 0, bottom: 0, left: 0};
-const LONG = 'Maximiliana Featherstone-Worthington III'; // as long as a name can be
+// as long as a name can be, with spaces and without
+const LONG = 'Maximiliana Featherstone-Worthington III';
+const ONE_WORD = 'Wolfeschlegelsteinhausenbergerdorffmayer';
 const visits = ['39035', '39041', '39047', '39049', '39097'].map((fips, i) => ({
   fips,
   visitedOn: '2026-09-28',
@@ -16,89 +17,12 @@ const visits = ['39035', '39041', '39047', '39049', '39097'].map((fips, i) => ({
   updatedAt: '2026-09-28T10:00:00.000Z',
 }));
 
-// What is wrong with the screen as it is now, in words. safe: the edges the phone keeps
-function problems(safe) {
-  const wrong = [];
-  const box = e => e.getBoundingClientRect();
-  const root = [...document.querySelectorAll('dialog[open]')].at(-1) ?? document.body;
-  const card = root === document.body ? document.querySelector('#card') : null;
-  const towns = document.querySelector('#hits:not([hidden])');
-  const all = s => [...root.querySelectorAll(s)].filter(e => box(e).width && box(e).height);
-  const name = e =>
-    `${e.id ? '#' + e.id : e.tagName.toLowerCase()} “${(e.innerText ?? '').slice(0, 30)}”`.replace(
-      /\s+/g,
-      ' ',
-    );
-  const wordsEnd = e => {
-    const walk = document.createTreeWalker(e, NodeFilter.SHOW_TEXT);
-    const range = document.createRange();
-    let end = 0;
-    while (walk.nextNode()) {
-      if (walk.currentNode.parentElement.closest('option')) continue;
-      range.selectNodeContents(walk.currentNode);
-      end = Math.max(end, range.getBoundingClientRect().right);
-    }
-    return end;
-  };
-  // where on the screen it can be seen: inside whatever scrolls it, and below a bar that stays
-  const window = e => {
-    const seen = {top: safe.top, right: innerWidth, bottom: innerHeight, left: 0};
-    for (let p = e.parentElement; p && p !== document.body; p = p.parentElement) {
-      if (getComputedStyle(p).overflowY === 'visible') continue;
-      const bar = [...p.querySelectorAll('header')].find(
-        h => getComputedStyle(h).position === 'sticky' && !h.contains(e),
-      );
-      seen.top = Math.max(seen.top, box(p).top, bar ? box(bar).bottom : 0);
-      seen.bottom = Math.min(seen.bottom, box(p).bottom);
-      seen.left = Math.max(seen.left, box(p).left);
-      seen.right = Math.min(seen.right, box(p).right);
-    }
-    return seen;
-  };
-  const controls = all('button,a[href],input:not([type=file]),select,textarea,summary,label.pick');
-  for (const e of controls) {
-    // the list goes on behind the card, and the towns to choose from come up over what is below
-    if ((card && !card.contains(e)) || (towns && !towns.contains(e))) continue;
-    if (e.disabled && e.closest('.zoom')) continue;
-    const {left, top, width, height} = box(e);
-    const seen = window(e);
-    // far enough in that a round corner is still the button
-    const inset = 4 + 0.3 * Math.min(parseFloat(getComputedStyle(e).borderRadius) || 0, height / 2);
-    for (const x of [left + inset, left + width / 2, left + width - inset])
-      for (const y of [top + inset, top + height / 2, top + height - inset]) {
-        if (x <= seen.left || x >= seen.right || y <= seen.top || y >= seen.bottom) continue;
-        const hit = document.elementFromPoint(x, y);
-        if (hit && !e.contains(hit) && !hit.contains(e) && !hit.closest('label')?.contains(e))
-          wrong.push(
-            `${name(e)} is covered by ${name(hit.closest('button,a,select,header') ?? hit)}`,
-          );
-      }
-  }
-  if (document.documentElement.scrollWidth > innerWidth) wrong.push('the page is too wide');
-  for (const e of [...controls, ...all('h1,h2,h3,p,b,i,small,em,label')]) {
-    if (e.closest('#pics,.shots,svg')) continue; // photos scroll sideways
-    // a colored bar may reach the edge of the screen, but its words may not
-    const {paddingLeft, paddingRight} = getComputedStyle(e);
-    const bar = !controls.includes(e);
-    const left = box(e).left + (bar ? parseFloat(paddingLeft) : 0);
-    const right = box(e).right - (bar ? parseFloat(paddingRight) : 0);
-    if (left < safe.left - 0.5 || right > innerWidth - safe.right + 0.5)
-      wrong.push(`${name(e)} runs under the side of the screen`);
-    // only its words: a button that picks a file has a wide, unseen input in it
-    if (getComputedStyle(e).display !== 'inline' && !e.matches('input,select,textarea'))
-      if (wordsEnd(e) > box(e).right + 1) wrong.push(`${name(e)} is cut off`);
-  }
-  return [...new Set(wrong)].slice(0, 8); // enough to see what happened
-}
 async function open(phone, width, height, safe = NONE, init) {
   const p = await phone({viewport: {width, height}}, init);
   const app = await p.open();
-  if (safe !== NONE) {
-    const c = await p.newCDPSession(app.page);
-    await c.send('Emulation.setSafeAreaInsetsOverride', {insets: safe});
-  }
+  if (safe !== NONE) await keepClear(app.page, safe);
   app.fine = async what =>
-    assert.deepEqual(await app.page.evaluate(problems, safe), [], `${width} by ${height}: ${what}`);
+    assert.deepEqual(await look(app.page, safe), [], `${width} by ${height}: ${what}`);
   app.box = s => app.$(s).first().boundingBox();
   app.scroll = (s, by) =>
     app.page.evaluate(
@@ -388,4 +312,87 @@ it('no screen covers a button, cuts off a word or is too wide, on the smallest p
     await app.fine('renaming a friend');
     await app.close();
   }
+});
+
+/* ---------- long names ---------- */
+it('a long name of one word never runs off the screen or into a county', async ({phone}) => {
+  for (const [width, height] of PHONES) {
+    const app = await open(phone, width, height);
+    const places = ['39007', '39113', '39115', '39157'].map((fips, i) => ({
+      fips,
+      visitedOn: '2026-09-28',
+      notes: i ? '' : 'It rained all day.',
+    }));
+    const both = {fips: '39035', visitedOn: '2026-09-28', secondBuilding: {seenOn: '2026-09-28'}};
+    await app.merge(tempFile('one.json', {visits: [...places, both]}), ONE_WORD);
+    await app.fine('the answer to a merge');
+    await app.merge(tempFile('long.json', {visits: places.slice(0, 2)}), LONG);
+    await app.fine('friends in the menu');
+    await app.$('#pallist button').nth(1).tap();
+    await app.fine('the question before a friend is removed');
+    await app.no();
+    await app.tap('#menuoff');
+    await app.fine('the list');
+    await app.county('39035');
+    await app.see('#card', /Seen by Wolfe/);
+    await app.fine('the card of a second building');
+    await app.page.evaluate(() => document.querySelector('#x').click());
+    await app.county('39007');
+    await app.fine('a card');
+    await app.page.evaluate(() => document.querySelector('#x').click());
+    await app.trip('All of Ohio');
+    await app.fine('a trip');
+    await app.tap('#keep');
+    await app.$('#ownname').fill(ONE_WORD);
+    await app.tap('#ownok');
+    await app.see('#trip h2', ONE_WORD);
+    await app.fine('a saved trip');
+    await app.tap('#others');
+    await app.fine('your trips');
+    await app.close();
+  }
+});
+
+/* ---------- the check itself ---------- */
+it('every test notices what is covered, cut off, past the side or out of reach', async ({
+  phone,
+}) => {
+  const app = await open(phone, 390, 760);
+  // breaks something on purpose, and gives back what the check says about it
+  const broken = async (css, doing) => {
+    const style = await app.page.addStyleTag({content: css});
+    const found = await doing();
+    await style.evaluate(e => e.remove());
+    return found.join('\n');
+  };
+  const now = () => look(app.page);
+  assert.deepEqual(await now(), []);
+  assert.match(
+    await broken('#nearon{position:relative;top:40px;z-index:1}', now),
+    /#q “” is covered by #nearon/,
+  );
+  assert.match(await broken('#rows b{width:20px}', now), /b “Adams” is cut off/);
+  assert.match(
+    await broken('main{width:900px}', now),
+    /#nearon “Show courthouses near me” runs past/,
+  );
+  await app.trip('All of Ohio');
+  assert.match(await broken('#startat{flex:0 0 120px}', now), /#startat cuts off \d+, such as/);
+  await app.tap('#menuon');
+  assert.match(
+    await broken('.bar{position:relative}', () => lookAround(app.page, false)),
+    /320 by 568: #menuoff “” is out of reach/,
+  );
+  if (!inSafari)
+    assert.match(
+      await broken(':root{--l:0px}', () => lookAround(app.page, true)),
+      /844 by 390: h2 “Menu” runs past the side/,
+    );
+  // and a test that taps or waits remembers it until its end
+  const before = app.wrong.length;
+  await broken('#menubox h2{width:20px}', async () => {
+    await app.tap('#check');
+    return [];
+  });
+  assert.match(app.wrong.splice(before).join('\n'), /after tapping #check: h2 “Backup” is cut off/);
 });
