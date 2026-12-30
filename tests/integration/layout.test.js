@@ -1,5 +1,6 @@
 // Nothing covers a button, is cut off, or runs under the parts of the screen a phone keeps for
 // itself: the status bar, the camera cutout and the line at the bottom.
+// GitHub's computers have a wider font than most, so a screen can pass here and be cut off there.
 import assert from 'node:assert/strict';
 import {engine, it, tempFile, until} from './phone.js';
 
@@ -28,6 +29,17 @@ function problems(safe) {
       /\s+/g,
       ' ',
     );
+  const wordsEnd = e => {
+    const walk = document.createTreeWalker(e, NodeFilter.SHOW_TEXT);
+    const range = document.createRange();
+    let end = 0;
+    while (walk.nextNode()) {
+      if (walk.currentNode.parentElement.closest('option')) continue;
+      range.selectNodeContents(walk.currentNode);
+      end = Math.max(end, range.getBoundingClientRect().right);
+    }
+    return end;
+  };
   // where on the screen it can be seen: inside whatever scrolls it, and below a bar that stays
   const window = e => {
     const seen = {top: safe.top, right: innerWidth, bottom: innerHeight, left: 0};
@@ -72,8 +84,9 @@ function problems(safe) {
     const right = box(e).right - (bar ? parseFloat(paddingRight) : 0);
     if (left < safe.left - 0.5 || right > innerWidth - safe.right + 0.5)
       wrong.push(`${name(e)} runs under the side of the screen`);
-    if (e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== 'inline')
-      if (!e.matches('input,select,textarea')) wrong.push(`${name(e)} is cut off`);
+    // only its words: a button that picks a file has a wide, unseen input in it
+    if (getComputedStyle(e).display !== 'inline' && !e.matches('input,select,textarea'))
+      if (wordsEnd(e) > box(e).right + 1) wrong.push(`${name(e)} is cut off`);
   }
   return [...new Set(wrong)].slice(0, 8); // enough to see what happened
 }
@@ -252,31 +265,42 @@ it('a long trip name keeps its distance, as a short one does', async ({phone}) =
     await app.close();
   }
 });
-it('on a narrow phone, a link on a new line starts where the line does, and the date fits', async ({
+it('a link starts where its line does or right after the words before it, and the date fits', async ({
   phone,
 }) => {
   const app = await open(phone, 320, 568);
   await fill(app);
-  const starts = (link, text) =>
+  // the space between a link and the words before it on its line, or the start of the line
+  const space = (link, text) =>
     app.page.evaluate(
       ([link, text]) => {
         const [a, p] = [link, text].map(s => document.querySelector(s));
-        const {left, top} = a.getBoundingClientRect();
-        const line = p.getBoundingClientRect();
-        return {
-          wrapped: top > line.top + 10,
-          in: Math.round(left + parseFloat(getComputedStyle(a).paddingLeft) - line.left),
-        };
+        const {left, top, height} = a.getBoundingClientRect();
+        const middle = top + height / 2;
+        const before = document.createRange();
+        before.setStart(p, 0);
+        before.setEndBefore(a);
+        const ends = [...before.getClientRects()]
+          .filter(r => r.width > 1 && r.top < middle && r.bottom > middle)
+          .map(r => r.right);
+        const from = ends.length ? Math.max(...ends) : p.getBoundingClientRect().left;
+        const gap = left + parseFloat(getComputedStyle(a).paddingLeft) - from;
+        return {first: !ends.length, gap: Math.round(gap)};
       },
       [link, text],
     );
-  assert.deepEqual(await starts('#backup', '#note'), {wrapped: true, in: 0});
+  const neat = async (link, text) => {
+    const {first, gap} = await space(link, text);
+    assert.ok(gap >= 0 && gap <= (first ? 0 : 6), `${link}: ${gap}, first on its line: ${first}`);
+  };
+  await neat('#backup', '#note');
   await app.give(
     '#old',
     tempFile('other.json', JSON.stringify({owner: 'u-0123456789abcdef', visits})),
   );
   await app.see('#told', /Whose is it\?/);
-  assert.deepEqual(await starts('#istheirs', '#told'), {wrapped: true, in: 0});
+  await neat('#ismine', '#told');
+  await neat('#istheirs', '#told');
   await app.tap('#menuoff');
   await app.county('39049');
   const room = await app.page.evaluate(() => {
