@@ -44,3 +44,11 @@ test('GitHub installs what the lock file says, and nothing newer', () => {
 test('Dependabot suggests newer versions, so locked ones are not forgotten', () => {
   assert.match(updates, /package-ecosystem: npm\n\s+directory: \/\n/);
 });
+test('Dependabot leaves out a TypeScript that ESLint cannot read yet', () => {
+  const [, first] =
+    packages['node_modules/typescript-eslint'].peerDependencies.typescript.split('<');
+  assert.ok(
+    updates.includes(`- dependency-name: typescript\n        versions: ['>=${first}']`),
+    first,
+  );
+});

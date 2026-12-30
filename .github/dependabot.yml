@@ -8,3 +8,7 @@ updates:
     groups:
       react: # these only work together
         patterns: [react, react-dom, '@types/react', '@types/react-dom']
+    ignore:
+      # typescript-eslint can't read these yet. A test says so when it can read a newer one.
+      - dependency-name: typescript
+        versions: ['>=6.1.0']
