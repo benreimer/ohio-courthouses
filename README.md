@@ -49,7 +49,7 @@ Near me and trips are two kinds of search. `search.ts` lists what a search has t
 ## Tests
 
 ```
-npm install && npx playwright install chromium
+npm ci && npx playwright install chromium
 npm test                  # builds the app, then runs everything
 npm run types             # TypeScript's checks
 npm run test:unit
@@ -57,6 +57,12 @@ npm run test:integration  # BROWSER=webkit for Safari's engine
 ```
 
 GitHub also runs them after every push (the Actions tab), in Chrome's engine and Safari's. A push to `main` is published only if they all pass.
+
+## Packages
+
+`package-lock.json` has the exact version of every package, and of the ones those rely on. `npm ci` installs just those, here and on GitHub, so nothing changes unless a file does.
+
+Once a month Dependabot opens a pull request for each newer version, with React's four packages in one, and the tests run on it. To change one by hand, run `npm install --save-exact <name>@<version>` and commit both `package.json` and `package-lock.json`.
 
 ## Releasing
 

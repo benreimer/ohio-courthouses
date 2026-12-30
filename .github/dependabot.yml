@@ -1,0 +1,10 @@
+# Once a month, GitHub suggests newer versions of the packages in package.json, each as a pull request that the tests run on.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      react:   # these only work together
+        patterns: [react, react-dom, '@types/react', '@types/react-dom']
