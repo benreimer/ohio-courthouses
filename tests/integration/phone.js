@@ -23,8 +23,9 @@ let made = 0;
 export const tempFile = (name, data) => { const f = path.join(temp, `${++made}-${name}`);   // numbered, so one file never overwrites another
   fs.writeFileSync(f, typeof data === 'object' && !Buffer.isBuffer(data) ? JSON.stringify(data) : data); return f; };
 export const statehouse = {latitude: 39.9612, longitude: -82.9988, accuracy: 12};
-export const day = (() => { const d = new Date(); return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(n => String(n).padStart(2, '0')).join('-'); })();
 export const pause = ms => new Promise(ok => setTimeout(ok, ms));
+const tillMidnight = new Date().setHours(24, 0, 0, 0) - Date.now(); if (tillMidnight < 90_000) await pause(tillMidnight + 1000);   // so today is the same day from the first test in a file to the last
+export const day = (() => { const d = new Date(); return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(n => String(n).padStart(2, '0')).join('-'); })();
 
 // Reads something again and again until it is what we want, so tests don't depend on how fast the computer is.
 export async function until(read, want, message, ms = 8000) {
