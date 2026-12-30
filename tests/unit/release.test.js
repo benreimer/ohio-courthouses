@@ -11,7 +11,7 @@ import {make} from '../../build.mjs';
 const root = fileURLToPath(new URL('../../', import.meta.url)), app = path.join(root, 'app'), out = await make(path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'built-')), 'site'));
 after(() => fs.rmSync(path.dirname(out), {recursive: true}));
 const read = f => fs.readFileSync(path.join(out, f), 'utf8'), page = read('index.html'), sw = read('sw.js'), manifest = JSON.parse(read('manifest.webmanifest')), source = fs.readFileSync(path.join(app, 'main.js'), 'utf8');
-const kept = JSON.parse(sw.match(/const FILES = (\[[^\]]+\])/)[1].replace(/'/g, '"'));
+const kept = JSON.parse(sw.match(/const FILES = (\[[^\]]+\])/)[1].replace(/'/g, '"').replace(/,\s*\]/, ']'));
 
 test('the version is three numbers, such as 0.0.8, and the same in both places', () => {
   const version = sw.match(/const VERSION = '([^']+)'/)[1]; assert.match(version, /^\d+\.\d+\.\d+$/); assert.equal(page.match(/name="app-version" content="([^"]+)"/)[1], version);

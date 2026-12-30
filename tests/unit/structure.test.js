@@ -2,11 +2,19 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-const app = new URL('../../app/', import.meta.url), code = Object.fromEntries(fs.readdirSync(app).filter(f => /\.(js|tsx?)$/.test(f)).map(f => [f, fs.readFileSync(new URL(f, app), 'utf8').replace(/\/\/.*$/gm, '')]));
+const app = new URL('../../app/', import.meta.url);
+// The code as these rules read it: without comments, and with every import on one line, however it is laid out.
+const oneLine = names => names.replace(/\s+/g, ' ').replace('{ ', '{').replace(/,? \}/, '}');
+const plain = text => text.replace(/\/\/.*$/gm, '').replace(/^(?:import|export) [^;'"=]*? from /gm, oneLine);
+const code = Object.fromEntries(fs.readdirSync(app).filter(f => /\.(js|tsx?)$/.test(f)).map(f => [f, plain(fs.readFileSync(new URL(f, app), 'utf8'))]));
 // The app's rules, one job to a file, and the other files each may lean on. A new one here is a new job, not more work for an old one.
 const RULES = {'dates.ts': [], 'directions.ts': ['types'], 'visits.ts': ['ids', 'types'], 'distance.ts': ['dates', 'ohio', 'types'], 'backup.ts': ['dates', 'directions', 'visits', 'ids', 'types', 'zip'], 'names.ts': [], 'friends.ts': ['backup', 'ids', 'names', 'types'], 'trips.ts': ['distance', 'ids', 'types'], 'savedTrips.ts': ['dates', 'ids', 'names', 'places', 'types'], 'savedSettings.ts': ['dates', 'directions', 'distance', 'ids', 'trips', 'types']};
 const using = pattern => Object.keys(code).filter(f => pattern.test(code[f]));
 
+test('these rules read an import the same way, on one line or on several', () => {
+  const lines = "import {\n  photo, // to show\n  settled,\n  type Pictures,\n} from './store.ts';\nimport * as phone from './store.ts';\n";
+  assert.equal(plain(lines), "import {photo, settled, type Pictures} from './store.ts';\nimport * as phone from './store.ts';\n"); assert.equal(plain(plain(lines)), plain(lines));
+});
 test('only state.ts saves, so no screen can change what is kept behind the others', () => {   // the others may read a photo, or wait for a save
   for (const f of using(/from '\.\/store\.ts'/).filter(f => f !== 'state.ts')) assert.match(code[f], /import \{(?:(?:photo|settled|clearPhoneCheck)(?:, )?)+\} from '\.\/store\.ts'/, f); assert.doesNotMatch(Object.values(code).join(), /import\('/, 'nothing is imported on the side');
 });
