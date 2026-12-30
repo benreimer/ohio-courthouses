@@ -5,6 +5,9 @@ import {fixture, it, loseSignal, pause, site, tempFile, until, VERSION} from './
 const release = (v, page = b => b) => (name, b) => name === 'sw.js' ? String(b).replace(`'${VERSION}'`, `'${v}'`) : name === 'index.html' ? page(String(b).replace(`content="${VERSION}"`, `content="${v}"`)) : b;
 const kept = (app, v) => until(() => app.page.evaluate(async () => { const r = await navigator.serviceWorker.getRegistration(); return {copies: await caches.keys(), inUse: r?.active?.state === 'activated' && !r.installing && !r.waiting}; }), k => k.copies.includes(v) && k.inUse, 'copy kept on the phone, and in use');   // the copy is named before it is filled, so its name alone is not enough
 
+it('these tests load nothing from the internet', async ({phone, url}) => {   // a font still on its way when a new release takes over fails a test for nothing
+  const app = await (await phone()).open(), {origin} = new URL(url); await kept(app, VERSION); assert.deepEqual(await app.page.evaluate(origin => [...document.querySelectorAll('[src], link[href]')].map(e => e.src || e.href).concat(performance.getEntriesByType('resource').map(r => r.name)).filter(u => /^http/.test(u) && !u.startsWith(origin)), origin), []);
+});
 it('opens and saves with no signal', async ({phone, url}) => {
   const p = await phone(); let app = await p.open(); await kept(app, VERSION); await app.close(); loseSignal(); await assert.rejects(fetch(url), 'the website really is out of reach');
   app = await p.open(); assert.equal((await app.rows()).length, 88); assert.equal(await app.$('.co').count(), 88); await app.mark('39053', 'No bars here'); await app.close(); app = await p.open(); await app.count(1); await app.tap('#nearon'); await app.$('#town').fill('lima'); await app.tap('#hits li >> nth=0'); await app.see('#found', /of Lima/);
