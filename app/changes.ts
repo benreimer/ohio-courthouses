@@ -4,6 +4,13 @@
 export type Change = {version: string; date: string; notes: string[]};
 export const CHANGES: Change[] = [
   {
+    version: '1.3.1',
+    date: '2026-12-29',
+    notes: [
+      'Nothing should look different. The code is easier to read, and two tools now check it for mistakes before every release.',
+    ],
+  },
+  {
     version: '1.3.0',
     date: '2026-12-29',
     notes: [
