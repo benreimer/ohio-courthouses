@@ -14,7 +14,6 @@ import {
 } from '../../app/backup.ts';
 import {restoredText, unreadable} from '../../app/backupView.ts';
 import {planMerge} from '../../app/friends.ts';
-import {makeVisit, notKept, visitRow} from '../../app/visits.ts';
 import {isOwnerId, isPhotoId, newPhotoId, randomHex} from '../../app/ids.ts';
 import {
   by,
@@ -32,23 +31,6 @@ import {
   zipped,
 } from './made-up.js';
 
-test('a visit keeps its date, note and photos when it is written down and read again', () => {
-  const v = visit('2026-01-02', 'Clock tower', ['p-abc123']);
-  const r = visitRow('39001', v);
-  assert.deepEqual(r, {
-    id: '39001',
-    visitedOn: '2026-01-02',
-    notes: 'Clock tower',
-    photoIds: ['p-abc123'],
-    updatedAt: early,
-  });
-  assert.deepEqual(makeVisit(r.visitedOn, r.notes, r.photoIds, r.updatedAt), v);
-});
-test('odd values in a visit are dropped', () => {
-  assert.deepEqual(makeVisit('2026-01-02', 5, 'no', 7), {d: '2026-01-02', n: '', p: [], at: ''});
-  assert.deepEqual(makeVisit('2026-01-02', '', ['p-abc123', '../x', 5, null]).p, ['p-abc123']);
-  assert.equal(makeVisit('2026-01-02', 'x'.repeat(6000)).n.length, 5000);
-});
 test('ids', () => {
   assert.equal(isPhotoId(newPhotoId()), true);
   assert.notEqual(newPhotoId(), newPhotoId());
@@ -56,16 +38,6 @@ test('ids', () => {
   for (const bad of ['u-123', me + '0', 'x', null])
     assert.equal(isOwnerId(bad), false, String(bad));
 });
-test('only visits changed since the last backup are counted', () => {
-  const saved = new Map([
-    ['39001', visit('2026-01-02', '', [], early)],
-    ['39041', visit('2026-01-02', '', [], late)],
-  ]);
-  assert.equal(notKept(saved, ''), 2);
-  assert.equal(notKept(saved, early), 1);
-  assert.equal(notKept(saved, late), 0);
-});
-
 test('the spreadsheet has one row for each county, in county order', () => {
   const saved = new Map([
     ['39161', visit('2026-03-01')],
@@ -242,7 +214,7 @@ test('restore keeps what is here unless the file is newer', async () => {
     );
   }
   const r = await go(late);
-  assert.equal(r.take[0][1].n, 'file');
+  assert.equal(r.take[0][1].notes, 'file');
   assert.deepEqual(r.drop, ['p-old111'], 'only the photo that is no longer used is deleted');
   assert.equal(r.text, '1 visit updated.');
 });
@@ -272,7 +244,7 @@ test('restore handles second buildings, without counting them', async () => {
 test('restore says which photos are missing', async () => {
   const x = (...photos) => ({fips: '39001', visitedOn: '2026-01-02', photos});
   const one = restore(await file([x({id: 'p-abc123', file: 'photos/gone.jpg'})]));
-  assert.deepEqual(one.take[0][1].p, []);
+  assert.deepEqual(one.take[0][1].photoIds, []);
   assert.equal(one.text, '1 visit added. 1 photo wasn’t in the file, so add it again.');
   const two = restore(
     await file(

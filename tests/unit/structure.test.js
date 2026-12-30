@@ -19,11 +19,11 @@ const code = Object.fromEntries(
 const RULES = {
   'dates.ts': [],
   'directions.ts': ['types'],
-  'visits.ts': ['ids', 'types'],
+  'visits.ts': ['dates', 'ids', 'types'],
   'distance.ts': ['dates', 'ohio', 'types'],
   'backup.ts': ['dates', 'directions', 'visits', 'ids', 'types', 'zip'],
   'names.ts': [],
-  'friends.ts': ['backup', 'ids', 'names', 'types'],
+  'friends.ts': ['backup', 'ids', 'names', 'types', 'visits'],
   'trips.ts': ['distance', 'ids', 'types'],
   'savedTrips.ts': ['dates', 'ids', 'names', 'places', 'types'],
   'savedSettings.ts': ['dates', 'directions', 'distance', 'ids', 'trips', 'types'],
@@ -181,6 +181,11 @@ test('what people are told is worded in the View files, not where things are kep
       [],
       f,
     );
+});
+test('one function reads a visit, wherever it comes from, and one writes it down', () => {
+  assert.deepEqual(using(/\bisPhotoId\)/), ['visits.ts'], 'checks what a visit says');
+  assert.deepEqual(using(/\bvisitRow\(/), ['store.ts']);
+  assert.deepEqual(using(/\bphotoIds: \[\]/), [], 'nothing else makes one up');
 });
 test('no file leans on one that leans back on it, counting types too', () => {
   const uses = Object.fromEntries(

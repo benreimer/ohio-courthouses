@@ -11,7 +11,7 @@ import {
 } from './ids.ts';
 import {isStamp, okDate} from './dates.ts';
 import {fullAddress} from './directions.ts';
-import {makeVisit} from './visits.ts';
+import {makeVisit, type RawVisit} from './visits.ts';
 import type {Codes, County, Photo, Visit, Visits} from './types.ts';
 import {readZip} from './zip.ts';
 
@@ -49,32 +49,34 @@ export function csv(list: Logged[]): string {
       c.county,
       c.main.name,
       fullAddress(c.main),
-      v && v.d,
-      v && v.n,
-      v ? v.p.length : 0,
+      v && v.visitedOn,
+      v && v.notes,
+      v ? v.photoIds.length : 0,
       c.also?.[0]?.name,
-      w && w.d,
+      w && w.visitedOn,
     ]);
   return '\ufeff' + out.map(r => r.map(cell).join(',')).join('\r\n') + '\r\n';
 }
 export const photoFileName = (c: County, v: Visit, id: string) =>
-  `photos/${c.county.replace(/ /g, '-')}-${v.d}-${id}.jpg`;
+  `photos/${c.county.replace(/ /g, '-')}-${v.visitedOn}-${id}.jpg`;
+// only the second building was seen
+const NO_VISIT = {visitedOn: null, notes: '', updatedAt: ''};
+// Everything a visit says goes in, with the photos' file names in place of their ids.
+const said = ({photoIds, ...rest}: Visit) => rest;
 export const backupEntry = ({c, v, w}: Logged, photos: {id: string; file: string}[]) => ({
   fips: c.fips,
   county: c.county,
   courthouse: c.main.name,
   address: fullAddress(c.main),
-  visitedOn: v ? v.d : null,
-  notes: v ? v.n : '',
-  updatedAt: v ? v.at : '',
+  ...(v ? said(v) : NO_VISIT),
   photos,
   ...(c.also?.[0]
     ? {
         secondBuilding: {
           name: c.also[0].name,
           address: fullAddress(c.also[0]),
-          seenOn: w ? w.d : null,
-          updatedAt: w ? w.at : '',
+          seenOn: w ? w.visitedOn : null,
+          updatedAt: w ? w.updatedAt : '',
         },
       }
     : {}),
@@ -94,11 +96,10 @@ export const backupText = (
 export class NewerFile extends Error {}
 // what a file says before it has been checked, so any of it could be missing or odd
 type Raw<K extends string> = {[k in K]?: unknown};
-type RawVisit = Raw<'fips' | 'visitedOn' | 'notes' | 'updatedAt' | 'photos' | 'photoIds'> & {
-  secondBuilding?: Raw<'seenOn' | 'updatedAt'> | null;
-};
+type RawEntry = RawVisit &
+  Raw<'fips' | 'photos'> & {secondBuilding?: Raw<'seenOn' | 'updatedAt'> | null};
 export type BackupFile = {
-  data: Raw<'format' | 'owner'> & {visits: (RawVisit | null)[]};
+  data: Raw<'format' | 'owner'> & {visits: (RawEntry | null)[]};
   zip: Map<string, Uint8Array<ArrayBuffer>> | null;
   owner: string;
 };
@@ -138,12 +139,11 @@ export function readVisits({data, zip}: Pick<BackupFile, 'data' | 'zip'>, by: Co
       }
       out.push({
         id: courthouse(county.fips),
-        visit: makeVisit(
-          x.visitedOn,
-          x.notes,
-          photos.map(p => p.id),
-          stamp(x.updatedAt),
-        ),
+        visit: makeVisit(x.visitedOn, {
+          ...x,
+          photoIds: photos.map(p => p.id),
+          updatedAt: stamp(x.updatedAt),
+        }),
         photos,
         missing,
       });
@@ -152,7 +152,7 @@ export function readVisits({data, zip}: Pick<BackupFile, 'data' | 'zip'>, by: Co
     if (two && okDate(two.seenOn) && county.also)
       out.push({
         id: secondBuilding(county.fips),
-        visit: makeVisit(two.seenOn, '', [], stamp(two.updatedAt)),
+        visit: makeVisit(two.seenOn, {updatedAt: stamp(two.updatedAt)}),
         photos: [],
         missing: 0,
       });
@@ -191,11 +191,11 @@ export function planRestore(
     const old = saved.get(id);
     const counts = counted(id);
     plan.missing += missing;
-    if (old && !(visit.at > old.at)) {
+    if (old && !(visit.updatedAt > old.updatedAt)) {
       if (counts) plan.same++;
       continue;
     }
-    if (old) plan.drop.push(...old.p.filter(p => !visit.p.includes(p)));
+    if (old) plan.drop.push(...old.photoIds.filter(p => !visit.photoIds.includes(p)));
     if (counts && old) plan.newer++;
     else if (counts) plan.added++;
     plan.take.push([id, visit]);

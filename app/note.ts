@@ -22,7 +22,7 @@ export function makeNote({get, saveVisit}: Store, ms = 1200) {
     typed = null;
     if (!mine || !v) return;
     // it is still on the screen, so it goes with the next save, unless more has been typed since
-    if (v.n === mine.text || (await saveVisit(mine.id, {...v, n: mine.text})))
+    if (v.notes === mine.text || (await saveVisit(mine.id, {...v, notes: mine.text})))
       mine.saved(mine.text);
     else if (on === card) typed ??= mine;
   }

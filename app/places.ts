@@ -27,7 +27,7 @@ export function placesOf(data: Known): Place[] {
     const visit = data.visits.get(here) ?? null;
     const pals = friendsAt(data, here);
     const days = [
-      ...(visit ? [visit.d] : []),
+      ...(visit ? [visit.visitedOn] : []),
       ...(all ? pals.map(p => p.visits[here]!.visitedOn) : []),
     ].sort();
     return {

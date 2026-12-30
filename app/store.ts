@@ -9,7 +9,7 @@
 //             and {id, value} for each saved trip, so writing one never touches another
 // Each action settles only once the phone has written everything, or nothing.
 import type {RestorePlan} from './backup.ts';
-import {visitRow} from './visits.ts';
+import {visitRow, type RawVisit} from './visits.ts';
 import {isTripId, type PlaceId, type TripId} from './ids.ts';
 import type {Friend, Photo, SavedSettings, SavedTrip, Visit} from './types.ts';
 // photos to write with a save, and ids of photos to delete
@@ -73,13 +73,12 @@ export const isFull = (e: unknown) => (e as Error | null)?.name === 'QuotaExceed
 
 /* ---------- reading ---------- */
 const all = async <T>(name: string) => (await disk<T[]>([name], 'readonly', s => s.getAll())) ?? [];
-// a visit as it was written down, by whichever version of the app did
-type Row = {[k in keyof ReturnType<typeof visitRow>]: unknown};
+// everything as it was written down, by whichever version of the app did. state.ts has it checked
 export async function loadAll() {
   const [visits, rows, friends] = await Promise.all([
-    all<Row>('visits'),
+    all<RawVisit & {id: unknown}>('visits'),
     all<{id: string; value: unknown}>('settings'),
-    all<Friend>('friends'),
+    all<unknown>('friends'),
   ]);
   const settings = rows.filter(s => !isTripId(s.id));
   return {

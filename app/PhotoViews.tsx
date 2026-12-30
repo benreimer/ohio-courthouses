@@ -26,7 +26,7 @@ export function Photos({
   onShow: OnShow;
 }) {
   const [bad, setBad] = useState(0);
-  const n = visit.p.length;
+  const n = visit.photoIds.length;
   async function chosen(e: ChangeEvent<HTMLInputElement>) {
     const files = [...(e.target.files ?? [])];
     e.target.value = '';
@@ -40,7 +40,7 @@ export function Photos({
           Add photos
           <input id="file" type="file" accept="image/*" multiple onChange={chosen} />
         </label>
-        {visit.p.map((p, i) => (
+        {visit.photoIds.map((p, i) => (
           <Thumb
             key={p}
             id={p}

@@ -6,13 +6,12 @@
 import * as phone from './store.ts';
 import {planRestore, type BackupFile} from './backup.ts';
 import {restoredText} from './backupView.ts';
-import {oldPhotos, planMerge, replacedBy} from './friends.ts';
+import {cleanFriends, oldPhotos, planMerge, replacedBy} from './friends.ts';
 import {GONE, mergedText, NOTHING_MERGED, removedText} from './friendsView.ts';
 import {NO_MAP, NO_STORAGE, notMerged, notRestored, notSaved} from './troubleView.ts';
-import {makeVisit} from './visits.ts';
+import {cleanVisits} from './visits.ts';
 import {
   isTripId,
-  known,
   newFriendId,
   newOwnerId,
   newPhotoId,
@@ -23,7 +22,6 @@ import {
 } from './ids.ts';
 import {isMapsApp} from './directions.ts';
 import {cleanNear} from './distance.ts';
-import {isDate} from './dates.ts';
 import {firstSettings, readSettings} from './savedSettings.ts';
 import {nearOf} from './nearView.ts';
 import {placesOf} from './places.ts';
@@ -100,7 +98,7 @@ export function makeShared(store: typeof phone) {
     {add = [], drop = []}: phone.Pictures = {},
     also: Partial<State> = {},
   ) {
-    const v = visit && {...visit, at: new Date().toISOString()};
+    const v = visit && {...visit, updatedAt: new Date().toISOString()};
     // before anyone is told, so a screen that asks for a new photo gets it
     const job = store.saveVisit(id, v, {add, drop});
     set({visits: swap(now.visits, id, v), trouble: '', ...also});
@@ -180,11 +178,8 @@ export function makeShared(store: typeof phone) {
       // what the phone has kept, with anything odd left out
       try {
         const {visits, friends, settings, ...rows} = await store.loadAll();
-        const mine = new Map<PlaceId, Visit>();
+        const mine = cleanVisits(visits, now.byCode);
         const savedTrips = cleanSavedTrips(rows.savedTrips, now.byCode);
-        for (const v of visits)
-          if (known(v.id, now.byCode) && isDate(v.visitedOn))
-            mine.set(v.id, makeVisit(v.visitedOn, v.notes, v.photoIds, v.updatedAt));
         const {near, trip, ...choices} = readSettings(
           settings,
           everyTrip({trips: now.trips, savedTrips}),
@@ -200,7 +195,7 @@ export function makeShared(store: typeof phone) {
           near: near ? reachOf(near) : now.near,
           fit: now.fit + (trip || near?.on ? 1 : 0),
           visits: mine,
-          friends: new Map(friends.map(p => [p.id, p])),
+          friends: cleanFriends(friends, now.byCode),
           savedTrips,
           ready: true,
         });
@@ -237,7 +232,7 @@ export function makeShared(store: typeof phone) {
         if (data && v)
           await save(
             id,
-            {...v, p: [...v.p, photo]},
+            {...v, photoIds: [...v.photoIds, photo]},
             {add: [{id: photo, type: 'image/jpeg', data}]},
             coming(-1),
           );

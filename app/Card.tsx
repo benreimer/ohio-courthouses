@@ -61,7 +61,7 @@ export function Card(props: CardProps) {
   function erase({id}: Shown) {
     const here = courthouse(county.fips);
     const v = actions.visitNow(here);
-    if (v) actions.save(here, {...v, p: v.p.filter(p => p !== id)}, {drop: [id]});
+    if (v) actions.save(here, {...v, photoIds: v.photoIds.filter(p => p !== id)}, {drop: [id]});
     show(null);
   }
   return (
@@ -153,7 +153,7 @@ function Inside({
               disabled={!ready}
               onClick={() => actions.save(id2, second ? null : makeVisit(today()))}
             >
-              {second ? 'Seen ' + shortDate(second.d) : 'Mark this one seen'}
+              {second ? 'Seen ' + shortDate(second.visitedOn) : 'Mark this one seen'}
             </button>
             <a id="go2" {...way(other)}>
               Directions
@@ -199,16 +199,16 @@ function YourVisit({
   const [asking, ask] = useState(false);
   const [removed, setRemoved] = useState<Visit | null>(null);
   const day = useToday();
-  const own = typed && typed.over === visit?.d ? typed.date : null;
-  const date = own ?? visit?.d ?? day;
+  const own = typed && typed.over === visit?.visitedOn ? typed.date : null;
+  const date = own ?? visit?.visitedOn ?? day;
   const keep = async (v: Visit) => {
-    if (await actions.save(id, v)) setTyped(t => (t?.date === v.d ? null : t));
+    if (await actions.save(id, v)) setTyped(t => (t?.date === v.visitedOn ? null : t));
   };
   function pick(date: string) {
     const v = actions.visitNow(id);
-    setTyped({date, over: v?.d});
+    setTyped({date, over: v?.visitedOn});
     setRemoved(null);
-    if (v && okDate(date) && date !== v.d) keep({...v, d: date});
+    if (v && okDate(date) && date !== v.visitedOn) keep({...v, visitedOn: date});
   }
   function mark() {
     const d = own ?? today();
@@ -221,8 +221,9 @@ function YourVisit({
     ask(false);
     if (!v) return;
     setTyped(null);
-    setRemoved(v.p.length ? null : v);
-    actions.save(id, null, {drop: v.p}); // photos are gone for good, so there is nothing to undo
+    setRemoved(v.photoIds.length ? null : v);
+    // photos are gone for good, so there is nothing to undo
+    actions.save(id, null, {drop: v.photoIds});
   }
   function undo() {
     setTyped(null);
@@ -282,7 +283,7 @@ function YourVisit({
 function Notes({id, visit, actions}: {id: PlaceId; visit: Visit; actions: CardActions}) {
   const [typed, setTyped] = useState<string | null>(null);
   const box = useRef<HTMLTextAreaElement>(null);
-  const text = typed ?? visit.n; // typed: words the phone doesn't have yet
+  const text = typed ?? visit.notes; // typed: words the phone doesn't have yet
   useLayoutEffect(() => {
     const t = box.current!;
     t.style.height = 'auto';

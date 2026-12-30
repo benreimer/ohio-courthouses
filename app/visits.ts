@@ -1,19 +1,34 @@
-// A visit as the app has it and as it is written down, and how many aren't in a backup.
-import {isPhotoId, type PlaceId} from './ids.ts';
-import type {Visit, Visits} from './types.ts';
+// A visit: checking what one says, wherever it comes from, writing it down, and counting the ones
+// that aren't in a backup.
+import {isDate} from './dates.ts';
+import {isPhotoId, known, type PlaceId} from './ids.ts';
+import type {Codes, Visit, Visits} from './types.ts';
 
-export const makeVisit = (d: string, n?: unknown, p?: unknown, at?: unknown): Visit => ({
-  d,
-  n: typeof n === 'string' ? n.slice(0, 5000) : '',
-  p: Array.isArray(p) ? p.filter(isPhotoId) : [],
-  at: typeof at === 'string' ? at : '',
+// what a visit says before it has been checked, so any of it could be missing or odd
+export type RawVisit = {[k in keyof Visit]?: unknown};
+// Every visit is made here: a new one, and one read from the phone or a file. Whoever asks has
+// checked the date.
+export const makeVisit = (
+  visitedOn: string,
+  {notes, photoIds, updatedAt}: RawVisit = {},
+): Visit => ({
+  visitedOn,
+  notes: typeof notes === 'string' ? notes.slice(0, 5000) : '',
+  photoIds: Array.isArray(photoIds) ? photoIds.filter(isPhotoId) : [],
+  updatedAt: typeof updatedAt === 'string' ? updatedAt : '',
 });
-export const visitRow = (id: PlaceId, v: Visit) => ({
-  id,
-  visitedOn: v.d,
-  notes: v.n,
-  photoIds: v.p,
-  updatedAt: v.at,
-});
+// how the phone keeps one. Saved visits look like this, so the names in Visit can't change
+export const visitRow = (id: PlaceId, visit: Visit) => ({id, ...visit});
+// The ones from the phone that make sense: yours, or a friend's.
+export function cleanVisits(
+  rows: readonly (RawVisit & {id?: unknown})[],
+  by: Codes,
+): Map<PlaceId, Visit> {
+  const visits = new Map<PlaceId, Visit>();
+  for (const row of rows)
+    if (known(row.id, by) && isDate(row.visitedOn))
+      visits.set(row.id, makeVisit(row.visitedOn, row));
+  return visits;
+}
 export const notKept = (saved: Visits, lastBackup: string) =>
-  [...saved.values()].filter(v => v.at > lastBackup).length;
+  [...saved.values()].filter(v => v.updatedAt > lastBackup).length;

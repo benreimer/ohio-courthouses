@@ -142,11 +142,11 @@ test('a visit shows at once, is dated, and is on the phone when the save is done
     add: [pic('p-abc123')],
   });
   const v = s.get().visits.get('39001');
-  assert.equal(v.n, 'Hi');
-  assert.ok(v.at > late, 'stamped now');
+  assert.equal(v.notes, 'Hi');
+  assert.ok(v.updatedAt > late, 'stamped now');
   assert.deepEqual(db.rows('visits'), [], 'not written yet');
   assert.equal(await job, true);
-  assert.equal(db.rows('visits')[0].updatedAt, v.at);
+  assert.equal(db.rows('visits')[0].updatedAt, v.updatedAt);
   assert.equal(db.rows('photos').length, 1);
   assert.equal(await s.saveVisit('39001', null, {drop: ['p-abc123']}), true);
   assert.equal(s.get().visits.size, 0);
@@ -166,9 +166,13 @@ test('a visit that could not be saved is taken back, with the reason', async () 
   const s = await start({visits: [['39001', old]]});
   db.full = 'p-toobig';
   const told = [];
-  s.watch(() => told.push([s.get().visits.get('39001')?.n, s.get().trouble]));
+  s.watch(() => told.push([s.get().visits.get('39001')?.notes, s.get().trouble]));
   assert.equal(
-    await s.saveVisit('39001', {...old, n: 'New', p: ['p-toobig']}, {add: [pic('p-toobig')]}),
+    await s.saveVisit(
+      '39001',
+      {...old, notes: 'New', photoIds: ['p-toobig']},
+      {add: [pic('p-toobig')]},
+    ),
     false,
   );
   assert.deepEqual(told, [
@@ -184,8 +188,8 @@ test('after two saves in a row that both fail, the screen shows what the phone r
   const s = await start({visits: [['39001', old]]});
   db.full = 'p-toobig';
   const bad = {add: [pic('p-toobig')]};
-  const a = s.saveVisit('39001', {...old, n: 'New'}, bad);
-  const b = s.saveVisit('39001', {...old, n: 'New', d: '2026-01-09'}, bad);
+  const a = s.saveVisit('39001', {...old, notes: 'New'}, bad);
+  const b = s.saveVisit('39001', {...old, notes: 'New', visitedOn: '2026-01-09'}, bad);
   assert.deepEqual([await a, await b], [false, false]);
   assert.deepEqual(s.get().visits.get('39001'), old);
   assert.equal(db.rows('visits')[0].notes, 'Old');
@@ -206,7 +210,7 @@ test('a save that fails late does not undo a newer change to the same visit', as
   });
   const b = s.saveVisit('39001', visit('2026-01-02', 'second'));
   assert.deepEqual([await a, await b], [false, true]);
-  assert.equal(s.get().visits.get('39001').n, 'second');
+  assert.equal(s.get().visits.get('39001').notes, 'second');
 });
 
 test('restore adds what is missing, keeps what is newer here, and says what it did', async () => {
@@ -221,8 +225,8 @@ test('restore adds what is missing, keeps what is newer here, and says what it d
     ),
   );
   assert.equal(text, '1 visit added, 1 visit already here.');
-  assert.equal(s.get().visits.get('39001').n, 'Mine');
-  assert.deepEqual(s.get().visits.get('39161').p, ['p-abc123']);
+  assert.equal(s.get().visits.get('39001').notes, 'Mine');
+  assert.deepEqual(s.get().visits.get('39161').photoIds, ['p-abc123']);
   assert.equal(db.rows('photos').length, 1);
 });
 test('a visit marked while a restore is being written is kept', async () => {
@@ -240,7 +244,7 @@ test('if the same county is marked while a restore writes it, the screen and the
   const mark = s.saveVisit('39001', visit('2026-01-09', 'just now'));
   await Promise.all([job, mark]);
   assert.equal(db.rows('visits')[0].visitedOn, '2026-01-09');
-  assert.equal(s.get().visits.get('39001').d, '2026-01-09');
+  assert.equal(s.get().visits.get('39001').visitedOn, '2026-01-09');
 });
 test('a new phone carries on as the same person, and a phone with a backup of its own does not', async () => {
   const theirs = () => file([{fips: '39001', visitedOn: '2026-01-01'}], {}, other);
@@ -364,7 +368,7 @@ test('two backups restored at the same moment: the newer visit is kept, on the s
     const said = await Promise.all(files.map(b => s.restore(b)));
     assert.equal(said[0], '1 visit added.');
     assert.match(said[1], last, 'worked out from what the first one left');
-    assert.equal(s.get().visits.get('39001').n, 'Newer');
+    assert.equal(s.get().visits.get('39001').notes, 'Newer');
     assert.deepEqual(
       db.rows('visits').map(v => [v.notes, v.photoIds]),
       [['Newer', ['p-newer1']]],
@@ -439,12 +443,12 @@ test('photos are saved one at a time onto the visit as it is by then, and the on
   const s = await start({visits: [['39001', visit('2026-01-02', 'Old')]]});
   const left = [];
   s.watch(() =>
-    left.push([s.get().adding.get('39001') ?? 0, s.get().visits.get('39001')?.p.length]),
+    left.push([s.get().adding.get('39001') ?? 0, s.get().visits.get('39001')?.photoIds.length]),
   );
   let read = 0;
   const bad = await s.addPhotos('39001', ['one', 'not a picture', 'two'], async f => {
     await wait(1);
-    if (++read === 1) await s.saveVisit('39001', {...s.get().visits.get('39001'), n: 'New'});
+    if (++read === 1) await s.saveVisit('39001', {...s.get().visits.get('39001'), notes: 'New'});
     if (f === 'not a picture') throw new Error('no');
     return jpeg(read).buffer;
   });
@@ -457,13 +461,13 @@ test('photos are saved one at a time onto the visit as it is by then, and the on
     [0, 2],
   ]);
   const v = s.get().visits.get('39001');
-  assert.equal(v.n, 'New');
+  assert.equal(v.notes, 'New');
   assert.deepEqual(
     db
       .rows('photos')
       .map(p => p.id)
       .sort(),
-    [...v.p].sort(),
+    [...v.photoIds].sort(),
   );
   assert.equal(s.get().adding.size, 0);
 });
@@ -957,8 +961,8 @@ test('a change that fails after a restore goes back to what was restored', async
       },
     ]),
   );
-  assert.equal(s.get().visits.get('39001').n, 'Theirs');
+  assert.equal(s.get().visits.get('39001').notes, 'Theirs');
   db.full = 'p-toobig';
   assert.equal(await s.saveVisit('39001', null, {add: [pic('p-toobig')]}), false);
-  assert.equal(s.get().visits.get('39001')?.n, 'Theirs');
+  assert.equal(s.get().visits.get('39001')?.notes, 'Theirs');
 });

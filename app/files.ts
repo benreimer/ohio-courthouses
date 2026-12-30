@@ -16,7 +16,7 @@ export async function backupFile({counties, visits, me}: State): Promise<Finishe
     const {c, v} = x;
     const photos: {id: string; file: string}[] = [];
     if (v)
-      for (const id of v.p) {
+      for (const id of v.photoIds) {
         const p = await photo(id);
         if (!p) continue;
         const file = photoFileName(c, v, id);

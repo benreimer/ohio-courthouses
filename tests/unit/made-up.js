@@ -48,8 +48,8 @@ export const early = '2026-01-01T10:00:00.000Z';
 export const late = '2026-02-01T10:00:00.000Z';
 export const me = 'u-0123456789abcdef';
 export const jpeg = (...rest) => new Uint8Array([0xff, 0xd8, 0xff, ...rest]);
-export const visit = (day, notes = '', photos = [], at = early) =>
-  makeVisit(day, notes, photos, at);
+export const visit = (day, notes = '', photoIds = [], updatedAt = early) =>
+  makeVisit(day, {notes, photoIds, updatedAt});
 export const bytes = x => new TextEncoder().encode(typeof x === 'string' ? x : JSON.stringify(x));
 export const zipped = files => makeZip(files).arrayBuffer();
 

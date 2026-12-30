@@ -33,8 +33,9 @@ export type Trip = {
 };
 
 /* ---------- what the phone keeps ---------- */
-// date, notes, photo ids, last change
-export type Visit = {d: string; n: string; p: string[]; at: string};
+// updatedAt: the moment of the last change
+export type Visit = {visitedOn: string; notes: string; photoIds: string[]; updatedAt: string};
+export type FriendVisit = Omit<Visit, 'updatedAt'>;
 export type Photo = {id: string; type: string; data: ArrayBuffer}; // data: the JPEG's bytes
 // what their last file said. owner: the id in their backup files
 export type Friend = {
@@ -42,7 +43,7 @@ export type Friend = {
   name: string;
   owner: string;
   mergedAt: string;
-  visits: Record<PlaceId, {visitedOn: string; notes: string; photoIds: string[]}>;
+  visits: Record<PlaceId, FriendVisit>;
 };
 export type Start = {lat: number; lng: number; label: string; gps: boolean; setAt: string};
 // how far, and from where. Kept while near me is off

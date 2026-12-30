@@ -21,7 +21,7 @@ export type Look = {tab: Tab; text: string; ready: boolean};
 
 export function rowOf(place: Place, search: Search): Row {
   const {id, county, seat, visit, friends} = place;
-  const photos = visit ? visit.p.length : 0;
+  const photos = visit ? visit.photoIds.length : 0;
   const label = search.label(place);
   return {
     id,
@@ -30,13 +30,13 @@ export function rowOf(place: Place, search: Search): Row {
     number: search.number(place),
     detail: [
       seat,
-      visit?.n && 'notes',
+      visit?.notes && 'notes',
       photos && (photos === 1 ? '1 photo' : `${photos} photos`),
       visit && friends.length && 'also ' + joinNames(friends),
     ]
       .filter(Boolean)
       .join(' · '),
-    note: visit ? shortDate(visit.d) : joinNames(friends),
+    note: visit ? shortDate(visit.visitedOn) : joinNames(friends),
     // sub: the note is below the label, so it is the quieter of the two
     look: (visit ? 'lit' : '') + (label && ' sub'),
   };

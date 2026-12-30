@@ -6,8 +6,8 @@ import type {Visit} from './types.ts';
 export type Question = {title: string; about: string; detail: string; yes: string; no: string};
 
 export function askRemoveVisit(county: string, visit: Visit): Question {
-  const photos = visit.p.length;
-  const note = visit.n.trim() ? ['note'] : [];
+  const photos = visit.photoIds.length;
+  const note = visit.notes.trim() ? ['note'] : [];
   const undo = 'You can undo this right after.';
   const detail = photos
     ? `Its ${[...note, photos === 1 ? 'photo' : photos + ' photos'].join(' and ')} will be deleted from this app. This can't be undone.`
@@ -16,7 +16,7 @@ export function askRemoveVisit(county: string, visit: Visit): Question {
       : undo;
   return {
     title: 'Remove this visit?',
-    about: `${county} County, ${shortDate(visit.d)}`,
+    about: `${county} County, ${shortDate(visit.visitedOn)}`,
     detail,
     yes: 'Remove visit',
     no: 'Keep visit',

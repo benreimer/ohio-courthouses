@@ -21,7 +21,7 @@ beforeEach(async () => {
     {
       get: () => ({visits}),
       saveVisit: async (id, v) => {
-        jobs.push([id, v.n]);
+        jobs.push([id, v.notes]);
         await wait(1);
         if (fits) visits = new Map(visits).set(id, v);
         return fits;
@@ -36,7 +36,7 @@ test('it waits for typing to stop, and saves only the last words', async () => {
   assert.deepEqual(jobs, []);
   await wait(60);
   assert.deepEqual([jobs, done], [[['39001', 'abc']], ['abc']]);
-  assert.equal(visits.get('39001').d, '2026-01-02', 'the rest of the visit stays');
+  assert.equal(visits.get('39001').visitedOn, '2026-01-02', 'the rest of the visit stays');
 });
 test('finishing saves at once, and only once', async () => {
   note.type('39001', 'abc', saved);
