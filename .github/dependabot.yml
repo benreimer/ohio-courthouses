@@ -6,5 +6,5 @@ updates:
     schedule:
       interval: monthly
     groups:
-      react:   # these only work together
+      react: # these only work together
         patterns: [react, react-dom, '@types/react', '@types/react-dom']

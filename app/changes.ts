@@ -1,91 +1,172 @@
 // What changed in each version, newest first, shown when the version number in the menu is tapped.
-// Every release adds its notes here. They are for the people who use the app, and anyone can read them, so nothing personal goes in.
+// Every release adds its notes here. They are for the people who use the app, and anyone can read
+// them, so nothing personal goes in.
 export type Change = {version: string; date: string; notes: string[]};
 export const CHANGES: Change[] = [
-  {version: '1.3.0', date: '2026-12-29', notes: [
-    'New: save a trip under your own name, with the stop you start from. Find it under Your trips, in Plan a trip.',
-    'A saved trip shows how many stops you have visited, and how many of those since you saved it.',
-    'Near me, or another trip, no longer makes the app forget a trip you saved.',
-    "Saved trips stay on this phone. They aren't in backups yet.",
-  ]},
-  {version: '1.2.0', date: '2026-12-29', notes: [
-    'New: Check for a new version, in the Menu beside the version number.',
-    'The app also looks for a new version when you come back to it, at most once an hour.',
-    'Fixed: the message about a new version could be missed when the app was slow to start.',
-  ]},
-  {version: '1.1.8', date: '2026-12-29', notes: [
-    'Fixed: on a computer, the map could get stuck while you dragged it with a mouse.',
-  ]},
-  {version: '1.1.7', date: '2026-12-29', notes: [
-    'Nothing should look different. What the app remembers for you, such as your maps app, is now in one list, so it is easier to add to.',
-  ]},
-  {version: '1.1.6', date: '2026-12-29', notes: [
-    'Nothing should look different. Near me and trips now find your location with the same code, so a fix to one is a fix to both.',
-  ]},
-  {version: '1.1.5', date: '2026-12-29', notes: [
-    'Fixed: with a keyboard, Tab could reach the buttons hidden behind an open photo.',
-    'Behind the scenes, Restore and Merge share one way to open a file, and both maps app menus share one list.',
-  ]},
-  {version: '1.1.4', date: '2026-12-29', notes: [
-    'Fixed: choosing a second backup while the first was still being restored could leave older notes on the phone.',
-    'Fixed: opening two files from the same new friend at the same moment could list that friend twice.',
-  ]},
-  {version: '1.1.3', date: '2026-12-29', notes: [
-    'Nothing should look different. The app’s biggest file of rules is now six smaller ones, so each is easier to change safely.',
-  ]},
-  {version: '1.1.2', date: '2026-12-29', notes: [
-    'Fixed: changing a friend’s name while also loading their newer file could bring back their old list.',
-    'Fixed: a friend you removed could come back if you were changing their name at the time.',
-    'Fixed: a photo saved while a backup was being made could be missing from it, with no reminder to back up again.',
-  ]},
-  {version: '1.1.1', date: '2026-12-29', notes: [
-    'Nothing should look different. Near me and trips now share the same list and map code, so new kinds of trips are easier to add.',
-  ]},
-  {version: '1.1.0', date: '2026-12-29', notes: [
-    'New: Plan a trip, in the Menu. Choose a ready-made loop of all 88 courthouses or of one region.',
-    'The list goes into driving order, with the miles and minutes between stops, and the map draws the loop.',
-    'The trip shows which stop is next, with directions. Marking a visit moves it on to the one after.',
-    'Times are for driving only and don’t include traffic. The route data is from OpenStreetMap.',
-  ]},
-  {version: '1.0.2', date: '2026-12-29', notes: [
-    'Nothing should look different. The rules behind visits and backups now have stricter checks, so a mistake is caught before a release.',
-  ]},
-  {version: '1.0.1', date: '2026-12-29', notes: [
-    'Removing a visit, a photo or a friend now asks in a box that covers the screen, and says what will be deleted.',
-    'The question now mentions a visit’s note as well as its photos.',
-  ]},
-  {version: '1.0.0', date: '2026-12-29', notes: [
-    'The redesign is finished: every part of the screen now runs on the new foundation, ready for new features.',
-    'The map and header are rebuilt behind the scenes, and should look the same.',
-    'If the map ever stops working, the list, your visits and Backup keep going.',
-    'In Safari, the page could jump when the map zoomed while you were scrolled down. It now stays still.',
-  ]},
-  {version: '0.0.12', date: '2026-12-29', notes: [
-    'Near me is rebuilt behind the scenes, and should look the same.',
-    'A town you choose while the app is still looking for your location is now kept.',
-  ]},
-  {version: '0.0.11', date: '2026-12-29', notes: [
-    'The county card and photos are rebuilt behind the scenes, and should look the same.',
-    'If the phone is full when a note is saved, the note is kept while its card is open and tried again with your next change.',
-    'A visit that could not be removed no longer says “Visit removed.”',
-  ]},
-  {version: '0.0.10', date: '2026-12-29', notes: [
-    'Nothing should look different. The app now keeps what its screens share in one place, which makes room for new features.',
-  ]},
-  {version: '0.0.9', date: '2026-12-29', notes: [
-    'Tap the version number to see what changed in each version.',
-  ]},
-  {version: '0.0.8', date: '2026-12-28', notes: [
-    'Each tab shows how many courthouses it holds.',
-    'The numbers follow your search, near me and a goal shared with friends.',
-    'Versions are now numbered like this one. The version before it was app-7.',
-  ]},
-  {version: 'app-7', date: '2026-12-28', notes: [
-    'A Menu button at the top opens Backup, Friends and Settings, so there is no scrolling past the counties.',
-    'If one part of the app stops working, the rest keeps going.',
-  ]},
-  {version: 'app-6', date: '2026-12-28', notes: [
-    'A photo you just added shows right away. It could say “Photo not available” before.',
-    'A backup made by a newer version is turned down, and nothing is changed.',
-  ]},
+  {
+    version: '1.3.0',
+    date: '2026-12-29',
+    notes: [
+      'New: save a trip under your own name, with the stop you start from. Find it under Your trips, in Plan a trip.',
+      'A saved trip shows how many stops you have visited, and how many of those since you saved it.',
+      'Near me, or another trip, no longer makes the app forget a trip you saved.',
+      "Saved trips stay on this phone. They aren't in backups yet.",
+    ],
+  },
+  {
+    version: '1.2.0',
+    date: '2026-12-29',
+    notes: [
+      'New: Check for a new version, in the Menu beside the version number.',
+      'The app also looks for a new version when you come back to it, at most once an hour.',
+      'Fixed: the message about a new version could be missed when the app was slow to start.',
+    ],
+  },
+  {
+    version: '1.1.8',
+    date: '2026-12-29',
+    notes: ['Fixed: on a computer, the map could get stuck while you dragged it with a mouse.'],
+  },
+  {
+    version: '1.1.7',
+    date: '2026-12-29',
+    notes: [
+      'Nothing should look different. What the app remembers for you, such as your maps app, is now in one list, so it is easier to add to.',
+    ],
+  },
+  {
+    version: '1.1.6',
+    date: '2026-12-29',
+    notes: [
+      'Nothing should look different. Near me and trips now find your location with the same code, so a fix to one is a fix to both.',
+    ],
+  },
+  {
+    version: '1.1.5',
+    date: '2026-12-29',
+    notes: [
+      'Fixed: with a keyboard, Tab could reach the buttons hidden behind an open photo.',
+      'Behind the scenes, Restore and Merge share one way to open a file, and both maps app menus share one list.',
+    ],
+  },
+  {
+    version: '1.1.4',
+    date: '2026-12-29',
+    notes: [
+      'Fixed: choosing a second backup while the first was still being restored could leave older notes on the phone.',
+      'Fixed: opening two files from the same new friend at the same moment could list that friend twice.',
+    ],
+  },
+  {
+    version: '1.1.3',
+    date: '2026-12-29',
+    notes: [
+      'Nothing should look different. The app’s biggest file of rules is now six smaller ones, so each is easier to change safely.',
+    ],
+  },
+  {
+    version: '1.1.2',
+    date: '2026-12-29',
+    notes: [
+      'Fixed: changing a friend’s name while also loading their newer file could bring back their old list.',
+      'Fixed: a friend you removed could come back if you were changing their name at the time.',
+      'Fixed: a photo saved while a backup was being made could be missing from it, with no reminder to back up again.',
+    ],
+  },
+  {
+    version: '1.1.1',
+    date: '2026-12-29',
+    notes: [
+      'Nothing should look different. Near me and trips now share the same list and map code, so new kinds of trips are easier to add.',
+    ],
+  },
+  {
+    version: '1.1.0',
+    date: '2026-12-29',
+    notes: [
+      'New: Plan a trip, in the Menu. Choose a ready-made loop of all 88 courthouses or of one region.',
+      'The list goes into driving order, with the miles and minutes between stops, and the map draws the loop.',
+      'The trip shows which stop is next, with directions. Marking a visit moves it on to the one after.',
+      'Times are for driving only and don’t include traffic. The route data is from OpenStreetMap.',
+    ],
+  },
+  {
+    version: '1.0.2',
+    date: '2026-12-29',
+    notes: [
+      'Nothing should look different. The rules behind visits and backups now have stricter checks, so a mistake is caught before a release.',
+    ],
+  },
+  {
+    version: '1.0.1',
+    date: '2026-12-29',
+    notes: [
+      'Removing a visit, a photo or a friend now asks in a box that covers the screen, and says what will be deleted.',
+      'The question now mentions a visit’s note as well as its photos.',
+    ],
+  },
+  {
+    version: '1.0.0',
+    date: '2026-12-29',
+    notes: [
+      'The redesign is finished: every part of the screen now runs on the new foundation, ready for new features.',
+      'The map and header are rebuilt behind the scenes, and should look the same.',
+      'If the map ever stops working, the list, your visits and Backup keep going.',
+      'In Safari, the page could jump when the map zoomed while you were scrolled down. It now stays still.',
+    ],
+  },
+  {
+    version: '0.0.12',
+    date: '2026-12-29',
+    notes: [
+      'Near me is rebuilt behind the scenes, and should look the same.',
+      'A town you choose while the app is still looking for your location is now kept.',
+    ],
+  },
+  {
+    version: '0.0.11',
+    date: '2026-12-29',
+    notes: [
+      'The county card and photos are rebuilt behind the scenes, and should look the same.',
+      'If the phone is full when a note is saved, the note is kept while its card is open and tried again with your next change.',
+      'A visit that could not be removed no longer says “Visit removed.”',
+    ],
+  },
+  {
+    version: '0.0.10',
+    date: '2026-12-29',
+    notes: [
+      'Nothing should look different. The app now keeps what its screens share in one place, which makes room for new features.',
+    ],
+  },
+  {
+    version: '0.0.9',
+    date: '2026-12-29',
+    notes: ['Tap the version number to see what changed in each version.'],
+  },
+  {
+    version: '0.0.8',
+    date: '2026-12-28',
+    notes: [
+      'Each tab shows how many courthouses it holds.',
+      'The numbers follow your search, near me and a goal shared with friends.',
+      'Versions are now numbered like this one. The version before it was app-7.',
+    ],
+  },
+  {
+    version: 'app-7',
+    date: '2026-12-28',
+    notes: [
+      'A Menu button at the top opens Backup, Friends and Settings, so there is no scrolling past the counties.',
+      'If one part of the app stops working, the rest keeps going.',
+    ],
+  },
+  {
+    version: 'app-6',
+    date: '2026-12-28',
+    notes: [
+      'A photo you just added shows right away. It could say “Photo not available” before.',
+      'A backup made by a newer version is turned down, and nothing is changed.',
+    ],
+  },
 ];

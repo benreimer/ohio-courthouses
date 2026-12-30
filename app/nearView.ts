@@ -1,4 +1,5 @@
-// Near me: what its panel says, and its answers for the list, the map and the card. No screen in here, so tests/unit can check it directly.
+// Near me: what its panel says, and its answers for the list, the map and the card. No screen in
+// here, so tests/unit can check it directly.
 import {milesBetween, milesInWords, nearestTown, shortMiles} from './distance.ts';
 import {timeInWords} from './dates.ts';
 import type {Place} from './places.ts';
@@ -7,38 +8,103 @@ import type {Near, Start, State, Town} from './types.ts';
 import type {NoSpot, Spot} from './location.ts';
 import {noSpot} from './locationView.ts';
 
-export const nearOf = ({showing, near}: Pick<State, 'showing' | 'near'>): Near => ({...near, on: showing.what === 'near'});   // as its panel knows it, and as the phone keeps it
-export const nearing = (near: Near): near is Near & Start => near.on && near.lat !== undefined;                              // it is on, and knows where to start from
-export const spotLabel = (towns: readonly Town[], {lat, lng}: Spot) => { const town = nearestTown(towns, lat, lng); return town ? 'your spot near ' + town : 'your spot'; };
-const closestFirst = ({lat, lng}: Start, places: readonly Place[]) => places.map(p => ({...p, miles: milesBetween(lat, lng, ...p.at)})).sort((a, b) => a.miles - b.miles);
+// as its panel knows it, and as the phone keeps it
+export const nearOf = ({showing, near}: Pick<State, 'showing' | 'near'>): Near => ({
+  ...near,
+  on: showing.what === 'near',
+});
+// it is on, and knows where to start from
+export const nearing = (near: Near): near is Near & Start => near.on && near.lat !== undefined;
+export const spotLabel = (towns: readonly Town[], {lat, lng}: Spot) => {
+  const town = nearestTown(towns, lat, lng);
+  return town ? 'your spot near ' + town : 'your spot';
+};
+const closestFirst = ({lat, lng}: Start, places: readonly Place[]) =>
+  places
+    .map(p => ({...p, miles: milesBetween(lat, lng, ...p.at)}))
+    .sort((a, b) => a.miles - b.miles);
 
 export function nearSearch(near: Near & Start, places: readonly Place[]): Search {
-  const list = closestFirst(near, places), away = new Map(list.map(p => [p.id, p.miles])), miles = (p: Place) => away.get(p.id) ?? Infinity;
+  const list = closestFirst(near, places);
+  const away = new Map(list.map(p => [p.id, p.miles]));
+  const miles = (p: Place) => away.get(p.id) ?? Infinity;
   return {
-    byName: false, after: '', number: () => '',
-    includes: p => miles(p) <= near.miles, order: (a, b) => miles(a) - miles(b), label: p => shortMiles(miles(p)), fact: p => `${milesInWords(miles(p))} from ${near.label}.`,
+    byName: false,
+    after: '',
+    number: () => '',
+    includes: p => miles(p) <= near.miles,
+    order: (a, b) => miles(a) - miles(b),
+    label: p => shortMiles(miles(p)),
+    fact: p => `${milesInWords(miles(p))} from ${near.label}.`,
     empty(tab) {
-      const next = list.find(p => !p.been); if (tab === 'done') return 'No visits in this range yet.';
-      return next ? `Nothing left to visit in this range. The closest one left is ${next.county} County, ${milesInWords(next.miles).toLowerCase()} away.` : '';
+      const next = list.find(p => !p.been);
+      if (tab === 'done') return 'No visits in this range yet.';
+      return next
+        ? `Nothing left to visit in this range. The closest one left is ${next.county} County, ${milesInWords(next.miles).toLowerCase()} away.`
+        : '';
     },
     map: {circle: near, loop: [], next: null},
   };
 }
 
 /* ---------- the panel ---------- */
-export function foundLine(near: Near, places: Place[], ready: boolean): string {   // ready: the visits have loaded, so it is known what is left
+export function foundLine(near: Near, places: Place[], ready: boolean): string {
+  // ready: the visits have loaded, so it is known what is left
   if (!nearing(near)) return '';
-  const list = closestFirst(near, places), n = list.filter(p => p.miles <= near.miles), left = n.filter(p => !p.been).length, reach = near.miles === 1 ? '1 mile' : near.miles + ' miles', [closest] = list;
-  if (!n.length) return `No courthouses within ${reach} of ${near.label}.` + (closest ? ` The closest is ${closest.county} County, ${milesInWords(closest.miles).toLowerCase()} away.` : '');
-  const visited = !ready ? '' : left === n.length ? ', none visited yet' : left ? `, ${left} not visited` : n.length === 1 ? ', already visited' : ', all visited';
+  const list = closestFirst(near, places);
+  const n = list.filter(p => p.miles <= near.miles);
+  const left = n.filter(p => !p.been).length;
+  const reach = near.miles === 1 ? '1 mile' : near.miles + ' miles';
+  const [closest] = list;
+  if (!n.length)
+    return (
+      `No courthouses within ${reach} of ${near.label}.` +
+      (closest
+        ? ` The closest is ${closest.county} County, ${milesInWords(closest.miles).toLowerCase()} away.`
+        : '')
+    );
+  const visited = !ready
+    ? ''
+    : left === n.length
+      ? ', none visited yet'
+      : left
+        ? `, ${left} not visited`
+        : n.length === 1
+          ? ', already visited'
+          : ', all visited';
   return `${n.length === 1 ? '1 courthouse' : n.length + ' courthouses'} within ${reach} of ${near.label}${visited}.`;
 }
-export const noSpotNear = (why: NoSpot) => noSpot(why, {or: 'type a town', pick: 'Type a town or tap the map.', start: 'Type a town to start from instead.'});
-export function hintLine({near, towns, finding, why, now = new Date()}: {near: Near; towns: readonly Town[]; finding: boolean; why: NoSpot | null; now?: Date}): string {   // why: the phone couldn't be found just now
-  if (why) return noSpotNear(why); if (finding) return '';
+export const noSpotNear = (why: NoSpot) =>
+  noSpot(why, {
+    or: 'type a town',
+    pick: 'Type a town or tap the map.',
+    start: 'Type a town to start from instead.',
+  });
+export function hintLine({
+  near,
+  towns,
+  finding,
+  why,
+  now = new Date(),
+}: {
+  near: Near;
+  towns: readonly Town[];
+  finding: boolean;
+  why: NoSpot | null;
+  now?: Date;
+}): string {
+  // why: the phone couldn't be found just now
+  if (why) return noSpotNear(why);
+  if (finding) return '';
   if (!nearing(near)) return 'Use your location, tap your spot on the map, or type a town.';
-  const at = near.gps && timeInWords(near.setAt, now); return near.gps ? `Near ${nearestTown(towns, near.lat, near.lng)}${at ? ', found ' + at : ''}.` : '';
+  const at = near.gps && timeInWords(near.setAt, now);
+  return near.gps
+    ? `Near ${nearestTown(towns, near.lat, near.lng)}${at ? ', found ' + at : ''}.`
+    : '';
 }
-export const moved = (near: Near, to: Spot) => !nearing(near) || !near.gps || milesBetween(to.lat, to.lng, near.lat, near.lng) > .25;   // far enough to be worth moving the map for
-export const sameStart = (a: Near, b: Near) => a.on === b.on && a.lat === b.lat && a.lng === b.lng && a.label === b.label;
+// far enough to be worth moving the map for
+export const moved = (near: Near, to: Spot) =>
+  !nearing(near) || !near.gps || milesBetween(to.lat, to.lng, near.lat, near.lng) > 0.25;
+export const sameStart = (a: Near, b: Near) =>
+  a.on === b.on && a.lat === b.lat && a.lng === b.lng && a.label === b.label;
 export const capitalized = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);

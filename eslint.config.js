@@ -17,7 +17,8 @@ export default [
       'no-unused-vars': unused,
       'no-empty': ['error', {allowEmptyCatch: true}],
       'one-var': ['error', 'never'],
-      // Sentences for people stay whole, so they can be searched for. Comments and code are wrapped.
+      // Sentences for people stay whole, so they can be searched for.
+      // Comments and code are wrapped.
       '@stylistic/max-len': [
         'error',
         {

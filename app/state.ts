@@ -1,5 +1,7 @@
-// Everything more than one screen needs to know, in one place, and the only actions that can change it.
-// Nothing in here is ever changed where it is. An action puts a new copy in its place, so a screen can tell what changed by comparing.
+// Everything more than one screen needs to know, in one place, and the
+// only actions that can change it.
+// Nothing in here is ever changed where it is. An action puts a new copy in its place, so a screen
+// can tell what changed by comparing.
 // What only one screen needs, such as how far the map is zoomed in, stays with that screen.
 import * as phone from './store.ts';
 import {planRestore, type BackupFile} from './backup.ts';
@@ -8,7 +10,17 @@ import {oldPhotos, planMerge, replacedBy} from './friends.ts';
 import {GONE, mergedText, NOTHING_MERGED, removedText} from './friendsView.ts';
 import {NO_MAP, NO_STORAGE, notMerged, notRestored, notSaved} from './troubleView.ts';
 import {makeVisit} from './visits.ts';
-import {isTripId, known, newFriendId, newOwnerId, newPhotoId, type CountyCode, type FriendId, type PlaceId, type TripId} from './ids.ts';
+import {
+  isTripId,
+  known,
+  newFriendId,
+  newOwnerId,
+  newPhotoId,
+  type CountyCode,
+  type FriendId,
+  type PlaceId,
+  type TripId,
+} from './ids.ts';
 import {isMapsApp} from './directions.ts';
 import {cleanNear} from './distance.ts';
 import {isDate} from './dates.ts';
@@ -18,144 +30,397 @@ import {placesOf} from './places.ts';
 import {cleanSavedTrips, newSavedTrip} from './savedTrips.ts';
 import {NO_TRIP} from './savedTripsView.ts';
 import {cleanTrip, everyTrip} from './trips.ts';
-import type {County, Friend, Near, Open, Reach, SavedTrip, Showing, State, Town, Trip, Visit} from './types.ts';
+import type {
+  County,
+  Friend,
+  Near,
+  Open,
+  Reach,
+  SavedTrip,
+  Showing,
+  State,
+  Town,
+  Trip,
+  Visit,
+} from './types.ts';
 
-const NONE: State['adding'] = new Map(), OHIO: Showing = {what: 'ohio'}, NEAR: Showing = {what: 'near'}, TRIPS: Showing = {what: 'trips'};
-const reachOf = ({on, ...reach}: Near): Reach => reach;   // where from and how far, without whether it is on
+const NONE: State['adding'] = new Map();
+const OHIO: Showing = {what: 'ohio'};
+const NEAR: Showing = {what: 'near'};
+const TRIPS: Showing = {what: 'trips'};
+// where from and how far, without whether it is on
+const reachOf = ({on, ...reach}: Near): Reach => reach;
 
 export function makeShared(store: typeof phone) {
-  const {near, me, goal, mapsApp, lastBackup} = firstSettings(); let now: State = {
-    counties: [], byCode: new Map(), towns: [], trips: [], visits: new Map(), friends: new Map(), savedTrips: new Map(), me, goal, mapsApp, lastBackup,
-    showing: OHIO, near: reachOf(near), ready: false, trouble: '', open: null, adding: NONE, picking: false, fit: 0, update: false,
+  const {near, me, goal, mapsApp, lastBackup} = firstSettings();
+  let now: State = {
+    counties: [],
+    byCode: new Map(),
+    towns: [],
+    trips: [],
+    visits: new Map(),
+    friends: new Map(),
+    savedTrips: new Map(),
+    me,
+    goal,
+    mapsApp,
+    lastBackup,
+    showing: OHIO,
+    near: reachOf(near),
+    ready: false,
+    trouble: '',
+    open: null,
+    adding: NONE,
+    picking: false,
+    fit: 0,
+    update: false,
   };
   const watching = new Set<() => void>();
   function set(part: Partial<State>) {
     if ((Object.keys(part) as (keyof State)[]).every(k => Object.is(part[k], now[k]))) return;
-    now = {...now, ...part}; for (const tell of [...watching]) tell();
+    now = {...now, ...part};
+    for (const tell of [...watching]) tell();
   }
-  const swap = <K, T>(all: ReadonlyMap<K, T>, id: K, x: T | null | undefined) => { const next = new Map(all); if (x) next.set(id, x); else next.delete(id); return next; };
-  let slow: ReturnType<typeof setTimeout> | undefined, opened = 0;
-  let kept: State['visits'] = now.visits;   // your visits as the phone has them. now.visits runs ahead of this while a save is being written
+  const swap = <K, T>(all: ReadonlyMap<K, T>, id: K, x: T | null | undefined) => {
+    const next = new Map(all);
+    if (x) next.set(id, x);
+    else next.delete(id);
+    return next;
+  };
+  let slow: ReturnType<typeof setTimeout> | undefined;
+  let opened = 0;
+  // your visits as the phone has them. now.visits runs ahead of this while a save is being written
+  let kept: State['visits'] = now.visits;
 
-  // Shown at once, and taken back if the phone can't write it. also: what else changes at the same moment
-  async function save(id: PlaceId, visit: Visit | null, {add = [], drop = []}: phone.Pictures = {}, also: Partial<State> = {}) {
-    const v = visit && {...visit, at: new Date().toISOString()}, job = store.saveVisit(id, v, {add, drop});   // before anyone is told, so a screen that asks for a new photo gets it
+  // Shown at once, and taken back if the phone can't write it. also: what
+  // else changes at the same moment
+  async function save(
+    id: PlaceId,
+    visit: Visit | null,
+    {add = [], drop = []}: phone.Pictures = {},
+    also: Partial<State> = {},
+  ) {
+    const v = visit && {...visit, at: new Date().toISOString()};
+    // before anyone is told, so a screen that asks for a new photo gets it
+    const job = store.saveVisit(id, v, {add, drop});
     set({visits: swap(now.visits, id, v), trouble: '', ...also});
-    try { await job; kept = swap(kept, id, v); return true; } catch (e) {
-      const current = now.visits.get(id) === (v ?? undefined);   // or else it has changed again since, and that change stays
-      set({visits: current ? swap(now.visits, id, kept.get(id)) : now.visits, trouble: notSaved(store.isFull(e))}); return false;
+    try {
+      await job;
+      kept = swap(kept, id, v);
+      return true;
+    } catch (e) {
+      // or else it has changed again since, and that change stays
+      const current = now.visits.get(id) === (v ?? undefined);
+      set({
+        visits: current ? swap(now.visits, id, kept.get(id)) : now.visits,
+        trouble: notSaved(store.isFull(e)),
+      });
+      return false;
     }
   }
 
-  let turn: Promise<unknown> = Promise.resolve();   // restores and changes to friends and saved trips are made one at a time, so each starts from what the one before it left
-  const inTurn = (job: () => Promise<string>) => { const mine = turn.then(job); turn = mine.catch(() => {}); return mine; };
-  const keepNear = () => { clearTimeout(slow); store.setSetting('near', nearOf(now)); };
-  function show(showing: Showing, also: Partial<State>) {   // the only way to change what is showing, so the phone always has the trip that is open, or none
-    const was = now.showing; set({showing, ...also}); if (showing === was) return;
-    if (showing.what === 'trip') store.setSetting('trip', {id: showing.id, from: showing.from}); else if (was.what === 'trip') store.setSetting('trip', null);
+  // restores and changes to friends and saved trips are made one at a time, so each starts
+  // from what the one before it left
+  let turn: Promise<unknown> = Promise.resolve();
+  const inTurn = (job: () => Promise<string>) => {
+    const mine = turn.then(job);
+    turn = mine.catch(() => {});
+    return mine;
+  };
+  const keepNear = () => {
+    clearTimeout(slow);
+    store.setSetting('near', nearOf(now));
+  };
+  function show(showing: Showing, also: Partial<State>) {
+    // the only way to change what is showing, so the phone always has
+    // the trip that is open, or none
+    const was = now.showing;
+    set({showing, ...also});
+    if (showing === was) return;
+    if (showing.what === 'trip') store.setSetting('trip', {id: showing.id, from: showing.from});
+    else if (was.what === 'trip') store.setSetting('trip', null);
   }
-  function showTrips(showing: Showing, also: Partial<State> = {}) {   // the card closes, and the map goes to what comes next
-    const near = now.showing.what === 'near'; show(showing, {open: null, picking: false, fit: now.fit + 1, ...also}); if (near) keepNear();   // near me has gone off
+  function showTrips(showing: Showing, also: Partial<State> = {}) {
+    // the card closes, and the map goes to what comes next
+    const near = now.showing.what === 'near';
+    show(showing, {open: null, picking: false, fit: now.fit + 1, ...also});
+    if (near) keepNear(); // near me has gone off
   }
-  const changeTrip = (id: TripId, change: Partial<Pick<SavedTrip, 'name' | 'from'>>) => inTurn(async () => {
-    const was = now.savedTrips.get(id); if (!was) return NO_TRIP;
-    const trip = {...was, ...change}; try { await store.saveTrip(trip); } catch (e) { return notSaved(store.isFull(e)); }
-    set({savedTrips: swap(now.savedTrips, id, trip)}); return '';
-  });
+  const changeTrip = (id: TripId, change: Partial<Pick<SavedTrip, 'name' | 'from'>>) =>
+    inTurn(async () => {
+      const was = now.savedTrips.get(id);
+      if (!was) return NO_TRIP;
+      const trip = {...was, ...change};
+      try {
+        await store.saveTrip(trip);
+      } catch (e) {
+        return notSaved(store.isFull(e));
+      }
+      set({savedTrips: swap(now.savedTrips, id, trip)});
+      return '';
+    });
 
   return {
     get: () => now,
-    watch: (tell: () => void) => { watching.add(tell); return () => { watching.delete(tell); }; },   // tell runs after every change. Returns how to stop
+    // tell runs after every change. Returns how to stop
+    watch: (tell: () => void) => {
+      watching.add(tell);
+      return () => {
+        watching.delete(tell);
+      };
+    },
 
-    setPlaces(counties: County[], towns: Town[], trips: readonly Trip[] = now.trips) { set({counties, towns, trips, byCode: new Map(counties.map(c => [c.fips, c]))}); },
-    noPlaces() { set({trouble: NO_MAP}); },
-    async load() {   // what the phone has kept, with anything odd left out
+    setPlaces(counties: County[], towns: Town[], trips: readonly Trip[] = now.trips) {
+      set({counties, towns, trips, byCode: new Map(counties.map(c => [c.fips, c]))});
+    },
+    noPlaces() {
+      set({trouble: NO_MAP});
+    },
+    async load() {
+      // what the phone has kept, with anything odd left out
       try {
-        const {visits, friends, settings, ...rows} = await store.loadAll(), mine = new Map<PlaceId, Visit>(), savedTrips = cleanSavedTrips(rows.savedTrips, now.byCode);
-        for (const v of visits) if (known(v.id, now.byCode) && isDate(v.visitedOn)) mine.set(v.id, makeVisit(v.visitedOn, v.notes, v.photoIds, v.updatedAt));
-        const {near, trip, ...choices} = readSettings(settings, everyTrip({trips: now.trips, savedTrips})), me = choices.me ?? newOwnerId(); if (!choices.me) store.setSetting('me', me);
-        const showing: Showing = trip ? {what: 'trip', ...trip} : near?.on ? NEAR : now.showing; kept = mine;   // if both were saved, the app was closed before near me was written as off
-        set({...choices, me, showing, near: near ? reachOf(near) : now.near, fit: now.fit + (trip || near?.on ? 1 : 0), visits: mine, friends: new Map(friends.map(p => [p.id, p])), savedTrips, ready: true});
-      } catch { set({trouble: NO_STORAGE}); }
+        const {visits, friends, settings, ...rows} = await store.loadAll();
+        const mine = new Map<PlaceId, Visit>();
+        const savedTrips = cleanSavedTrips(rows.savedTrips, now.byCode);
+        for (const v of visits)
+          if (known(v.id, now.byCode) && isDate(v.visitedOn))
+            mine.set(v.id, makeVisit(v.visitedOn, v.notes, v.photoIds, v.updatedAt));
+        const {near, trip, ...choices} = readSettings(
+          settings,
+          everyTrip({trips: now.trips, savedTrips}),
+        );
+        const me = choices.me ?? newOwnerId();
+        if (!choices.me) store.setSetting('me', me);
+        const showing: Showing = trip ? {what: 'trip', ...trip} : near?.on ? NEAR : now.showing;
+        kept = mine; // if both were saved, the app was closed before near me was written as off
+        set({
+          ...choices,
+          me,
+          showing,
+          near: near ? reachOf(near) : now.near,
+          fit: now.fit + (trip || near?.on ? 1 : 0),
+          visits: mine,
+          friends: new Map(friends.map(p => [p.id, p])),
+          savedTrips,
+          ready: true,
+        });
+      } catch {
+        set({trouble: NO_STORAGE});
+      }
     },
 
     /* ---------- your visits ---------- */
     // visit: null removes it. add and drop are photos, and photo ids. Answers whether it was saved.
-    saveVisit: (id: PlaceId, visit: Visit | null, pictures: phone.Pictures = {}) => save(id, visit, pictures),
-    async addPhotos(id: PlaceId, files: readonly File[], shrink: (file: File) => Promise<ArrayBuffer>): Promise<number> {   // one at a time, each onto the visit as it is by then. Answers how many couldn't be read
-      const coming = (more: number) => { const adding = swap(now.adding, id, (now.adding.get(id) ?? 0) + more); return {adding: adding.size ? adding : NONE}; }; let bad = 0; set(coming(files.length));
+    saveVisit: (id: PlaceId, visit: Visit | null, pictures: phone.Pictures = {}) =>
+      save(id, visit, pictures),
+    async addPhotos(
+      id: PlaceId,
+      files: readonly File[],
+      shrink: (file: File) => Promise<ArrayBuffer>,
+    ): Promise<number> {
+      // one at a time, each onto the visit as it is by then. Answers how many couldn't be read
+      const coming = (more: number) => {
+        const adding = swap(now.adding, id, (now.adding.get(id) ?? 0) + more);
+        return {adding: adding.size ? adding : NONE};
+      };
+      let bad = 0;
+      set(coming(files.length));
       for (const file of files) {
-        let data: ArrayBuffer | null = null; try { data = await shrink(file); } catch { bad++; }
-        const v = now.visits.get(id), photo = newPhotoId();   // no visit: it was removed in the meantime
-        if (data && v) await save(id, {...v, p: [...v.p, photo]}, {add: [{id: photo, type: 'image/jpeg', data}]}, coming(-1)); else set(coming(-1));
+        let data: ArrayBuffer | null = null;
+        try {
+          data = await shrink(file);
+        } catch {
+          bad++;
+        }
+        const v = now.visits.get(id);
+        const photo = newPhotoId(); // no visit: it was removed in the meantime
+        if (data && v)
+          await save(
+            id,
+            {...v, p: [...v.p, photo]},
+            {add: [{id: photo, type: 'image/jpeg', data}]},
+            coming(-1),
+          );
+        else set(coming(-1));
       }
       return bad;
     },
-    restore: (b: BackupFile) => inTurn(async () => {
-      try {
-        await store.settled(); const was = now.visits, had = kept, plan = planRestore(b, now.byCode, was); await store.applyRestore(plan);
-        const bring = (into: State['visits'], before: State['visits']) => { const all = new Map(into); for (const [id, v] of plan.take) if (all.get(id) === before.get(id)) all.set(id, v); return all; };   // one marked in the meantime was written after this, so it stays
-        const visits = bring(now.visits, was); kept = bring(kept, had);
-        const me = b.owner && b.owner !== now.me && !now.lastBackup ? b.owner : now.me; if (me !== now.me) store.setSetting('me', me);   // a new phone carries on as the same person
-        set({visits, me, trouble: ''}); return restoredText(plan);
-      } catch (e) { return notRestored(store.isFull(e)); }
-    }),
-    backedUp(at: string) { set({lastBackup: at}); store.setSetting('lastBackup', at); },
+    restore: (b: BackupFile) =>
+      inTurn(async () => {
+        try {
+          await store.settled();
+          const was = now.visits;
+          const had = kept;
+          const plan = planRestore(b, now.byCode, was);
+          await store.applyRestore(plan);
+          // one marked in the meantime was written after this, so it stays
+          const bring = (into: State['visits'], before: State['visits']) => {
+            const all = new Map(into);
+            for (const [id, v] of plan.take) if (all.get(id) === before.get(id)) all.set(id, v);
+            return all;
+          };
+          const visits = bring(now.visits, was);
+          kept = bring(kept, had);
+          const me = b.owner && b.owner !== now.me && !now.lastBackup ? b.owner : now.me;
+          // a new phone carries on as the same person
+          if (me !== now.me) store.setSetting('me', me);
+          set({visits, me, trouble: ''});
+          return restoredText(plan);
+        } catch (e) {
+          return notRestored(store.isFull(e));
+        }
+      }),
+    backedUp(at: string) {
+      set({lastBackup: at});
+      store.setSetting('lastBackup', at);
+    },
 
     /* ---------- friends ---------- */
-    // Each takes an id and looks the friend up when its turn comes, because the screen may still show them as they were.
-    merge: (b: BackupFile, friend: FriendId | undefined, name: string) => inTurn(async () => {   // friend: who was picked, if the screen knew them
-      const old = replacedBy(b.owner, friend, name, [...now.friends.values()]), id = old ? old.id : newFriendId(), {visits, photos, missing} = planMerge(b, now.byCode, id);
-      if (!Object.keys(visits).length) return NOTHING_MERGED;
-      const p: Friend = {id, name: old ? old.name : name, owner: b.owner || (old ? old.owner : ''), mergedAt: new Date().toISOString(), visits};
-      try { await store.saveFriend(p, {add: photos, drop: oldPhotos(old, photos)}); } catch (e) { return notMerged(store.isFull(e)); }
-      set({friends: swap(now.friends, id, p)}); return mergedText(p.name, old, visits, missing);
-    }),
-    rename: (id: FriendId, name: string) => inTurn(async () => {
-      const friend = now.friends.get(id); if (!friend) return GONE;
-      const p = {...friend, name}; try { await store.saveFriend(p); } catch (e) { return notSaved(store.isFull(e)); }
-      set({friends: swap(now.friends, id, p)}); return '';
-    }),
-    remove: (id: FriendId) => inTurn(async () => {
-      const friend = now.friends.get(id); if (!friend) return GONE;
-      try { await store.removeFriend(friend); } catch (e) { return notSaved(store.isFull(e)); }
-      set({friends: swap(now.friends, id, null)}); return removedText(friend.name);
-    }),
+    // Each takes an id and looks the friend up when its turn comes, because the screen
+    // may still show them as they were.
+    merge: (b: BackupFile, friend: FriendId | undefined, name: string) =>
+      inTurn(async () => {
+        // friend: who was picked, if the screen knew them
+        const old = replacedBy(b.owner, friend, name, [...now.friends.values()]);
+        const id = old ? old.id : newFriendId();
+        const {visits, photos, missing} = planMerge(b, now.byCode, id);
+        if (!Object.keys(visits).length) return NOTHING_MERGED;
+        const p: Friend = {
+          id,
+          name: old ? old.name : name,
+          owner: b.owner || (old ? old.owner : ''),
+          mergedAt: new Date().toISOString(),
+          visits,
+        };
+        try {
+          await store.saveFriend(p, {add: photos, drop: oldPhotos(old, photos)});
+        } catch (e) {
+          return notMerged(store.isFull(e));
+        }
+        set({friends: swap(now.friends, id, p)});
+        return mergedText(p.name, old, visits, missing);
+      }),
+    rename: (id: FriendId, name: string) =>
+      inTurn(async () => {
+        const friend = now.friends.get(id);
+        if (!friend) return GONE;
+        const p = {...friend, name};
+        try {
+          await store.saveFriend(p);
+        } catch (e) {
+          return notSaved(store.isFull(e));
+        }
+        set({friends: swap(now.friends, id, p)});
+        return '';
+      }),
+    remove: (id: FriendId) =>
+      inTurn(async () => {
+        const friend = now.friends.get(id);
+        if (!friend) return GONE;
+        try {
+          await store.removeFriend(friend);
+        } catch (e) {
+          return notSaved(store.isFull(e));
+        }
+        set({friends: swap(now.friends, id, null)});
+        return removedText(friend.name);
+      }),
 
     /* ---------- saved trips ---------- */
-    // Each answers '' once the phone has it, or else why it doesn't. Until then nothing on the screen changes.
-    saveTrip(name: string) {   // the trip that is open now, even if another one is by the time its turn comes
-      const {showing} = now, trip = showing.what === 'trip' ? now.trips.find(t => t.id === showing.id) : undefined;
+    // Each answers '' once the phone has it, or else why it doesn't. Until then
+    // nothing on the screen changes.
+    saveTrip(name: string) {
+      // the trip that is open now, even if another one is by the time its turn comes
+      const {showing} = now;
+      const trip = showing.what === 'trip' ? now.trips.find(t => t.id === showing.id) : undefined;
       return inTurn(async () => {
-        if (showing.what !== 'trip' || !trip) return NO_TRIP; const own = newSavedTrip({trip, from: showing.from, name, places: placesOf(now)});
-        try { await store.saveTrip(own); } catch (e) { return notSaved(store.isFull(e)); }
-        const savedTrips = swap(now.savedTrips, own.id, own); if (now.showing.what === 'trip' && now.showing.id === trip.id) show({what: 'trip', id: own.id, from: own.from}, {savedTrips}); else set({savedTrips}); return '';
+        if (showing.what !== 'trip' || !trip) return NO_TRIP;
+        const own = newSavedTrip({trip, from: showing.from, name, places: placesOf(now)});
+        try {
+          await store.saveTrip(own);
+        } catch (e) {
+          return notSaved(store.isFull(e));
+        }
+        const savedTrips = swap(now.savedTrips, own.id, own);
+        if (now.showing.what === 'trip' && now.showing.id === trip.id)
+          show({what: 'trip', id: own.id, from: own.from}, {savedTrips});
+        else set({savedTrips});
+        return '';
       });
     },
     renameTrip: (id: TripId, name: string) => changeTrip(id, {name}),
-    removeTrip: (id: TripId) => inTurn(async () => {
-      if (!now.savedTrips.has(id)) return NO_TRIP; try { await store.removeTrip(id); } catch (e) { return notSaved(store.isFull(e)); }
-      const savedTrips = swap(now.savedTrips, id, null); if (now.showing.what === 'trip' && now.showing.id === id) showTrips(TRIPS, {savedTrips}); else set({savedTrips}); return '';
-    }),
+    removeTrip: (id: TripId) =>
+      inTurn(async () => {
+        if (!now.savedTrips.has(id)) return NO_TRIP;
+        try {
+          await store.removeTrip(id);
+        } catch (e) {
+          return notSaved(store.isFull(e));
+        }
+        const savedTrips = swap(now.savedTrips, id, null);
+        if (now.showing.what === 'trip' && now.showing.id === id) showTrips(TRIPS, {savedTrips});
+        else set({savedTrips});
+        return '';
+      }),
 
     /* ---------- choices ---------- */
-    setGoal(goal: State['goal']) { set({goal}); store.setSetting('goal', goal); },
-    useMapsApp(mapsApp: string) { if (!isMapsApp(mapsApp)) return; set({mapsApp}); store.setSetting('mapsApp', mapsApp); },
-    moveNear({on, ...part}: Partial<Near>, refit = true) {   // on: left out, near me stays on or off. Written once the slider stops
-      const showing = on ? NEAR : on === false && now.showing.what === 'near' ? OHIO : now.showing, to = Object.keys(part).length ? cleanNear({...now.near, ...part}) : null, near = to ? reachOf(to) : now.near;
-      show(showing, {near, fit: now.fit + (refit ? 1 : 0), picking: now.picking && part.lat === undefined && on !== false}); clearTimeout(slow); slow = setTimeout(keepNear, 400);
+    setGoal(goal: State['goal']) {
+      set({goal});
+      store.setSetting('goal', goal);
     },
-    aim(picking: boolean) { if (picking !== now.picking) set({picking, fit: now.fit + 1, open: picking ? null : now.open}); },   // the card makes way for the map
-    planTrip() { showTrips(TRIPS); },
-    openTrip(id: string) { const trip = cleanTrip({id}, everyTrip(now)); if (trip) showTrips({what: 'trip', ...trip}); },
+    useMapsApp(mapsApp: string) {
+      if (!isMapsApp(mapsApp)) return;
+      set({mapsApp});
+      store.setSetting('mapsApp', mapsApp);
+    },
+    moveNear({on, ...part}: Partial<Near>, refit = true) {
+      // on: left out, near me stays on or off. Written once the slider stops
+      const showing = on ? NEAR : on === false && now.showing.what === 'near' ? OHIO : now.showing;
+      const to = Object.keys(part).length ? cleanNear({...now.near, ...part}) : null;
+      const near = to ? reachOf(to) : now.near;
+      show(showing, {
+        near,
+        fit: now.fit + (refit ? 1 : 0),
+        picking: now.picking && part.lat === undefined && on !== false,
+      });
+      clearTimeout(slow);
+      slow = setTimeout(keepNear, 400);
+    },
+    // the card makes way for the map
+    aim(picking: boolean) {
+      if (picking !== now.picking)
+        set({picking, fit: now.fit + 1, open: picking ? null : now.open});
+    },
+    planTrip() {
+      showTrips(TRIPS);
+    },
+    openTrip(id: string) {
+      const trip = cleanTrip({id}, everyTrip(now));
+      if (trip) showTrips({what: 'trip', ...trip});
+    },
     startTripAt(from: string) {
-      const trip = now.showing.what === 'trip' && cleanTrip({id: now.showing.id, from}, everyTrip(now)); if (!trip) return; show({what: 'trip', ...trip}, {});
-      if (isTripId(trip.id)) changeTrip(trip.id, {from: trip.from}).then(why => { if (why) set({trouble: why}); });   // a saved trip keeps its start
+      const trip =
+        now.showing.what === 'trip' && cleanTrip({id: now.showing.id, from}, everyTrip(now));
+      if (!trip) return;
+      show({what: 'trip', ...trip}, {});
+      // a saved trip keeps its start
+      if (isTripId(trip.id))
+        changeTrip(trip.id, {from: trip.from}).then(why => {
+          if (why) set({trouble: why});
+        });
     },
-    closeTrip() { show(OHIO, {fit: now.fit + 1}); },
-    openCounty(id: CountyCode, from: Open['from']) { set({open: {id, from, n: ++opened}}); },
-    closeCounty() { set({open: null}); },
-    updateReady() { set({update: true}); },
+    closeTrip() {
+      show(OHIO, {fit: now.fit + 1});
+    },
+    openCounty(id: CountyCode, from: Open['from']) {
+      set({open: {id, from, n: ++opened}});
+    },
+    closeCounty() {
+      set({open: null});
+    },
+    updateReady() {
+      set({update: true});
+    },
   };
 }
 export const shared = makeShared(phone);

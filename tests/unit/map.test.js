@@ -2,33 +2,187 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-const load = () => import('../../app/mapView.ts'), read = f => JSON.parse(fs.readFileSync(new URL('../../app/' + f, import.meta.url))), site = new Map(read('courthouses.json').map(s => [s.fips, s])), counties = read('counties.json').map(c => ({...c, ...site.get(c.fips)}));
-const close = (a, b, by = .01, why) => a.forEach((x, i) => assert.ok(Math.abs(x - b[i]) <= by, `${why ?? ''} ${a} is not ${b}`)), H = 1086;
+const load = () => import('../../app/mapView.ts');
+const read = f => JSON.parse(fs.readFileSync(new URL('../../app/' + f, import.meta.url)));
+const site = new Map(read('courthouses.json').map(s => [s.fips, s]));
+const counties = read('counties.json').map(c => ({...c, ...site.get(c.fips)}));
+const close = (a, b, by = 0.01, why) =>
+  a.forEach((x, i) => assert.ok(Math.abs(x - b[i]) <= by, `${why ?? ''} ${a} is not ${b}`));
+const H = 1086;
 
 test('Ohio fills the map, north up, and every place can be read back', async () => {
-  const {chart, W} = await load(), ohio = chart(counties); assert.equal(W, 1000); assert.equal(ohio.H, H); assert.equal(ohio.shapes.length, 88); const xy = ohio.shapes.flatMap(s => [...s.outline.matchAll(/[ML]([\d.]+) ([\d.]+)/g)].map(m => [+m[1], +m[2]])), xs = xy.map(p => p[0]), ys = xy.map(p => p[1]);
-  close([Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)], [6, 994, 6, H - 6], .6); const at = f => ohio.shapes.find(s => s.id === f); assert.ok(at('39095').dot[1] < at('39049').dot[1], 'Toledo is north of Columbus'); assert.ok(at('39049').dot[0] < at('39035').dot[0], 'Cleveland is east of Columbus');
-  const [lat, lng] = ohio.toPlace(...ohio.toMap(39.9612, -82.9988)); close([lat, lng], [39.9612, -82.9988], 1e-9); assert.equal(at('39049').name, 'Franklin'); assert.match(at('39049').outline, /^M.*Z$/);
+  const {chart, W} = await load();
+  const ohio = chart(counties);
+  assert.equal(W, 1000);
+  assert.equal(ohio.H, H);
+  assert.equal(ohio.shapes.length, 88);
+  const xy = ohio.shapes.flatMap(s =>
+    [...s.outline.matchAll(/[ML]([\d.]+) ([\d.]+)/g)].map(m => [+m[1], +m[2]]),
+  );
+  const xs = xy.map(p => p[0]);
+  const ys = xy.map(p => p[1]);
+  close(
+    [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)],
+    [6, 994, 6, H - 6],
+    0.6,
+  );
+  const at = f => ohio.shapes.find(s => s.id === f);
+  assert.ok(at('39095').dot[1] < at('39049').dot[1], 'Toledo is north of Columbus');
+  assert.ok(at('39049').dot[0] < at('39035').dot[0], 'Cleveland is east of Columbus');
+  const [lat, lng] = ohio.toPlace(...ohio.toMap(39.9612, -82.9988));
+  close([lat, lng], [39.9612, -82.9988], 1e-9);
+  assert.equal(at('39049').name, 'Franklin');
+  assert.match(at('39049').outline, /^M.*Z$/);
 });
 test('the view never leaves the map, and never zooms too far', async () => {
-  const {HOME, zoomed, shifted} = await load(); assert.deepEqual(HOME, {k: 1, x: 0, y: 0}); assert.deepEqual(shifted(HOME, 50, -50, H), HOME); const two = zoomed(HOME, 2, [500, 500], H); close([two.k, two.x, two.y], [2, -500, -500]); close([shifted(two, 9999, 9999, H).x, shifted(two, -9999, -9999, H).x, shifted(two, 0, -9999, H).y], [0, -1000, -H]);
-  assert.equal(zoomed(two, 100, [500, 500], H).k, 8); assert.deepEqual(zoomed(two, .1, [500, 500], H), HOME); const at = [300, 700], v = zoomed(two, 3, at, H), under = u => [(at[0] - u.x) / u.k, (at[1] - u.y) / u.k]; close(under(v), under(two), 1e-9, 'what was under the finger stays there');
+  const {HOME, zoomed, shifted} = await load();
+  assert.deepEqual(HOME, {k: 1, x: 0, y: 0});
+  assert.deepEqual(shifted(HOME, 50, -50, H), HOME);
+  const two = zoomed(HOME, 2, [500, 500], H);
+  close([two.k, two.x, two.y], [2, -500, -500]);
+  close(
+    [shifted(two, 9999, 9999, H).x, shifted(two, -9999, -9999, H).x, shifted(two, 0, -9999, H).y],
+    [0, -1000, -H],
+  );
+  assert.equal(zoomed(two, 100, [500, 500], H).k, 8);
+  assert.deepEqual(zoomed(two, 0.1, [500, 500], H), HOME);
+  const at = [300, 700];
+  const v = zoomed(two, 3, at, H);
+  const under = u => [(at[0] - u.x) / u.k, (at[1] - u.y) / u.k];
+  close(under(v), under(two), 1e-9, 'what was under the finger stays there');
 });
 test('two fingers: spreading them zooms, moving them together slides', async () => {
-  const {zoomed, HOME, pinched} = await load(), start = zoomed(HOME, 2, [500, 500], H); const wider = pinched(start, [[400, 500], [600, 500]], [[300, 500], [700, 500]], H); close([wider.k, wider.x, wider.y], [4, -1500, -1500]); const slid = pinched(start, [[400, 500], [600, 500]], [[430, 520], [630, 520]], H); close([slid.k, slid.x, slid.y], [2, -470, -480]); assert.equal(pinched(start, [[500, 500], [503, 500]], [[400, 500], [600, 500]], H), start, 'too close together to tell');
+  const {zoomed, HOME, pinched} = await load();
+  const start = zoomed(HOME, 2, [500, 500], H);
+  const wider = pinched(
+    start,
+    [
+      [400, 500],
+      [600, 500],
+    ],
+    [
+      [300, 500],
+      [700, 500],
+    ],
+    H,
+  );
+  close([wider.k, wider.x, wider.y], [4, -1500, -1500]);
+  const slid = pinched(
+    start,
+    [
+      [400, 500],
+      [600, 500],
+    ],
+    [
+      [430, 520],
+      [630, 520],
+    ],
+    H,
+  );
+  close([slid.k, slid.x, slid.y], [2, -470, -480]);
+  assert.equal(
+    pinched(
+      start,
+      [
+        [500, 500],
+        [503, 500],
+      ],
+      [
+        [400, 500],
+        [600, 500],
+      ],
+      H,
+    ),
+    start,
+    'too close together to tell',
+  );
 });
 test('the circle has the distance as its radius, and the map zooms to the part of it in Ohio', async () => {
-  const {chart, circle, fitted, HOME} = await load(), {milesBetween} = await import('../../app/distance.ts'), ohio = chart(counties), near = {on: true, miles: 50, lat: 39.9612, lng: -82.9988}; const ring = circle(ohio, near); assert.equal(ring.length, 72); for (const p of ring) close([milesBetween(near.lat, near.lng, ...ohio.toPlace(...p))], [50], .05);
-  const v = fitted(ring, H); assert.ok(v.k > 2 && v.k < 3); for (const [x, y] of ring) assert.ok(x * v.k + v.x >= 0 && x * v.k + v.x <= 1000 && y * v.k + v.y >= 0 && y * v.k + v.y <= H, 'all of it is in view'); assert.deepEqual(fitted([], H), HOME); assert.deepEqual(fitted(circle(ohio, {...near, miles: 300}), H), HOME); assert.equal(fitted(circle(ohio, {...near, miles: 1}), H).k, 8); assert.deepEqual(fitted([[2000, 10], [2100, 90]], H), HOME, 'none of it is in Ohio');
+  const {chart, circle, fitted, HOME} = await load();
+  const {milesBetween} = await import('../../app/distance.ts');
+  const ohio = chart(counties);
+  const near = {on: true, miles: 50, lat: 39.9612, lng: -82.9988};
+  const ring = circle(ohio, near);
+  assert.equal(ring.length, 72);
+  for (const p of ring)
+    close([milesBetween(near.lat, near.lng, ...ohio.toPlace(...p))], [50], 0.05);
+  const v = fitted(ring, H);
+  assert.ok(v.k > 2 && v.k < 3);
+  for (const [x, y] of ring)
+    assert.ok(
+      x * v.k + v.x >= 0 && x * v.k + v.x <= 1000 && y * v.k + v.y >= 0 && y * v.k + v.y <= H,
+      'all of it is in view',
+    );
+  assert.deepEqual(fitted([], H), HOME);
+  assert.deepEqual(fitted(circle(ohio, {...near, miles: 300}), H), HOME);
+  assert.equal(fitted(circle(ohio, {...near, miles: 1}), H).k, 8);
+  assert.deepEqual(
+    fitted(
+      [
+        [2000, 10],
+        [2100, 90],
+      ],
+      H,
+    ),
+    HOME,
+    'none of it is in Ohio',
+  );
 });
 test("a name sits above its courthouse's dot, above the starting point if that is in the way, and in the middle when there is no dot", async () => {
-  const {nameSpot} = await load(), shape = {id: 'a', name: 'A', outline: '', middle: [100, 200], dot: [110, 220]}; assert.deepEqual(nameSpot(shape, false, null, 1), [100, 200]); assert.deepEqual(nameSpot(shape, true, [500, 500], 1), [110, 205]); assert.deepEqual(nameSpot(shape, true, [120, 215], 1), [110, 197]); assert.deepEqual(nameSpot(shape, true, [500, 500], 3), [110, 215], 'closer to the dot when zoomed in');
+  const {nameSpot} = await load();
+  const shape = {id: 'a', name: 'A', outline: '', middle: [100, 200], dot: [110, 220]};
+  assert.deepEqual(nameSpot(shape, false, null, 1), [100, 200]);
+  assert.deepEqual(nameSpot(shape, true, [500, 500], 1), [110, 205]);
+  assert.deepEqual(nameSpot(shape, true, [120, 215], 1), [110, 197]);
+  assert.deepEqual(
+    nameSpot(shape, true, [500, 500], 3),
+    [110, 215],
+    'closer to the dot when zoomed in',
+  );
 });
 test('a name moves up a little more when its dot has a number in it', async () => {
-  const {nameSpot} = await load(), shape = {id: 'a', name: 'A', outline: '', middle: [100, 200], dot: [110, 220]}; assert.deepEqual(nameSpot(shape, true, null, 1, 20), [110, 200]); assert.deepEqual(nameSpot(shape, true, null, 2, 20), [110, 210]); assert.deepEqual(nameSpot(shape, false, null, 1, 20), [100, 200]);
+  const {nameSpot} = await load();
+  const shape = {id: 'a', name: 'A', outline: '', middle: [100, 200], dot: [110, 220]};
+  assert.deepEqual(nameSpot(shape, true, null, 1, 20), [110, 200]);
+  assert.deepEqual(nameSpot(shape, true, null, 2, 20), [110, 210]);
+  assert.deepEqual(nameSpot(shape, false, null, 1, 20), [100, 200]);
 });
 test('the view keeps every point out of a corner, zooming out no more than it has to', async () => {
-  const {fitted} = await load(), corner = [150, 270], at = (v, [x, y]) => [x * v.k + v.x, y * v.k + v.y], free = (v, points) => points.every(p => { const [x, y] = at(v, p); return x >= 0 && x <= 1000 && y >= 0 && y <= H && !(x > 1000 - corner[0] && y > H - corner[1]); });
-  const points = [[600, 60], [930, 80], [976, 480], [560, 470]], plain = fitted(points, H), clear = fitted(points, H, corner); assert.equal(free(plain, points), false, 'one is in the corner'); assert.equal(free(clear, points), true); assert.ok(clear.k < plain.k && clear.k > 1.5, `${clear.k}`);
-  const easy = [[100, 100], [300, 100], [100, 300]]; assert.deepEqual(fitted(easy, H, corner), fitted(easy, H), 'nothing in the way, nothing changes'); assert.deepEqual(fitted([], H, corner), fitted([], H)); const whole = fitted([[10, 10], [990, H - 10]], H, corner); assert.equal(whole.k, 1, 'when it cannot be avoided, the whole map');
+  const {fitted} = await load();
+  const corner = [150, 270];
+  const at = (v, [x, y]) => [x * v.k + v.x, y * v.k + v.y];
+  const free = (v, points) =>
+    points.every(p => {
+      const [x, y] = at(v, p);
+      return (
+        x >= 0 && x <= 1000 && y >= 0 && y <= H && !(x > 1000 - corner[0] && y > H - corner[1])
+      );
+    });
+  const points = [
+    [600, 60],
+    [930, 80],
+    [976, 480],
+    [560, 470],
+  ];
+  const plain = fitted(points, H);
+  const clear = fitted(points, H, corner);
+  assert.equal(free(plain, points), false, 'one is in the corner');
+  assert.equal(free(clear, points), true);
+  assert.ok(clear.k < plain.k && clear.k > 1.5, `${clear.k}`);
+  const easy = [
+    [100, 100],
+    [300, 100],
+    [100, 300],
+  ];
+  assert.deepEqual(fitted(easy, H, corner), fitted(easy, H), 'nothing in the way, nothing changes');
+  assert.deepEqual(fitted([], H, corner), fitted([], H));
+  const whole = fitted(
+    [
+      [10, 10],
+      [990, H - 10],
+    ],
+    H,
+    corner,
+  );
+  assert.equal(whole.k, 1, 'when it cannot be avoided, the whole map');
 });

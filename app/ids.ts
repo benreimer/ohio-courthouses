@@ -1,28 +1,40 @@
-// Every kind of ID. On the phone and in a backup they are all plain text. Here counties, places and friends each have a type of their own, so passing one for another stops the build.
-// A county's main courthouse goes by the county's code, such as 39041, and a second building by the code with -2. Only this file knows that.
+// Every kind of ID. On the phone and in a backup they are all plain text. Here counties, places and
+// friends each have a type of their own, so passing one for another stops the build.
+// A county's main courthouse goes by the county's code, such as 39041, and a second building by the
+// code with -2. Only this file knows that.
 // Saved visits and backups hold these IDs, so what they look like can't change.
 declare const kind: unique symbol;
-export type CountyCode = string & {readonly [kind]: 'county'};   // a county, such as 39041
-export type PlaceId = string & {readonly [kind]: 'place'};       // somewhere to visit
-export type FriendId = string & {readonly [kind]: 'friend'};     // a friend, whatever their name is now
-export type TripId = string & {readonly [kind]: 'trip'};         // a trip someone has saved. The ones that come with the app go by names such as oh-loop-central
+export type CountyCode = string & {readonly [kind]: 'county'}; // a county, such as 39041
+export type PlaceId = string & {readonly [kind]: 'place'}; // somewhere to visit
+export type FriendId = string & {readonly [kind]: 'friend'}; // a friend, whatever their name is now
+// a trip someone has saved. The ones that come with the app go by names such as oh-loop-central
+export type TripId = string & {readonly [kind]: 'trip'};
 const SECOND = '-2';
 
 export const courthouse = (county: CountyCode) => county as string as PlaceId;
-export const secondBuilding = (county: CountyCode) => county + SECOND as PlaceId;
-export const counted = (place: PlaceId) => !place.endsWith(SECOND);   // second buildings aren't
+export const secondBuilding = (county: CountyCode) => (county + SECOND) as PlaceId;
+export const counted = (place: PlaceId) => !place.endsWith(SECOND); // second buildings aren't
 
 /* ---------- from a file or the phone, where it could be anything ---------- */
-export const countyIn = <C>(code: unknown, by: ReadonlyMap<CountyCode, C>): C | undefined => by.get(code as CountyCode);   // undefined if there is no such county
-export const known = (id: unknown, by: ReadonlyMap<CountyCode, unknown>): id is PlaceId => typeof id === 'string' && by.has((id.endsWith(SECOND) ? id.slice(0, -SECOND.length) : id) as CountyCode);
-export const placesIn = (visits: Readonly<Record<PlaceId, unknown>>) => Object.keys(visits) as PlaceId[];
+// undefined if there is no such county
+export const countyIn = <C>(code: unknown, by: ReadonlyMap<CountyCode, C>): C | undefined =>
+  by.get(code as CountyCode);
+export const known = (id: unknown, by: ReadonlyMap<CountyCode, unknown>): id is PlaceId =>
+  typeof id === 'string' &&
+  by.has((id.endsWith(SECOND) ? id.slice(0, -SECOND.length) : id) as CountyCode);
+export const placesIn = (visits: Readonly<Record<PlaceId, unknown>>) =>
+  Object.keys(visits) as PlaceId[];
 
 /* ---------- photos, people, friends and saved trips: made at random, so two phones never make the same one ---------- */
-export const randomHex = (n: number) => [...crypto.getRandomValues(new Uint8Array(n))].map(b => b.toString(16).padStart(2, '0')).join('');
+export const randomHex = (n: number) =>
+  [...crypto.getRandomValues(new Uint8Array(n))].map(b => b.toString(16).padStart(2, '0')).join('');
 export const newPhotoId = () => 'p-' + Date.now().toString(36) + '-' + randomHex(6);
-export const isPhotoId = (x: unknown): x is string => typeof x === 'string' && /^[\w-]{6,80}$/.test(x);
-export const newOwnerId = () => 'u-' + randomHex(8);   // marks this phone's backups
-export const isOwnerId = (x: unknown): x is string => typeof x === 'string' && /^u-[0-9a-f]{16}$/.test(x);
-export const newFriendId = () => 'f-' + randomHex(4) as FriendId;
-export const newTripId = () => 't-' + randomHex(6) as TripId;
-export const isTripId = (x: unknown): x is TripId => typeof x === 'string' && /^t-[0-9a-f]{12}$/.test(x);
+export const isPhotoId = (x: unknown): x is string =>
+  typeof x === 'string' && /^[\w-]{6,80}$/.test(x);
+export const newOwnerId = () => 'u-' + randomHex(8); // marks this phone's backups
+export const isOwnerId = (x: unknown): x is string =>
+  typeof x === 'string' && /^u-[0-9a-f]{16}$/.test(x);
+export const newFriendId = () => ('f-' + randomHex(4)) as FriendId;
+export const newTripId = () => ('t-' + randomHex(6)) as TripId;
+export const isTripId = (x: unknown): x is TripId =>
+  typeof x === 'string' && /^t-[0-9a-f]{12}$/.test(x);

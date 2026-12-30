@@ -1,5 +1,7 @@
-// The county card: the courthouse, your visit with its notes and photos, a second building if there is one, and friends' visits.
-// It starts over every time a county is opened. A date or an answer that wasn't used is forgotten, and a note is saved on the way out.
+// The county card: the courthouse, your visit with its notes and photos, a second building if
+// there is one, and friends' visits.
+// It starts over every time a county is opened. A date or an answer that wasn't used is forgotten,
+// and a note is saved on the way out.
 import {useEffect, useLayoutEffect, useRef, useState, type ChangeEvent} from 'react';
 import {makeVisit} from './visits.ts';
 import {buildingFacts, directionsLink} from './directions.ts';
@@ -16,97 +18,300 @@ import {courthouse, secondBuilding, type PlaceId} from './ids.ts';
 import type {Building, County, Friend, MapsApp, Open, Visit} from './types.ts';
 
 export type CardProps = {
-  county: County; from: Open['from'];
-  visit: Visit | null; second: Visit | null;   // second: yours to the county's other building
-  adding: number;                              // photos on their way in
-  fact: string;                                // what the search says about it, such as how far away it is
-  friends: Friend[]; mapsApp: MapsApp; ready: boolean; trouble: string; actions: CardActions;
+  county: County;
+  from: Open['from'];
+  visit: Visit | null;
+  second: Visit | null; // second: yours to the county's other building
+  adding: number; // photos on their way in
+  fact: string; // what the search says about it, such as how far away it is
+  friends: Friend[];
+  mapsApp: MapsApp;
+  ready: boolean;
+  trouble: string;
+  actions: CardActions;
 };
 
 export function Card(props: CardProps) {
-  const {county, from, actions} = props, card = useRef<HTMLElement>(null), [shown, show] = useState<Shown | null>(null);
-  useLayoutEffect(() => {   // the page makes room for it, so the last rows of the list can still be reached
-    const el = card.current!, room = new ResizeObserver(() => document.body.style.setProperty('--card-h', el.offsetHeight + 'px')); room.observe(el);
-    document.body.classList.add('open'); if (from === 'list') el.focus({preventScroll: true});
-    return () => { room.disconnect(); document.body.classList.remove('open'); };
+  const {county, from, actions} = props;
+  const card = useRef<HTMLElement>(null);
+  const [shown, show] = useState<Shown | null>(null);
+  useLayoutEffect(() => {
+    // the page makes room for it, so the last rows of the list can still be reached
+    const el = card.current!;
+    const room = new ResizeObserver(() =>
+      document.body.style.setProperty('--card-h', el.offsetHeight + 'px'),
+    );
+    room.observe(el);
+    document.body.classList.add('open');
+    if (from === 'list') el.focus({preventScroll: true});
+    return () => {
+      room.disconnect();
+      document.body.classList.remove('open');
+    };
   }, [from]);
   useEffect(() => {
-    const key = (e: KeyboardEvent) => { if (e.key === 'Escape' && !e.defaultPrevented && !document.querySelector('dialog[open]')) actions.close(); };   // a photo, a question and the menu close themselves
-    addEventListener('keydown', key); return () => removeEventListener('keydown', key);
+    // a photo, a question and the menu close themselves
+    const key = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !e.defaultPrevented && !document.querySelector('dialog[open]'))
+        actions.close();
+    };
+    addEventListener('keydown', key);
+    return () => removeEventListener('keydown', key);
   }, [actions]);
-  function erase({id}: Shown) { const here = courthouse(county.fips), v = actions.visitNow(here); if (v) actions.save(here, {...v, p: v.p.filter(p => p !== id)}, {drop: [id]}); show(null); }
-  return <>
-    <section id="card" ref={card} tabIndex={-1} aria-labelledby="who">
-      <button id="x" aria-label="Close" onClick={actions.close}><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15"/></svg></button>
-      <Safe part="The card"><Inside {...props} onShow={show}/></Safe>
-    </section>
-    {shown && <Viewer key={shown.id} photo={shown} county={county.county} card={card} onDelete={erase} onClose={() => show(null)}/>}
-  </>;
+  function erase({id}: Shown) {
+    const here = courthouse(county.fips);
+    const v = actions.visitNow(here);
+    if (v) actions.save(here, {...v, p: v.p.filter(p => p !== id)}, {drop: [id]});
+    show(null);
+  }
+  return (
+    <>
+      <section id="card" ref={card} tabIndex={-1} aria-labelledby="who">
+        <button id="x" aria-label="Close" onClick={actions.close}>
+          <svg viewBox="0 0 20 20" aria-hidden="true">
+            <path d="M5 5l10 10M15 5L5 15" />
+          </svg>
+        </button>
+        <Safe part="The card">
+          <Inside {...props} onShow={show} />
+        </Safe>
+      </section>
+      {shown && (
+        <Viewer
+          key={shown.id}
+          photo={shown}
+          county={county.county}
+          card={card}
+          onDelete={erase}
+          onClose={() => show(null)}
+        />
+      )}
+    </>
+  );
 }
 
-function Inside({county, visit, second, adding, fact, friends, mapsApp, ready, trouble, actions, onShow}: CardProps & {onShow: OnShow}) {
-  const id = courthouse(county.fips), id2 = secondBuilding(county.fips), {main, also: [other] = []} = county, pals = friendsSaid(friends, id);
-  const way = (b: Building) => ({className: 'go', href: directionsLink(mapsApp, b), target: '_blank', rel: 'noopener'});
-  return <>
-    <h2 id="who">{main.name}</h2>
-    <div className="site">
-      <div><p id="where">{`${main.street}, ${main.city}`}</p><p id="fact">{factLine(main, fact)}</p></div>
-      <a id="go" {...way(main)}>Directions</a>
-    </div>
-    <label className="app" htmlFor="app">Directions open in <MapsMenu id="app" mapsApp={mapsApp} actions={actions}/></label>
-    <YourVisit {...{id, county: county.county, visit, ready, trouble, actions}}/>
-    {visit && <div id="more">
-      <Notes {...{id, visit, actions}}/>
-      <Photos {...{id, visit, adding, actions, onShow}}/>
-    </div>}
-    {other && <div id="also">
-      <h3>Also in this county (doesn't change your count)</h3>
-      <div><p><b id="name2">{other.name}</b>, <span id="where2">{`${other.street}, ${other.city}`}</span></p><p id="fact2">{buildingFacts(other)}</p></div>
-      <p id="seenby">{seenBy(friends, id2)}</p>
-      <div className="two"><button id="seen" aria-pressed={!!second} disabled={!ready} onClick={() => actions.save(id2, second ? null : makeVisit(today()))}>{second ? 'Seen ' + shortDate(second.d) : 'Mark this one seen'}</button><a id="go2" {...way(other)}>Directions</a></div>
-    </div>}
-    {pals && <div id="pals">
-      <h3>{pals.heading}</h3>
-      {pals.visits.map(v => <article key={v.key}>
-        <p><b>{v.name}</b>, {v.date}</p>
-        {v.notes && <p>{v.notes}</p>}
-        {v.photos.length > 0 && <div className="shots">{v.photos.map(p => <Thumb key={p.id} {...p} gone="Not available" yours={false} onShow={onShow}/>)}</div>}
-      </article>)}
-    </div>}
-  </>;
+function Inside({
+  county,
+  visit,
+  second,
+  adding,
+  fact,
+  friends,
+  mapsApp,
+  ready,
+  trouble,
+  actions,
+  onShow,
+}: CardProps & {onShow: OnShow}) {
+  const id = courthouse(county.fips);
+  const id2 = secondBuilding(county.fips);
+  const {main, also: [other] = []} = county;
+  const pals = friendsSaid(friends, id);
+  const way = (b: Building) => ({
+    className: 'go',
+    href: directionsLink(mapsApp, b),
+    target: '_blank',
+    rel: 'noopener',
+  });
+  return (
+    <>
+      <h2 id="who">{main.name}</h2>
+      <div className="site">
+        <div>
+          <p id="where">{`${main.street}, ${main.city}`}</p>
+          <p id="fact">{factLine(main, fact)}</p>
+        </div>
+        <a id="go" {...way(main)}>
+          Directions
+        </a>
+      </div>
+      <label className="app" htmlFor="app">
+        Directions open in <MapsMenu id="app" mapsApp={mapsApp} actions={actions} />
+      </label>
+      <YourVisit {...{id, county: county.county, visit, ready, trouble, actions}} />
+      {visit && (
+        <div id="more">
+          <Notes {...{id, visit, actions}} />
+          <Photos {...{id, visit, adding, actions, onShow}} />
+        </div>
+      )}
+      {other && (
+        <div id="also">
+          <h3>Also in this county (doesn't change your count)</h3>
+          <div>
+            <p>
+              <b id="name2">{other.name}</b>,{' '}
+              <span id="where2">{`${other.street}, ${other.city}`}</span>
+            </p>
+            <p id="fact2">{buildingFacts(other)}</p>
+          </div>
+          <p id="seenby">{seenBy(friends, id2)}</p>
+          <div className="two">
+            <button
+              id="seen"
+              aria-pressed={!!second}
+              disabled={!ready}
+              onClick={() => actions.save(id2, second ? null : makeVisit(today()))}
+            >
+              {second ? 'Seen ' + shortDate(second.d) : 'Mark this one seen'}
+            </button>
+            <a id="go2" {...way(other)}>
+              Directions
+            </a>
+          </div>
+        </div>
+      )}
+      {pals && (
+        <div id="pals">
+          <h3>{pals.heading}</h3>
+          {pals.visits.map(v => (
+            <article key={v.key}>
+              <p>
+                <b>{v.name}</b>, {v.date}
+              </p>
+              {v.notes && <p>{v.notes}</p>}
+              {v.photos.length > 0 && (
+                <div className="shots">
+                  {v.photos.map(p => (
+                    <Thumb key={p.id} {...p} gone="Not available" yours={false} onShow={onShow} />
+                  ))}
+                </div>
+              )}
+            </article>
+          ))}
+        </div>
+      )}
+    </>
+  );
 }
 
 /* ---------- the date, and Mark or Remove ---------- */
-function YourVisit({id, county, visit, ready, trouble, actions}: Pick<CardProps, 'visit' | 'ready' | 'trouble' | 'actions'> & {id: PlaceId; county: string}) {
-  const [typed, setTyped] = useState<{date: string; over?: string} | null>(null);   // a date that isn't saved yet, and the one it was typed over
-  const [asking, ask] = useState(false), [removed, setRemoved] = useState<Visit | null>(null), day = useToday();
-  const own = typed && typed.over === visit?.d ? typed.date : null, date = own ?? visit?.d ?? day;
-  const keep = async (v: Visit) => { if (await actions.save(id, v)) setTyped(t => t?.date === v.d ? null : t); };
+function YourVisit({
+  id,
+  county,
+  visit,
+  ready,
+  trouble,
+  actions,
+}: Pick<CardProps, 'visit' | 'ready' | 'trouble' | 'actions'> & {id: PlaceId; county: string}) {
+  // a date that isn't saved yet, and the one it was typed over
+  const [typed, setTyped] = useState<{date: string; over?: string} | null>(null);
+  const [asking, ask] = useState(false);
+  const [removed, setRemoved] = useState<Visit | null>(null);
+  const day = useToday();
+  const own = typed && typed.over === visit?.d ? typed.date : null;
+  const date = own ?? visit?.d ?? day;
+  const keep = async (v: Visit) => {
+    if (await actions.save(id, v)) setTyped(t => (t?.date === v.d ? null : t));
+  };
   function pick(date: string) {
-    const v = actions.visitNow(id); setTyped({date, over: v?.d}); setRemoved(null);
+    const v = actions.visitNow(id);
+    setTyped({date, over: v?.d});
+    setRemoved(null);
     if (v && okDate(date) && date !== v.d) keep({...v, d: date});
   }
-  function mark() { const d = own ?? today(); if (!okDate(d)) return; setRemoved(null); keep(makeVisit(d)); }
-  function remove() {
-    const v = actions.visitNow(id); ask(false); if (!v) return; setTyped(null); setRemoved(v.p.length ? null : v); actions.save(id, null, {drop: v.p});   // photos are gone for good, so there is nothing to undo
+  function mark() {
+    const d = own ?? today();
+    if (!okDate(d)) return;
+    setRemoved(null);
+    keep(makeVisit(d));
   }
-  function undo() { setTyped(null); if (removed) actions.save(id, removed); }
+  function remove() {
+    const v = actions.visitNow(id);
+    ask(false);
+    if (!v) return;
+    setTyped(null);
+    setRemoved(v.p.length ? null : v);
+    actions.save(id, null, {drop: v.p}); // photos are gone for good, so there is nothing to undo
+  }
+  function undo() {
+    setTyped(null);
+    if (removed) actions.save(id, removed);
+  }
   const say = cardSays({ready, trouble, visit, typed: own, removed: !!removed});
-  return <>
-    <div className="act">
-      <label htmlFor="date">Date visited<input id="date" type="date" max={day} value={date} disabled={!ready} onChange={e => pick(e.target.value)}/></label>
-      {visit ? <button id="drop" disabled={!ready} onClick={() => { actions.finishTyping(); ask(true); }}>Remove visit</button> : <button id="mark" disabled={!ready} onClick={mark}>Mark visited</button>}
-    </div>
-    <p id="say" role="status">{say.text}{say.undo && <> <button id="back" onClick={undo}>Undo</button></>}</p>
-    {asking && visit && <Ask question={askRemoveVisit(county, visit)} onYes={remove} onNo={() => ask(false)}/>}
-  </>;
+  return (
+    <>
+      <div className="act">
+        <label htmlFor="date">
+          Date visited
+          <input
+            id="date"
+            type="date"
+            max={day}
+            value={date}
+            disabled={!ready}
+            onChange={e => pick(e.target.value)}
+          />
+        </label>
+        {visit ? (
+          <button
+            id="drop"
+            disabled={!ready}
+            onClick={() => {
+              actions.finishTyping();
+              ask(true);
+            }}
+          >
+            Remove visit
+          </button>
+        ) : (
+          <button id="mark" disabled={!ready} onClick={mark}>
+            Mark visited
+          </button>
+        )}
+      </div>
+      <p id="say" role="status">
+        {say.text}
+        {say.undo && (
+          <>
+            {' '}
+            <button id="back" onClick={undo}>
+              Undo
+            </button>
+          </>
+        )}
+      </p>
+      {asking && visit && (
+        <Ask question={askRemoveVisit(county, visit)} onYes={remove} onNo={() => ask(false)} />
+      )}
+    </>
+  );
 }
 
 /* ---------- notes ---------- */
 function Notes({id, visit, actions}: {id: PlaceId; visit: Visit; actions: CardActions}) {
-  const [typed, setTyped] = useState<string | null>(null), box = useRef<HTMLTextAreaElement>(null), text = typed ?? visit.n;   // typed: words the phone doesn't have yet
-  useLayoutEffect(() => { const t = box.current!; t.style.height = 'auto'; t.style.height = Math.min(220, t.scrollHeight + 2) + 'px'; }, [text]);
-  useEffect(() => () => { actions.leaveNote(); }, [actions]);
-  function type(e: ChangeEvent<HTMLTextAreaElement>) { const t = e.target.value; setTyped(t); actions.typeNote(id, t, saved => setTyped(now => now === saved ? null : now)); }
-  return <label className="t" htmlFor="notes">Notes<textarea id="notes" ref={box} rows={2} maxLength={5000} placeholder="What stood out?" value={text} onChange={type} onBlur={actions.finishTyping}/></label>;
+  const [typed, setTyped] = useState<string | null>(null);
+  const box = useRef<HTMLTextAreaElement>(null);
+  const text = typed ?? visit.n; // typed: words the phone doesn't have yet
+  useLayoutEffect(() => {
+    const t = box.current!;
+    t.style.height = 'auto';
+    t.style.height = Math.min(220, t.scrollHeight + 2) + 'px';
+  }, [text]);
+  useEffect(
+    () => () => {
+      actions.leaveNote();
+    },
+    [actions],
+  );
+  function type(e: ChangeEvent<HTMLTextAreaElement>) {
+    const t = e.target.value;
+    setTyped(t);
+    actions.typeNote(id, t, saved => setTyped(now => (now === saved ? null : now)));
+  }
+  return (
+    <label className="t" htmlFor="notes">
+      Notes
+      <textarea
+        id="notes"
+        ref={box}
+        rows={2}
+        maxLength={5000}
+        placeholder="What stood out?"
+        value={text}
+        onChange={type}
+        onBlur={actions.finishTyping}
+      />
+    </label>
+  );
 }
