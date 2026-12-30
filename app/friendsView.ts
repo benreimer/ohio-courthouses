@@ -19,6 +19,11 @@ export const friendLines = (friends: Friend[], now = new Date()) =>
       };
     });
 
+/* ---------- a file, or a name ---------- */
+export const READING = 'Reading the file…';
+export const OWN_FILE = "That's your own backup. Use Restore for that one.";
+export const nameTakenBy = (name: string) => `You already have a friend called ${name}.`;
+
 /* ---------- afterwards ---------- */
 export const NOTHING_MERGED = 'There are no visits in that file, so nothing was merged.';
 export const GONE = "That friend isn't on this phone any more.";

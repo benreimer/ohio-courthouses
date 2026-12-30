@@ -4,8 +4,10 @@ import type {CountyCode, FriendId, PlaceId, TripId} from './ids.ts';
 import type {BackupFile} from './backup.ts';
 import type {Found} from './updates.ts';
 import type {Near, OpenTrip, Start, Visit} from './types.ts';
-// a backup that has been made, and the moment it is from
-export type Finished = {file: File; at: string};
+// photos that a visit lists and the phone no longer has, by county
+export type Lost = {county: string; photos: number};
+// a backup that has been made, the moment it is from, and what couldn't go in it
+export type Finished = {file: File; at: string; lost: Lost[]};
 type Typing = {finishTyping(): void}; // saves a note that is still being typed
 // Restore, merge, rename and remove answer with what to tell the person. A failed save is
 // told too, and changes nothing.

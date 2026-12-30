@@ -1,7 +1,16 @@
 // Back up, restore and the spreadsheet.
-import {useRef, useState} from 'react';
+import {useEffect, useRef, useState} from 'react';
 import {PickBackup} from './PickBackup.tsx';
-import {keptText} from './backupView.ts';
+import {
+  keptText,
+  madeText,
+  MAKING,
+  NOT_MADE,
+  NOT_SAVED,
+  RESTORING,
+  TAP_AGAIN,
+  WHOSE,
+} from './backupView.ts';
 import {hand} from './share.ts';
 import type {BackupActions, Finished} from './actions.ts';
 import type {BackupFile} from './backup.ts';
@@ -25,6 +34,11 @@ export function Backup({
 }: BackupProps & {onFriendsFile: (b: BackupFile) => void}) {
   const [told, tell] = useState('');
   const busy = useRef(false);
+  const line = useRef<HTMLParagraphElement>(null);
+  // a long answer would end below a small screen
+  useEffect(() => {
+    if (told) line.current?.scrollIntoView({block: 'nearest'});
+  }, [told]);
   // a finished file the phone wants a fresh tap for
   const [waiting, setWaiting] = useState<Finished | null>(null);
   // a backup from another phone, waiting for "mine" or "a friend's"
@@ -34,21 +48,21 @@ export function Backup({
     if (busy.current) return;
     busy.current = true;
     actions.finishTyping();
-    tell(waiting ? '' : 'Making your backup…');
+    tell(waiting ? '' : MAKING);
     try {
       const made = waiting ?? (await actions.backup());
       const result = await hand(made.file, !!waiting);
       if (result === 'made') {
         actions.backedUp(made.at);
         setWaiting(null);
-        tell(`Made ${made.file.name}.`);
-      } else if (result === 'cancelled') tell('Nothing was saved.');
+        tell(madeText(made.file.name, made.lost));
+      } else if (result === 'cancelled') tell(NOT_SAVED);
       else {
         setWaiting(made);
-        tell('Your backup is ready. Tap Save backup file.');
+        tell(TAP_AGAIN);
       }
     } catch {
-      tell("The backup couldn't be made. Close the app, open it again and retry.");
+      tell(NOT_MADE);
     }
     busy.current = false;
   }
@@ -57,11 +71,11 @@ export function Backup({
     tell('');
     setWaiting(null);
     const file = actions.spreadsheet();
-    tell((await hand(file, true)) === 'made' ? `Made ${file.name}.` : 'Nothing was saved.');
+    tell((await hand(file, true)) === 'made' ? madeText(file.name) : NOT_SAVED);
   }
   async function restore(b: BackupFile) {
     setAsked(null);
-    tell('Restoring…');
+    tell(RESTORING);
     tell(await actions.restore(b));
   }
   function read(b: BackupFile) {
@@ -97,10 +111,10 @@ export function Backup({
           Spreadsheet (CSV)
         </button>
       </div>
-      <p id="told" role="status">
+      <p id="told" ref={line} role="status">
         {asked ? (
           <>
-            That backup was made on another phone. Whose is it?{' '}
+            {WHOSE}{' '}
             <button id="ismine" onClick={() => restore(asked)}>
               Mine
             </button>{' '}

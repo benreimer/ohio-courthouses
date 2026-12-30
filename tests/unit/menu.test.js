@@ -1,9 +1,10 @@
 import {test, afterEach} from 'node:test';
 import assert from 'node:assert/strict';
-import {askHint, friendLines} from '../../app/friendsView.ts';
+import {askHint, friendLines, nameTakenBy, OWN_FILE, READING} from '../../app/friendsView.ts';
 import {replacedBy, whose} from '../../app/friends.ts';
 import {named} from '../../app/names.ts';
-import {keptText} from '../../app/backupView.ts';
+import * as backupSays from '../../app/backupView.ts';
+const {keptText, madeText} = backupSays;
 import {hand} from '../../app/share.ts';
 const sam = {
   id: 'f-1',
@@ -135,4 +136,51 @@ test('closing the share sheet is not a save, and only one more tap is ever asked
   got = device('iPhone', no('DataError'));
   assert.equal(await hand(file, false), 'made');
   assert.deepEqual(got, ['downloaded a.zip'], 'any other trouble');
+});
+
+/* ---------- what is said while a file is made or read, and after ---------- */
+test('the answers while a backup is made, and after', () => {
+  const {MAKING, NOT_MADE, NOT_SAVED, RESTORING, TAP_AGAIN, WHOSE} = backupSays;
+  assert.deepEqual(
+    [MAKING, NOT_MADE, NOT_SAVED, RESTORING, TAP_AGAIN, WHOSE],
+    [
+      'Making your backup…',
+      "The backup couldn't be made. Close the app, open it again and retry.",
+      'Nothing was saved.',
+      'Restoring…',
+      'Your backup is ready. Tap Save backup file.',
+      'That backup was made on another phone. Whose is it?',
+    ],
+  );
+  assert.equal(madeText('backup.zip'), 'Made backup.zip.');
+  assert.equal(madeText('backup.zip', []), 'Made backup.zip.');
+});
+test('a backup says which photos the phone no longer has, and where to look', () => {
+  const said = (...lost) =>
+    madeText(
+      'a.zip',
+      lost.map(([county, photos]) => ({county, photos})),
+    );
+  assert.equal(
+    said(['Adams', 1]),
+    "Made a.zip. 1 photo isn't in it, because this phone no longer has it. Look for “Photo not available” in Adams County.",
+  );
+  assert.equal(
+    said(['Adams', 3]),
+    "Made a.zip. 3 photos aren't in it, because this phone no longer has them. Look for “Photo not available” in Adams County.",
+  );
+  assert.match(
+    said(['Adams', 1], ['Van Wert', 2]),
+    /^Made a\.zip\. 3 photos aren't in it.* in Adams and Van Wert counties\.$/,
+  );
+  assert.match(
+    said(['Adams', 1], ['Allen', 1], ['Van Wert', 1]),
+    / in Adams County and 2 others\.$/,
+  );
+  assert.match(said(['A', 1], ['B', 1], ['C', 1], ['D', 1]), / in A County and 3 others\.$/);
+});
+test("the answers about a friend's file and name", () => {
+  assert.equal(OWN_FILE, "That's your own backup. Use Restore for that one.");
+  assert.equal(READING, 'Reading the file…');
+  assert.equal(nameTakenBy('Sam'), 'You already have a friend called Sam.');
 });

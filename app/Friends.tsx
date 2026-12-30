@@ -7,7 +7,7 @@ import {whose} from './friends.ts';
 import {named} from './names.ts';
 import {Ask} from './Ask.tsx';
 import {askRemoveFriend} from './askView.ts';
-import {askHint, friendLines} from './friendsView.ts';
+import {askHint, friendLines, nameTakenBy, OWN_FILE, READING} from './friendsView.ts';
 import type {FriendsActions} from './actions.ts';
 import type {BackupFile} from './backup.ts';
 import type {FriendId} from './ids.ts';
@@ -25,7 +25,7 @@ export function useFriends({friends, me, actions}: FriendsProps) {
   const [leaving, setLeaving] = useState<FriendId | null>(null);
   async function meet(b: BackupFile) {
     const who = whose(b.owner, me, friends);
-    if (who === 'you') return say("That's your own backup. Use Restore for that one.");
+    if (who === 'you') return say(OWN_FILE);
     if (who) return say(await actions.merge(b, who.id, who.name));
     say('');
     setAsking({merge: b});
@@ -39,8 +39,7 @@ export function useFriends({friends, me, actions}: FriendsProps) {
       say(await actions.merge(asking.merge, other?.id, name));
       return '';
     }
-    if (other && other.id !== asking.rename)
-      return `You already have a friend called ${other.name}.`;
+    if (other && other.id !== asking.rename) return nameTakenBy(other.name);
     setAsking(null);
     say(await actions.rename(asking.rename, name));
     return '';
@@ -144,7 +143,7 @@ export function Friends({
           onStart={() => {
             actions.finishTyping();
             setAsking(null);
-            say('Reading the file…');
+            say(READING);
           }}
           onRead={meet}
           onBad={say}

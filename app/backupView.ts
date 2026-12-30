@@ -1,7 +1,8 @@
-// What the Backup section says: about the last backup, a file it can't read, and what a restore
-// did. No screen in here, so tests/unit can check it directly.
+// What the Backup section says: about the last backup, while a file is made, about one it can't
+// read, and what a restore did. No screen in here, so tests/unit can check it directly.
 import {NewerFile, type RestorePlan} from './backup.ts';
 import {timeInWords} from './dates.ts';
+import type {Lost} from './actions.ts';
 
 export function keptText(
   {visits, lastBackup, changed}: {visits: number; lastBackup: string; changed: number},
@@ -12,6 +13,34 @@ export function keptText(
   if (!lastBackup) return 'No backup yet.';
   return `Last backup ${timeInWords(lastBackup, now)}. ${changed ? `${changed === 1 ? '1 visit has' : `${changed} visits have`} changed since.` : 'Nothing has changed since.'}`;
 }
+
+/* ---------- making a file ---------- */
+export const MAKING = 'Making your backup…';
+export const TAP_AGAIN = 'Your backup is ready. Tap Save backup file.';
+export const NOT_SAVED = 'Nothing was saved.';
+export const NOT_MADE = "The backup couldn't be made. Close the app, open it again and retry.";
+// the card says “Photo not available” where one of these was
+function lostText(lost: Lost[]): string {
+  const n = lost.reduce((sum, x) => sum + x.photos, 0);
+  const [first, second, ...more] = lost.map(x => x.county);
+  const where = !second
+    ? `${first} County`
+    : more.length
+      ? `${first} County and ${more.length + 1} others`
+      : `${first} and ${second} counties`;
+  return (
+    (n === 1
+      ? "1 photo isn't in it, because this phone no longer has it."
+      : `${n} photos aren't in it, because this phone no longer has them.`) +
+    ` Look for “Photo not available” in ${where}.`
+  );
+}
+export const madeText = (name: string, lost: Lost[] = []) =>
+  `Made ${name}.` + (lost.length ? ' ' + lostText(lost) : '');
+
+/* ---------- reading one ---------- */
+export const WHOSE = 'That backup was made on another phone. Whose is it?';
+export const RESTORING = 'Restoring…';
 export const unreadable = (name: string, e: unknown) =>
   (e instanceof NewerFile
     ? `“${name}” was made by a newer version of this app. Close the app and open it again to update it, then try the file again.`

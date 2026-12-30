@@ -118,7 +118,7 @@ export function readBackup(bytes: ArrayBuffer): BackupFile {
 // The visits in a backup that make sense, for restore and merge alike. Each is {id, visit,
 // photos, missing}: photos holds the pictures found in the file, and missing counts the
 // ones it lists but doesn't hold.
-const isJpeg = (b: Uint8Array) => b.length > 2 && b[0] === 0xff && b[1] === 0xd8;
+export const isJpeg = (b: Uint8Array) => b.length > 2 && b[0] === 0xff && b[1] === 0xd8;
 const stamp = (s: unknown) => (isStamp(s) ? s : '');
 export type ReadVisit = {id: PlaceId; visit: Visit; photos: Photo[]; missing: number};
 export function readVisits({data, zip}: Pick<BackupFile, 'data' | 'zip'>, by: Codes): ReadVisit[] {

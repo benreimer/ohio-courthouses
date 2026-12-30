@@ -266,3 +266,50 @@ it('a file from a newer version of the app changes nothing, and says what to do'
   assert.deepEqual(await app.stored('friends'), []);
   await app.count(1);
 });
+it('a backup says so when the phone has lost a photo, and stops when it is dealt with', async ({
+  phone,
+}) => {
+  const height = 568; // the smallest phone, where the answer would end below the screen
+  const p = await phone({viewport: {width: 320, height}});
+  let app = await p.open();
+  await filled(app);
+  const lose = (await app.visit('39097')).photoIds[0];
+  await app.page.evaluate(
+    id =>
+      new Promise(ok => {
+        const r = indexedDB.open('courthouses');
+        r.onsuccess = () => {
+          const t = r.result.transaction('photos', 'readwrite');
+          t.objectStore('photos').delete(id);
+          t.oncomplete = () => {
+            r.result.close();
+            ok();
+          };
+        };
+      }),
+    lose,
+  );
+  await app.close();
+  app = await p.open();
+  const {data, zip} = open(await app.backup());
+  assert.equal(data.visits.find(v => v.fips === '39097').photos.length, 1);
+  assert.equal(zip.size, 2);
+  await app.see(
+    '#told',
+    `Made ohio-courthouse-backup-${day}.zip. 1 photo isn't in it, because this phone no longer has it. Look for “Photo not available” in Madison County.`,
+  );
+  await app.see('#kept', /Nothing has changed since\.$/, 'it is a backup all the same');
+  const end = async () => {
+    const {y, height} = await app.$('#told').boundingBox();
+    return y + height;
+  };
+  await until(end, y => y <= height, 'all of it is in view');
+  await app.county('39097');
+  await app.$('#pics button').filter({hasText: 'Photo not available'}).tap();
+  await app.$('#bin').tap();
+  await app.yes();
+  await until(async () => (await app.visit('39097')).photoIds.includes(lose), false);
+  await app.tap('#x');
+  await app.backup();
+  await app.see('#told', `Made ohio-courthouse-backup-${day}.zip.`);
+});

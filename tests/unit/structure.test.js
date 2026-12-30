@@ -182,6 +182,20 @@ test('what people are told is worded in the View files, not where things are kep
       f,
     );
 });
+test('no screen file words an answer itself: it asks a View file, however short the answer is', () => {
+  const said = (f, end) => {
+    const text = code[f].replace(/ aria-label=\{`[^`]*`\}/g, ''); // a name for something on the screen
+    return (
+      text.match(
+        new RegExp(`"[A-Z][^"\\n]*${end}"|'[A-Z][^'\\n]*${end}'|\`[A-Z][^\`\\n]*${end}\``, 'g'),
+      ) ?? []
+    );
+  };
+  for (const f of Object.keys(code).filter(f => f.endsWith('.tsx')))
+    assert.deepEqual(said(f, '\\.'), [], f);
+  for (const f of ['Backup.tsx', 'Friends.tsx']) assert.deepEqual(said(f, '…'), [], f);
+  assert.doesNotMatch(code['Backup.tsx'], /Whose is it/);
+});
 test('one function reads a visit, wherever it comes from, and one writes it down', () => {
   assert.deepEqual(using(/\bisPhotoId\)/), ['visits.ts'], 'checks what a visit says');
   assert.deepEqual(using(/\bvisitRow\(/), ['store.ts']);

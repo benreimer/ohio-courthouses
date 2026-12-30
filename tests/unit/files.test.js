@@ -49,6 +49,30 @@ test('what is saved while the file is being made is not in it, so it still has t
   assert.deepEqual(await codes(next.file), ['39001', '39161']);
   assert.equal(left(), 0);
 });
+test('a photo the phone no longer has, or cannot read, is not in the backup, and the backup says so', async () => {
+  assert.deepEqual((await backupFile(shared.get())).lost, [], 'nothing is missing');
+  const ids = ['p-goneaa', 'p-gonebb', 'p-broken', 'p-empty1', 'p-herecc'];
+  await shared.saveVisit('39161', visit('2026-01-03', '', ids), {
+    add: [
+      {id: 'p-broken', type: 'image/jpeg', data: new Uint8Array([1, 2, 3]).buffer},
+      {id: 'p-empty1', type: 'image/jpeg', data: undefined},
+      {id: 'p-herecc', type: 'image/jpeg', data: jpeg(2).buffer},
+    ],
+  });
+  await shared.saveVisit('39001', visit('2026-01-02', 'Hi', ['p-abc123', 'p-gonedd']));
+  const {file, lost} = await backupFile(shared.get());
+  assert.deepEqual(lost, [
+    {county: 'Adams', photos: 1},
+    {county: 'Van Wert', photos: 4},
+  ]);
+  const {data, zip} = readBackup(await file.arrayBuffer());
+  assert.deepEqual(
+    data.visits.map(v => v.photos.map(p => p.id)),
+    [['p-abc123'], ['p-herecc']],
+  );
+  assert.equal(zip.size, 3, 'the visits and two photos');
+  assert.deepEqual(shared.get().visits.get('39161').photoIds, ids, 'your visit is as it was');
+});
 test('the spreadsheet has a line for each visit', async () => {
   assert.equal((await spreadsheetFile(shared.get()).text()).trim().split('\r\n').length, 3);
 });
