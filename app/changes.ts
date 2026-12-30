@@ -4,6 +4,14 @@
 export type Change = {version: string; date: string; notes: string[]};
 export const CHANGES: Change[] = [
   {
+    version: '1.3.2',
+    date: '2026-12-29',
+    notes: [
+      'Nothing should look different. A visit is now read and written in one place, so adding to it later is safer.',
+      'Friends’ lists get the same check as your own visits when the app opens.',
+    ],
+  },
+  {
     version: '1.3.1',
     date: '2026-12-29',
     notes: [

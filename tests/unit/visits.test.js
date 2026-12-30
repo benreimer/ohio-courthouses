@@ -79,8 +79,9 @@ test('what a backup says about a visit. If this changes, older versions lose som
   assert.equal(FORMAT, 2);
   const place = ['fips', 'county', 'courthouse', 'address'];
   const says = [...place, 'visitedOn', 'notes', 'updatedAt', 'photos'];
-  assert.deepEqual(Object.keys(backupEntry({c: adams, v: all, w: null}, [])), says);
-  const second = backupEntry({c: delaware, v: null, w: all}, []);
+  const v = makeVisit('2026-01-02'); // so a new field is in here too
+  assert.deepEqual(Object.keys(backupEntry({c: adams, v, w: null}, [])), says);
+  const second = backupEntry({c: delaware, v: null, w: v}, []);
   assert.deepEqual(Object.keys(second), [...says, 'secondBuilding']);
   assert.deepEqual([second.visitedOn, second.notes, second.updatedAt], [null, '', '']);
   assert.deepEqual(Object.keys(second.secondBuilding), ['name', 'address', 'seenOn', 'updatedAt']);

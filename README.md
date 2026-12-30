@@ -25,6 +25,7 @@ Near me and trips are two kinds of search. `search.ts` lists what a search has t
 - `ids.ts` has every kind of ID. A county's code, a place to visit, a friend and a saved trip look alike, so each has its own type, and `npm run types` fails if one is passed for the other. Only this file knows how a second building's ID is made
 - `ohio.ts` has the numbers that are only true of Ohio
 - `savedSettings.ts` lists every choice the phone remembers, with its starting value and how to check a saved one. To add one, name it in `SavedSettings` in `types.ts`, and TypeScript asks for the rest. The names can't change, because phones already hold them
+- `visits.ts` reads every visit, from the phone, a backup or a friend's list, and says how one is written down. To add something to a visit, name it in `Visit` in `types.ts` and read it in `makeVisit`. The phone, backups, restores and friends then have it, and a test asks for a new backup format
 - `*View.ts` files work out what a part of the screen should say, with no screen in them
 - `*.tsx` files draw it
 - `screens.tsx` is the whole screen, and the one place React starts. Each part there reads what it needs from `state.ts`, and is drawn again only when that changes
