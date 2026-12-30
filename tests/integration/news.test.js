@@ -1,6 +1,7 @@
 // The version number in the menu opens a list of what changed.
 import assert from 'node:assert/strict';
 import {it, loseSignal, until, VERSION} from './phone.js';
+import {CHANGES} from '../../app/changes.ts';
 const shown = app => app.$('#changes').isVisible();
 const said = app => app.$('#news').getAttribute('aria-expanded');
 const onScreen = (app, s) =>
@@ -28,8 +29,17 @@ it('tapping the version shows what changed, and tapping it again hides that', as
   );
   await until(() => onScreen(app, '#changes h3'), true, 'the newest is in view without scrolling');
   assert.equal(await onScreen(app, '#news'), true, 'so is the version');
-  assert.ok((await app.$('#changes li').count()) >= 4);
-  assert.match(await app.text('#changes'), /Each tab shows how many courthouses it holds\./);
+  const latest = CHANGES.slice(0, 5);
+  assert.deepEqual(
+    (await app.$('#changes h3').allInnerTexts()).map(t => t.split(/\s/)[0]),
+    latest.map(c => c.version),
+    'the last five versions, newest first',
+  );
+  assert.deepEqual(
+    await app.$('#changes li').allInnerTexts(),
+    latest.flatMap(c => c.notes),
+    'with every note they have',
+  );
   await app.tap('#news');
   await until(() => shown(app), false);
   assert.equal(await said(app), 'false');
@@ -56,7 +66,7 @@ it('what changed can be read with no signal', async ({phone}) => {
   await app.tap('#menuon');
   await app.tap('#news');
   await until(() => shown(app), true);
-  assert.match(await app.text('#changes'), /A Menu button at the top/);
+  assert.ok((await app.text('#changes')).includes(CHANGES[0].notes[0]));
 });
 it('what changed fits a small phone, is easy to tap, and can be read to the end', async ({
   phone,

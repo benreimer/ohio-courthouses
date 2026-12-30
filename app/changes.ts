@@ -1,8 +1,15 @@
 // What changed in each version, newest first, shown when the version number in the menu is tapped.
 // Every release adds its notes here. They are for the people who use the app, and anyone can read
 // them, so nothing personal goes in.
+// All of them are kept here, but build.mjs puts only the last few in the app.
+export const SHOWN = 5;
 export type Change = {version: string; date: string; notes: string[]};
 export const CHANGES: Change[] = [
+  {
+    version: '1.3.7',
+    date: '2026-12-30',
+    notes: ['What changed now lists the last five versions, so the app stays quick to download.'],
+  },
   {
     version: '1.3.6',
     date: '2026-12-30',

@@ -9,6 +9,7 @@ import {gzipSync} from 'node:zlib';
 import {fileURLToPath} from 'node:url';
 import os from 'node:os';
 import {make} from '../../build.mjs';
+import {CHANGES} from '../../app/changes.ts';
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const app = path.join(root, 'app');
 const out = await make(path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'built-')), 'site'));
@@ -59,6 +60,20 @@ test('the script is named after what is in it, so an old one can never run with 
     fs.existsSync(path.join(await make(path.join(path.dirname(out), 'again')), name)),
     true,
     'the same source gives the same name',
+  );
+});
+test('phones get the notes of the last five versions, and the older ones stay in the repository', () => {
+  assert.ok(CHANGES.length > 20, 'none was thrown away');
+  const js = read(page.match(/src="(main-[0-9a-f]{10}\.js)"/)[1]);
+  const there = CHANGES.filter(c => c.notes.every(n => js.includes(n))).map(c => c.version);
+  assert.deepEqual(
+    there,
+    CHANGES.slice(0, 5).map(c => c.version),
+  );
+  const parts = CHANGES.slice(5).flatMap(c => c.notes);
+  assert.deepEqual(
+    parts.filter(n => js.includes(n)),
+    [],
   );
 });
 test('GitHub publishes the files it tested, and only if every test passed', () => {

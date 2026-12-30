@@ -71,7 +71,7 @@ Once a month Dependabot opens a pull request for each newer version, with React'
 
 ## Releasing
 
-To release a change, set a new version in both `app/sw.js` (`VERSION`) and `app/index.html` (`app-version`), and say what changed in `app/changes.ts`, which the app shows when its version number is tapped. Versions were 0.0.x until every screen was in React, and that release is 1.0.0. Releases before 0.0.8 were called app-1 to app-7. Phones pick it up the next time the app is opened with a signal.
+To release a change, set a new version in both `app/sw.js` (`VERSION`) and `app/index.html` (`app-version`), and say what changed in `app/changes.ts`. The app shows the last five versions when its version number is tapped. `build.mjs` leaves the older ones out of the download, so there is nothing to delete. Versions were 0.0.x until every screen was in React, and that release is 1.0.0. Releases before 0.0.8 were called app-1 to app-7. Phones pick it up the next time the app is opened with a signal.
 
 Nothing personal belongs in this repository. Tests use made-up visits and public places, and a unit test looks for private details.
 
