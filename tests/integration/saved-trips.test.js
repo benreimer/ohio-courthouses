@@ -66,3 +66,6 @@ it('it fits a small phone, in dark mode too, with a long name, and everything to
     await app.trip('Central Ohio'); await fits('open'); await app.tap('#keep'); await fits('naming it'); await app.$('#ownname').fill(name); await app.tap('#ownok'); await app.see('#trip h2', name); await fits('saved'); await app.tap('#others'); await fits('the list'); assert.equal(await app.$('#mytrips button').count(), 1);
   }
 });
+it('while visits cannot be read, a trip opens but is not saved, because nobody knows what has been visited', async ({phone}) => {
+  const p = await phone(); await p.addInitScript(() => { IDBFactory.prototype.open = () => { throw new Error('made up'); }; }); const app = await p.open(false); await app.see('#note', /won't let the app save visits/); await app.trip('Central Ohio'); assert.equal((await app.stops()).length, 14); assert.equal(await app.$('#keep').isDisabled(), true);
+});
