@@ -1,0 +1,8 @@
+# written by the scripts in src/
+app/*.json
+
+# sent to phones just as it is
+app/index.html
+app/manifest.webmanifest
+
+tests/fixtures/

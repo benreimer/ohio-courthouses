@@ -9,7 +9,7 @@ concurrency:
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}   # never stop halfway through publishing
 jobs:
   build:
-    name: Types, unit tests and build
+    name: Style, types, unit tests and build
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
@@ -17,6 +17,8 @@ jobs:
       - uses: actions/setup-node@v5
         with: {node-version: 22}
       - run: npm ci
+      - run: npm run style
+      - run: npm run lint
       - run: npm run types
       - run: npm run test:unit
       - run: npm run build
