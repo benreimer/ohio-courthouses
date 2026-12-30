@@ -5,6 +5,7 @@ import {Friends, useFriends, type FriendsProps} from './Friends.tsx';
 import {Settings, type SettingsProps} from './Settings.tsx';
 import {Safe} from './Safe.tsx';
 import type {PlanActions} from './actions.ts';
+import type {Checked} from './updateView.ts';
 export type MenuProps = BackupProps & FriendsProps & SettingsProps & {canPlan: boolean; actions: PlanActions};
 
 const sheet = () => document.getElementById('menubox') as HTMLDialogElement;
@@ -15,8 +16,8 @@ export function openMenu(at?: string) {   // at: the id of a button to go straig
 
 export function Menu(props: MenuProps) {
   const flow = useFriends(props);   // held here, because a friend's file can be given to Backup or to Friends
-  const [news, setNews] = useState(false);
-  const closed = () => { flow.reset(); setNews(false); };
+  const [news, setNews] = useState(false), [checked, setChecked] = useState<Checked>(null);
+  const closed = () => { flow.reset(); setNews(false); setChecked(null); };
   const outside = (e: MouseEvent) => { if (e.target === sheet()) sheet().close(); };   // a tap on the dimmed page
   return <>
     <button id="menuon" aria-label="Menu" aria-haspopup="dialog" onClick={() => openMenu()}><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5.5h14M3 10h14M3 14.5h14"/></svg><span>Menu</span></button>
@@ -26,7 +27,7 @@ export function Menu(props: MenuProps) {
         <div id="trips-in"><h2>Trips</h2><p>Courthouses in driving order: all of Ohio, or one region at a time.</p><button id="plan" disabled={!props.canPlan} onClick={() => { sheet().close(); props.actions.plan(); }}>Plan a trip</button></div>
         <Safe part="Backup"><Backup {...props} onFriendsFile={b => { document.getElementById('friends')?.scrollIntoView(); flow.meet(b); }}/></Safe>
         <Safe part="Friends"><Friends {...props} flow={flow}/></Safe>
-        <Safe part="Settings"><Settings {...props} news={news} onNews={setNews}/></Safe>
+        <Safe part="Settings"><Settings {...props} {...{news, checked}} onNews={setNews} onChecked={setChecked}/></Safe>
       </div>
     </dialog>
   </>;

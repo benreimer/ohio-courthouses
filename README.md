@@ -32,6 +32,7 @@ Near me and trips are two kinds of search. `search.ts` lists what a search has t
 - `Trips.tsx` is "Plan a trip": the pre-built loops and the one that is open. `trips.ts` has the order of the stops, and `tripView.ts` which one is next, and the words. The open trip stays on the phone and is left out of backups
 - `files.ts` makes the backup and the spreadsheet, and `share.ts` hands them over
 - `actions.ts` lists what each part of the screen can ask the rest of the app to do, so nothing on the screen saves by itself
+- `updates.ts` finds out whether there is a newer version: when the app starts, when someone comes back to it, and when they ask in the menu. `updateView.ts` has the words
 - `note.ts` saves the note being typed: after a pause, or at once when something can't wait
 - `location.ts` asks the phone where it is, and answers with a place or with the reason it couldn't. `useLocate.ts` does the waiting for near me and trips alike, and `locationView.ts` has the words
 - `photos.ts` makes a photo small on its way in, and reads it back to show

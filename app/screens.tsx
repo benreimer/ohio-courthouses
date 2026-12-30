@@ -21,15 +21,17 @@ import {shrink} from './photos.ts';
 import {notKept} from './visits.ts';
 import {courthouse, secondBuilding, type CountyCode} from './ids.ts';
 import {settled} from './store.ts';
+import {updates} from './updates.ts';
 import {backupFile, spreadsheetFile} from './files.ts';
-import type {BackupActions, CardActions, FriendsActions, HeaderActions, MapActions, NearActions, PlanActions, SettingsActions, TripActions} from './actions.ts';
+import type {BackupActions, CardActions, FriendsActions, HeaderActions, MapActions, NearActions, PlanActions, SettingsActions, TripActions, UpdateActions} from './actions.ts';
 
 const motion = () => matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth', find = (id: string) => document.getElementById(id);
 const useShared = <K extends keyof State>(name: K): State[K] => useSyncExternalStore(shared.watch, () => shared.get()[name]);
 const version = document.querySelector<HTMLMetaElement>('meta[name=app-version]')!.content;
 
 const stopPicking = () => shared.aim(false);
-const headerActions: HeaderActions = {stopPicking, openBackup: () => openMenu('zip'), async reload() { note.finish(); await settled(); location.reload(); }};
+const updateActions: UpdateActions = {checkForUpdate: updates.check, async reload() { note.finish(); await settled(); location.reload(); }};
+const headerActions: HeaderActions = {stopPicking, openBackup: () => openMenu('zip'), reload: updateActions.reload};
 function TallyPart() {
   const counties = useShared('counties'), visits = useShared('visits'), friends = useShared('friends'), goal = useShared('goal'), lastBackup = useShared('lastBackup');
   const n = useMemo(() => totals({counties, visits, friends, goal}), [counties, visits, friends, goal]), loose = useMemo(() => notKept(visits, lastBackup), [visits, lastBackup]), all = together({goal, friends});
@@ -55,7 +57,8 @@ function useSearch(places: Place[]) {
 function ListPart() { const places = usePlaces(), search = useSearch(places); return <List places={places} search={search} ready={useShared('ready')} onOpen={openFromList}/>; }
 
 const {merge, rename, remove, restore, backedUp, useMapsApp} = shared, finishTyping = () => { note.finish(); };
-const menuActions: BackupActions & FriendsActions & SettingsActions & PlanActions = {
+const menuActions: BackupActions & FriendsActions & SettingsActions & PlanActions & UpdateActions = {
+  ...updateActions,
   plan: () => tripActions.choose(),
   finishTyping, merge, rename, remove, restore, backedUp, useMapsApp,
   async backup() { await settled(); return backupFile(shared.get()); },   // after anything still being saved, so a visit that doesn't fit is not in it
@@ -64,7 +67,7 @@ const menuActions: BackupActions & FriendsActions & SettingsActions & PlanAction
 function MenuPart() {
   const visits = useShared('visits'), friends = useShared('friends'), lastBackup = useShared('lastBackup');
   const pals = useMemo(() => [...friends.values()], [friends]), changed = useMemo(() => notKept(visits, lastBackup), [visits, lastBackup]);
-  return <Menu visits={visits.size} changed={changed} lastBackup={lastBackup} ready={useShared('ready')} me={useShared('me')} friends={pals} mapsApp={useShared('mapsApp')} version={version} canPlan={useShared('trips').length > 0} actions={menuActions}/>;
+  return <Menu visits={visits.size} changed={changed} lastBackup={lastBackup} ready={useShared('ready')} me={useShared('me')} friends={pals} mapsApp={useShared('mapsApp')} version={version} update={useShared('update')} canPlan={useShared('trips').length > 0} actions={menuActions}/>;
 }
 
 const nearActions: NearActions = {nearNow: () => nearOf(shared.get()), move: shared.moveNear, aim: shared.aim};

@@ -3,9 +3,11 @@ import {showScreens} from './screens.tsx';
 import {shared} from './state.ts';
 import {note} from './note.ts';
 import {clearPhoneCheck} from './store.ts';
+import {updates} from './updates.ts';
 
+updates.listen(shared.updateReady);
 showScreens();
-document.addEventListener('visibilitychange', () => { if (document.hidden) note.finish(); });   // the phone may not come back to this page
+document.addEventListener('visibilitychange', () => { if (document.hidden) note.finish(); else updates.back(); });   // the phone may not come back to this page
 addEventListener('pagehide', () => { note.finish(); });
 
 const get = async file => { const r = await fetch(file); if (!r.ok) throw new Error(file); return r.json(); };
@@ -20,8 +22,4 @@ await start();
 
 navigator.storage?.persist?.().catch(() => {});   // ask the phone not to clear the visits when it runs low
 clearPhoneCheck();
-if ('serviceWorker' in navigator) {
-  const had = !!navigator.serviceWorker.controller;
-  navigator.serviceWorker.addEventListener('controllerchange', () => { if (had) shared.updateReady(); });
-  navigator.serviceWorker.register('sw.js').then(r => r.update()).catch(() => {});
-}
+updates.check();   // last, so the first time the app is opened the page comes before the copy for no signal

@@ -38,6 +38,11 @@ it('the menu checks for a new version: first there is none, then there is, and i
   await app.county('39049'); await app.see('#note', /^A new version is ready\./); await app.tap('#mark'); await app.see('#say', 'Saved.'); await app.$('#notes').fill('Half typed'); await app.page.evaluate(() => document.querySelector('#menuon').click()); await checked(app, /^A new version is ready/, 'still there'); await app.tap('#fresh2');
   await until(() => app.page.title(), 'Newer app'); await app.count(2); assert.equal((await app.visit('39049')).notes, 'Half typed'); await app.see('#g-all', '3 together');
 });
+it('the answer is in view on every size of phone, without scrolling', async ({phone}) => {
+  for (const [width, height] of [[320, 568], [390, 760], [430, 700]]) {
+    const app = await (await phone({viewport: {width, height}})).open(), seen = () => app.$('#checked').evaluate(e => { const r = e.getBoundingClientRect(); return r.height > 0 && r.top >= 0 && r.bottom <= innerHeight - 8; }); await kept(app, VERSION); site.down = true; await app.tap('#menuon'); await app.tap('#check'); await checked(app, /^Couldn't check/); await until(seen, true, `${width} by ${height}`); site.down = false; await app.close();
+  }
+});
 it('with no signal, checking says so, and the app keeps working', async ({phone}) => {
   const app = await (await phone()).open(); await kept(app, VERSION); loseSignal(); await app.tap('#check'); await checked(app, "Couldn't check. Make sure you have a signal, then try again."); await app.mark('39053'); await app.count(1); site.down = false; await app.tap('#check'); await checked(app, `You have the latest version, ${VERSION}.`);
 });

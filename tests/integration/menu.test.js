@@ -27,7 +27,7 @@ it('closing the menu forgets anything half done', async ({phone}) => {
   await app.$('#menuon').tap(); await app.tap('#pallist button[aria-label="Rename Sam"]'); assert.equal(await app.$('#whose').isVisible(), true); await app.$('#menuoff').tap(); await app.$('#menuon').tap(); assert.equal(await app.$('#whose').count(), 0); assert.equal((await app.stored('friends')).length, 1);
 });
 it('the maps app can be chosen in the menu or on the card, and is kept', async ({phone}) => {
-  const p = await phone(); let app = await p.open(); await app.county('39041'); const both = async () => [await app.$('#app').inputValue(), await app.$('#app2').inputValue()]; assert.deepEqual(await both(), ['apple', 'apple']); await app.see('#version', `Version ${VERSION}`);
+  const p = await phone(); let app = await p.open(); await app.county('39041'); const both = async () => [await app.$('#app').inputValue(), await app.$('#app2').inputValue()]; assert.deepEqual(await both(), ['apple', 'apple']); await app.see('#news', `Version ${VERSION}`);
   await app.$('#menuon').tap(); await app.$('#app2').selectOption('waze'); assert.deepEqual(await both(), ['waze', 'waze']); await app.county('39049'); assert.match(await app.$('#go').getAttribute('href'), /^https:\/\/waze\.com/); await app.$('#app').selectOption('google'); assert.deepEqual(await both(), ['google', 'google']);
   await until(async () => (await app.stored('settings')).find(s => s.id === 'mapsApp')?.value, 'google'); await app.close(); app = await p.open(); await app.county('39041'); assert.deepEqual(await both(), ['google', 'google']);
 });
