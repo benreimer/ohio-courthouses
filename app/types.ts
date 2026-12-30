@@ -1,11 +1,11 @@
 // What the app keeps and passes around. Only shapes, so nothing in here runs.
-import type {CountyCode, FriendId, PlaceId} from './ids.ts';
+import type {CountyCode, FriendId, PlaceId, TripId} from './ids.ts';
 
 /* ---------- what comes with the app ---------- */
 export type Building = {name: string; street: string; city: string; zip: string; built?: string; use?: string; at: [number, number]};
 export type County = {fips: CountyCode; county: string; seat: string; center: [number, number]; rings: [number, number][][]; main: Building; also?: Building[]};
 export type Town = [name: string, lat: number, lng: number];
-export type Trip = {id: string; name: string; hours: [low: number, high: number]; days?: number; stops: [id: CountyCode, milesToNext: number, minutesToNext: number][]};   // a loop, so the last stop leads back to the first
+export type Trip = {id: string; name: string; hours: [low: number, high: number]; days?: number; stops: [id: CountyCode, milesToNext: number, minutesToNext: number][]; from?: CountyCode};   // a loop, so the last stop leads back to the first. from: the stop it starts at, or left out for the first one
 
 /* ---------- what the phone keeps ---------- */
 export type Visit = {d: string; n: string; p: string[]; at: string};   // date, notes, photo ids, last change
@@ -15,7 +15,8 @@ export type Start = {lat: number; lng: number; label: string; gps: boolean; setA
 export type Reach = {miles: number} & Partial<Start>;    // how far, and from where. Kept while near me is off
 export type Near = Reach & {on: boolean};
 export type MapsApp = 'apple' | 'google' | 'waze';
-export type OpenTrip = {id: string; from: CountyCode};   // from: the stop it starts at
+export type SavedTrip = Trip & {id: TripId; from: CountyCode; savedAt: string; already: CountyCode[]};   // a copy, under someone's own name. already: stops visited earlier on the day it was saved
+export type OpenTrip = {id: string; from: CountyCode};   // id: a pre-built trip or a saved one. from: the stop it starts at
 export type SavedSettings = {        // savedSettings.ts has the list
   near: Near;                   // stays on this phone and out of backups, because it can say where someone is
   trip: OpenTrip | null;        // the trip that is open
@@ -36,6 +37,7 @@ export type State = Readonly<Pick<SavedSettings, 'goal' | 'mapsApp' | 'lastBacku
   counties: readonly County[]; byCode: Codes; towns: readonly Town[]; trips: readonly Trip[];   // these come with the app
   visits: Visits;                         // yours
   friends: ReadonlyMap<FriendId, Friend>;
+  savedTrips: ReadonlyMap<TripId, SavedTrip>;
   ready: boolean;                         // the visits have loaded
   trouble: string;                        // why the last save didn't work
   open: Open | null;                      // the county whose card is open

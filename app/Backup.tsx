@@ -30,7 +30,7 @@ export function Backup({visits, changed, lastBackup, ready, me, actions, onFrien
   function read(b: BackupFile) { if (b.owner && b.owner !== me) { tell(''); setAsked(b); } else restore(b); }
   return <div id="export">
     <h2>Backup</h2>
-    <p>Your visits are only on this phone. A backup file holds your visits, notes and photos, so keep one somewhere else.</p>
+    <p>Your visits are only on this phone. A backup file holds your visits, notes and photos, so keep one somewhere else. Saved trips aren't in it.</p>
     <p id="kept">{keptText({visits, lastBackup, changed})}</p>
     <div>
       <button id="zip" disabled={!visits} onClick={backUp}>{waiting ? 'Save backup file' : 'Back up'}</button>

@@ -21,3 +21,6 @@ export const zipped = files => makeZip(files).arrayBuffer();
 // A backup file as the app would read it. files: {name in the ZIP: bytes}
 export const file = async (visits, files = {}, owner = me) => readBackup(await zipped([['visits.json', bytes({owner, visits})], ...Object.entries(files)]));
 export const plainFile = visits => readBackup(bytes({visits}).buffer);
+
+export const loop = {id: 'oh-loop-test', name: 'Test loop', hours: [2, 3], stops: [['39001', 60, 70], ['39161', 30, 41], ['39041', 25, 42]]};   // Adams, Van Wert, Delaware, and back
+export const saved = o => ({...loop, id: 't-0123456789ab', name: 'Spring loop', from: '39001', savedAt: '2026-01-05T15:00:00.000Z', already: [], ...o});   // the same loop, saved by someone on January 5

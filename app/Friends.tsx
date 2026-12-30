@@ -1,7 +1,9 @@
 // Friends: merging their backup files, and renaming or removing them. Their visits are never mixed into yours.
-import {useRef, useState, type FormEvent} from 'react';
+import {useState} from 'react';
+import {NameForm} from './NameForm.tsx';
 import {PickBackup} from './PickBackup.tsx';
-import {named, tidyName, whose} from './friends.ts';
+import {whose} from './friends.ts';
+import {named} from './names.ts';
 import {Ask} from './Ask.tsx';
 import {askRemoveFriend} from './askView.ts';
 import {askHint, friendLines} from './friendsView.ts';
@@ -44,21 +46,10 @@ export function Friends({friends, ready, actions, flow}: FriendsProps & {flow: R
         <button aria-label={`Rename ${p.name}`} onClick={() => { say(''); setAsking({rename: p.id}); }}>Rename</button>
         <button aria-label={`Remove ${p.name}`} onClick={() => { say(''); setLeaving(p.id); }}>Remove</button></li>)}</ul>
     {goes && <Ask question={askRemoveFriend(goes.friend.name, goes.detail)} onYes={() => remove(goes.friend.id)} onNo={() => setLeaving(null)}/>}
-    {asking && 'merge' in asking && <NameForm key="merge" ask="Whose file is this?" hint={askHint(friends)} go="Merge" onName={answer} onCancel={() => setAsking(null)}/>}
-    {renamed && <NameForm key={renamed.id} ask="New name" hint="" go="Save" first={renamed.name} onName={answer} onCancel={() => setAsking(null)}/>}
+    {asking && 'merge' in asking && <NameForm key="merge" id="pal" placeholder="Their name" ask="Whose file is this?" hint={askHint(friends)} go="Merge" onName={answer} onCancel={() => setAsking(null)}/>}
+    {renamed && <NameForm key={renamed.id} id="pal" placeholder="Their name" ask="New name" hint="" go="Save" first={renamed.name} onName={answer} onCancel={() => setAsking(null)}/>}
     <div><PickBackup id="pal" label="Merge a friend's file" ready={ready} onStart={() => { actions.finishTyping(); setAsking(null); say('Reading the file…'); }} onRead={meet} onBad={say}/></div>
     <p id="met" role="status">{met}</p>
     <p>To share yours, tap Back up and send them the file. It holds your notes and photos, but not your friends' visits or your location.</p>
   </div>;
-}
-
-function NameForm({ask, hint, go, first = '', onName, onCancel}: {ask: string; hint: string; go: string; first?: string; onName: (name: string) => Promise<string>; onCancel: () => void}) {
-  const [name, setName] = useState(first), [wrong, setWrong] = useState(''), box = useRef<HTMLInputElement>(null);
-  async function submit(e: FormEvent) { e.preventDefault(); const n = tidyName(name); if (!n) return box.current?.focus(); const why = await onName(n); if (why) setWrong(why); }
-  return <form id="whose" onSubmit={submit}>
-    <label htmlFor="palname" id="palask">{ask}</label>
-    <input id="palname" ref={box} type="text" maxLength={40} autoComplete="off" autoCapitalize="words" enterKeyHint="done" placeholder="Their name" autoFocus value={name} onChange={e => setName(e.target.value)}/>
-    <p id="palhint">{wrong || hint}</p>
-    <div><button id="palok">{go}</button><button type="button" id="palno" onClick={onCancel}>Cancel</button></div>
-  </form>;
 }

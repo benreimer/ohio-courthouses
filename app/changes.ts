@@ -2,6 +2,12 @@
 // Every release adds its notes here. They are for the people who use the app, and anyone can read them, so nothing personal goes in.
 export type Change = {version: string; date: string; notes: string[]};
 export const CHANGES: Change[] = [
+  {version: '1.3.0', date: '2026-12-29', notes: [
+    'New: save a trip under your own name, with the stop you start from. Find it under Your trips, in Plan a trip.',
+    'A saved trip shows how many stops you have visited, and how many of those since you saved it.',
+    'Near me, or another trip, no longer makes the app forget a trip you saved.',
+    "Saved trips stay on this phone. They aren't in backups yet.",
+  ]},
   {version: '1.2.0', date: '2026-12-29', notes: [
     'New: Check for a new version, in the Menu beside the version number.',
     'The app also looks for a new version when you come back to it, at most once an hour.',

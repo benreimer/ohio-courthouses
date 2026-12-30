@@ -8,6 +8,7 @@ export type Place = {
   visit: Visit | null;       // yours
   friends: string[];         // names of friends who have been
   been: boolean;             // counts toward the goal that is switched on
+  last: string;              // the last day someone who counts was there, or ''
 };
 
 export const friendsAt = ({friends}: {friends: {values(): Iterable<Friend>}}, id: PlaceId) => [...friends.values()].filter(p => Object.hasOwn(p.visits, id));
@@ -16,8 +17,8 @@ export const together = ({goal, friends}: Pick<State, 'goal' | 'friends'>) => go
 export function placesOf(data: Known): Place[] {
   const all = together(data);
   return data.counties.map(c => {
-    const here = courthouse(c.fips), visit = data.visits.get(here) ?? null, friends = friendsAt(data, here).map(p => p.name);
-    return {id: c.fips, county: c.county, seat: c.seat, at: c.main.at, visit, friends, been: !!visit || (all && friends.length > 0)};
+    const here = courthouse(c.fips), visit = data.visits.get(here) ?? null, pals = friendsAt(data, here), days = [...(visit ? [visit.d] : []), ...(all ? pals.map(p => p.visits[here]!.visitedOn) : [])].sort();
+    return {id: c.fips, county: c.county, seat: c.seat, at: c.main.at, visit, friends: pals.map(p => p.name), been: days.length > 0, last: days.at(-1) ?? ''};
   });
 }
 export function totals(data: Known) {   // how many counties: yours, everyone's together, and toward the goal that is switched on

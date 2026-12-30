@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Ohio courthouses</title>
 <meta name="description" content="Track your visits to Ohio's 88 county courthouses.">
-<meta name="app-version" content="1.2.0">
+<meta name="app-version" content="1.3.0">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#1b3f95">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -79,9 +79,10 @@ p{margin:0}button,input{font:inherit;color:inherit}button{cursor:pointer}
 #miles{width:68px;height:48px;padding:0 6px;text-align:center;border:1px solid var(--line);border-radius:10px;background:var(--card);font-size:16px;font-weight:600;-moz-appearance:textfield;appearance:textfield}
 #miles::-webkit-inner-spin-button,#miles::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
 #trip{display:grid;gap:12px;margin-bottom:16px;scroll-margin-top:calc(12px + env(safe-area-inset-top,0px))}#trip:focus{outline:0}#trip p{max-width:60ch}
-#trip header,#trip footer{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:-8px 0 -10px}#trip footer{margin:-10px 0 -8px}#trip h2{font-size:24px}
+#trip header,#trip footer{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:-8px 0 -10px}#trip footer{margin:-10px 0 -8px}#tripoff,#others{flex:none}#tripdone{text-wrap:balance}#trip h2{font-size:24px;min-width:0;overflow-wrap:anywhere}
 #tripoff,#others{min-height:44px;background:none;border:0;padding:0 2px;font-weight:600;text-decoration:underline;white-space:nowrap}
-#trips{list-style:none;margin:0;padding:0;display:grid;gap:8px}#trips button{width:100%;min-height:60px;padding:10px 14px;text-align:left;border:1.5px solid var(--line);border-radius:10px;background:var(--card)}#trips b,#trips span{display:block}#trips span{font-size:14px;color:var(--dim)}
+#trip h3{font-size:18px;margin:4px 0 0}#trip section{display:grid;gap:8px}#trip.all header{order:-2}#trip.all #tripsaid{order:-1}#tripsaid:empty{display:none}#keep{min-height:48px;border-radius:10px;border:1.5px solid var(--ink);background:none;font-weight:600}#keep:disabled{opacity:.5}#owned{display:flex;gap:8px;margin:-8px 0}#owned button{min-height:44px;padding:0 16px 0 0;background:none;border:0;font-weight:600;text-decoration:underline}
+.trips{list-style:none;margin:0;padding:0;display:grid;gap:8px}.trips button{width:100%;min-height:60px;padding:10px 14px;text-align:left;border:1.5px solid var(--line);border-radius:10px;background:var(--card)}.trips b,.trips span{display:block}.trips b{overflow-wrap:anywhere}.trips span{font-size:14px;color:var(--dim)}
 #tripsum,#tripdone{font-weight:600}.small,#tripdays,#triphint{font-size:14px;color:var(--dim)}.small a{color:inherit}
 #next{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px}#next>p{grid-column:1/-1;font-weight:600}
 #nextopen{text-align:left;background:none;border:0;padding:0;min-height:44px}#nextopen>*{display:block}#nextopen small{font-size:14px;font-weight:600;color:light-dark(#c01f2e,#ff8a92)}#nextopen b{font-weight:600}#nextopen span{font-size:14px;color:var(--dim)}
@@ -116,13 +117,13 @@ p{margin:0}button,input{font:inherit;color:inherit}button{cursor:pointer}
 .failed{display:grid;gap:12px;justify-items:start;border:1px solid var(--line);border-radius:12px;padding:14px}.failed button{min-height:48px;padding:0 16px;border-radius:10px;border:1.5px solid var(--ink);background:none;font-weight:600}
 #export,#friends,#settings,#trips-in{display:grid;gap:10px}#export h2,#friends h2,#settings h2,#trips-in h2{font-size:24px}#plan{min-height:48px;border-radius:10px;border:0;background:light-dark(#1b3f95,#3a5cb3);color:#fff;font-weight:600}#plan:disabled{opacity:.5}#export p,#friends p,#settings p,#trips-in p{color:var(--dim);max-width:60ch}#version{scroll-margin-top:12px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}#check{min-height:48px;padding:0 16px;border-radius:10px;border:1.5px solid var(--ink);background:none;color:var(--ink);font-weight:600}#checked{scroll-margin-bottom:max(24px,env(safe-area-inset-bottom,0px))}#checked:empty{display:none}#fresh2{min-height:44px;margin:-10px 0;padding:0 8px;border:0;background:none;color:var(--ink);font-weight:600;text-decoration:underline}#news{min-height:44px;margin:-6px 0;background:none;border:0;padding:0;text-decoration:underline}
 #changes{display:grid;gap:16px}#changes h3{font-size:16px;font-weight:600;line-height:1.5;margin:0}#changes small{font-size:14px;font-weight:400;color:var(--dim);margin-left:4px}#changes ul{margin:2px 0 0;padding-left:20px;max-width:60ch}#changes li+li{margin-top:4px}
-#export div,#friends div{display:flex;flex-wrap:wrap;gap:10px}#export button,#friends button,.pick{min-height:48px;padding:0 16px;border-radius:10px;border:1.5px solid var(--ink);background:none;font-weight:600;display:grid;place-items:center}
+#export div,#friends div,.naming div{display:flex;flex-wrap:wrap;gap:10px}#export button,#friends button,.naming button,.pick{min-height:48px;padding:0 16px;border-radius:10px;border:1.5px solid var(--ink);background:none;font-weight:600;display:grid;place-items:center}
 .pick{position:relative;overflow:hidden;cursor:pointer}.pick input{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px;cursor:pointer}.pick:focus-within{outline:3px solid var(--ring);outline-offset:2px}
 #export p button,#friends li button{min-height:44px;border:0;padding:0 8px;text-decoration:underline;display:inline-block}
 #pallist{list-style:none;margin:0;padding:0}#pallist li{display:flex;flex-wrap:wrap;align-items:center;gap:0 8px;border-bottom:1px solid var(--line);padding:6px 0}#pallist span{flex:1 1 100%}#friends li button{padding:0 16px 0 0}#pallist b{display:block;font-weight:600}#pallist small{font-size:14px;color:var(--dim)}
-#whose{display:grid;gap:8px;border:1px solid var(--line);border-radius:12px;padding:14px}#whose label{font-weight:600}#whose p{font-size:14px}
-#palname{height:48px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);font-size:16px}
-#export #zip,#friends #palok{background:light-dark(#1b3f95,#3a5cb3);border-color:transparent;color:#fff}
+form.naming{display:grid;gap:8px;border:1px solid var(--line);border-radius:12px;padding:14px}.naming label{font-weight:600}.naming p{font-size:14px;color:var(--dim)}
+.naming input{width:100%;height:48px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);font-size:16px}
+#export #zip,#friends #palok,.naming #ownok{background:light-dark(#1b3f95,#3a5cb3);border-color:transparent;color:#fff}
 #card{position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--card);border-radius:18px 18px 0 0;padding:18px 16px max(18px,env(safe-area-inset-bottom,0px));box-shadow:0 -6px 28px rgb(8 16 44/.32);display:grid;gap:12px}
 #card:focus{outline:0}
 #card{max-height:78vh;overflow-y:auto;overscroll-behavior:contain}

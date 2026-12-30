@@ -1,11 +1,11 @@
 // County codes and place IDs look alike, and on the phone both are plain text. Every line marked @ts-expect-error is a mix-up that has to stop "npm run types".
 // If one of them ever gets past, TypeScript says its mark isn't needed, and that stops it too. Nothing in here is run.
-import {courthouse, secondBuilding, type CountyCode, type FriendId, type PlaceId} from '../../app/ids.ts';
+import {courthouse, secondBuilding, type CountyCode, type FriendId, type PlaceId, type TripId} from '../../app/ids.ts';
 import {friendsAt} from '../../app/places.ts';
 import {planRestore} from '../../app/backup.ts';
 import {saveVisit} from '../../app/store.ts';
 import {shared} from '../../app/state.ts';
-import type {CardActions, FriendsActions, MapActions} from '../../app/actions.ts';
+import type {CardActions, FriendsActions, MapActions, TripActions} from '../../app/actions.ts';
 import type {Friend, Visit} from '../../app/types.ts';
 declare const friendId: FriendId, name: string, friends: FriendsActions, file: Parameters<FriendsActions['merge']>[0];
 declare const county: CountyCode, place: PlaceId, visit: Visit, friend: Friend, card: CardActions, map: MapActions, backup: Parameters<typeof planRestore>[0];
@@ -62,3 +62,15 @@ friends.remove(name);
 friends.merge(file, name, friendId);
 // @ts-expect-error
 shared.get().friends.get(name);
+
+/* ---------- a saved trip's ID, which is not its name, a friend's ID or a pre-built trip's name ---------- */
+declare const tripId: TripId, trips: TripActions;
+trips.rename(tripId, name); trips.remove(tripId); trips.open(tripId); trips.open('oh-loop-central'); shared.get().savedTrips.get(tripId);
+// @ts-expect-error
+trips.rename(name, tripId);
+// @ts-expect-error
+trips.remove(friendId);
+// @ts-expect-error
+trips.remove('oh-loop-central');
+// @ts-expect-error
+shared.get().savedTrips.get(name);

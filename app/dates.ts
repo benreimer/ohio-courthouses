@@ -3,6 +3,7 @@ const pad = (n: number) => String(n).padStart(2, '0');
 export const today = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const parts = (s: string) => s.split('-').map(Number) as [number, number, number];
 export const shortDate = (s: string) => { const [y, m, d] = parts(s); return new Date(y, m - 1, d).toLocaleDateString('en-US', {month: 'short', day: 'numeric', year: 'numeric'}); };
+export const monthOf = (d: Date) => d.toLocaleDateString('en-US', {month: 'long', year: 'numeric'});
 export function timeInWords(iso: string, now = new Date()): string {
   const d = new Date(iso); if (isNaN(+d)) return '';
   const t = d.toLocaleTimeString('en-US', {hour: 'numeric', minute: '2-digit'});

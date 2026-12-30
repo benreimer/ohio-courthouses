@@ -1,30 +1,38 @@
-// Trips: the pre-built loops to choose from, and the one that is open: what it takes, which stop is next, and where it starts.
+// Trips: the ones to choose from, saved and pre-built, and the one that is open: what it takes, which stop is next, and where it starts.
 // It takes near me's place on the screen. The list and the map show the stops themselves.
+import {useEffect, useState} from 'react';
+import {KeepTrip, YourTrips} from './SavedTrips.tsx';
 import {directionsLink} from './directions.ts';
 import {useLocate} from './useLocate.ts';
-import {closestStop, sameTrip} from './trips.ts';
+import {progress} from './savedTripsView.ts';
+import {closestStop, sameTrip, savedTripOf, tripOf} from './trips.ts';
 import {ABOUT, daysLine, doneLine, DRIVING, nextLine, nextOf, noStart, stopsOn, tripLine} from './tripView.ts';
 import type {TripActions} from './actions.ts';
 import type {Place} from './places.ts';
-import type {County, MapsApp, OpenTrip, Trip} from './types.ts';
-export type TripsProps = {trips: readonly Trip[]; open: OpenTrip | null; places: Place[]; counties: readonly County[]; mapsApp: MapsApp; ready: boolean; actions: TripActions};   // open: null while they are being chosen from
+import type {County, MapsApp, OpenTrip, SavedTrip, State, Trip} from './types.ts';
+export type TripsProps = {trips: readonly Trip[]; savedTrips: State['savedTrips']; open: OpenTrip | null; places: Place[]; counties: readonly County[]; mapsApp: MapsApp; ready: boolean; actions: TripActions};   // open: null while they are being chosen from
 
 export function Trips(props: TripsProps) {
-  const {trips, open, places, ready, actions} = props, trip = trips.find(t => t.id === open?.id);
-  return <div id="trip" role="group" aria-label="Trips" tabIndex={-1}>
+  const {trips, savedTrips, open, places, ready, actions} = props, id = open?.id ?? '', trip = tripOf({trips, savedTrips}, id), own = savedTripOf({savedTrips}, id);
+  const [said, setSaid] = useState({text: '', at: ''}), say = (text: string) => setSaid({text, at: actions.openNow()?.id ?? ''});   // at: where it was said, so it is gone after moving on
+  useEffect(() => setSaid(was => was.at === id ? was : {text: '', at: id}), [id]);
+  return <div id="trip" className={trip ? '' : 'all'} role="group" aria-label="Trips" tabIndex={-1}>
     <header><h2>{trip ? trip.name : 'Plan a trip'}</h2><button id="tripoff" onClick={actions.close}>{trip ? 'Close trip' : 'Close'}</button></header>
-    {trip ? <OneTrip key={trip.id} {...props} trip={trip} from={open!.from}/> : <>
+    {trip ? <OneTrip key={trip.id} {...props} trip={trip} own={own} from={open!.from} say={say}/> : <>
+      {savedTrips.size > 0 && <><YourTrips {...{savedTrips, places, ready}} onOpen={actions.open}/><h3>Pre-built trips</h3></>}
       <p>Each trip is a loop. Start at any stop, and the list and map follow the drive.</p>
-      <ul id="trips">{trips.map(t => <li key={t.id}><button onClick={() => actions.open(t.id)}><b>{t.name}</b><span>{tripLine(t)}</span>{ready && <span>{doneLine(stopsOn(t, places))}</span>}</button></li>)}</ul>
+      <ul id="trips" className="trips">{trips.map(t => <li key={t.id}><button onClick={() => actions.open(t.id)}><b>{t.name}</b><span>{tripLine(t)}</span>{ready && <span>{doneLine(stopsOn(t, places))}</span>}</button></li>)}</ul>
       <Small/>
     </>}
+    <p id="tripsaid" role="status">{said.at === id && said.text}</p>
   </div>;
 }
 const Small = () => <p className="small">{DRIVING} Route data from <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>.</p>;   // the credit has to be readable without a tap
 
-function OneTrip({trip, from, places, counties, mapsApp, ready, actions}: TripsProps & {trip: Trip; from: OpenTrip['from']}) {
+type OneTripProps = TripsProps & {trip: Trip; own: SavedTrip | undefined; from: OpenTrip['from']; say: (text: string) => void};   // own: the same trip, if it is a saved one
+function OneTrip({trip, own, from, places, counties, savedTrips, mapsApp, ready, say, actions}: OneTripProps) {
   const {finding, why, locate} = useLocate<OpenTrip | null>({chosen: {id: trip.id, from}, now: actions.openNow, same: sameTrip, found: spot => actions.startAt(closestStop(trip, counties, spot))});
-  const stops = stopsOn(trip, places, from), next = nextOf(stops), line = nextLine(stops), building = counties.find(c => c.fips === next?.id)?.main, days = daysLine(trip);
+  const stops = stopsOn(trip, places, from), next = nextOf(stops), line = nextLine(stops), building = counties.find(c => c.fips === next?.id)?.main, days = daysLine(trip), done = own ? progress(stops, own) : doneLine(stops);
   return <>
     <div><p id="tripsum">{tripLine(trip)}</p>{days && <p id="tripdays">{days}</p>}<Small/></div>
     {ready && <div id="next">{next && line && building ? <>
@@ -38,6 +46,7 @@ function OneTrip({trip, from, places, counties, mapsApp, ready, actions}: TripsP
     </div>
     <p id="triphint" role="status" hidden={!why}>{why && noStart(why)}</p>
     <details id="about"><summary>About this trip</summary><ul>{ABOUT.map(a => <li key={a}>{a}</li>)}</ul></details>
-    <footer><p id="tripdone">{ready && doneLine(stops)}</p><button id="others" onClick={actions.choose}>Other trips</button></footer>
+    <footer><p id="tripdone">{ready && done}</p><button id="others" onClick={actions.choose}>Other trips</button></footer>
+    <KeepTrip {...{trip, own, done, savedTrips, ready, say, actions}}/>
   </>;
 }

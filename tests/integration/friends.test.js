@@ -38,7 +38,7 @@ it('renaming a friend keeps what was merged while the name was being typed', asy
 });
 it('a friend removed while their name was being changed stays removed', async ({phone}) => {
   const p = await phone(); let app = await p.open(); await app.merge(list('sam1.json', ['39001']), 'Sam'); await app.tap('#pallist button[aria-label="Rename Sam"]'); await app.tap('#pallist button[aria-label="Remove Sam"]'); await app.yes(); await app.see('#met', /^Removed Sam's visits/);
-  await until(() => app.$('#whose').isVisible(), false, 'there is nobody left to rename'); assert.deepEqual(await theirs(app), []); await app.close(); app = await p.open(); assert.equal(await app.$('#goal').isVisible(), false); assert.deepEqual(await theirs(app), []);
+  await until(() => app.$('#palform').isVisible(), false, 'there is nobody left to rename'); assert.deepEqual(await theirs(app), []); await app.close(); app = await p.open(); assert.equal(await app.$('#goal').isVisible(), false); assert.deepEqual(await theirs(app), []);
 });
 it('several friends, known by name when the file has no id', async ({phone}) => {
   const {me, file} = await pair(phone), plain = tempFile('plain.json', {visits: [{fips: '39007', visitedOn: '2026-01-05'}]}); await me.merge(file, 'Sam');
@@ -70,5 +70,5 @@ it('when the phone is full, friends stay as they were and the app says so', asyn
 });
 it('a friend needs a name', async ({phone}) => {
   const app = await (await phone()).open(); await app.give('#pal', tempFile('sam.json', {visits: [{fips: '39007', visitedOn: '2026-01-05'}]})); await app.$('#palname').fill('   '); await app.tap('#palok');
-  assert.equal(await app.page.evaluate(() => document.activeElement.id), 'palname', 'back in the box'); assert.deepEqual(await app.stored('friends'), []); await app.tap('#palno'); assert.equal(await app.$('#whose').count(), 0); assert.deepEqual(await app.stored('friends'), []);
+  assert.equal(await app.page.evaluate(() => document.activeElement.id), 'palname', 'back in the box'); assert.deepEqual(await app.stored('friends'), []); await app.tap('#palno'); assert.equal(await app.$('#palform').count(), 0); assert.deepEqual(await app.stored('friends'), []);
 });

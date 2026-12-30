@@ -52,7 +52,7 @@ function usePlaces() {
   return useMemo(() => placesOf({counties, visits, friends, goal}), [counties, visits, friends, goal]);
 }
 function useSearch(places: Place[]) {
-  const showing = useShared('showing'), near = useShared('near'), trips = useShared('trips'); return useMemo(() => searchOf({showing, near, trips}, places), [showing, near, trips, places]);
+  const showing = useShared('showing'), near = useShared('near'), trips = useShared('trips'), savedTrips = useShared('savedTrips'); return useMemo(() => searchOf({showing, near, trips, savedTrips}, places), [showing, near, trips, savedTrips, places]);
 }
 function ListPart() { const places = usePlaces(), search = useSearch(places); return <List places={places} search={search} ready={useShared('ready')} onOpen={openFromList}/>; }
 
@@ -67,7 +67,7 @@ const menuActions: BackupActions & FriendsActions & SettingsActions & PlanAction
 function MenuPart() {
   const visits = useShared('visits'), friends = useShared('friends'), lastBackup = useShared('lastBackup');
   const pals = useMemo(() => [...friends.values()], [friends]), changed = useMemo(() => notKept(visits, lastBackup), [visits, lastBackup]);
-  return <Menu visits={visits.size} changed={changed} lastBackup={lastBackup} ready={useShared('ready')} me={useShared('me')} friends={pals} mapsApp={useShared('mapsApp')} version={version} update={useShared('update')} canPlan={useShared('trips').length > 0} actions={menuActions}/>;
+  return <Menu visits={visits.size} changed={changed} lastBackup={lastBackup} ready={useShared('ready')} me={useShared('me')} friends={pals} mapsApp={useShared('mapsApp')} version={version} update={useShared('update')} canPlan={useShared('trips').length + useShared('savedTrips').size > 0} actions={menuActions}/>;
 }
 
 const nearActions: NearActions = {nearNow: () => nearOf(shared.get()), move: shared.moveNear, aim: shared.aim};
@@ -77,16 +77,20 @@ function NearPart() {
 }
 
 // A tap that changes what the panel shows also moves the page and the focus to it. Opening the app with a trip on doesn't.
+const showTripPanel = () => { find('trip')?.focus({preventScroll: true}); find('trip')?.scrollIntoView({behavior: motion()}); };
 const tripActions: TripActions = {
   openNow() { const {showing} = shared.get(); return showing.what === 'trip' ? showing : null; },
-  choose() { flushSync(shared.planTrip); find('trip')?.focus({preventScroll: true}); find('trip')?.scrollIntoView({behavior: motion()}); },
+  choose() { flushSync(shared.planTrip); showTripPanel(); },
   open(id) { flushSync(() => shared.openTrip(id)); find('trip')?.focus({preventScroll: true}); scrollTo({top: 0, behavior: motion()}); },   // up to the map, where the loop is
   close() { flushSync(shared.closeTrip); find('nearon')?.focus({preventScroll: true}); },   // the button that was tapped is gone
   startAt: shared.startTripAt, see: openFromList,
+  async save(name) { const why = await shared.saveTrip(name); if (!why) find('trip')?.focus({preventScroll: true}); return why; },   // the form it was in goes away
+  rename: shared.renameTrip,
+  async remove(id) { const why = await shared.removeTrip(id); if (!why && shared.get().showing.what === 'trips') showTripPanel(); return why; },
 };
 function TripPart() {
   const places = usePlaces(), showing = useShared('showing');
-  return <Trips trips={useShared('trips')} open={showing.what === 'trip' ? showing : null} places={places} counties={useShared('counties')} mapsApp={useShared('mapsApp')} ready={useShared('ready')} actions={tripActions}/>;
+  return <Trips trips={useShared('trips')} savedTrips={useShared('savedTrips')} open={showing.what === 'trip' ? showing : null} places={places} counties={useShared('counties')} mapsApp={useShared('mapsApp')} ready={useShared('ready')} actions={tripActions}/>;
 }
 const NearPanel = () => <div id="near"><Safe part="Near me"><NearPart/></Safe></div>, TripPanel = () => <Safe part="Trips"><TripPart/></Safe>;
 const PANELS: Record<Showing['what'], () => ReactNode> = {ohio: NearPanel, near: NearPanel, trips: TripPanel, trip: TripPanel};   // ohio: the panel is only the button that turns near me on

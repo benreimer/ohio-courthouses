@@ -61,6 +61,6 @@ it('when the phone is full, nothing is half restored', async ({phone}) => {
 it('a file from a newer version of the app changes nothing, and says what to do', async ({phone}) => {
   const app = await (await phone()).open(); await app.mark('39049', 'Mine'); const all = await app.stored('visits'), newer = tempFile('newer.json', {format: 3, visits: [{fips: '39001', visitedOn: '2026-01-02'}]});
   await app.give('#old', newer); await app.see('#told', /newer\.json” was made by a newer version of this app\. Close the app and open it again to update it.*Nothing was changed\.$/);
-  await app.give('#pal', newer); await app.see('#met', /was made by a newer version of this app/); assert.equal(await app.$('#whose').isVisible(), false);
+  await app.give('#pal', newer); await app.see('#met', /was made by a newer version of this app/); assert.equal(await app.$('#palform').isVisible(), false);
   assert.deepEqual(await app.stored('visits'), all); assert.deepEqual(await app.stored('friends'), []); await app.count(1);
 });

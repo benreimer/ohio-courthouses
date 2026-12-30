@@ -10,3 +10,4 @@ export function askRemoveVisit(county: string, visit: Visit): Question {
 }
 export const askDeletePhoto = (county: string, label: string): Question => ({title: 'Delete this photo?', about: `${label}, ${county} County`, detail: "It will be deleted from this app. This can't be undone.", yes: 'Delete photo', no: 'Keep photo'});
 export const askRemoveFriend = (name: string, about: string): Question => ({title: `Remove ${name}?`, about, detail: `${name}'s visits, notes and photos will be deleted from this app. Yours won't change. To get them back, merge their file again.`, yes: 'Remove friend', no: 'Keep friend'});
+export const askRemoveTrip = (name: string, about: string): Question => ({title: `Remove ${name}?`, about, detail: "Your visits won't change. The saved trip can't be brought back.", yes: 'Remove trip', no: 'Keep trip'});

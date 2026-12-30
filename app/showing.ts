@@ -2,13 +2,14 @@
 import {EVERYWHERE, type Search} from './search.ts';
 import {nearing, nearOf, nearSearch} from './nearView.ts';
 import {stopsOn, tripSearch} from './tripView.ts';
+import {tripOf} from './trips.ts';
 import type {Place} from './places.ts';
 import type {State} from './types.ts';
 
-export function searchOf({showing, near, trips}: Pick<State, 'showing' | 'near' | 'trips'>, places: readonly Place[]): Search {
+export function searchOf({showing, near, ...all}: Pick<State, 'showing' | 'near' | 'trips' | 'savedTrips'>, places: readonly Place[]): Search {
   switch (showing.what) {
     case 'near': { const from = nearOf({showing, near}); return nearing(from) ? nearSearch(from, places) : EVERYWHERE; }   // no starting point yet
-    case 'trip': { const trip = trips.find(t => t.id === showing.id); return trip ? tripSearch(stopsOn(trip, places, showing.from)) : EVERYWHERE; }
+    case 'trip': { const trip = tripOf(all, showing.id); return trip ? tripSearch(stopsOn(trip, places, showing.from)) : EVERYWHERE; }
     case 'ohio': case 'trips': return EVERYWHERE;
   }
 }

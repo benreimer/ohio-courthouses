@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 const app = new URL('../../app/', import.meta.url), code = Object.fromEntries(fs.readdirSync(app).filter(f => /\.(js|tsx?)$/.test(f)).map(f => [f, fs.readFileSync(new URL(f, app), 'utf8').replace(/\/\/.*$/gm, '')]));
 // The app's rules, one job to a file, and the other files each may lean on. A new one here is a new job, not more work for an old one.
-const RULES = {'dates.ts': [], 'directions.ts': ['types'], 'visits.ts': ['ids', 'types'], 'distance.ts': ['dates', 'ohio', 'types'], 'backup.ts': ['dates', 'directions', 'visits', 'ids', 'types', 'zip'], 'friends.ts': ['backup', 'ids', 'types'], 'trips.ts': ['distance', 'ids', 'types'], 'savedSettings.ts': ['dates', 'directions', 'distance', 'ids', 'trips', 'types']};
+const RULES = {'dates.ts': [], 'directions.ts': ['types'], 'visits.ts': ['ids', 'types'], 'distance.ts': ['dates', 'ohio', 'types'], 'backup.ts': ['dates', 'directions', 'visits', 'ids', 'types', 'zip'], 'names.ts': [], 'friends.ts': ['backup', 'ids', 'names', 'types'], 'trips.ts': ['distance', 'ids', 'types'], 'savedTrips.ts': ['dates', 'ids', 'names', 'places', 'types'], 'savedSettings.ts': ['dates', 'directions', 'distance', 'ids', 'trips', 'types']};
 const using = pattern => Object.keys(code).filter(f => pattern.test(code[f]));
 
 test('only state.ts saves, so no screen can change what is kept behind the others', () => {   // the others may read a photo, or wait for a save
@@ -12,7 +12,7 @@ test('only state.ts saves, so no screen can change what is kept behind the other
 });
 test('only store.ts talks to the database', () => { assert.deepEqual(using(/\bindexedDB\b/), ['store.ts']); });
 test('React starts in one place', () => { assert.deepEqual(using(/\bcreateRoot\(/), ['screens.tsx']); assert.equal(code['screens.tsx'].match(/\.render\(/g).length, 1, 'one drawing for every part'); });
-test('the rules and the shared data know nothing about the screen', () => { for (const f of [...Object.keys(RULES), 'troubleView.ts', 'ids.ts', 'ohio.ts', 'places.ts', 'listView.ts', 'friendsView.ts', 'backupView.ts', 'askView.ts', 'cardView.ts', 'nearView.ts', 'tripView.ts', 'search.ts', 'showing.ts', 'mapView.ts', 'headerView.ts', 'location.ts', 'note.ts', 'state.ts', 'store.ts', 'updates.ts', 'updateView.ts']) { assert.ok(code[f], `${f} is missing`); assert.doesNotMatch(code[f], /\bdocument\b|from 'react/, f); } });
+test('the rules and the shared data know nothing about the screen', () => { for (const f of [...Object.keys(RULES), 'troubleView.ts', 'ids.ts', 'ohio.ts', 'places.ts', 'listView.ts', 'friendsView.ts', 'backupView.ts', 'askView.ts', 'cardView.ts', 'nearView.ts', 'tripView.ts', 'savedTripsView.ts', 'search.ts', 'showing.ts', 'mapView.ts', 'headerView.ts', 'location.ts', 'note.ts', 'state.ts', 'store.ts', 'updates.ts', 'updateView.ts']) { assert.ok(code[f], `${f} is missing`); assert.doesNotMatch(code[f], /\bdocument\b|from 'react/, f); } });
 test('React draws the whole screen: the page only holds the styles and a place to start', () => {
   const page = fs.readFileSync(new URL('index.html', app), 'utf8'), body = page.slice(page.indexOf('<body>')); assert.deepEqual([...body.matchAll(/ id="([^"]+)"/g)].map(m => m[1]), ['screen']); assert.doesNotMatch(body, /<style|<svg|<button|<input/);
 });
@@ -22,7 +22,7 @@ test('nothing changes the screen behind React', () => {
 test('main.js only starts things', () => { assert.ok(code['main.js'].split('\n').filter(l => l.trim()).length < 40); });
 test('only location.ts asks the phone where it is', () => { assert.deepEqual(using(/geolocation/), ['location.ts']); });
 test('the rules and storage are TypeScript: only the two files that start things are plain JavaScript', () => { assert.deepEqual(Object.keys(code).filter(f => f.endsWith('.js')), ['main.js', 'sw.js']); });
-test('only ids.ts knows what an ID looks like, and nothing else turns plain text into one', () => { assert.deepEqual(using(/'-2'|`[^`]*-2`|'[upf]-'|\^u-|\[\\w-\]/), ['ids.ts']); assert.deepEqual(using(/\bas (string as )?(CountyCode|PlaceId|FriendId)\b/), ['ids.ts']); });
+test('only ids.ts knows what an ID looks like, and nothing else turns plain text into one', () => { assert.deepEqual(using(/'-2'|`[^`]*-2`|'[upf]-'|\^[ut]-|\[\\w-\]/), ['ids.ts']); assert.deepEqual(using(/\bas (string as )?(CountyCode|PlaceId|FriendId|TripId)\b/), ['ids.ts']); });
 test('what is kept has its own file, so the rules and storage never lean on a file about the screen', () => {
   for (const f of [...Object.keys(RULES), 'ids.ts', 'types.ts', 'store.ts', 'zip.ts', 'ohio.ts']) { assert.ok(code[f], `${f} is missing`); assert.doesNotMatch(code[f], /from '\.\/(\w*View|state|actions|screens)\.tsx?'/, f); }
 });
@@ -41,7 +41,7 @@ test('no file leans on one that leans back on it, counting types too', () => {
   const uses = Object.fromEntries(Object.keys(code).map(f => [f, [...code[f].matchAll(/^import .*? from '\.\/([\w.]+)'/gm)].map(m => m[1])])), circles = new Set();
   const follow = (f, path) => { const i = path.indexOf(f); if (i >= 0) circles.add(path.slice(i).sort().join(' + ')); else for (const next of uses[f] ?? []) follow(next, [...path, f]); }; for (const f of Object.keys(uses)) follow(f, []); assert.deepEqual([...circles], []);
 });
-test('a View file only words things: finding the friend a file belongs to is a rule', async () => { const rules = await import('../../app/friends.ts'); for (const name of ['named', 'whose', 'replacedBy']) assert.equal(typeof rules[name], 'function', name); });
+test('a View file only words things: finding the friend a file belongs to is a rule', async () => { const rules = {...await import('../../app/friends.ts'), ...await import('../../app/names.ts')}; for (const name of ['named', 'whose', 'replacedBy']) assert.equal(typeof rules[name], 'function', name); });
 test('one name means one thing: no two files export the same one', () => {
   const where = {}; for (const f of Object.keys(code)) for (const [, name] of code[f].matchAll(/^export (?:async )?(?:const|function|type) (\w+)/gm)) (where[name] ??= []).push(f);
   assert.ok(Object.keys(where).length > 100); assert.deepEqual(Object.entries(where).filter(([, files]) => files.length > 1), []);
@@ -53,3 +53,4 @@ test('the card shows photos, but how they are shown and opened has a file of its
 test('one place waits for the phone to say where it is, for near me and trips alike', () => { assert.deepEqual(using(/\bfindMe\(/), ['useLocate.ts']); assert.deepEqual(using(/\buseLocate[<(]/).filter(f => f !== 'useLocate.ts').sort(), ['NearMe.tsx', 'Trips.tsx']); assert.deepEqual(using(/didn't allow it|long way from Ohio/), ['locationView.ts']); });
 test('saved settings are checked in one place, which has their starting values too', () => { for (const f of ['state.ts', 'store.ts']) assert.doesNotMatch(code[f], /userAgent|'mine'|isStamp|isOwnerId/, f); assert.deepEqual(using(/\breadSettings\(/).sort(), ['savedSettings.ts', 'state.ts']); });
 test('one file looks for a new version, and listens before anything loads', () => { assert.deepEqual(using(/serviceWorker/), ['updates.ts']); const main = code['main.js']; assert.ok(main.indexOf('updates.listen(') > 0 && main.indexOf('updates.listen(') < main.indexOf('await start()')); assert.deepEqual(using(/A new version is ready/).filter(f => f !== 'changes.ts'), ['updateView.ts']); });
+test('one form asks for a name, for a friend and a saved trip alike', () => { assert.deepEqual(using(/<form\b/), ['NameForm.tsx']); assert.deepEqual(using(/<NameForm\b/).sort(), ['Friends.tsx', 'SavedTrips.tsx']); assert.deepEqual(using(/export const (tidyName|named)\b/), ['names.ts']); });

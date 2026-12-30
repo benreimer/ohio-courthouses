@@ -1,5 +1,5 @@
 // What each part of the screen can ask the rest of the app to do. screens.tsx supplies these, mostly from state.ts.
-import type {CountyCode, FriendId, PlaceId} from './ids.ts';
+import type {CountyCode, FriendId, PlaceId, TripId} from './ids.ts';
 import type {BackupFile} from './backup.ts';
 import type {Found} from './updates.ts';
 import type {Near, OpenTrip, Start, Visit} from './types.ts';
@@ -38,10 +38,13 @@ export type NearActions = {
 };
 export type TripActions = {
   openNow(): OpenTrip | null;   // the trip that is open this moment, and the stop it starts at
-  open(id: string): void;       // one of the trips
+  open(id: string): void;       // one of the trips, pre-built or saved
   startAt(stop: string): void;
   see(id: CountyCode): void;    // that county's card
   choose(): void;               // back to all the trips
+  save(name: string): Promise<string>;   // the open one. These three answer '' once the phone has it, or else why it doesn't
+  rename(id: TripId, name: string): Promise<string>;
+  remove(id: TripId): Promise<string>;
   close(): void;
 };
 export type HeaderActions = Pick<UpdateActions, 'reload'> & {stopPicking(): void; openBackup(): void};

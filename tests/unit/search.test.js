@@ -5,7 +5,7 @@ import {counties, north, visit} from './made-up.js';
 const load = () => import('../../app/showing.ts'), plain = () => import('../../app/search.ts'), placed = async () => (await import('../../app/places.ts')).placesOf({counties: counties.map((c, i) => ({...c, main: {...c.main, at: north([40, -83], [30, 5, 90][i])}})), visits: new Map([['39041', visit('2026-01-02')]]), friends: new Map(), goal: 'mine'});
 const loop = {id: 'oh-loop-test', name: 'Test loop', hours: [2, 3], stops: [['39161', 30, 41], ['39041', 25, 42]]}, trips = [loop], near = {miles: 50, lat: 40, lng: -83, label: 'Lima', gps: false, setAt: ''};
 const KINDS = {'all of Ohio': {showing: {what: 'ohio'}}, 'near me': {showing: {what: 'near'}}, 'near me, with no starting point yet': {showing: {what: 'near'}, near: {miles: 50}}, 'the list of trips': {showing: {what: 'trips'}}, 'a trip': {showing: {what: 'trip', id: loop.id, from: '39161'}}, 'a trip the app does not have': {showing: {what: 'trip', id: 'gone', from: '39161'}}};
-const search = async (o, places) => (await load()).searchOf({near, trips, ...o}, places ?? await placed()), names = (s, places) => places.filter(s.includes).sort(s.order).map(p => p.county);
+const search = async (o, places) => (await load()).searchOf({near, trips, savedTrips: new Map(), ...o}, places ?? await placed()), names = (s, places) => places.filter(s.includes).sort(s.order).map(p => p.county);
 
 test('what is showing decides which places there are, and in what order', async () => {
   const places = await placed(), got = {}; for (const [name, o] of Object.entries(KINDS)) got[name] = names(await search(o, places), places);
@@ -24,4 +24,7 @@ for (const [name, o] of Object.entries(KINDS)) test(`${name}: every question has
     for (const a of inside) for (const b of inside) assert.ok(Number.isFinite(s.order(a, b)) && Math.sign(s.order(a, b)) === -Math.sign(s.order(b, a)), 'an order that can be trusted');
     assert.deepEqual(s.map.loop.filter(id => !inside.some(p => p.id === id)), [], 'the line only goes to places that are shown'); if (s.map.next) assert.ok(s.map.loop.includes(s.map.next)); if (!s.byName) for (const p of inside) assert.notEqual(s.label(p), '', 'a row says how far');
   }
+});
+test('a saved trip is searched like the one it came from, from the stop it starts at', async () => {
+  const places = await placed(), own = {...loop, id: 't-0123456789ab', name: 'Mine', from: '39041', savedAt: '2026-01-05T15:00:00.000Z', already: []}, s = await search({showing: {what: 'trip', id: own.id, from: own.from}, savedTrips: new Map([[own.id, own]])}, places); assert.deepEqual(names(s, places), ['Delaware', 'Van Wert']); assert.equal(names(await search({showing: {what: 'trip', id: own.id, from: own.from}}, places), places).length, 3, 'removed since');
 });

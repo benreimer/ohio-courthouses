@@ -22,3 +22,7 @@ test('IDs for photos, people and friends are new each time, and look the way the
   const {newPhotoId, newOwnerId, newFriendId, isPhotoId, isOwnerId} = await import('../../app/ids.ts'); for (const make of [newPhotoId, newOwnerId, newFriendId]) assert.notEqual(make(), make());
   assert.equal(isPhotoId(newPhotoId()), true); assert.equal(isOwnerId(newOwnerId()), true); assert.match(newFriendId(), /^f-[0-9a-f]{8}$/); assert.equal(isOwnerId(newFriendId()), false); assert.equal(isPhotoId(newFriendId() + '-' + newPhotoId()), true, "a friend's photo goes by both");
 });
+test('a saved trip has an ID of its own, which none of the others can be taken for', async () => {
+  const {newTripId, isTripId, newOwnerId, newFriendId, newPhotoId} = await load(); assert.notEqual(newTripId(), newTripId()); assert.match(newTripId(), /^t-[0-9a-f]{12}$/); assert.equal(isTripId(newTripId()), true);
+  for (const x of ['trip', 'near', 'oh-loop-central', 't-', 't-0123', '39001', newOwnerId(), newFriendId(), newPhotoId(), null, undefined, 5]) assert.equal(isTripId(x), false, String(x));
+});

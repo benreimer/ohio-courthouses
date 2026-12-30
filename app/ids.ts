@@ -5,6 +5,7 @@ declare const kind: unique symbol;
 export type CountyCode = string & {readonly [kind]: 'county'};   // a county, such as 39041
 export type PlaceId = string & {readonly [kind]: 'place'};       // somewhere to visit
 export type FriendId = string & {readonly [kind]: 'friend'};     // a friend, whatever their name is now
+export type TripId = string & {readonly [kind]: 'trip'};         // a trip someone has saved. The ones that come with the app go by names such as oh-loop-central
 const SECOND = '-2';
 
 export const courthouse = (county: CountyCode) => county as string as PlaceId;
@@ -16,10 +17,12 @@ export const countyIn = <C>(code: unknown, by: ReadonlyMap<CountyCode, C>): C | 
 export const known = (id: unknown, by: ReadonlyMap<CountyCode, unknown>): id is PlaceId => typeof id === 'string' && by.has((id.endsWith(SECOND) ? id.slice(0, -SECOND.length) : id) as CountyCode);
 export const placesIn = (visits: Readonly<Record<PlaceId, unknown>>) => Object.keys(visits) as PlaceId[];
 
-/* ---------- photos, people and friends: made at random, so two phones never make the same one ---------- */
+/* ---------- photos, people, friends and saved trips: made at random, so two phones never make the same one ---------- */
 export const randomHex = (n: number) => [...crypto.getRandomValues(new Uint8Array(n))].map(b => b.toString(16).padStart(2, '0')).join('');
 export const newPhotoId = () => 'p-' + Date.now().toString(36) + '-' + randomHex(6);
 export const isPhotoId = (x: unknown): x is string => typeof x === 'string' && /^[\w-]{6,80}$/.test(x);
 export const newOwnerId = () => 'u-' + randomHex(8);   // marks this phone's backups
 export const isOwnerId = (x: unknown): x is string => typeof x === 'string' && /^u-[0-9a-f]{16}$/.test(x);
 export const newFriendId = () => 'f-' + randomHex(4) as FriendId;
+export const newTripId = () => 't-' + randomHex(6) as TripId;
+export const isTripId = (x: unknown): x is TripId => typeof x === 'string' && /^t-[0-9a-f]{12}$/.test(x);

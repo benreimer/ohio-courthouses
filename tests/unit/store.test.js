@@ -3,7 +3,7 @@ import {test, beforeEach} from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {fakeDb} from './fake-db.js';
-import {jpeg, late, visit} from './made-up.js';
+import {jpeg, late, saved, visit} from './made-up.js';
 let db, store, n = 0;
 beforeEach(async () => { db = fakeDb(); globalThis.indexedDB = db.indexedDB; store = await import(`../../app/store.ts?${++n}`); });   // a fresh copy each time, as if the app had just opened
 const pic = id => ({id, type: 'image/jpeg', data: jpeg(1).buffer});
@@ -59,6 +59,11 @@ test("removing a friend takes their photos, and never yours", async () => {
 test('settings are kept, and losing one is not an error', async () => {
   await store.setSetting('goal', 'all'); await store.setSetting('goal', 'mine'); assert.deepEqual((await store.loadAll()).settings, {goal: 'mine'});
   db.full = 'near'; await store.setSetting('near', {}); assert.deepEqual((await store.loadAll()).settings, {goal: 'mine'});
+});
+test('each saved trip is written by itself, apart from the settings, and a full phone says so', async () => {
+  const a = saved(), b = saved({id: 't-ba9876543210', name: 'Fall loop'}); await store.setSetting('goal', 'all'); await store.saveTrip(a); await store.saveTrip(b); await store.saveTrip({...a, name: 'Summer loop'});
+  assert.deepEqual((await store.loadAll()).savedTrips, [{...a, name: 'Summer loop'}, b]); assert.deepEqual((await store.loadAll()).settings, {goal: 'all'}, 'not one of the settings');
+  db.full = a.id; await assert.rejects(store.saveTrip({...a, name: 'Too big'}), store.isFull); await store.removeTrip(b.id); assert.deepEqual((await store.loadAll()).savedTrips.map(t => t.name), ['Summer loop']);
 });
 test('a full phone is told apart from any other trouble', () => { assert.equal(store.isFull(full), true); for (const e of [new Error('x'), null, undefined, 'full']) assert.equal(store.isFull(e), false); });
 test('no other file in the app touches the database', () => {

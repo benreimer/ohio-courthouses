@@ -2,14 +2,14 @@
 import {test, beforeEach} from 'node:test';
 import assert from 'node:assert/strict';
 import {fakeDb} from './fake-db.js';
-import {counties, early, file, jpeg, late, me, plainFile, visit} from './made-up.js';
+import {counties, early, file, jpeg, late, loop, me, plainFile, saved, visit} from './made-up.js';
 const load = () => import('../../app/state.ts');
 let db, store, n = 0; const kept = [], towns = [['Lima', 40.74, -84.1]], other = 'u-fedcba9876543210';
 beforeEach(async () => { db = fakeDb(); globalThis.indexedDB = db.indexedDB; kept.length = 0; const s = await import(`../../app/store.ts?state${++n}`); store = {...s, setSetting: (id, value) => { kept.push([id, value]); return s.setSetting(id, value); }}; });
 const pic = id => ({id, type: 'image/jpeg', data: jpeg(1).buffer}), full = "That didn't save: the phone is out of storage.";
 const sam = {id: 'f-1', name: 'Sam', owner: other, mergedAt: early, visits: {39001: {visitedOn: '2026-01-05', notes: '', photoIds: ['f-1-p-abc123']}}};
-async function start({visits = [], friends = [], settings = {me}} = {}) {   // the app, opened on a phone that already holds these
-  for (const [id, v] of visits) await store.saveVisit(id, v); for (const f of friends) await store.saveFriend(f, {add: [pic('f-1-p-abc123')]}); for (const [id, value] of Object.entries(settings)) await store.setSetting(id, value); kept.length = 0;
+async function start({visits = [], friends = [], settings = {me}, own = []} = {}) {   // the app, opened on a phone that already holds these
+  for (const [id, v] of visits) await store.saveVisit(id, v); for (const f of friends) await store.saveFriend(f, {add: [pic('f-1-p-abc123')]}); for (const [id, value] of Object.entries(settings)) await store.setSetting(id, value); for (const t of own) await store.saveTrip(t); kept.length = 0;
   const shared = (await load()).makeShared(store); shared.setPlaces(counties, towns); await shared.load(); return shared;
 }
 const wait = ms => new Promise(ok => setTimeout(ok, ms));
@@ -133,7 +133,7 @@ test('waiting for a tap on the map closes the card, and ends with a starting poi
   s.aim(true); s.moveNear({on: true, lat: 40.5, lng: -83.5, label: 'Marion', gps: false, setAt: ''}); assert.equal(s.get().picking, false); s.aim(true); s.moveNear({on: false}); assert.equal(s.get().picking, false);
 });
 
-const loop = {id: 'oh-loop-test', name: 'Test loop', hours: [2, 3], stops: [['39001', 60, 70], ['39161', 30, 41], ['39041', 25, 42]]}, trips = [loop];
+const trips = [loop];
 async function onTrips(settings = {}) { for (const [id, value] of Object.entries({me, ...settings})) await store.setSetting(id, value); kept.length = 0; const s = (await load()).makeShared(store); s.setPlaces(counties, towns, trips); await s.load(); return s; }
 const here = {on: true, miles: 30, lat: 40, lng: -83, label: 'Lima', gps: false, setAt: ''}, {on: _, ...lima} = here, now = s => s.get().showing, OHIO = {what: 'ohio'}, NEAR = {what: 'near'}, TRIPS = {what: 'trips'}, on = from => ({what: 'trip', id: loop.id, from});
 test('planning a trip, opening one, starting it somewhere else and closing it', async () => {
@@ -153,15 +153,54 @@ test('an open trip is there again after closing the app, and an odd one is not',
   let s = await onTrips({trip: {id: loop.id, from: '39161'}, near: here}); assert.deepEqual([now(s), s.get().near], [on('39161'), lima], 'the app was closed before near me was written as off'); assert.equal(s.get().fit, 1); s = await onTrips({trip: {id: 'oh-loop-gone', from: '39161'}, near: {on: false, miles: 50}}); assert.deepEqual(now(s), OHIO); assert.equal(s.get().fit, 0);
 });
 
+/* ---------- saved trips ---------- */
+const spring = saved(), fall = saved({id: 't-ba9876543210', name: 'Fall loop', from: '39041'}), GONE = "That trip isn't on this phone any more.";
+async function withTrips(own = [], more = {}) { const s = await start({own, ...more}); s.setPlaces(counties, towns, trips); kept.length = 0; return s; }
+const mine = s => [...s.get().savedTrips.values()], again = async () => { const s = (await load()).makeShared(store); s.setPlaces(counties, towns, trips); await s.load(); return s; }, onPhone = async () => (await store.loadAll()).savedTrips;
+test('saving the open trip: it is there once the phone has it, and is the one that is open', async () => {
+  const s = await withTrips([], {visits: [['39161', visit('2026-01-02')]]}); s.openTrip(loop.id); s.startTripAt('39161'); const fit = s.get().fit, job = s.saveTrip('Spring loop'); assert.equal(s.get().savedTrips.size, 0, 'not before the phone has it'); assert.equal(await job, '');
+  const [own] = mine(s); assert.deepEqual([own.name, own.from, own.stops], ['Spring loop', '39161', loop.stops]); assert.deepEqual([now(s), s.get().fit], [{what: 'trip', id: own.id, from: '39161'}, fit], 'the same loop, so the map stays'); assert.deepEqual(await onPhone(), [own]); assert.deepEqual(kept.at(-1), ['trip', {id: own.id, from: '39161'}]);
+  await wait(15); assert.deepEqual([now(await again()), mine(await again())], [{what: 'trip', id: own.id, from: '39161'}, [own]], 'and after closing the app');
+});
+test('if the phone is full, the trip is not shown as saved, and the reason is given', async () => {
+  const s = await withTrips(); s.openTrip(loop.id); const real = store.saveTrip; store.saveTrip = async () => { throw new DOMException('full', 'QuotaExceededError'); }; assert.equal(await s.saveTrip('Spring loop'), full); assert.deepEqual([s.get().savedTrips.size, now(s)], [0, on('39001')]);
+  store.saveTrip = real; assert.equal(await s.saveTrip('Spring loop'), '', 'and it can be tried again'); assert.equal(s.get().savedTrips.size, 1);
+});
+test('the trip that was open when Save was tapped is the one that is saved, and nobody is pulled back to it', async () => {
+  const other = {...loop, id: 'oh-loop-other', name: 'Other loop'}, s = await withTrips(); s.setPlaces(counties, towns, [loop, other]); s.openTrip(loop.id); const job = s.saveTrip('Spring loop'); s.openTrip(other.id); assert.equal(await job, '');
+  assert.deepEqual(mine(s).map(t => [t.name, t.stops]), [['Spring loop', loop.stops]]); assert.equal(now(s).id, other.id); s.closeTrip(); assert.equal(await s.saveTrip('Nothing open'), GONE); assert.equal(s.get().savedTrips.size, 1);
+});
+test('near me, another trip or closing it no longer loses a saved trip', async () => {
+  const s = await withTrips([spring, fall]); s.openTrip(fall.id); assert.deepEqual(now(s), {what: 'trip', id: fall.id, from: '39041'}, 'from where it was set to start'); s.moveNear({on: true}); s.openTrip(loop.id); s.closeTrip(); assert.deepEqual(mine(s), [spring, fall]); s.openTrip(fall.id); assert.equal(now(s).from, '39041'); await wait(15); assert.deepEqual(await onPhone(), [spring, fall]);
+});
+test('a new starting stop is saved with its trip, and leaves the others alone', async () => {
+  const s = await withTrips([spring, fall]); s.openTrip(spring.id); s.startTripAt('39161'); assert.equal(now(s).from, '39161', 'at once'); await wait(30); assert.deepEqual(mine(s), [{...spring, from: '39161'}, fall]); assert.deepEqual(await onPhone(), [{...spring, from: '39161'}, fall]);
+  s.openTrip(loop.id); s.startTripAt('39041'); await wait(30); assert.deepEqual(mine(s), [{...spring, from: '39161'}, fall], "a pre-built trip isn't anyone's"); db.full = fall.id; s.openTrip(fall.id); s.startTripAt('39001'); await wait(30); assert.equal(s.get().trouble, full); assert.equal(mine(s)[1].from, '39041', 'not shown as kept');
+});
+test('renaming a saved trip', async () => {
+  const s = await withTrips([spring, fall]); assert.equal(await s.renameTrip(spring.id, 'Summer loop'), ''); assert.deepEqual(await onPhone(), [{...spring, name: 'Summer loop'}, fall]); assert.deepEqual(mine(s), await onPhone());
+  db.full = fall.id; assert.equal(await s.renameTrip(fall.id, 'Winter loop'), full); assert.equal(mine(s)[1].name, 'Fall loop'); assert.equal(await s.renameTrip('t-ffffffffffff', 'Nobody'), GONE);
+});
+test('a rename and a new start at the same moment are both kept', async () => { const s = await withTrips([spring]); s.openTrip(spring.id); const job = s.renameTrip(spring.id, 'Summer loop'); s.startTripAt('39161'); await job; await wait(30); assert.deepEqual(await onPhone(), [{...spring, name: 'Summer loop', from: '39161'}]); });
+test('removing a saved trip leaves visits and the other trips alone', async () => {
+  const s = await withTrips([spring, fall], {visits: [['39001', visit('2026-01-06')]]}), {visits} = s.get(); s.openTrip(spring.id); assert.equal(await s.removeTrip(spring.id), ''); assert.deepEqual([mine(s), await onPhone(), now(s)], [[fall], [fall], TRIPS], 'back to all the trips'); assert.equal(s.get().visits, visits); assert.deepEqual(kept.at(-1), ['trip', null]);
+  s.openTrip(loop.id); assert.equal(await s.removeTrip(fall.id), ''); assert.deepEqual(now(s), on('39001'), 'one that is not open just goes'); assert.equal(await s.removeTrip(fall.id), GONE);
+});
+test('a saved trip that cannot be removed is still there', async () => { const s = await withTrips([spring]); s.openTrip(spring.id); store.removeTrip = async () => { throw new Error('x'); }; assert.match(await s.removeTrip(spring.id), /^That didn't save\. Close the app/); assert.deepEqual([mine(s), now(s).id], [[spring], spring.id]); });
+test('opening the app: a damaged saved trip is skipped and left on the phone, and an open one is open', async () => {
+  const bad = saved({id: 't-00000000000b', stops: []}), s = await withTrips([bad, spring], {settings: {me, trip: {id: spring.id, from: '39161'}}}); assert.deepEqual(mine(s), [spring]); assert.deepEqual(now(s), {what: 'trip', id: spring.id, from: '39161'}); await s.renameTrip(spring.id, 'Summer loop'); assert.deepEqual((await onPhone()).map(t => t.name).sort(), ['Spring loop', 'Summer loop'], 'nothing is lost by saving another one');
+});
+test('two windows of the app: a trip saved in one is not lost by saving in the other', async () => { const a = await withTrips(), b = await again(); a.openTrip(loop.id); b.openTrip(loop.id); await a.saveTrip('First'); await b.saveTrip('Second'); assert.deepEqual((await onPhone()).map(t => t.name).sort(), ['First', 'Second']); });
+
 // One line for each action. Everything below holds for all of them.
-const seed = {visits: [['39001', visit('2026-01-02', 'Hi', ['p-abc123'])]], friends: [sam]}, opened = s => { s.setPlaces(s.get().counties, s.get().towns, trips); s.openTrip(loop.id); };
+const seed = {visits: [['39001', visit('2026-01-02', 'Hi', ['p-abc123'])]], friends: [sam], own: [spring]}, opened = s => { s.setPlaces(s.get().counties, s.get().towns, trips); s.openTrip(loop.id); };
 const ACTIONS = {
-  'planning a trip': s => s.planTrip(), 'a trip opened': s => s.openTrip(loop.id), 'a trip started somewhere else': s => s.startTripAt('39161'), 'a trip closed': s => s.closeTrip(),
+  'planning a trip': s => s.planTrip(), 'a trip opened': s => s.openTrip(loop.id), 'a trip started somewhere else': s => s.startTripAt('39161'), 'a trip closed': s => s.closeTrip(), 'a trip saved': s => s.saveTrip('Mine'), 'a saved trip renamed': s => s.renameTrip(spring.id, 'Summer loop'), 'a saved trip removed': s => s.removeTrip(spring.id),
   'places loaded': s => s.setPlaces([...counties], [...towns]), 'a visit saved': s => s.saveVisit('39161', visit('2026-01-05')), 'a visit changed': s => s.saveVisit('39001', visit('2026-01-05')), 'a visit removed': s => s.saveVisit('39001', null),
   'a restore': async s => s.restore(plainFile([{fips: '39161', visitedOn: '2026-01-01'}])), 'a friend merged': async s => s.merge(plainFile([{fips: '39161', visitedOn: '2026-01-06'}]), undefined, 'Alex'), 'a friend merged again': async s => s.merge(plainFile([{fips: '39161', visitedOn: '2026-01-06'}]), s.get().friends.get('f-1'), 'Sam'),
   'a friend renamed': s => s.rename('f-1', 'Samuel'), 'a friend removed': s => s.remove('f-1'), 'the goal': s => s.setGoal('all'), 'the maps app': s => s.useMapsApp('waze'), 'a backup made': s => s.backedUp(late), 'near me': s => s.moveNear({on: true}), 'near me, with no need to move the map': s => s.moveNear({miles: 20}, false), 'waiting for a tap on the map': s => s.aim(true), 'places that could not be reached': s => s.noPlaces(), 'a county opened': s => s.openCounty('39001', 'list'), 'the same county opened again': s => s.openCounty('39161', 'map'), 'the card closed': s => s.closeCounty(), 'photos added': s => s.addPhotos('39001', ['a file'], async () => jpeg(1).buffer), 'a new version': s => s.updateReady(),
 };
-const FIRST = {'a trip opened': s => s.setPlaces(s.get().counties, s.get().towns, trips), 'a trip started somewhere else': opened, 'a trip closed': opened, 'the card closed': s => s.openCounty('39161', 'map'), 'the same county opened again': s => s.openCounty('39161', 'map')}, TWICE = ['photos added'];   // photos say they are coming, and then that they are there
+const FIRST = {'a trip saved': opened, 'a trip opened': s => s.setPlaces(s.get().counties, s.get().towns, trips), 'a trip started somewhere else': opened, 'a trip closed': opened, 'the card closed': s => s.openCounty('39161', 'map'), 'the same county opened again': s => s.openCounty('39161', 'map')}, TWICE = ['photos added'];   // photos say they are coming, and then that they are there
 for (const [name, act] of Object.entries(ACTIONS)) test(`${name}: the old copy is untouched, the rest stays the same, and screens are told once`, async () => {
   const s = await start(seed); FIRST[name]?.(s); const before = s.get(), was = structuredClone(before); let told = 0; const stop = s.watch(() => { told++; assert.notEqual(s.get(), before, 'the new data is there when they are told'); }); await act(s); const after = s.get();
   assert.deepEqual(before, was, 'the old copy'); assert.notEqual(after, before); const times = TWICE.includes(name) ? 2 : 1; assert.equal(told, times); let changed = 0;

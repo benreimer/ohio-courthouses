@@ -24,7 +24,7 @@ export function Menu(props: MenuProps) {
     <dialog id="menubox" aria-label="Menu" tabIndex={-1} onClick={outside} onClose={closed}>
       <div>
         <button id="menuoff" aria-label="Close" onClick={() => sheet().close()}><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15"/></svg></button>
-        <div id="trips-in"><h2>Trips</h2><p>Courthouses in driving order: all of Ohio, or one region at a time.</p><button id="plan" disabled={!props.canPlan} onClick={() => { sheet().close(); props.actions.plan(); }}>Plan a trip</button></div>
+        <div id="trips-in"><h2>Trips</h2><p>Courthouses in driving order: all of Ohio, or one region at a time. Trips you save are here too.</p><button id="plan" disabled={!props.canPlan} onClick={() => { sheet().close(); props.actions.plan(); }}>Plan a trip</button></div>
         <Safe part="Backup"><Backup {...props} onFriendsFile={b => { document.getElementById('friends')?.scrollIntoView(); flow.meet(b); }}/></Safe>
         <Safe part="Friends"><Friends {...props} flow={flow}/></Safe>
         <Safe part="Settings"><Settings {...props} {...{news, checked}} onNews={setNews} onChecked={setChecked}/></Safe>
