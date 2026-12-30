@@ -14,7 +14,7 @@ export type TripsProps = {trips: readonly Trip[]; savedTrips: State['savedTrips'
 
 export function Trips(props: TripsProps) {
   const {trips, savedTrips, open, places, ready, actions} = props, id = open?.id ?? '', trip = tripOf({trips, savedTrips}, id), own = savedTripOf({savedTrips}, id);
-  const [said, setSaid] = useState({text: '', at: ''}), say = (text: string) => setSaid({text, at: actions.openNow()?.id ?? ''});   // at: where it was said, so it is gone after moving on
+  const [said, setSaid] = useState({text: '', at: ''}), say = (text: string) => setSaid({text, at: actions.openNow()?.id ?? ''});   // at: the trip it was said about, or '' for the list. Moving on clears it
   useEffect(() => setSaid(was => was.at === id ? was : {text: '', at: id}), [id]);
   return <div id="trip" className={trip ? '' : 'all'} role="group" aria-label="Trips" tabIndex={-1}>
     <header><h2>{trip ? trip.name : 'Plan a trip'}</h2><button id="tripoff" onClick={actions.close}>{trip ? 'Close trip' : 'Close'}</button></header>
@@ -24,7 +24,7 @@ export function Trips(props: TripsProps) {
       <ul id="trips" className="trips">{trips.map(t => <li key={t.id}><button onClick={() => actions.open(t.id)}><b>{t.name}</b><span>{tripLine(t)}</span>{ready && <span>{doneLine(stopsOn(t, places))}</span>}</button></li>)}</ul>
       <Small/>
     </>}
-    <p id="tripsaid" role="status">{said.at === id && said.text}</p>
+    <p id="tripsaid" role="status">{said.text}</p>
   </div>;
 }
 const Small = () => <p className="small">{DRIVING} Route data from <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>.</p>;   // the credit has to be readable without a tap
