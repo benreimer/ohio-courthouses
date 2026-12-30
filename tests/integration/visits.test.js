@@ -175,6 +175,28 @@ it('when the phone is full, a visit is not counted and the note stays on screen'
   await app.$('#notes').blur();
   await until(async () => (await app.visit('39001')).notes, 'Do not lose me!');
 });
+it('a save that failed is told on its own county, and not on the next one', async ({phone}) => {
+  const app = await (await phone()).open();
+  await app.mark('39001');
+  await app.page.evaluate(() => {
+    IDBObjectStore.prototype.put = () => {
+      throw new DOMException('full', 'QuotaExceededError');
+    };
+  });
+  await app.county('39013');
+  await app.tap('#mark');
+  await app.see('#say', /out of storage/);
+  await app.tap('#x');
+  await app.see('#note', /out of storage/, 'the top of the screen still says it');
+  await app.county('39001');
+  await app.see('#say', 'Saved.');
+  await app.tap('#x');
+  await app.county('39003');
+  await app.see('#say', '');
+  await app.tap('#x');
+  await app.county('39013');
+  await app.see('#say', /out of storage/, 'and so does its own card');
+});
 it('a database that iOS dropped is opened again', async ({phone}) => {
   const app = await (await phone()).open();
   await app.mark('39001');

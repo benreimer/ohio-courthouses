@@ -32,6 +32,20 @@ test('one line says where things stand, the most pressing first', async () => {
   assert.equal(say({removed: true}), 'Visit removed. | Undo');
   assert.equal(say({removed: true, visit: one}), 'Saved.', 'it came back');
 });
+test('a failed save is told on the card it is about, and on no other', async () => {
+  const {troubleHere} = await load();
+  const says = (trouble, ready = true) =>
+    ['39001', '39041', '39161'].map(county => troubleHere(trouble, county, ready));
+  assert.deepEqual(says(null), ['', '', '']);
+  assert.deepEqual(says({text: 'Full.', at: '39041'}), ['', 'Full.', '']);
+  assert.deepEqual(says({text: 'Full.', at: '39041-2'}), ['', 'Full.', ''], 'a second building');
+  assert.deepEqual(says({text: 'Full.', at: null}), ['', '', ''], 'about a trip, not a visit');
+  assert.deepEqual(
+    says({text: 'No.', at: null}, false),
+    ['No.', 'No.', 'No.'],
+    'the visits did not load, so it is about every county',
+  );
+});
 test('the facts line, with what the search adds when there is anything', async () => {
   const {factLine} = await load();
   assert.equal(factLine(adams.main, ''), 'Built 1900.');

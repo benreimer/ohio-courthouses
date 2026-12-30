@@ -2,7 +2,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {fakeDb} from './fake-db.js';
-import {counties, jpeg, visit} from './made-up.js';
+import {counties, early, jpeg, plainFile, visit} from './made-up.js';
 // before storage is loaded, because backupFile reads photos from it
 globalThis.indexedDB = fakeDb().indexedDB;
 const {shared} = await import('../../app/state.ts');
@@ -11,7 +11,7 @@ const {readBackup} = await import('../../app/backup.ts');
 const {notKept} = await import('../../app/visits.ts');
 const pause = () => new Promise(ok => setTimeout(ok, 5));
 const codes = async f => readBackup(await f.arrayBuffer()).data.visits.map(v => v.fips);
-const left = () => notKept(shared.get().visits, shared.get().lastBackup);
+const left = () => notKept(shared.get());
 shared.setPlaces(counties, []);
 await shared.load();
 await shared.saveVisit('39001', visit('2026-01-02', 'Hi', ['p-abc123']), {
@@ -20,7 +20,7 @@ await shared.saveVisit('39001', visit('2026-01-02', 'Hi', ['p-abc123']), {
 
 test('a backup holds every visit and its photos, and then nothing is left to back up', async () => {
   await pause();
-  const {file, at} = await backupFile(shared.get());
+  const {file, at} = await backupFile(shared.get);
   const {zip, data} = readBackup(await file.arrayBuffer());
   assert.deepEqual(
     [data.visits.map(v => v.fips), data.visits[0].photos.length, zip.size],
@@ -35,7 +35,7 @@ test('a backup holds every visit and its photos, and then nothing is left to bac
 test('what is saved while the file is being made is not in it, so it still has to be backed up', async t => {
   const start = Date.now() + 1000;
   t.mock.timers.enable({apis: ['Date'], now: start});
-  const making = backupFile(shared.get());
+  const making = backupFile(shared.get);
   t.mock.timers.setTime(start + 5);
   const saving = shared.saveVisit('39161', visit('2026-01-03'));
   t.mock.timers.setTime(start + 10);
@@ -44,13 +44,13 @@ test('what is saved while the file is being made is not in it, so it still has t
   shared.backedUp(at);
   assert.deepEqual(await codes(file), ['39001']);
   assert.equal(left(), 1, 'the new visit');
-  const next = await backupFile(shared.get());
+  const next = await backupFile(shared.get);
   shared.backedUp(next.at);
   assert.deepEqual(await codes(next.file), ['39001', '39161']);
   assert.equal(left(), 0);
 });
 test('a photo the phone no longer has, or cannot read, is not in the backup, and the backup says so', async () => {
-  assert.deepEqual((await backupFile(shared.get())).lost, [], 'nothing is missing');
+  assert.deepEqual((await backupFile(shared.get)).lost, [], 'nothing is missing');
   const ids = ['p-goneaa', 'p-gonebb', 'p-broken', 'p-empty1', 'p-herecc'];
   await shared.saveVisit('39161', visit('2026-01-03', '', ids), {
     add: [
@@ -60,7 +60,7 @@ test('a photo the phone no longer has, or cannot read, is not in the backup, and
     ],
   });
   await shared.saveVisit('39001', visit('2026-01-02', 'Hi', ['p-abc123', 'p-gonedd']));
-  const {file, lost} = await backupFile(shared.get());
+  const {file, lost} = await backupFile(shared.get);
   assert.deepEqual(lost, [
     {county: 'Adams', photos: 1},
     {county: 'Van Wert', photos: 4},
@@ -73,6 +73,39 @@ test('a photo the phone no longer has, or cannot read, is not in the backup, and
   assert.equal(zip.size, 3, 'the visits and two photos');
   assert.deepEqual(shared.get().visits.get('39161').photoIds, ids, 'your visit is as it was');
 });
+test('a photo deleted while the file is being made was not lost: you deleted it', async t => {
+  const pic = id => ({id, type: 'image/jpeg', data: jpeg(3).buffer});
+  const v = visit('2026-01-03', '', ['p-first1', 'p-second']);
+  await shared.saveVisit('39161', v, {add: v.photoIds.map(pic)});
+  await shared.saveVisit('39001', visit('2026-01-02', 'Hi', ['p-abc123']));
+  const start = Date.now() + 5000;
+  t.mock.timers.enable({apis: ['Date'], now: start});
+  const making = backupFile(shared.get);
+  t.mock.timers.setTime(start + 5);
+  const deleting = shared.saveVisit('39161', {...v, photoIds: ['p-first1']}, {drop: ['p-second']});
+  const {file, at, lost} = await making;
+  await deleting;
+  const {data} = readBackup(await file.arrayBuffer());
+  assert.deepEqual(
+    data.visits.find(x => x.fips === '39161').photos.map(p => p.id),
+    ['p-first1'],
+    'it was gone before it was read',
+  );
+  assert.deepEqual(lost, []);
+  shared.backedUp(at);
+  assert.equal(left(), 1, 'and the visit has changed since');
+});
+test('a backup asked for while a restore is being written has what was restored', async t => {
+  t.mock.timers.enable({apis: ['Date'], now: Date.now() + 10000});
+  const restoring = shared.restore(
+    plainFile([{fips: '39041', visitedOn: '2020-01-02', updatedAt: early}]),
+  );
+  const {file, at} = await shared.atRest(() => backupFile(shared.get));
+  assert.equal(await restoring, '1 visit added.');
+  assert.ok((await codes(file)).includes('39041'), 'it is in the file');
+  shared.backedUp(at);
+  assert.equal(left(), 0);
+});
 test('the spreadsheet has a line for each visit', async () => {
-  assert.equal((await spreadsheetFile(shared.get()).text()).trim().split('\r\n').length, 3);
+  assert.equal((await spreadsheetFile(shared.get()).text()).trim().split('\r\n').length, 4);
 });

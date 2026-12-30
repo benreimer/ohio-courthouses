@@ -133,21 +133,29 @@ test('closing the share sheet is not a save, and only one more tap is ever asked
   assert.deepEqual(got, []);
   assert.equal(await hand(file, true), 'made');
   assert.deepEqual(got, ['downloaded a.zip']);
-  got = device('iPhone', no('DataError'));
-  assert.equal(await hand(file, false), 'made');
-  assert.deepEqual(got, ['downloaded a.zip'], 'any other trouble');
+});
+test('a file nobody asked to download is not downloaded, and never counts as saved', async () => {
+  // InvalidStateError: another share sheet is open
+  for (const why of ['InvalidStateError', 'DataError', 'NotAllowedError']) {
+    const got = device('iPhone', no(why));
+    assert.equal(await hand(file, false), 'tap again', why);
+    assert.deepEqual(got, [], why);
+    assert.equal(await hand(file, true), 'made', why);
+    assert.deepEqual(got, ['downloaded a.zip'], `${why}: the second tap asked for it`);
+  }
 });
 
 /* ---------- what is said while a file is made or read, and after ---------- */
 test('the answers while a backup is made, and after', () => {
-  const {MAKING, NOT_MADE, NOT_SAVED, RESTORING, TAP_AGAIN, WHOSE} = backupSays;
+  const {MAKING, NOT_MADE, NOT_SAVED, RESTORING, SHEET_AGAIN, TAP_AGAIN, WHOSE} = backupSays;
   assert.deepEqual(
-    [MAKING, NOT_MADE, NOT_SAVED, RESTORING, TAP_AGAIN, WHOSE],
+    [MAKING, NOT_MADE, NOT_SAVED, RESTORING, SHEET_AGAIN, TAP_AGAIN, WHOSE],
     [
       'Making your backup…',
       "The backup couldn't be made. Close the app, open it again and retry.",
       'Nothing was saved.',
       'Restoring…',
+      'Your spreadsheet is ready. Tap Spreadsheet (CSV) again.',
       'Your backup is ready. Tap Save backup file.',
       'That backup was made on another phone. Whose is it?',
     ],

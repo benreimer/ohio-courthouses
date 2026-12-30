@@ -19,6 +19,7 @@ import {placesOf, together, totals, type Place} from './places.ts';
 import {EVERYWHERE} from './search.ts';
 import {searchOf} from './showing.ts';
 import {shrink} from './photos.ts';
+import {troubleHere} from './cardView.ts';
 import {notKept} from './visits.ts';
 import {courthouse, secondBuilding, type CountyCode} from './ids.ts';
 import {settled} from './store.ts';
@@ -63,17 +64,22 @@ function TallyPart() {
   const friends = useShared('friends');
   const goal = useShared('goal');
   const lastBackup = useShared('lastBackup');
+  const restored = useShared('restored');
+  const trouble = useShared('trouble');
   const n = useMemo(
     () => totals({counties, visits, friends, goal}),
     [counties, visits, friends, goal],
   );
-  const loose = useMemo(() => notKept(visits, lastBackup), [visits, lastBackup]);
+  const loose = useMemo(
+    () => notKept({visits, restored, lastBackup}),
+    [visits, restored, lastBackup],
+  );
   const all = together({goal, friends});
   return (
     <>
       <Tally
         picking={useShared('picking')}
-        trouble={useShared('trouble')}
+        trouble={trouble?.text ?? ''}
         ready={useShared('ready')}
         update={useShared('update')}
         loose={loose}
@@ -165,11 +171,8 @@ const menuActions: BackupActions & FriendsActions & SettingsActions & PlanAction
     restore,
     backedUp,
     useMapsApp,
-    // after anything still being saved, so a visit that doesn't fit is not in it
-    async backup() {
-      await settled();
-      return backupFile(shared.get());
-    },
+    // after anything still being saved or restored, so a visit that doesn't fit is not in it
+    backup: () => shared.atRest(() => backupFile(shared.get)),
     spreadsheet: () => spreadsheetFile(shared.get()),
   };
 function MenuPart() {
@@ -177,7 +180,11 @@ function MenuPart() {
   const friends = useShared('friends');
   const lastBackup = useShared('lastBackup');
   const pals = useMemo(() => [...friends.values()], [friends]);
-  const changed = useMemo(() => notKept(visits, lastBackup), [visits, lastBackup]);
+  const restored = useShared('restored');
+  const changed = useMemo(
+    () => notKept({visits, restored, lastBackup}),
+    [visits, restored, lastBackup],
+  );
   return (
     <Menu
       visits={visits.size}
@@ -358,7 +365,7 @@ function CardPart() {
       friends={pals}
       mapsApp={mapsApp}
       ready={ready}
-      trouble={trouble}
+      trouble={troubleHere(trouble, county.fips, ready)}
       actions={cardActions}
     />
   );

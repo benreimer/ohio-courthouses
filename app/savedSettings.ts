@@ -16,6 +16,11 @@ const only =
   <T>(ok: (x: unknown) => x is T) =>
   (x: unknown) =>
     ok(x) ? x : null;
+// each moment by itself, so an odd one doesn't take the others with it
+const moments = (x: unknown): SavedSettings['restored'] | null =>
+  x && typeof x === 'object' && !Array.isArray(x)
+    ? Object.fromEntries(Object.entries(x).filter(([, at]) => isStamp(at)))
+    : null;
 const SETTINGS: {[K in keyof SavedSettings]: Setting<SavedSettings[K]>} = {
   near: {first: () => ({on: false, miles: 50}), read: cleanNear},
   trip: {first: () => null, read: cleanTrip},
@@ -23,6 +28,7 @@ const SETTINGS: {[K in keyof SavedSettings]: Setting<SavedSettings[K]>} = {
   mapsApp: {first: () => (isApple() ? 'apple' : 'google'), read: only(isMapsApp)},
   lastBackup: {first: () => '', read: only(isStamp)},
   me: {first: () => '', read: only(isOwnerId)},
+  restored: {first: () => ({}), read: moments},
 };
 const NAMES = Object.keys(SETTINGS) as (keyof SavedSettings)[];
 

@@ -3,7 +3,7 @@
 import {test, afterEach} from 'node:test';
 import assert from 'node:assert/strict';
 import {fakeDb} from './fake-db.js';
-import {counties, late, me} from './made-up.js';
+import {counties, late, me, plainFile} from './made-up.js';
 const load = () => import('../../app/savedSettings.ts');
 const trips = [
   {
@@ -25,6 +25,7 @@ const good = {
   mapsApp: 'waze',
   lastBackup: late,
   me,
+  restored: {39001: late, '39041-2': late},
 };
 const device = userAgent =>
   Object.defineProperty(globalThis, 'navigator', {configurable: true, value: {userAgent}});
@@ -43,6 +44,7 @@ test('the settings, and what each one is until someone chooses', async () => {
     mapsApp: 'google',
     lastBackup: '',
     me: '',
+    restored: {},
   });
   for (const [who, app] of [
     ['iPhone', 'apple'],
@@ -71,6 +73,7 @@ test('anything odd is left out, and so is a setting this version does not know',
     mapsApp: ['bing', 'constructor', null],
     lastBackup: ['yesterday', '', 5],
     me: ['x', 'u-1', null],
+    restored: [null, 5, 'x', [late]],
   };
   for (const [name, values] of Object.entries(odd))
     for (const value of values)
@@ -83,6 +86,11 @@ test('anything odd is left out, and so is a setting this version does not know',
     readSettings({near: {on: true, miles: 9999, lat: 10, lng: 10}}, trips),
     {near: {on: true, miles: 50}},
     'put right where it can be',
+  );
+  assert.deepEqual(
+    readSettings({restored: {39001: late, 39041: 'yesterday', 39161: 5}}, trips),
+    {restored: {39001: late}},
+    'and so is each moment by itself',
   );
 });
 test('whatever the app saves is a setting on the list, and comes back the same', async () => {
@@ -103,6 +111,7 @@ test('whatever the app saves is a setting on the list, and comes back the same',
     () => s.setGoal('all'),
     () => s.useMapsApp('waze'),
     () => s.backedUp(late),
+    () => s.restore(plainFile([{fips: '39001', visitedOn: '2026-01-02'}])),
     () => s.moveNear(lima),
     () => wait(430),
     () => s.openTrip('oh-loop-test'),
@@ -112,7 +121,7 @@ test('whatever the app saves is a setting on the list, and comes back the same',
   }
   await wait(15);
   const {settings} = await store.loadAll();
-  const {me: mine, near, ...rest} = settings;
+  const {me: mine, near, restored, ...rest} = settings;
   assert.deepEqual(Object.keys(settings).sort(), Object.keys(firstSettings()).sort());
   assert.deepEqual(readSettings(settings, trips), settings);
   assert.deepEqual(rest, {
@@ -123,6 +132,7 @@ test('whatever the app saves is a setting on the list, and comes back the same',
   });
   assert.deepEqual(near, {...lima, on: false});
   assert.match(mine, /^u-[0-9a-f]{16}$/);
+  assert.deepEqual(Object.keys(restored), ['39001']);
   const {showing, goal, mapsApp, lastBackup, me: same, near: reach} = (await open()).get();
   const {on, ...spot} = near;
   assert.deepEqual(

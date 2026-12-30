@@ -3,8 +3,8 @@ import {joinNames} from './friends.ts';
 import {buildingFacts} from './directions.ts';
 import {okDate, shortDate} from './dates.ts';
 import {friendsAt} from './places.ts';
-import type {PlaceId} from './ids.ts';
-import type {Building, Friend, Visit} from './types.ts';
+import {courthouse, secondBuilding, type CountyCode, type PlaceId} from './ids.ts';
+import type {Building, Friend, Trouble, Visit} from './types.ts';
 
 export type Moment = {
   ready: boolean;
@@ -13,6 +13,12 @@ export type Moment = {
   typed: string | null; // a date that isn't the visit's, or not yet
   removed: boolean; // the visit was just removed, and can come back
 };
+// What the card of this county says about a save that failed: only if it was one of its own. If
+// the visits never loaded, that is about every county.
+export const troubleHere = (trouble: Trouble | null, county: CountyCode, ready: boolean) =>
+  trouble && (!ready || [courthouse(county), secondBuilding(county)].some(id => id === trouble.at))
+    ? trouble.text
+    : '';
 export type Say = {text: string; undo: boolean};
 export function cardSays({ready, trouble, visit, typed, removed}: Moment): Say {
   // one line, the most pressing first

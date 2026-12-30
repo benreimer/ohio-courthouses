@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {day, fixture, it, statehouse, tempFile, until} from './phone.js';
+import {day, fixture, it, pause, statehouse, tempFile, until} from './phone.js';
 import {readBackup} from '../../app/backup.ts';
 const open = f => {
   const b = fs.readFileSync(f);
@@ -83,6 +83,113 @@ it('the second tap saves the file that was already made, and the app knows what 
     ['39049'],
   );
   await app.see('#kept', /1 visit has changed since\.$/);
+});
+it('a visit restored after a backup still has to be backed up, also after closing the app', async ({
+  phone,
+}) => {
+  const p = await phone();
+  let app = await p.open();
+  await app.mark('39049');
+  await app.backup();
+  await app.see('#kept', /Nothing has changed since\.$/);
+  const visits = ['39001', '39003', '39005', '39007', '39009'].map(fips => ({
+    fips,
+    visitedOn: '2020-01-05',
+    updatedAt: '2020-01-05T12:00:00.000Z',
+  }));
+  await app.give('#old', tempFile('old-phone.json', {visits}));
+  await app.see('#told', '5 visits added.');
+  await app.see('#kept', /5 visits have changed since\.$/);
+  await app.close();
+  app = await p.open();
+  await app.see('#note', /^5 visits aren't backed up\./);
+  await app.see('#kept', /5 visits have changed since\.$/);
+  assert.equal(open(await app.backup()).data.visits.length, 6);
+  await app.see('#kept', /Nothing has changed since\.$/);
+  await app.see('#note', '82 to go.');
+});
+// a share sheet as a phone has it: one at a time, and it stays until someone closes it
+const oneSheet = app =>
+  app.page.evaluate(() => {
+    self.sheets = [];
+    self.downloads = [];
+    let up = false;
+    Object.defineProperty(navigator, 'share', {
+      configurable: true,
+      value: ({files}) => {
+        if (up) return Promise.reject(new DOMException('x', 'InvalidStateError'));
+        up = true;
+        return new Promise((ok, no) => {
+          self.sheets.push({
+            name: files[0].name,
+            close(saved) {
+              up = false;
+              if (saved) ok();
+              else no(new DOMException('x', 'AbortError'));
+            },
+          });
+        });
+      },
+    });
+    HTMLAnchorElement.prototype.click = function () {
+      self.downloads.push(this.download);
+    };
+  });
+const files = app =>
+  app.page.evaluate(() => ({sheets: self.sheets.map(s => s.name), downloads: self.downloads}));
+const press = (app, ...ids) =>
+  app.page.evaluate(ids => {
+    for (const id of ids) document.getElementById(id).click();
+  }, ids);
+const shut = (app, saved) => app.page.evaluate(saved => self.sheets.at(-1).close(saved), saved);
+it('while one file is on its way out, the other button waits, so nothing counts as saved that was not', async ({
+  phone,
+}) => {
+  const app = await (await phone()).open();
+  await app.mark('39049');
+  await oneSheet(app);
+  await app.reach('#zip');
+  const zip = `ohio-courthouse-backup-${day}.zip`;
+  const csv = `ohio-courthouse-visits-${day}.csv`;
+  await press(app, 'zip', 'csv');
+  await until(async () => (await files(app)).sheets, [zip], 'only the backup is shared');
+  await press(app, 'csv', 'zip');
+  await pause(100);
+  assert.deepEqual(await files(app), {sheets: [zip], downloads: []});
+  assert.doesNotMatch(await app.text('#told'), /^Made/);
+  await shut(app, false);
+  await app.see('#told', 'Nothing was saved.');
+  await app.see('#kept', 'No backup yet.');
+  await press(app, 'csv', 'csv', 'zip');
+  await until(async () => (await files(app)).sheets, [zip, csv], 'then only the spreadsheet');
+  await pause(100);
+  assert.deepEqual(await files(app), {sheets: [zip, csv], downloads: []});
+  await shut(app, true);
+  await app.see('#told', `Made ${csv}.`);
+  await app.see('#kept', 'No backup yet.');
+  await press(app, 'zip');
+  await until(async () => (await files(app)).sheets, [zip, csv, zip]);
+  await shut(app, true);
+  await app.see('#told', `Made ${zip}.`);
+  await app.see('#kept', /^Last backup today/);
+});
+it('a spreadsheet the phone turns down is asked for again, and only then downloaded', async ({
+  phone,
+}) => {
+  const app = await (await phone()).open();
+  await app.mark('39049');
+  const refuse = () =>
+    app.page.evaluate(() => {
+      self.shareFails = 'NotAllowedError';
+    });
+  await refuse();
+  await app.tap('#csv');
+  await app.see('#told', 'Your spreadsheet is ready. Tap Spreadsheet (CSV) again.');
+  await refuse();
+  const download = app.page.waitForEvent('download');
+  await app.tap('#csv');
+  assert.equal((await download).suggestedFilename(), `ohio-courthouse-visits-${day}.csv`);
+  await app.see('#told', /^Made /);
 });
 it('five visits without a backup brings a reminder', async ({phone}) => {
   const app = await (await phone()).open();

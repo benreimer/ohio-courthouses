@@ -2,7 +2,7 @@
 // that aren't in a backup.
 import {isDate} from './dates.ts';
 import {isPhotoId, known, type PlaceId} from './ids.ts';
-import type {Codes, Visit, Visits} from './types.ts';
+import type {Codes, State, Visit} from './types.ts';
 
 // what a visit says before it has been checked, so any of it could be missing or odd
 export type RawVisit = {[k in keyof Visit]?: unknown};
@@ -30,5 +30,12 @@ export function cleanVisits(
       visits.set(row.id, makeVisit(row.visitedOn, row));
   return visits;
 }
-export const notKept = (saved: Visits, lastBackup: string) =>
-  [...saved.values()].filter(v => v.updatedAt > lastBackup).length;
+// How many visits the last backup doesn't have as they are now. One that was restored after it
+// counts, although the visit itself can be years old.
+export const notKept = ({
+  visits,
+  restored,
+  lastBackup,
+}: Pick<State, 'visits' | 'restored' | 'lastBackup'>) =>
+  [...visits].filter(([id, v]) => v.updatedAt > lastBackup || (restored[id] ?? '') > lastBackup)
+    .length;

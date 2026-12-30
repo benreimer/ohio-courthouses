@@ -4,6 +4,15 @@
 export type Change = {version: string; date: string; notes: string[]};
 export const CHANGES: Change[] = [
   {
+    version: '1.3.4',
+    date: '2026-12-30',
+    notes: [
+      'Fixed: a visit you restore after your last backup now counts as not backed up yet.',
+      'Fixed: Back up and Spreadsheet wait for each other, so a file counts as saved only when it was.',
+      'Fixed: “That didn’t save” shows only on the county it is about.',
+    ],
+  },
+  {
     version: '1.3.3',
     date: '2026-12-30',
     notes: [

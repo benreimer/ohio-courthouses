@@ -67,6 +67,8 @@ export type SavedSettings = {
   mapsApp: MapsApp; // which app Directions opens
   lastBackup: string; // the moment it is from
   me: string; // a random id that marks this phone's backups, so a friend's app knows whose they are
+  // the moment a backup file last put a visit here. Its own date stays as old as the file says
+  restored: Readonly<Record<PlaceId, string>>;
 };
 
 /* ---------- what the list and the map are showing ---------- */
@@ -75,12 +77,14 @@ export type Showing =
   {what: 'ohio'} | {what: 'near'} | {what: 'trips'} | ({what: 'trip'} & OpenTrip);
 
 /* ---------- what every screen shares. state.ts holds it ---------- */
+// at: the visit that wasn't saved, or null when it is about something else
+export type Trouble = {text: string; at: PlaceId | null};
 export type Visits = ReadonlyMap<PlaceId, Visit>;
 export type Codes = ReadonlyMap<CountyCode, County>;
 // n is new every time, so opening the same county again starts its card over
 export type Open = {id: CountyCode; from: 'list' | 'map'; n: number};
 export type State = Readonly<
-  Pick<SavedSettings, 'goal' | 'mapsApp' | 'lastBackup' | 'me'> & {
+  Pick<SavedSettings, 'goal' | 'mapsApp' | 'lastBackup' | 'me' | 'restored'> & {
     counties: readonly County[];
     byCode: Codes;
     towns: readonly Town[];
@@ -89,7 +93,7 @@ export type State = Readonly<
     friends: ReadonlyMap<FriendId, Friend>;
     savedTrips: ReadonlyMap<TripId, SavedTrip>;
     ready: boolean; // the visits have loaded
-    trouble: string; // why the last save didn't work
+    trouble: Trouble | null; // why the last save didn't work
     open: Open | null; // the county whose card is open
     adding: ReadonlyMap<PlaceId, number>; // photos on their way in
     // all of Ohio, near me, or a trip. One value, so two of them can't be on together

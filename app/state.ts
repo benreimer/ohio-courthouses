@@ -50,7 +50,7 @@ const TRIPS: Showing = {what: 'trips'};
 const reachOf = ({on, ...reach}: Near): Reach => reach;
 
 export function makeShared(store: typeof phone) {
-  const {near, me, goal, mapsApp, lastBackup} = firstSettings();
+  const {near, me, goal, mapsApp, lastBackup, restored} = firstSettings();
   let now: State = {
     counties: [],
     byCode: new Map(),
@@ -63,10 +63,11 @@ export function makeShared(store: typeof phone) {
     goal,
     mapsApp,
     lastBackup,
+    restored,
     showing: OHIO,
     near: reachOf(near),
     ready: false,
-    trouble: '',
+    trouble: null,
     open: null,
     adding: NONE,
     picking: false,
@@ -101,7 +102,7 @@ export function makeShared(store: typeof phone) {
     const v = visit && {...visit, updatedAt: new Date().toISOString()};
     // before anyone is told, so a screen that asks for a new photo gets it
     const job = store.saveVisit(id, v, {add, drop});
-    set({visits: swap(now.visits, id, v), trouble: '', ...also});
+    set({visits: swap(now.visits, id, v), trouble: null, ...also});
     try {
       await job;
       kept = swap(kept, id, v);
@@ -111,16 +112,16 @@ export function makeShared(store: typeof phone) {
       const current = now.visits.get(id) === (v ?? undefined);
       set({
         visits: current ? swap(now.visits, id, kept.get(id)) : now.visits,
-        trouble: notSaved(store.isFull(e)),
+        trouble: {text: notSaved(store.isFull(e)), at: id},
       });
       return false;
     }
   }
 
-  // restores and changes to friends and saved trips are made one at a time, so each starts
-  // from what the one before it left
+  // restores, backups, and changes to friends and saved trips are made one at a time, so each
+  // starts from what the one before it left
   let turn: Promise<unknown> = Promise.resolve();
-  const inTurn = (job: () => Promise<string>) => {
+  const inTurn = <T>(job: () => Promise<T>) => {
     const mine = turn.then(job);
     turn = mine.catch(() => {});
     return mine;
@@ -172,7 +173,7 @@ export function makeShared(store: typeof phone) {
       set({counties, towns, trips, byCode: new Map(counties.map(c => [c.fips, c]))});
     },
     noPlaces() {
-      set({trouble: NO_MAP});
+      set({trouble: {text: NO_MAP, at: null}});
     },
     async load() {
       // what the phone has kept, with anything odd left out
@@ -200,9 +201,17 @@ export function makeShared(store: typeof phone) {
           ready: true,
         });
       } catch {
-        set({trouble: NO_STORAGE});
+        set({trouble: {text: NO_STORAGE, at: null}});
       }
     },
+
+    // For whatever has to see everything as it is on the phone, such as a backup. Nothing is
+    // restored or merged until it is done.
+    atRest: <T>(look: () => Promise<T>) =>
+      inTurn(async () => {
+        await store.settled();
+        return look();
+      }),
 
     /* ---------- your visits ---------- */
     // visit: null removes it. add and drop are photos, and photo ids. Answers whether it was saved.
@@ -247,7 +256,12 @@ export function makeShared(store: typeof phone) {
           const was = now.visits;
           const had = kept;
           const plan = planRestore(b, now.byCode, was);
-          await store.applyRestore(plan);
+          const at = new Date().toISOString();
+          const restored = {
+            ...now.restored,
+            ...Object.fromEntries(plan.take.map(([id]) => [id, at])),
+          };
+          await store.applyRestore(plan, restored);
           // one marked in the meantime was written after this, so it stays
           const bring = (into: State['visits'], before: State['visits']) => {
             const all = new Map(into);
@@ -259,7 +273,7 @@ export function makeShared(store: typeof phone) {
           const me = b.owner && b.owner !== now.me && !now.lastBackup ? b.owner : now.me;
           // a new phone carries on as the same person
           if (me !== now.me) store.setSetting('me', me);
-          set({visits, me, trouble: ''});
+          set({visits, me, restored, trouble: null});
           return restoredText(plan);
         } catch (e) {
           return notRestored(store.isFull(e));
@@ -401,7 +415,7 @@ export function makeShared(store: typeof phone) {
       // a saved trip keeps its start
       if (isTripId(trip.id))
         changeTrip(trip.id, {from: trip.from}).then(why => {
-          if (why) set({trouble: why});
+          if (why) set({trouble: {text: why, at: null}});
         });
     },
     closeTrip() {

@@ -8,6 +8,7 @@ import {
   NOT_MADE,
   NOT_SAVED,
   RESTORING,
+  SHEET_AGAIN,
   TAP_AGAIN,
   WHOSE,
 } from './backupView.ts';
@@ -33,6 +34,7 @@ export function Backup({
   onFriendsFile,
 }: BackupProps & {onFriendsFile: (b: BackupFile) => void}) {
   const [told, tell] = useState('');
+  // a file is on its way out. Only one share sheet can be open, so the buttons share this
   const busy = useRef(false);
   const line = useRef<HTMLParagraphElement>(null);
   // a long answer would end below a small screen
@@ -41,13 +43,21 @@ export function Backup({
   }, [told]);
   // a finished file the phone wants a fresh tap for
   const [waiting, setWaiting] = useState<Finished | null>(null);
+  const sheetAgain = useRef(false); // the same, for the spreadsheet
   // a backup from another phone, waiting for "mine" or "a friend's"
   const [asked, setAsked] = useState<BackupFile | null>(null);
 
-  async function backUp() {
+  async function oneAtATime(send: () => Promise<void>) {
     if (busy.current) return;
     busy.current = true;
     actions.finishTyping();
+    try {
+      await send();
+    } finally {
+      busy.current = false;
+    }
+  }
+  async function backUp() {
     tell(waiting ? '' : MAKING);
     try {
       const made = waiting ?? (await actions.backup());
@@ -64,14 +74,14 @@ export function Backup({
     } catch {
       tell(NOT_MADE);
     }
-    busy.current = false;
   }
   async function spreadsheet() {
-    actions.finishTyping();
     tell('');
     setWaiting(null);
     const file = actions.spreadsheet();
-    tell((await hand(file, true)) === 'made' ? madeText(file.name) : NOT_SAVED);
+    const result = await hand(file, sheetAgain.current);
+    sheetAgain.current = result === 'tap again';
+    tell({made: madeText(file.name), cancelled: NOT_SAVED, 'tap again': SHEET_AGAIN}[result]);
   }
   async function restore(b: BackupFile) {
     setAsked(null);
@@ -93,7 +103,7 @@ export function Backup({
       </p>
       <p id="kept">{keptText({visits, lastBackup, changed})}</p>
       <div>
-        <button id="zip" disabled={!visits} onClick={backUp}>
+        <button id="zip" disabled={!visits} onClick={() => oneAtATime(backUp)}>
           {waiting ? 'Save backup file' : 'Back up'}
         </button>
         <PickBackup
@@ -107,7 +117,7 @@ export function Backup({
           onRead={read}
           onBad={tell}
         />
-        <button id="csv" disabled={!visits} onClick={spreadsheet}>
+        <button id="csv" disabled={!visits} onClick={() => oneAtATime(spreadsheet)}>
           Spreadsheet (CSV)
         </button>
       </div>

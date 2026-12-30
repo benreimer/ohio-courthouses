@@ -17,6 +17,7 @@ export function keptText(
 /* ---------- making a file ---------- */
 export const MAKING = 'Making your backup…';
 export const TAP_AGAIN = 'Your backup is ready. Tap Save backup file.';
+export const SHEET_AGAIN = 'Your spreadsheet is ready. Tap Spreadsheet (CSV) again.';
 export const NOT_SAVED = 'Nothing was saved.';
 export const NOT_MADE = "The backup couldn't be made. Close the app, open it again and retry.";
 // the card says “Photo not available” where one of these was

@@ -49,7 +49,22 @@ test('only visits changed since the last backup are counted', () => {
     ['39001', visit('2026-01-02', '', [], early)],
     ['39041', visit('2026-01-02', '', [], late)],
   ]);
-  assert.deepEqual([notKept(saved, ''), notKept(saved, early), notKept(saved, late)], [2, 1, 0]);
+  const since = (lastBackup, restored = {}) => notKept({visits: saved, lastBackup, restored});
+  assert.deepEqual([since(''), since(early), since(late)], [2, 1, 0]);
+});
+test('a visit that was restored since the last backup counts too, however old it is', () => {
+  const visits = new Map([
+    ['39001', visit('2020-01-02', '', [], early)],
+    ['39041', visit('2020-01-02', '', [], '')],
+    ['39161', visit('2020-01-02', '', [], early)],
+  ]);
+  const after = '2026-02-01T10:00:00.001Z';
+  const since = (lastBackup, restored) => notKept({visits, lastBackup, restored});
+  assert.equal(since(late, {}), 0);
+  assert.equal(since(late, {39001: after, 39041: after}), 2);
+  assert.equal(since(late, {39001: early, 39041: late}), 0, 'restored before that backup');
+  assert.equal(since('', {39041: early}), 3, 'one with no date of its own, and no backup yet');
+  assert.equal(since(late, {'39041-2': after}), 0, 'and one that is gone does not');
 });
 test("a friend's list from the phone gets the same check as your visits", () => {
   const {updatedAt, ...seen} = all;
