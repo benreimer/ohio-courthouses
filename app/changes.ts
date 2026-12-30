@@ -6,6 +6,16 @@ export const SHOWN = 5;
 export type Change = {version: string; date: string; notes: string[]};
 export const CHANGES: Change[] = [
   {
+    version: '1.3.8',
+    date: '2026-12-30',
+    notes: [
+      'The × stays at the top of the Menu and of a county’s card, and no longer covers a button.',
+      'Turned sideways, nothing hides under the iPhone’s camera cutout.',
+      'Start at shows a town’s whole name, with Closest to me on its own line on a phone.',
+      'A saved trip with a long name has space around it, and other spacing is tidier on small phones and iPads.',
+    ],
+  },
+  {
     version: '1.3.7',
     date: '2026-12-30',
     notes: ['What changed now lists the last five versions, so the app stays quick to download.'],

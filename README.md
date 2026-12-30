@@ -15,7 +15,9 @@ Open the address on a phone, add it to the home screen, and use it from the icon
 - `src/` holds the courthouse, county, town and trip lists, and the scripts that check them and write the JSON files in `app/`
 - `tests/types/` holds mix-ups that TypeScript has to refuse. `npm run types` checks them
 - `tests/unit/` checks the rules, storage, the data and the release files, in a few seconds
-- `tests/integration/` runs the whole app at phone size in a browser, in about a minute
+- `tests/integration/` runs the whole app at phone size in a browser, in a few minutes. `layout.test.js` looks at the main screens at several sizes for anything covered, cut off, or under the camera cutout
+
+In the styles, `--l` and `--r` are the space at the sides of the screen, which is wider where a phone keeps some for itself. Use them for anything that reaches an edge. `.bar` is the row with the × that stays at the top of the Menu and the card.
 
 In `app/`, the rules are in ten files, one job each: `dates.ts`, `names.ts`, `directions.ts`, `visits.ts`, `distance.ts`, `backup.ts`, `friends.ts`, `trips.ts`, `savedTrips.ts` and `savedSettings.ts`. None of them touches the screen or the phone's storage, and a test keeps each one to its job. The answers people get after saving, restoring or merging are worded in the files that end in `View.ts`, never where things are saved. Every kind of ID is made and checked in `ids.ts`, and the shapes that files share are in `types.ts`, so no two files lean on each other. `state.ts` holds everything the screens share, and the only actions that can change it; it never changes anything where it is, but puts a new copy in its place. `store.ts` writes it to the phone, and only `state.ts` asks it to. Everything is TypeScript, with React for the screen, except the two files that start things: `main.js` starts the app, and `sw.js` keeps a copy of it on the phone. `main.js` does nothing else, and `index.html` only holds the styles and a place for React to draw.
 

@@ -2,6 +2,7 @@
 // there is one, and friends' visits.
 // It starts over every time a county is opened. A date or an answer that wasn't used is forgotten,
 // and a note is saved on the way out.
+// The courthouse's name and × stay at the top while the rest scrolls.
 import {useEffect, useLayoutEffect, useRef, useState, type ChangeEvent} from 'react';
 import {makeVisit} from './visits.ts';
 import {buildingFacts, directionsLink} from './directions.ts';
@@ -67,11 +68,14 @@ export function Card(props: CardProps) {
   return (
     <>
       <section id="card" ref={card} tabIndex={-1} aria-labelledby="who">
-        <button id="x" aria-label="Close" onClick={actions.close}>
-          <svg viewBox="0 0 20 20" aria-hidden="true">
-            <path d="M5 5l10 10M15 5L5 15" />
-          </svg>
-        </button>
+        <header className="bar">
+          <h2 id="who">{county.main.name}</h2>
+          <button id="x" aria-label="Close" onClick={actions.close}>
+            <svg viewBox="0 0 20 20" aria-hidden="true">
+              <path d="M5 5l10 10M15 5L5 15" />
+            </svg>
+          </button>
+        </header>
         <Safe part="The card">
           <Inside {...props} onShow={show} />
         </Safe>
@@ -115,7 +119,6 @@ function Inside({
   });
   return (
     <>
-      <h2 id="who">{main.name}</h2>
       <div className="site">
         <div>
           <p id="where">{`${main.street}, ${main.city}`}</p>

@@ -1,4 +1,5 @@
 // The menu button at the top, and the sheet it opens: Plan a trip, Backup, Friends and Settings.
+// Its × is in a bar that stays at the top while the rest scrolls, so it never covers a button.
 import {useState, type MouseEvent} from 'react';
 import {Backup, type BackupProps} from './Backup.tsx';
 import {Friends, useFriends, type FriendsProps} from './Friends.tsx';
@@ -41,12 +42,15 @@ export function Menu(props: MenuProps) {
         <span>Menu</span>
       </button>
       <dialog id="menubox" aria-label="Menu" tabIndex={-1} onClick={outside} onClose={closed}>
-        <div>
+        <header className="bar">
+          <h2>Menu</h2>
           <button id="menuoff" aria-label="Close" onClick={() => sheet().close()}>
             <svg viewBox="0 0 20 20" aria-hidden="true">
               <path d="M5 5l10 10M15 5L5 15" />
             </svg>
           </button>
+        </header>
+        <div>
           <div id="trips-in">
             <h2>Trips</h2>
             <p>
