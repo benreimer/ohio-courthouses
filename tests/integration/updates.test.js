@@ -43,6 +43,10 @@ it('the answer is in view on every size of phone, without scrolling', async ({ph
     const app = await (await phone({viewport: {width, height}})).open(), seen = () => app.$('#checked').evaluate(e => { const r = e.getBoundingClientRect(); return r.height > 0 && r.top >= 0 && r.bottom <= innerHeight - 8; }); await kept(app, VERSION); site.down = true; await app.tap('#menuon'); await app.tap('#check'); await checked(app, /^Couldn't check/); await until(seen, true, `${width} by ${height}`); site.down = false; await app.close();
   }
 });
+it('while it looks it says so, and an answer that comes after the menu is closed is dropped', async ({phone}) => {
+  const app = await (await phone()).open(); await kept(app, VERSION); await app.page.evaluate(() => { const real = ServiceWorkerRegistration.prototype.update; self.answered = 0; ServiceWorkerRegistration.prototype.update = async function () { await new Promise(ok => { self.answer = ok; }); await real.call(this); self.answered++; }; });
+  await app.tap('#check'); await checked(app, 'Checking…'); await app.$('#menuoff').tap(); await app.page.evaluate(() => self.answer()); await until(() => app.page.evaluate(() => self.answered), 1); await pause(200); await app.$('#menuon').tap(); await checked(app, '');
+});
 it('with no signal, checking says so, and the app keeps working', async ({phone}) => {
   const app = await (await phone()).open(); await kept(app, VERSION); loseSignal(); await app.tap('#check'); await checked(app, "Couldn't check. Make sure you have a signal, then try again."); await app.mark('39053'); await app.count(1); site.down = false; await app.tap('#check'); await checked(app, `You have the latest version, ${VERSION}.`);
 });
