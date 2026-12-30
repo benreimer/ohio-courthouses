@@ -42,7 +42,8 @@ const server = http.createServer((q, r) => {
   if (site.down) return q.socket.destroy();
   const u = new URL(q.url, 'http://x').pathname, name = u === base ? 'index.html' : u.replace(base, ''), f = path.join(dist, name);
   if (!u.startsWith(base) || !fs.existsSync(f)) { r.writeHead(404); return r.end(); }
-  const b = fs.readFileSync(f); r.writeHead(200, {'content-type': TYPES[path.extname(f)] || 'application/octet-stream', 'cache-control': 'max-age=600'}); r.end(site.edit ? site.edit(name, b) : b);
+  const kept = fs.readFileSync(f), b = name === 'index.html' ? Buffer.from(String(kept).replace(/<link [^>]*fonts\.googleapis[^>]*>/, '')) : kept;   // without the heading fonts, so nothing comes from the internet
+  r.writeHead(200, {'content-type': TYPES[path.extname(f)] || 'application/octet-stream', 'cache-control': 'max-age=600'}); r.end(site.edit ? site.edit(name, b) : b);
 });
 export const loseSignal = () => { site.down = true; server.closeAllConnections(); };
 let browser, url;
@@ -96,7 +97,8 @@ export function it(name, options, fn = options) {
     const phones = [], errors = [], failed = []; site.edit = null; site.down = false;
     const phone = async (o = {}, init = fromIcon) => {
       const c = await browser.newContext({viewport: {width: 390, height: 760}, deviceScaleFactor: 2, isMobile: true, hasTouch: true, userAgent: IPHONE, ...o}); phones.push(c);
-      await c.route(/fonts\.g/, r => r.abort()); if (init) await c.addInitScript(init);
+      await c.route(/fonts\.g/, r => r.abort());   // this also turns off the browser's own cache, so a page that was just changed is never an old one
+      if (init) await c.addInitScript(init);
       c.setDefaultTimeout(15000);
       c.open = async (ready = true) => { const page = await c.newPage(); page.on('pageerror', e => errors.push(`${e.message} ${String(e.stack ?? '').split('\n')[0]}`.trim())); page.on('requestfailed', r => failed.push(`${new URL(r.url()).pathname} ${r.failure()?.errorText}`)); await page.goto(url); const a = new App(page); if (ready) await a.see('#count', /^\d/, 'visits loaded'); return a; };
       return c;
