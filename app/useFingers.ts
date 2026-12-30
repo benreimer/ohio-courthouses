@@ -24,6 +24,7 @@ export function useFingers(svg: RefObject<SVGSVGElement | null>, H: number, view
       }
     }, {signal});
     for (const up of ['pointerup', 'pointercancel'] as const) addEventListener(up, e => { down.delete(e.pointerId); }, {signal});
+    for (const own of ['selectstart', 'dragstart']) map.addEventListener(own, e => { e.preventDefault(); }, {signal});   // the browser's own way with a mouse: it would select text, then drag that instead of the map
     map.addEventListener('touchmove', e => { if (e.touches.length > 1) e.preventDefault(); }, {passive: false, signal});   // or else the page zooms
     map.addEventListener('wheel', e => { if (!e.ctrlKey && !e.metaKey) return; e.preventDefault(); const {at} = onMap(map, H, e.clientX, e.clientY); setView(v => zoomed(v, v.k * Math.exp(-e.deltaY / 180), at, H)); }, {passive: false, signal});
     return () => off.abort();
