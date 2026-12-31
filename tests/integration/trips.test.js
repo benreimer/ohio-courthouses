@@ -449,7 +449,8 @@ it('a backup is the same with a trip open or closed', async ({phone}) => {
   await app.trip('Central Ohio');
   const after = await inside();
   assert.equal(after, before);
-  assert.doesNotMatch(after, /loop|trip/i);
+  assert.match(after, /"trips":\[\]/, 'only saved ones are in it');
+  assert.doesNotMatch(after, /loop/i);
 });
 it('if the trips do not load, everything else still works, custom trips too', async ({phone}) => {
   site.edit = (name, bytes) => (name === 'trips.json' ? 'not a list' : bytes);
