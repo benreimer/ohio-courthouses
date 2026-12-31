@@ -227,3 +227,50 @@ it('stripes are as wide on the screen however far the map is zoomed in', async (
   await app.page.setViewportSize({width: 700, height: 390});
   await until(wide, first, 'after turning the phone');
 });
+it('the stripes are really drawn, and stay sharp when the map is zoomed in', async ({phone}) => {
+  const {app} = await open(phone, ['Sam']);
+  // what is on the screen along a line through Franklin County, below where its name goes
+  async function line() {
+    const {x, y, width, height} = await app.$('path[data-f="39049"]').boundingBox();
+    const long = Math.min(60, width * 0.6);
+    const picture = await app.page.screenshot({
+      clip: {x: x + (width - long) / 2, y: y + height * 0.75, width: long, height: 1},
+    });
+    const blank = await app.page.context().newPage();
+    const seen = await blank.evaluate(async base64 => {
+      const image = new Image();
+      image.src = 'data:image/png;base64,' + base64;
+      await image.decode();
+      const canvas = document.createElement('canvas');
+      canvas.width = image.width;
+      const pen = canvas.getContext('2d');
+      pen.drawImage(image, 0, 0);
+      const {data} = pen.getImageData(0, 0, image.width, 1);
+      // white has as much blue as the rest, and gold has little
+      return Array.from({length: image.width}, (_, i) => data[i * 4 + 2]);
+    }, picture.toString('base64'));
+    await blank.close();
+    const share = yes => seen.filter(yes).length / seen.length;
+    const white = seen.map(blue => blue > 165);
+    return {
+      gold: share(blue => blue < 95),
+      white: share(blue => blue > 235),
+      // how many pixels from one stripe to the next
+      apart: (2 * long) / white.filter((w, i) => i && w !== white[i - 1]).length,
+    };
+  }
+  for (const zoom of ['all of Ohio', 'zoomed in']) {
+    const {gold, white, apart} = await line();
+    const said = `${zoom}: ${JSON.stringify({gold, white, apart})}`;
+    assert.ok(gold > 0.25 && white > 0.25, said);
+    assert.ok(gold + white > 0.7, `little is blurred. ${said}`);
+    assert.ok(apart > 7 && apart < 17, said);
+    // toward the open county, which keeps it in the middle
+    await app.county('39049');
+    await app.page.evaluate(() => {
+      document.querySelector('#zin').click();
+      document.querySelector('#zin').click();
+    });
+    await app.tap('#x');
+  }
+});
