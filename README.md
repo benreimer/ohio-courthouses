@@ -75,10 +75,11 @@ Someone may still have a backup from any version there has ever been, so the app
 **If it would, it is a new format.** Older versions refuse it and say to update, so friends have to update before they can open one.
 
 1. Copy `backupFormat2.ts` to `backupFormat3.ts`, and change it there.
-2. In `backupFormat2.ts`, leave only what one looks like and add `toFormat3`, which says the same visit the new way. It is finished now, so add its fingerprint to `FINISHED` in `backup-kinds.test.js`. The test that fails says what it is.
+2. In `backupFormat2.ts`, leave only what one looks like and add `toFormat3`, which says the same visit the new way. It is finished now, so add its fingerprint to `FINISHED` in `backup-kinds.test.js`. The test that fails shows it.
 3. In `backupKinds.ts`, add a line for the new format, give the last one before it `next: toFormat3`, and point `Entry` and `writeBackup` to the new file.
-4. In `backup.ts`, read and check what is new.
-5. Add a sample: copy the newest `.saved.json` in `tests/backups/`, put what is new in it, and run `npm run sample -- 3-normal`.
+4. In `backup.ts`, read and check what is new. If a visit says something new, name it in `backup-kinds.test.js` too.
+5. Add a sample: copy the newest `.saved.json` in `tests/backups/`, put what is new in it, and run `npm run sample -- 3-normal`. It prints what to add where.
+6. Name the new file in `RULES` in `structure.test.js`.
 
 **If it wouldn't, it is another kind of the same format.** Add a line for it in `backupKinds.ts`, and a sample.
 

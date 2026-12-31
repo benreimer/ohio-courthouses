@@ -96,12 +96,14 @@ const FINISHED = {
   'backupFormat1.ts': '2609246c40acc8f7030e9aaf7fff9aeb028664eb0cc95fc207eabd473f31c629',
 };
 test('a finished format never changes: people may still have files like it', () => {
-  const older = [...Array(FORMAT - 1)].map((_, i) => `backupFormat${i + 1}.ts`);
-  assert.deepEqual(Object.keys(FINISHED), older, HOW);
-  for (const [file, print] of Object.entries(FINISHED))
-    assert.equal(
-      fingerprint(app(file).replace(/\s+/g, '')),
-      print,
-      `${file} was changed. Put it back, and change the newest format instead. ${HOW}`,
-    );
+  const now = Object.fromEntries(
+    [...Array(FORMAT - 1)]
+      .map((_, i) => `backupFormat${i + 1}.ts`)
+      .map(f => [f, fingerprint(app(f).replace(/\s+/g, ''))]),
+  );
+  assert.deepEqual(
+    now,
+    FINISHED,
+    `Put back a format that was finished before, and change the newest one instead. One that has just been finished belongs in FINISHED. ${HOW}`,
+  );
 });
