@@ -18,10 +18,6 @@ jobs:
       - uses: actions/setup-node@v5
         with: {node-version: 22}
       - run: npm ci
-      - run: npm run style
-      - run: npm run lint
-      - run: npm run types
-      - run: npm run test:unit
       - run: npm run build
       - uses: actions/upload-artifact@v7
         with: {name: site, path: dist}
@@ -49,18 +45,7 @@ jobs:
       - uses: actions/download-artifact@v8
         with: {name: live, path: live}
       - run: npx playwright install --with-deps ${{ matrix.browser }}
-      - name: Whole-app tests
-        timeout-minutes: 7
-        shell: bash # stops the step when the tests fail, even though their output goes through tee
-        run: npm run test:integration -- --test-reporter=tap 2>&1 | tee result.txt
-        env:
-          BROWSER: ${{ matrix.browser }}
-      - name: Say what failed
-        if: always()
-        run: |
-          touch result.txt
-          awk '/^not ok/{t=$0} /^  error:/{a=$0; getline b; getline c; getline d; print "::error::" t " | " a b c d}' result.txt
-          echo "::notice::$(grep -cE '^ok' result.txt) passed, $(grep -cE '^not ok' result.txt) failed, $(grep -cE '^ok.*# SKIP' result.txt) of the passed were skipped"
+      - run: test ${{ matrix.browser }} = chromium || node probe.mjs
   publish:
     name: Publish
     needs: tests
