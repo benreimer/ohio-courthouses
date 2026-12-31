@@ -153,16 +153,17 @@ it('everything the live version has saved is still there after the update', asyn
       'Pat',
     );
     await app.$('#app2').selectOption('waze');
-    await app.trip('Central Ohio');
-    await app.tap('#keep');
-    await app.$('#ownname').fill('Spring break');
-    await app.tap('#ownok');
-    await app.see('#trip h2', 'Spring break');
+    await app.tap('#menuoff');
     await app.$('#whose').selectOption({label: 'Sam'});
     await until(
       async () => (await app.stored('settings')).find(s => s.id === 'showFriend')?.value,
       Boolean,
     );
+    await app.trip('Central Ohio');
+    await app.tap('#keep');
+    await app.$('#ownname').fill('Spring break');
+    await app.tap('#ownok');
+    await app.see('#trip h2', 'Spring break');
     return everything(app);
   });
   const app = await p.open();
