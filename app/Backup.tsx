@@ -4,6 +4,7 @@ import {PickBackup} from './PickBackup.tsx';
 import {
   backupMade,
   keptText,
+  type Kept,
   MAKING,
   NOT_MADE,
   NOT_SAVED,
@@ -17,17 +18,16 @@ import {hand} from './share.ts';
 import type {BackupActions, Finished} from './actions.ts';
 import type {BackupFile} from './backup.ts';
 
-export type BackupProps = {
-  visits: number;
-  changed: number;
-  lastBackup: string;
+export type BackupProps = Kept & {
   ready: boolean;
   me: string;
   actions: BackupActions;
 };
 export function Backup({
   visits,
+  trips,
   changed,
+  tripsLeft,
   lastBackup,
   ready,
   me,
@@ -99,12 +99,12 @@ export function Backup({
     <div id="export">
       <h2>Backup</h2>
       <p>
-        Your visits are only on this phone. A backup file holds your visits, notes and photos, so
-        keep one somewhere else. Saved trips aren't in it.
+        Your visits and saved trips are only on this phone. A backup file holds them, with your
+        notes and photos, so keep one somewhere else.
       </p>
-      <p id="kept">{keptText({visits, lastBackup, changed})}</p>
+      <p id="kept">{keptText({visits, trips, lastBackup, changed, tripsLeft})}</p>
       <div>
-        <button id="zip" disabled={!visits} onClick={() => oneAtATime(backUp)}>
+        <button id="zip" disabled={!visits && !trips} onClick={() => oneAtATime(backUp)}>
           {waiting ? 'Save backup file' : 'Back up'}
         </button>
         <PickBackup

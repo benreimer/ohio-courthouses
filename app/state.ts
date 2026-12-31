@@ -163,7 +163,7 @@ export function makeShared(store: typeof phone) {
     inTurn(async () => {
       const was = now.savedTrips.get(id);
       if (!was) return NO_TRIP;
-      const trip = {...was, ...change};
+      const trip = {...was, ...change, updatedAt: new Date().toISOString()};
       try {
         await store.saveTrip(trip);
       } catch (e) {
@@ -269,16 +269,17 @@ export function makeShared(store: typeof phone) {
           await store.settled();
           const was = now.visits;
           const had = kept;
-          const plan = planRestore(b, now.byCode, was);
+          const plan = planRestore(b, now.byCode, was, now.savedTrips);
           const back: typeof plan.spare = []; // photos the phone had lost
           for (const x of plan.spare) if (!pictureIn(await store.photo(x.photo.id))) back.push(x);
           const at = new Date().toISOString();
+          const trips = plan.trips.map(t => ({...t, updatedAt: at}));
           const changed = [...plan.take.map(([id]) => id), ...back.map(x => x.id)];
           const restored = changed.length
             ? {...now.restored, ...Object.fromEntries(changed.map(id => [id, at]))}
             : now.restored;
           const photos = [...plan.photos, ...back.map(x => x.photo)];
-          await store.applyRestore({...plan, photos}, restored);
+          await store.applyRestore({...plan, photos, trips}, restored);
           // one marked in the meantime was written after this, so it stays
           const bring = (into: State['visits'], before: State['visits']) => {
             const all = new Map(into);
@@ -293,8 +294,12 @@ export function makeShared(store: typeof phone) {
           const {open} = now;
           // the card starts over, so it looks for its photos again
           const anew = open && changed.includes(courthouse(open.id));
+          const savedTrips = trips.length
+            ? new Map([...now.savedTrips, ...trips.map(t => [t.id, t] as const)])
+            : now.savedTrips;
           set({
             visits,
+            savedTrips,
             me,
             restored,
             trouble: null,
@@ -306,8 +311,9 @@ export function makeShared(store: typeof phone) {
         }
       }),
     backedUp(at: string) {
-      set({lastBackup: at});
+      set({lastBackup: at, tripsBackup: at});
       store.setSetting('lastBackup', at);
+      store.setSetting('tripsBackup', at);
     },
 
     /* ---------- friends ---------- */

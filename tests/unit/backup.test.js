@@ -19,6 +19,7 @@ import {
   jpeg,
   late,
   me,
+  saved,
   vanWert,
   visit,
   zipped,
@@ -297,4 +298,45 @@ test('restore sums up', () => {
     restoredText({...here, back: 2, missing: 1}),
     '1 visit already here. 2 lost photos are back. 1 photo wasn’t in the file, so add it again.',
   );
+  const trips = [{}, {}];
+  assert.equal(restoredText({...here, trips}), '1 visit already here. 2 saved trips added.');
+  assert.equal(
+    restoredText({...here, trips: trips.slice(1), tripsHere: 2, missing: 1}),
+    '1 visit already here. 1 saved trip added, 2 already here. 1 photo wasn’t in the file, so add it again.',
+  );
+  const none = {...here, same: 0};
+  assert.equal(restoredText(none), 'No visits in that file.');
+  assert.equal(restoredText({...none, tripsHere: 1}), '1 saved trip already here.');
+});
+
+/* ---------- saved trips ---------- */
+const tripsFile = trips => readBackup(bytes({format: 3, owner: me, visits: [], trips}).buffer);
+const planTrips = (trips, here = []) =>
+  planRestore(tripsFile(trips), by, new Map(), new Map(here.map(t => [t.id, t])));
+test('restore adds a saved trip that is missing, and leaves one that is here as it is', () => {
+  const {updatedAt: _, ...trip} = saved();
+  assert.deepEqual(
+    planTrips([trip]).trips.map(({updatedAt, ...t}) => t),
+    [trip],
+  );
+  const mine = saved({name: 'My own name for it', from: '39041'});
+  const plan = planTrips([trip, {...trip, id: 't-ba9876543210', name: 'Fall loop'}], [mine]);
+  assert.deepEqual([plan.trips.map(t => t.name), plan.tripsHere], [['Fall loop'], 1]);
+});
+test('two saved trips never get the same name', () => {
+  const ids = ['t-ba9876543210', 't-aaaaaaaaaaaa'];
+  const names = planTrips(
+    ids.map(id => saved({id})),
+    [saved()],
+  ).trips.map(t => t.name);
+  assert.deepEqual(names, ['Spring loop (2)', 'Spring loop (3)']);
+});
+test('a damaged saved trip in a backup is skipped, and so is a list that is not one', () => {
+  assert.equal(planTrips([null, 5, saved({stops: []}), saved()]).trips.length, 1);
+  for (const odd of [undefined, null, 'all', {0: saved()}])
+    assert.deepEqual(planTrips(odd).trips, [], String(odd));
+});
+test("a friend's saved trips are not merged", () => {
+  const plan = planMerge(tripsFile([saved()]), by, 'f-0a1b2c3d');
+  assert.deepEqual(plan, {visits: {}, photos: [], missing: 0});
 });

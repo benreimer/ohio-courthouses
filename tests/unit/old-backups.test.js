@@ -32,6 +32,10 @@ for (const sample of SAMPLES) {
     assert.deepEqual(prints(plan.photos), want.photos);
     assert.equal(plan.missing, sample.missing);
     assert.equal(plan.added, want.visits.filter(v => !v.id.endsWith('-2')).length);
+    assert.deepEqual(
+      plan.trips.map(({updatedAt, ...trip}) => trip),
+      want.trips,
+    );
   });
   test(`${sample.file} is merged as a friend's in full`, () => {
     const want = wanted(sample);
@@ -50,8 +54,21 @@ for (const sample of SAMPLES) {
     assert.equal(plan.missing, sample.missing);
   });
 }
+test('a sample has every kind of saved trip: a loop, between towns, and from a spot of your own', () => {
+  const {trips, tripsHad} = wanted(SAMPLES.find(s => s.file === '3-normal.zip'));
+  const kinds = tripsHad.map(({way}) => (way ? [way.from.spot, way.to.spot] : 'loop'));
+  assert.deepEqual(kinds, ['loop', [false, false], [true, true]]);
+  assert.deepEqual(
+    trips.slice(0, 2),
+    tripsHad.slice(0, 2).map(({updatedAt, ...trip}) => trip),
+    'these come back as they were',
+  );
+  const [had, back] = [tripsHad[2].way, trips[2].way];
+  assert.notDeepEqual(back.from, had.from);
+  assert.ok(!back.line.some(p => String(p) === String(had.line[0])), 'without the way there');
+});
 test('the samples hold the hard cases', () => {
-  const visits = SAMPLES.filter(s => s.file !== '2-lost-photo.zip').map(s => wanted(s).visits);
+  const visits = SAMPLES.filter(s => !s.file.includes('lost-photo')).map(s => wanted(s).visits);
   const seconds = [...by.values()].filter(c => c.also).map(c => c.fips + '-2');
   for (const all of visits) {
     const ids = all.map(v => v.id);

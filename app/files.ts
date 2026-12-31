@@ -1,6 +1,7 @@
 // Makes the files that leave the app: a backup, and a spreadsheet. share.ts hands them over.
 import {pictureIn} from './backup.ts';
 import {writeBackup} from './backupKinds.ts';
+import {tripForBackup} from './tripBackup.ts';
 import {csv} from './spreadsheet.ts';
 import {countiesWithVisits} from './visits.ts';
 import {dayAndTime} from './dates.ts';
@@ -11,7 +12,7 @@ import type {Picture, State, ToBackUp} from './types.ts';
 import type {Finished, Lost} from './actions.ts';
 
 export async function backupFile(now: () => State): Promise<Finished> {
-  const {counties, visits, me} = now();
+  const {counties, visits, savedTrips, me, ...places} = now();
   // before anything is read. Whatever is saved while the file is being made isn't in it, so
   // it has to count as changed since
   const start = new Date();
@@ -31,7 +32,8 @@ export async function backupFile(now: () => State): Promise<Finished> {
     if (gone) lost.push({county: c.county, photos: gone});
     entries.push({...x, photos});
   }
-  const zip = makeZip(writeBackup(me, at, entries));
+  const trips = [...savedTrips.values()].map(t => tripForBackup(t, places));
+  const zip = makeZip(writeBackup(me, at, entries, trips));
   return {
     file: new File([zip], `ohio-courthouse-backup-${dayAndTime(start)}.zip`, {
       type: 'application/zip',

@@ -3,6 +3,8 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {FORMAT, KINDS, upToDate, writeBackup} from '../../app/backupKinds.ts';
+import {newSavedTrip} from '../../app/savedTrips.ts';
+import {tripForBackup} from '../../app/tripBackup.ts';
 import {countiesWithVisits, makeVisit} from '../../app/visits.ts';
 import {readZip} from '../../app/zip.ts';
 import {bytesOf, fingerprint, SAMPLES, savedFile} from '../backups/samples.js';
@@ -10,6 +12,7 @@ import {bytesOf, fingerprint, SAMPLES, savedFile} from '../backups/samples.js';
 const app = f => fs.readFileSync(new URL(`../../app/${f}`, import.meta.url), 'utf8');
 const main = new Map(JSON.parse(app('courthouses.json')).map(c => [c.fips, c]));
 const counties = JSON.parse(app('counties.json')).map(c => ({...c, ...main.get(c.fips)}));
+const towns = JSON.parse(app('towns.json'));
 const textOf = bytes => JSON.parse(new TextDecoder().decode(bytes));
 const HOW = 'README.md has the steps, under "When a backup has to change"';
 
@@ -58,7 +61,7 @@ const comparable = files =>
   );
 for (const {sample} of KINDS.filter(k => k.format === FORMAT))
   test(`a backup is still what it was when ${sample} was made`, () => {
-    const {owner, visits} = JSON.parse(bytesOf({file: savedFile({file: sample})}));
+    const {owner, visits, trips} = JSON.parse(bytesOf({file: savedFile({file: sample})}));
     const zip = readZip(new Uint8Array(bytesOf({file: sample})).buffer);
     const saved = new Map(visits.map(({id, ...v}) => [id, v]));
     const pictures = new Map(
@@ -74,6 +77,7 @@ for (const {sample} of KINDS.filter(k => k.format === FORMAT))
         ...x,
         photos: (x.v?.photoIds ?? []).map(id => ({id, bytes: pictures.get(id) ?? null})),
       })),
+      trips.map(t => tripForBackup(t, {towns, byCode: main})),
     );
     assert.deepEqual(
       comparable(now),
@@ -90,10 +94,25 @@ test('a backup holds everything a visit says', () => {
   );
 });
 
+test('a backup holds everything a saved trip says, apart from when it last changed here', () => {
+  const [from, name, places] = ['39001', 'Spring loop', []];
+  const stops = [['39001', 1, 2]];
+  const says = trip => Object.keys(newSavedTrip({trip, from, name, places})).sort();
+  const loop = says({id: 'x', name, stops, hours: [1, 2], days: 3});
+  const oneWay = says({id: 'x', name, stops, way: {}});
+  const always = ['already', 'from', 'id', 'name', 'savedAt', 'stops', 'updatedAt'];
+  assert.deepEqual(
+    [loop, oneWay],
+    [[...always, 'days', 'hours'].sort(), [...always, 'way']],
+    `A saved trip says something new, and backups leave it out until a new format has it. ${HOW}`,
+  );
+});
+
 /* ---------- the freeze ---------- */
 // Formats that are finished, by what is in their file apart from spaces and line breaks.
 const FINISHED = {
   'backupFormat1.ts': '2609246c40acc8f7030e9aaf7fff9aeb028664eb0cc95fc207eabd473f31c629',
+  'backupFormat2.ts': '33902fc99900f67d0fd347136be685596026e218254472f64863c8c75244f462',
 };
 test('a finished format never changes: people may still have files like it', () => {
   const now = Object.fromEntries(

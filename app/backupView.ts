@@ -5,14 +5,28 @@ import type {RestorePlan} from './restore.ts';
 import {timeInWords} from './dates.ts';
 import type {Lost} from './actions.ts';
 
-export function keptText(
-  {visits, lastBackup, changed}: {visits: number; lastBackup: string; changed: number},
-  now = new Date(),
-) {
-  // changed: visits altered since
-  if (!visits) return '';
+// changed: visits altered since. tripsLeft: saved trips it doesn't have as they are now
+export type Kept = {
+  visits: number;
+  trips: number;
+  lastBackup: string;
+  changed: number;
+  tripsLeft: number;
+};
+export function keptText({visits, trips, lastBackup, changed, tripsLeft}: Kept, now = new Date()) {
+  if (!visits && !trips) return '';
   if (!lastBackup) return 'No backup yet.';
-  return `Last backup ${timeInWords(lastBackup, now)}. ${changed ? `${changed === 1 ? '1 visit has' : `${changed} visits have`} changed since.` : 'Nothing has changed since.'}`;
+  const since = [
+    changed && `${changed === 1 ? '1 visit has' : `${changed} visits have`} changed since.`,
+    tripsLeft &&
+      (tripsLeft === 1
+        ? "1 saved trip isn't in it yet."
+        : `${tripsLeft} saved trips aren't in it yet.`),
+  ].filter(Boolean);
+  return [
+    `Last backup ${timeInWords(lastBackup, now)}.`,
+    ...(since.length ? since : ['Nothing has changed since.']),
+  ].join(' ');
 }
 
 /* ---------- making a file ---------- */
@@ -51,28 +65,36 @@ export const unreadable = (name: string, e: unknown) =>
   (e instanceof NewerFile
     ? `“${name}” was made by a newer version of this app. Close the app and open it again to update it, then try the file again.`
     : `“${name}” isn't a backup this app can read.`) + ' Nothing was changed.';
+type Restored = Pick<RestorePlan, 'added' | 'newer' | 'same' | 'missing'> & {
+  back?: number; // photos the phone had lost
+  trips?: readonly unknown[]; // saved trips that were added
+  tripsHere?: number;
+};
 export function restoredText({
   added,
   newer,
   same,
   missing,
   back = 0,
-}: Pick<RestorePlan, 'added' | 'newer' | 'same' | 'missing'> & {back?: number}): string {
-  // back: photos the phone had lost
-  const many = (n: number, w: string) => `${n} ${n === 1 ? 'visit' : 'visits'} ${w}`;
-  return (
-    [
-      added && many(added, 'added'),
-      newer && many(newer, 'updated'),
-      same && many(same, 'already here'),
-    ]
-      .filter(Boolean)
-      .join(', ')
-      .replace(/^$/, 'No visits in that file')
-      .concat('.') +
-    (back ? ` ${back === 1 ? '1 lost photo is' : `${back} lost photos are`} back.` : '') +
-    (missing
-      ? ` ${missing === 1 ? '1 photo wasn’t' : missing + ' photos weren’t'} in the file, so add ${missing === 1 ? 'it' : 'them'} again.`
-      : '')
-  );
+  trips = [],
+  tripsHere = 0,
+}: Restored): string {
+  const list = (parts: (string | false)[]) => parts.filter(Boolean).join(', ');
+  const visits = (n: number, w: string) => n > 0 && `${n} ${n === 1 ? 'visit' : 'visits'} ${w}`;
+  const named = (n: number) => (n === 1 ? '1 saved trip' : `${n} saved trips`);
+  const some = trips.length;
+  return [
+    list([visits(added, 'added'), visits(newer, 'updated'), visits(same, 'already here')]) ||
+      (some || tripsHere ? '' : 'No visits in that file'),
+    back && `${back === 1 ? '1 lost photo is' : `${back} lost photos are`} back`,
+    list([
+      some > 0 && `${named(some)} added`,
+      tripsHere > 0 && `${some ? tripsHere : named(tripsHere)} already here`,
+    ]),
+    missing &&
+      `${missing === 1 ? '1 photo wasn’t' : missing + ' photos weren’t'} in the file, so add ${missing === 1 ? 'it' : 'them'} again`,
+  ]
+    .filter(Boolean)
+    .map(part => `${part}.`)
+    .join(' ');
 }

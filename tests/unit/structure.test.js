@@ -22,11 +22,14 @@ const RULES = {
   'visits.ts': ['dates', 'ids', 'types'],
   'distance.ts': ['dates', 'ohio', 'types'],
   // how a backup is read. Only the formats know what one looks like, and only the list knows them
-  'backup.ts': ['backupKinds', 'dates', 'ids', 'types', 'visits', 'zip'],
-  'backupKinds.ts': ['backupFormat1', 'backupFormat2', 'types'],
+  'backup.ts': ['backupKinds', 'dates', 'ids', 'savedTrips', 'types', 'visits', 'zip'],
+  'backupKinds.ts': ['backupFormat1', 'backupFormat2', 'backupFormat3', 'types'],
   'backupFormat1.ts': ['backupFormat2', 'types'],
-  'backupFormat2.ts': ['directions', 'types'],
-  'restore.ts': ['backup', 'ids', 'types'],
+  'backupFormat2.ts': ['backupFormat3', 'types'],
+  'backupFormat3.ts': ['directions', 'types'],
+  // what of a trip is private, and stays out of a backup
+  'tripBackup.ts': ['backupKinds', 'distance', 'ohio', 'routes', 'types'],
+  'restore.ts': ['backup', 'ids', 'names', 'types'],
   'spreadsheet.ts': ['directions', 'types'],
   'names.ts': [],
   'friends.ts': ['backup', 'ids', 'names', 'types', 'visits'],

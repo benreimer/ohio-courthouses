@@ -13,3 +13,13 @@ export const shortName = (s: string, most: number) => {
 };
 export const named = <T extends {name: string}>(all: readonly T[], name: string): T | undefined =>
   all.find(x => x.name.toLowerCase() === name.toLowerCase());
+// the same name with a number, if it is taken
+export function freeName(name: string, taken: readonly {name: string}[]): string {
+  let n = 1;
+  const next = () => {
+    const end = n === 1 ? '' : ` (${n})`;
+    return shortName(name, NAME_LENGTH - end.length) + end;
+  };
+  while (named(taken, next())) n++;
+  return next();
+}

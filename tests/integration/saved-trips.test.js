@@ -1,8 +1,7 @@
 // Saved trips: keeping one under a name, finding it again, what has been visited
 // since, renaming and removing it.
 import assert from 'node:assert/strict';
-import {it, loseSignal, site, tempFile, until} from './phone.js';
-import {readBackup} from '../../app/backup.ts';
+import {it, loseSignal, site, until} from './phone.js';
 const focus = app => app.page.evaluate(() => document.activeElement.id);
 const tidy = t => t.replace(/\s+/g, ' ').trim();
 const month = new Date().toLocaleDateString('en-US', {month: 'long', year: 'numeric'});
@@ -49,7 +48,10 @@ it('an open trip can be saved under a name, and is found again under Your trips'
     'a name is filled in',
   );
   assert.equal(await focus(app), 'ownname');
-  await app.see('#ownhint', "Saved trips stay on this phone. They aren't in backups.");
+  await app.see(
+    '#ownhint',
+    /^Saved trips go in your backups\. If one starts or ends at your location or a spot on the map/,
+  );
   await app.page.keyboard.type('Spring loop');
   assert.equal(await app.$('#ownname').inputValue(), 'Spring loop', 'typing takes its place');
   await app.tap('#ownok');
@@ -65,7 +67,10 @@ it('an open trip can be saved under a name, and is found again under Your trips'
     'Spring loop 1 of 14 visited, none since you saved it Next stop: Madison County, London',
   ]);
   assert.equal(await app.$('#trips button').count(), 6, 'the pre-built ones are below');
-  await app.see('#tripsmall', "Saved trips stay on this phone. They aren't in backups.");
+  await app.see(
+    '#tripsmall',
+    /^Saved trips go in your backups\. If one starts or ends at your location or a spot on the map/,
+  );
   await reopen(app, 'Spring loop');
   await app.see('#trip h2', 'Spring loop');
   assert.equal(await app.$('#startat').inputValue(), '39097', 'from the same stop');
@@ -290,31 +295,108 @@ it('a damaged saved trip is skipped, and the rest are there', async ({phone}) =>
   await app.tap('#others');
   assert.deepEqual(await app.$('#mytrips b').allInnerTexts(), ['Spring loop']);
 });
-it('a backup is the same with or without saved trips, and restoring one leaves them alone', async ({
+it('a backup brings saved trips to a new phone, with their names and starting stops', async ({
   phone,
 }) => {
   const app = await (await phone()).open();
   await app.mark('39049');
-  const inside = async () => {
-    await app.backup();
-    const b = await app.shared();
-    const {data} = readBackup(b.buffer.slice(b.byteOffset, b.byteOffset + b.length));
-    return JSON.stringify({...data, madeAt: ''});
-  };
-  const before = await inside();
   await app.trip('Central Ohio');
   await save(app, 'Spring loop');
-  assert.equal(await inside(), before);
+  await app.$('#startat').selectOption('39097');
+  await until(async () => (await kept(app)).map(t => t.from), ['39097']);
+  const stops = await app.stops();
+  const [had] = await kept(app);
+  const file = await app.backup();
+  await app.see('#kept', /Nothing has changed since\.$/);
+
+  const next = await (await phone()).open();
+  await next.give('#old', file);
+  await next.tap('#ismine');
+  await next.see('#told', '1 visit added. 1 saved trip added.');
+  await next.tap('#menuoff');
+  assert.deepEqual(await list(next), [
+    'Spring loop 1 of 14 visited, none since you saved it Next stop: Madison County, London',
+  ]);
+  await reopen(next, 'Spring loop');
+  await next.see('#trip h2', 'Spring loop');
+  assert.equal(await next.$('#startat').inputValue(), '39097');
+  assert.deepEqual(await next.stops(), stops);
+  const [got] = await kept(next);
+  assert.deepEqual({...got, updatedAt: ''}, {...had, updatedAt: ''});
+
+  // the same file once more, after a change of its own
+  await next.tap('#retitle');
+  await next.$('#ownname').fill('Fall loop');
+  await next.tap('#ownok');
+  await next.see('#trip h2', 'Fall loop');
+  await next.give('#old', file);
+  await next.see('#told', '1 visit already here. 1 saved trip already here.');
+  await next.tap('#menuoff');
+  await next.see('#trip h2', 'Fall loop');
+  assert.equal((await kept(next)).length, 1);
+});
+it('with a saved trip and no visits yet, there is something to back up', async ({phone}) => {
+  const p = await phone();
+  let app = await p.open();
   await app.tap('#menuon');
-  await app.see('#export', /Saved trips aren't in it\./);
-  await app.give(
-    '#old',
-    tempFile('visited.json', {visits: [{fips: '39097', visitedOn: '2026-01-05'}]}),
-  );
-  await app.see('#told', /added/);
-  assert.equal((await kept(app)).length, 1);
+  assert.equal(await app.$('#zip').isDisabled(), true, 'nothing yet');
+  await app.trip('Central Ohio');
+  await save(app, 'Spring loop');
+  await app.tap('#menuon');
+  await app.see('#kept', 'No backup yet.');
+  assert.equal(await app.$('#csv').isDisabled(), true, 'a spreadsheet only has visits');
+  const file = await app.backup();
+  await app.see('#kept', /Nothing has changed since\.$/);
   await app.tap('#menuoff');
-  await app.see('#tripdone', /^2 of 14 visited/);
+  await app.tap('#retitle');
+  await app.$('#ownname').fill('Fall loop');
+  await app.tap('#ownok');
+  await app.see('#trip h2', 'Fall loop');
+  await app.close();
+  app = await p.open();
+  await app.tap('#menuon');
+  await app.see('#kept', /1 saved trip isn't in it yet\.$/);
+
+  const next = await (await phone()).open();
+  await next.give('#old', file);
+  await next.tap('#ismine');
+  await next.see('#told', '1 saved trip added.');
+  await next.count(0);
+});
+it("a friend's file brings their visits, not their saved trips", async ({phone}) => {
+  const theirs = await (await phone()).open();
+  await theirs.mark('39049');
+  await theirs.trip('Central Ohio');
+  await save(theirs, 'Spring loop');
+  const file = await theirs.backup();
+  const app = await (await phone()).open();
+  assert.equal(await app.merge(file, 'Sam'), "Merged Sam's file: 1 visit.");
+  assert.deepEqual(await kept(app), []);
+  await app.see('#friends', /It holds your notes, photos and saved trips, but not/);
+  await app.tap('#menuoff');
+  assert.deepEqual(await list(app), []);
+});
+it('visits and saved trips come back together, or not at all when the phone is full', async ({
+  phone,
+}) => {
+  const first = await (await phone()).open();
+  await first.mark('39049');
+  await first.trip('Central Ohio');
+  await save(first, 'Spring loop');
+  const file = await first.backup();
+  const app = await (await phone()).open();
+  await fill(app);
+  await app.give('#old', file);
+  await app.tap('#ismine');
+  await app.see('#told', /out of storage, so nothing was restored/);
+  assert.deepEqual([await app.stored('visits'), await kept(app)], [[], []]);
+  await app.count(0);
+  await app.page.evaluate(() => {
+    IDBObjectStore.prototype.put = self.realPut;
+  });
+  await app.give('#old', file);
+  await app.tap('#ismine');
+  await app.see('#told', '1 visit added. 1 saved trip added.');
 });
 it('the Menu says where saved trips are, and they open even if the pre-built ones did not load', async ({
   phone,

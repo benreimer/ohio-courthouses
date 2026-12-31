@@ -4,7 +4,8 @@ import {countyIn, courthouse, isOwnerId, isPhotoId, secondBuilding, type PlaceId
 import {isStamp, okDate} from './dates.ts';
 import {makeVisit} from './visits.ts';
 import {FORMAT, upToDate, type Entry} from './backupKinds.ts';
-import type {Codes, County, Photo, Unchecked, Visit} from './types.ts';
+import {cleanSavedTrips} from './savedTrips.ts';
+import type {Codes, County, Photo, SavedTrip, Unchecked, Visit} from './types.ts';
 import {readZip} from './zip.ts';
 
 /* ---------- opening it ---------- */
@@ -12,7 +13,7 @@ import {readZip} from './zip.ts';
 // this one.
 export class NewerFile extends Error {}
 export type BackupFile = {
-  data: {format?: unknown; owner?: unknown; visits: (object | null)[]};
+  data: {format?: unknown; owner?: unknown; visits: (object | null)[]; trips?: unknown};
   zip: Map<string, Uint8Array<ArrayBuffer>> | null; // null: a text file, which holds no photos
   owner: string;
 };
@@ -87,6 +88,12 @@ function readPhotos(said: unknown, zip: Zip): Pick<ReadVisit, 'listed' | 'photos
   }
   return {listed, photos, missing: named.length - photos.length};
 }
+
+// The saved trips in a backup that make sense, for restore. A friend's stay theirs. There are none
+// before format 3.
+export const readTrips = ({data: {trips}}: Pick<BackupFile, 'data'>, by: Codes): SavedTrip[] => [
+  ...cleanSavedTrips(Array.isArray(trips) ? trips : [], by).values(),
+];
 
 // The same visit on a phone that already has some of its photos. One that is missing from the file
 // was lost on the phone that made it, not deleted, so the one that is here stays.

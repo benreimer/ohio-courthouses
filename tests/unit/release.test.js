@@ -160,8 +160,16 @@ test('nothing private is here: backup files', () => {
   );
 });
 test('nothing private is here: tests only use public places as a location', () => {
-  // Statehouse, Delaware, Cleveland, Findlay
-  const allowed = ['39.9612,-82.9988', '40.3,-83.07', '41.4993,-81.6944', '41.04,-83.65'];
+  // Statehouse, Delaware, Cleveland, Findlay, and the towns and courthouses in the app
+  const list = f => JSON.parse(fs.readFileSync(path.join(app, f), 'utf8'));
+  const allowed = [
+    '39.9612,-82.9988',
+    '40.3,-83.07',
+    '41.4993,-81.6944',
+    '41.04,-83.65',
+    ...list('towns.json').map(([, lat, lng]) => `${lat},${lng}`),
+    ...list('courthouses.json').map(c => c.main.at.join()),
+  ];
   for (const [f, t] of texts.filter(([f]) => f.startsWith('tests')))
     for (const m of t.matchAll(/\b(3[89]|4[0-2])\.(\d{2,})\D{1,20}-(8[0-5]\.\d{2,})/g))
       assert.ok(

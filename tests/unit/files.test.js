@@ -2,10 +2,11 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {fakeDb} from './fake-db.js';
-import {counties, early, jpeg, plainFile, visit} from './made-up.js';
+import {counties, early, jpeg, loop, plainFile, visit} from './made-up.js';
 // before storage is loaded, because backupFile reads photos from it
 globalThis.indexedDB = fakeDb().indexedDB;
-const {shared} = await import('../../app/state.ts');
+const {makeShared, shared} = await import('../../app/state.ts');
+const store = await import('../../app/store.ts');
 const {backupFile, spreadsheetFile} = await import('../../app/files.ts');
 const {readBackup} = await import('../../app/backup.ts');
 const {notKept} = await import('../../app/visits.ts');
@@ -130,6 +131,18 @@ test('a backup asked for while a restore is being written has what was restored'
   assert.ok((await codes(file)).includes('39041'), 'it is in the file');
   shared.backedUp(at);
   assert.equal(left(), 0);
+});
+test('a backup holds the saved trips, and can hold nothing else', async () => {
+  const {data} = readBackup(await (await backupFile(shared.get)).file.arrayBuffer());
+  assert.deepEqual(data.trips, [], 'none yet');
+  const s = makeShared(store);
+  s.setPlaces(counties, [], [loop]);
+  s.openTrip(loop.id);
+  assert.equal(await s.saveTrip('Spring loop'), '');
+  const only = readBackup(await (await backupFile(s.get)).file.arrayBuffer());
+  assert.deepEqual(only.data.visits, []);
+  const [{updatedAt: _, ...own}] = s.get().savedTrips.values();
+  assert.deepEqual(only.data.trips, [own]);
 });
 test('the spreadsheet has a line for each visit', async () => {
   assert.equal((await spreadsheetFile(shared.get()).text()).trim().split('\r\n').length, 4);

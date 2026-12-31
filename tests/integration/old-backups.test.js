@@ -35,6 +35,12 @@ const kept = async app => ({
   photos: await app.stored('photos'),
 });
 
+// the saved trips, apart from when each last changed on this phone
+const tripsOf = async app =>
+  (await app.stored('settings'))
+    .filter(s => s.id.startsWith('t-'))
+    .map(({value: {updatedAt, ...trip}}) => trip);
+
 for (const sample of SAMPLES)
   it(`a backup from ${sample.madeBy} (${sample.file}) comes back in full on a new phone`, async ({
     phone,
@@ -43,6 +49,8 @@ for (const sample of SAMPLES)
     const app = await (await phone()).open();
     const said = await restore(app, fileOf(sample));
     assert.match(said, new RegExp(`^${counted(want.visits)} visits added\\.`));
+    if (want.trips.length) assert.match(said, / 3 saved trips added\./);
+    else assert.doesNotMatch(said, /trip/);
     if (sample.missing) assert.match(said, new RegExp(`${sample.missing} photos weren’t in the`));
     else assert.doesNotMatch(said, /photo/);
     await app.count(counted(want.visits));
@@ -50,6 +58,15 @@ for (const sample of SAMPLES)
     assert.deepEqual(asSaved(got.visits, want), want.visits);
     assert.deepEqual(got.photos.map(p => p.id).sort(), Object.keys(want.photos).sort());
     for (const p of got.photos) assert.deepEqual(p.start, [0xff, 0xd8]);
+    assert.deepEqual(await tripsOf(app), want.trips);
+    if (!want.trips.length) return;
+    // and each one opens
+    for (const {name, stops} of want.trips) {
+      await app.tap('#plan');
+      await app.$('#mytrips button').filter({hasText: name}).tap();
+      await app.see('#trip h2', name);
+      assert.equal((await app.stops()).length, stops.length);
+    }
   });
 
 /* ---------- the version people have now ---------- */
@@ -105,8 +122,14 @@ it('a backup from this version comes back in full in the live one, or is refused
   await inLive(phone, async live => {
     const said = await restore(live, file);
     // a new format on purpose: friends have to update before they can open it
-    if (/was made by a newer version/.test(said))
-      return assert.deepEqual(await live.stored('visits'), []);
+    if (/was made by a newer version/.test(said)) {
+      assert.match(said, /Close the app and open it again to update it.* Nothing was changed\.$/);
+      await live.give('#pal', file);
+      await live.see('#met', /was made by a newer version/);
+      for (const store of ['visits', 'photos', 'friends'])
+        assert.deepEqual(await live.stored(store), []);
+      return assert.deepEqual(await tripsOf(live), []);
+    }
     // anything the live version doesn't keep means this needs a new format
     assert.deepEqual(await kept(live), had);
   });
@@ -163,4 +186,11 @@ it('everything the live version has saved is still there after the update', asyn
   );
   assert.equal(await app.$('#app2').inputValue(), 'waze');
   assert.deepEqual(await everything(app), before);
+  // and the first backup after it has the trip that was saved before
+  await app.see('#kept', 'No backup yet.');
+  const file = await app.backup();
+  await app.see('#kept', /Nothing has changed since\.$/);
+  const next = await (await phone()).open();
+  assert.match(await restore(next, file), /^87 visits added\. 1 saved trip added\./);
+  assert.deepEqual(await tripsOf(next), await tripsOf(app));
 });

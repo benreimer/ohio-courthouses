@@ -81,6 +81,7 @@ export const saved = o => ({
   name: 'Spring loop',
   from: '39001',
   savedAt: '2026-01-05T15:00:00.000Z',
+  updatedAt: '2026-01-05T15:00:00.000Z',
   already: [],
   ...o,
 });

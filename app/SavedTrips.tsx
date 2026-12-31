@@ -7,7 +7,7 @@ import {named} from './names.ts';
 import {
   nameTaken,
   newestFirst,
-  ONLY_HERE,
+  IN_BACKUPS,
   progress,
   removedTrip,
   suggestName,
@@ -47,7 +47,7 @@ export const YourTrips = ({savedTrips, places, ready, onOpen}: YourTripsProps) =
       })}
     </ul>
     <p id="tripsmall" className="small">
-      {ONLY_HERE}
+      {IN_BACKUPS}
     </p>
   </section>
 );
@@ -87,7 +87,7 @@ export function KeepTrip({trip, own, done, savedTrips, ready, say, actions}: Kee
       <NameForm
         id="own"
         ask={own ? 'New name' : 'Name this trip'}
-        hint={own ? '' : ONLY_HERE}
+        hint={own ? '' : IN_BACKUPS}
         go="Save"
         placeholder="Trip name"
         first={own ? own.name : suggestName(trip, others)}

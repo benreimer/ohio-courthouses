@@ -39,6 +39,7 @@ const SETTINGS: {[K in keyof SavedSettings]: Setting<SavedSettings[K]>} = {
   },
   mapsApp: {first: () => (isApple() ? 'apple' : 'google'), read: only(isMapsApp)},
   lastBackup: {first: () => '', read: only(isStamp)},
+  tripsBackup: {first: () => '', read: only(isStamp)},
   me: {first: () => '', read: only(isOwnerId)},
   restored: {first: () => ({}), read: moments},
 };

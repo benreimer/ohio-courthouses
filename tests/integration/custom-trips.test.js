@@ -45,9 +45,10 @@ const service = () => {
     });
   };
 };
-const towns = JSON.parse(fs.readFileSync(new URL('../../app/towns.json', import.meta.url)));
+const appFile = f => JSON.parse(fs.readFileSync(new URL(`../../app/${f}`, import.meta.url)));
+const [towns, courthouses] = ['towns.json', 'courthouses.json'].map(appFile);
 const ohio = chart(
-  JSON.parse(fs.readFileSync(new URL('../../app/counties.json', import.meta.url))).map(c => ({
+  appFile('counties.json').map(c => ({
     ...c,
     main: {at: [0, 0]},
   })),
@@ -59,6 +60,7 @@ const wait = (app, on) =>
   }, on);
 const go = app => app.page.evaluate(() => self.roadGo());
 const town = name => towns.find(t => t[0] === name).slice(1);
+const courthouse = fips => courthouses.find(c => c.fips === fips).main.at;
 const here = {permissions: ['geolocation'], geolocation: statehouse};
 async function start(phone, options) {
   const p = await phone(options);
@@ -570,19 +572,19 @@ it('it can lead out of Ohio, and the map marks the end where it leaves', async (
   assert.deepEqual(seen.inside, [true, true]);
   assert.ok(seen.away < 1.5, `B is ${seen.away} pixels from where the road leaves`);
 });
-it('a backup never says where a trip starts or ends', async ({phone}) => {
-  const {app} = await start(phone, here);
+it('a backup never says where you start: only the closest town, and nothing of the way there', async ({
+  phone,
+}) => {
+  const {app} = await start(phone, {
+    ...here,
+    // a made-up spot, away from every town and courthouse
+    geolocation: {latitude: 40.1, longitude: -82.7, accuracy: 12},
+  });
   await app.mark('39049');
-  const inside = async () => {
-    await app.backup();
-    const b = await app.shared();
-    const {data} = readBackup(b.buffer.slice(b.byteOffset, b.byteOffset + b.length));
-    return JSON.stringify({...data, madeAt: ''});
-  };
-  const before = await inside();
   await plan(app);
   await app.tap('#fromme');
-  await until(() => app.$('#fromtown').inputValue(), 'Near Columbus');
+  const near = await until(() => app.$('#fromtown').inputValue(), Boolean);
+  const closest = near.replace('Near ', '');
   await pick(app, 'to', 'cleveland');
   await app.tap('#look');
   await app.see('#wayfound', /courthouses/);
@@ -591,7 +593,33 @@ it('a backup never says where a trip starts or ends', async ({phone}) => {
   await app.tap('#keep');
   await app.tap('#ownok');
   await app.see('#tripsaid', /^Saved\./);
-  assert.equal(await inside(), before);
+  const had = await app.stops();
+  const file = await app.backup();
+  const b = await app.shared();
+  const {data} = readBackup(b.buffer.slice(b.byteOffset, b.byteOffset + b.length));
+  const [{way, stops}] = data.trips;
+  const [lat, lng] = town(closest);
+  assert.deepEqual(way.from, {lat, lng, town: closest, spot: true});
+  assert.deepEqual(way.line[0], [lat, lng]);
+  assert.deepEqual(way.line[1], courthouse(stops[0][0]));
+  assert.deepEqual([way.first[0] % 5, way.first[1] % 5], [0, 0]);
+  const text = b.toString('latin1');
+  assert.doesNotMatch(text, /40\.1,\s+-82\.7\b/);
+  assert.doesNotMatch(text, /"(route|custom|near)"/, 'nor what else the phone remembers');
+
+  // and on a new phone it is the same trip, from that town
+  const next = await (await phone()).open();
+  await next.give('#old', file);
+  await next.tap('#ismine');
+  await next.see('#told', '1 visit added. 1 saved trip added.');
+  await next.tap('#menuoff');
+  await next.tap('#plan');
+  await next.$('#mytrips button').tap();
+  await next.see('#tripsum', new RegExp(`^${had.length} stops · `));
+  assert.deepEqual(await next.stops(), had);
+  assert.deepEqual(await marks(next), ['A', 'B']);
+  await next.tap('#trip summary');
+  await next.see('#trip details', /If this trip came back from a backup, your own start/);
 });
 it('it fits a small phone, in dark mode too, with the longest names, and everything to tap is big enough', async ({
   phone,

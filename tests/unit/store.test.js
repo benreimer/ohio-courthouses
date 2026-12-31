@@ -78,6 +78,7 @@ test('when the phone is full nothing is half saved, and it is not tried twice', 
       take: [['39005', visit('2026-01-02')]],
       photos: [pic('p-toobig')],
       drop: [],
+      trips: [saved()],
     }),
     full,
   );
@@ -117,7 +118,9 @@ test('a restore is written in one go', async () => {
     ],
     photos: [pic('p-new111')],
     drop: ['p-old111'],
+    trips: [saved()],
   });
+  assert.deepEqual((await store.loadAll()).savedTrips, [saved()]);
   assert.deepEqual(
     db.rows('visits').map(v => [v.id, v.visitedOn]),
     [

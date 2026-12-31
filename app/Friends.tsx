@@ -163,8 +163,8 @@ export function Friends({
         {met}
       </p>
       <p>
-        To share yours, tap Back up and send them the file. It holds your notes and photos, but not
-        your friends' visits or your location.
+        To share yours, tap Back up and send them the file. It holds your notes, photos and saved
+        trips, but not your friends' visits or your exact location.
       </p>
     </div>
   );

@@ -113,15 +113,17 @@ export function saveVisit(
   queue = job.catch(() => {});
   return job;
 }
+const tripRow = (trip: SavedTrip) => ({id: trip.id, value: trip});
 // with the moments the visits were restored, so the phone never has one without the other
 export const applyRestore = (
-  {take, photos, drop}: Pick<RestorePlan, 'take' | 'photos' | 'drop'>,
+  {take, photos, drop, trips}: Pick<RestorePlan, 'take' | 'photos' | 'drop' | 'trips'>,
   restored: SavedSettings['restored'],
 ) =>
   write(['visits', 'photos', 'settings'], (vs, ps, ss) => {
     for (const [id, v] of take) vs.put(visitRow(id, v));
     for (const p of photos) ps.put(p);
     for (const id of drop) ps.delete(id);
+    for (const trip of trips) ss.put(tripRow(trip));
     if (take.length || photos.length)
       ss.put({id: 'restored' satisfies keyof SavedSettings, value: restored});
   });
@@ -136,8 +138,7 @@ export const removeFriend = (friend: Friend) =>
     fs.delete(friend.id);
     for (const v of Object.values(friend.visits)) for (const id of v.photoIds) ps.delete(id);
   });
-export const saveTrip = (trip: SavedTrip) =>
-  write(['settings'], s => s.put({id: trip.id, value: trip}));
+export const saveTrip = (trip: SavedTrip) => write(['settings'], s => s.put(tripRow(trip)));
 export const removeTrip = (id: TripId) => write(['settings'], s => s.delete(id));
 // losing a setting isn't worth a message
 export const setSetting = <K extends keyof SavedSettings>(id: K, value: SavedSettings[K]) =>

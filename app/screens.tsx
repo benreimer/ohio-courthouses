@@ -27,8 +27,9 @@ import {searchOf} from './showing.ts';
 import {shrink} from './photos.ts';
 import {troubleHere} from './cardView.ts';
 import {notKept} from './visits.ts';
+import {tripsNotKept} from './savedTrips.ts';
 import {courthouse, secondBuilding, type CountyCode} from './ids.ts';
-import {AROUND} from './ohio.ts';
+import {withCities} from './ohio.ts';
 import {settled} from './store.ts';
 import {updates} from './updates.ts';
 import {backupFile, spreadsheetFile} from './files.ts';
@@ -113,8 +114,6 @@ function TallyPart() {
     </>
   );
 }
-// a custom trip can start or end outside Ohio
-const withCities = (towns: State['towns']) => [...towns, ...AROUND];
 const mapActions: MapActions = {
   open: id => shared.openCounty(id, 'map'),
   startAt(spot) {
@@ -216,10 +215,14 @@ function MenuPart() {
     () => notKept({visits, restored, lastBackup}),
     [visits, restored, lastBackup],
   );
+  const savedTrips = useShared('savedTrips');
+  const tripsBackup = useShared('tripsBackup');
   return (
     <Menu
       visits={visits.size}
+      trips={savedTrips.size}
       changed={changed}
+      tripsLeft={tripsNotKept({savedTrips, tripsBackup})}
       lastBackup={lastBackup}
       ready={useShared('ready')}
       me={useShared('me')}

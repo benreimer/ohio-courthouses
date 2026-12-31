@@ -89,6 +89,7 @@ export type SavedTrip = Trip & {
   id: TripId;
   from: CountyCode;
   savedAt: string;
+  updatedAt: string; // when it last changed on this phone, which is no use in a backup
   already: CountyCode[];
 };
 // id: any trip, pre-built, saved or custom. from: the stop it starts at
@@ -104,6 +105,7 @@ export type SavedSettings = {
   showFriend: FriendId | 'mine' | '';
   mapsApp: MapsApp; // which app Directions opens
   lastBackup: string; // the moment it is from
+  tripsBackup: string; // the same, for the last one with the saved trips in it. Since 1.6.0
   me: string; // a random id that marks this phone's backups, so a friend's app knows whose they are
   // the moment a backup file last put a visit here. Its own date stays as old as the file says
   restored: Readonly<Record<PlaceId, string>>;
@@ -126,7 +128,15 @@ export type Open = {id: CountyCode; from: 'list' | 'map'; n: number};
 export type State = Readonly<
   Pick<
     SavedSettings,
-    'goal' | 'showFriend' | 'mapsApp' | 'lastBackup' | 'me' | 'restored' | 'route' | 'custom'
+    | 'goal'
+    | 'showFriend'
+    | 'mapsApp'
+    | 'lastBackup'
+    | 'tripsBackup'
+    | 'me'
+    | 'restored'
+    | 'route'
+    | 'custom'
   > & {
     counties: readonly County[];
     byCode: Codes;

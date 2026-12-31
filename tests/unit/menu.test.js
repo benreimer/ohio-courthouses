@@ -71,12 +71,22 @@ test('the friends list is in name order, and second buildings are not counted', 
 });
 test('what is said about the last backup', () => {
   const say = o =>
-    keptText({visits: 3, lastBackup: sam.mergedAt, changed: 0, ...o}, now).replace(/\s/g, ' ');
+    keptText(
+      {visits: 3, trips: 0, lastBackup: sam.mergedAt, changed: 0, tripsLeft: 0, ...o},
+      now,
+    ).replace(/\s/g, ' ');
   assert.equal(say({visits: 0}), '');
+  assert.equal(say({visits: 0, trips: 1, lastBackup: ''}), 'No backup yet.');
   assert.equal(say({lastBackup: ''}), 'No backup yet.');
   assert.equal(say({}), 'Last backup today at 9:05 AM. Nothing has changed since.');
   assert.equal(say({changed: 1}), 'Last backup today at 9:05 AM. 1 visit has changed since.');
   assert.equal(say({changed: 2}), 'Last backup today at 9:05 AM. 2 visits have changed since.');
+  const last = 'Last backup today at 9:05 AM.';
+  assert.equal(say({trips: 1, tripsLeft: 1}), `${last} 1 saved trip isn't in it yet.`);
+  assert.equal(
+    say({trips: 3, tripsLeft: 2, changed: 1}),
+    `${last} 1 visit has changed since. 2 saved trips aren't in it yet.`,
+  );
 });
 
 const real = Object.getOwnPropertyDescriptor(globalThis, 'navigator');

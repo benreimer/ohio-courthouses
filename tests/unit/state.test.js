@@ -3,7 +3,20 @@
 import {test, beforeEach} from 'node:test';
 import assert from 'node:assert/strict';
 import {fakeDb} from './fake-db.js';
-import {counties, early, file, jpeg, late, loop, me, plainFile, saved, visit} from './made-up.js';
+import {readBackup} from '../../app/backup.ts';
+import {
+  bytes,
+  counties,
+  early,
+  file,
+  jpeg,
+  late,
+  loop,
+  me,
+  plainFile,
+  saved,
+  visit,
+} from './made-up.js';
 const load = () => import('../../app/state.ts');
 let db;
 let store;
@@ -649,6 +662,7 @@ test('choices are kept on the phone', async () => {
     ['goal', 'all'],
     ['mapsApp', 'waze'],
     ['lastBackup', late],
+    ['tripsBackup', late],
   ]);
 });
 test('the starting point is put right at once, and written once the slider stops', async () => {
@@ -973,6 +987,8 @@ const again = async () => {
   return s;
 };
 const onPhone = async () => (await store.loadAll()).savedTrips;
+// when each one last changed is different every time
+const apart = all => all.map(({updatedAt, ...trip}) => trip);
 test('saving the open trip: it is there once the phone has it, and is the one that is open', async () => {
   const s = await withTrips([], {visits: [['39161', visit('2026-01-02')]]});
   s.openTrip(loop.id);
@@ -1027,6 +1043,79 @@ test('the trip that was open when Save was tapped is the one that is saved, and 
   assert.equal(await s.saveTrip('Nothing open'), GONE);
   assert.equal(s.get().savedTrips.size, 1);
 });
+const tripsFile = (trips, visits = []) =>
+  readBackup(bytes({format: 3, owner: me, visits, trips}).buffer);
+test('restore brings saved trips back, and one that is here stays as it is', async () => {
+  const {tripsNotKept} = await import('../../app/savedTrips.ts');
+  const s = await withTrips([spring]);
+  s.openTrip(spring.id);
+  s.backedUp(new Date().toISOString());
+  await wait(2);
+  const b = tripsFile([{...spring, name: 'Old name'}, fall]);
+  assert.equal(await s.restore(b), '1 saved trip added, 1 already here.');
+  assert.deepEqual(
+    mine(s).map(t => [t.name, t.from]),
+    [
+      ['Spring loop', '39001'],
+      ['Fall loop', '39041'],
+    ],
+  );
+  assert.equal(now(s).id, spring.id, 'the open trip stays open');
+  assert.equal(tripsNotKept(s.get()), 1, 'the last backup does not have the one that was added');
+  assert.deepEqual(mine(await again()), mine(s), 'and after closing the app');
+  assert.equal(await s.restore(b), '2 saved trips already here.', 'twice does no harm');
+  assert.equal(mine(s).length, 2);
+});
+test('visits, photos and saved trips are restored together, or not at all', async () => {
+  const s = await withTrips([spring]);
+  const b = tripsFile([fall], [{fips: '39161', visitedOn: '2026-01-03'}]);
+  db.full = fall.id;
+  assert.match(await s.restore(b), /out of storage, so nothing was restored/);
+  assert.deepEqual([mine(s), s.get().visits.size], [[spring], 0]);
+  assert.deepEqual([await onPhone(), db.rows('visits')], [[spring], []]);
+  db.full = null;
+  assert.equal(await s.restore(b), '1 visit added. 1 saved trip added.');
+});
+test('a trip that is saved while a restore is being written is kept, under a name of its own', async () => {
+  const s = await withTrips();
+  s.openTrip(loop.id);
+  const [said, why] = await Promise.all([
+    s.restore(tripsFile([spring])),
+    s.saveTrip('Another loop'),
+  ]);
+  assert.deepEqual([said, why], ['1 saved trip added.', '']);
+  assert.deepEqual(
+    mine(s)
+      .map(t => t.name)
+      .sort(),
+    ['Another loop', 'Spring loop'],
+  );
+  assert.equal((await onPhone()).length, 2);
+});
+test('a saved trip counts as not backed up until a backup has it as it is now', async () => {
+  const {tripsNotKept} = await import('../../app/savedTrips.ts');
+  const left = s => tripsNotKept(s.get());
+  // a backup from before 1.6.0 had no trips in it
+  const s = await withTrips([spring], {settings: {me, lastBackup: late}});
+  assert.equal(left(s), 1);
+  const backUp = async () => {
+    await wait(5);
+    s.backedUp(new Date().toISOString());
+    await wait(30);
+  };
+  await backUp();
+  assert.equal(left(s), 0);
+  assert.equal(left(await again()), 0, 'also after closing the app');
+  assert.equal(await s.renameTrip(spring.id, 'Summer loop'), '');
+  assert.equal(left(s), 1, 'renamed');
+  await backUp();
+  s.openTrip(spring.id);
+  s.startTripAt('39041');
+  await wait(30);
+  assert.equal(left(s), 1, 'another first stop');
+  await backUp();
+  assert.equal(left(s), 0);
+});
 test('near me, another trip or closing it no longer loses a saved trip', async () => {
   const s = await withTrips([spring, fall]);
   s.openTrip(fall.id);
@@ -1050,12 +1139,16 @@ test('a new starting stop is saved with its trip, and leaves the others alone', 
   s.startTripAt('39161');
   assert.equal(now(s).from, '39161', 'at once');
   await wait(30);
-  assert.deepEqual(mine(s), [{...spring, from: '39161'}, fall]);
-  assert.deepEqual(await onPhone(), [{...spring, from: '39161'}, fall]);
+  assert.deepEqual(apart(mine(s)), apart([{...spring, from: '39161'}, fall]));
+  assert.deepEqual(await onPhone(), mine(s));
   s.openTrip(loop.id);
   s.startTripAt('39041');
   await wait(30);
-  assert.deepEqual(mine(s), [{...spring, from: '39161'}, fall], "a pre-built trip isn't anyone's");
+  assert.deepEqual(
+    apart(mine(s)),
+    apart([{...spring, from: '39161'}, fall]),
+    "a pre-built trip isn't anyone's",
+  );
   db.full = fall.id;
   s.openTrip(fall.id);
   s.startTripAt('39001');
@@ -1066,7 +1159,8 @@ test('a new starting stop is saved with its trip, and leaves the others alone', 
 test('renaming a saved trip', async () => {
   const s = await withTrips([spring, fall]);
   assert.equal(await s.renameTrip(spring.id, 'Summer loop'), '');
-  assert.deepEqual(await onPhone(), [{...spring, name: 'Summer loop'}, fall]);
+  assert.deepEqual(apart(await onPhone()), apart([{...spring, name: 'Summer loop'}, fall]));
+  assert.equal(mine(s)[1].updatedAt, fall.updatedAt, 'only the one that changed');
   assert.deepEqual(mine(s), await onPhone());
   db.full = fall.id;
   assert.equal(await s.renameTrip(fall.id, 'Winter loop'), full);
@@ -1080,7 +1174,10 @@ test('a rename and a new start at the same moment are both kept', async () => {
   s.startTripAt('39161');
   await job;
   await wait(30);
-  assert.deepEqual(await onPhone(), [{...spring, name: 'Summer loop', from: '39161'}]);
+  assert.deepEqual(
+    apart(await onPhone()),
+    apart([{...spring, name: 'Summer loop', from: '39161'}]),
+  );
 });
 test('removing a saved trip leaves visits and the other trips alone', async () => {
   const s = await withTrips([spring, fall], {visits: [['39001', visit('2026-01-06')]]});

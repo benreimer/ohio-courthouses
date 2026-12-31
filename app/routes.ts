@@ -17,8 +17,8 @@ export type OnTheWay = Place & {off: number; mile: number};
 /* ---------- its ends ---------- */
 export const townEnd = ([town, lat, lng]: Town): End => ({lat, lng, town, spot: false});
 export function spotEnd(towns: readonly Town[], {lat, lng}: {lat: number; lng: number}): End {
-  const [town, away] = closestTown(towns, lat, lng);
-  return {lat, lng, town: away <= NAMED_WITHIN ? town : '', spot: true};
+  const best = closestTown(towns, lat, lng);
+  return {lat, lng, town: best && best.away <= NAMED_WITHIN ? best.town[0] : '', spot: true};
 }
 export const samePlace = (a: End | null, b: End | null) => a?.lat === b?.lat && a?.lng === b?.lng;
 export type Ends = Pick<Route, 'from' | 'to'>;
@@ -54,6 +54,16 @@ export function alongRoad({line, miles}: Pick<Road, 'line' | 'miles'>, at: Point
     gone += part.long;
   }
   return {off: best.off, mile: gone ? (best.gone / gone) * miles : 0};
+}
+// The rest of a road from where it passes a place. If it goes there and back, from the way back.
+export function roadFrom(line: readonly Point[], at: Point): Point[] {
+  const place = flat(at);
+  let [closest, next] = [Infinity, line.length];
+  for (let i = 1; i < line.length; i++) {
+    const {off} = toPart(place(line[i - 1]!), place(line[i]!));
+    if (off <= closest) [closest, next] = [off, i];
+  }
+  return [at, ...line.slice(next)];
 }
 export const onTheWay = (
   {road, miles, unseen}: Pick<Route, 'road' | 'miles' | 'unseen'>,

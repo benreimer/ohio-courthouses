@@ -6,6 +6,16 @@ export const SHOWN = 5;
 export type Change = {version: string; date: string; notes: string[]};
 export const CHANGES: Change[] = [
   {
+    version: '1.6.0',
+    date: '2026-12-31',
+    notes: [
+      'Backups hold your saved trips too, and Restore brings them back.',
+      'If a trip starts or ends at your location, the backup only names the closest town.',
+      'The Menu says when a saved trip isn’t in your last backup.',
+      'A friend has to update the app before they can open a backup you make with this version.',
+    ],
+  },
+  {
     version: '1.5.0',
     date: '2026-12-31',
     notes: [

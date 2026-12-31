@@ -9,6 +9,7 @@ export const OHIO: {counties: number; lat: Range; lng: Range} = {
   lng: [-90, -75],
 };
 // The bigger cities around it, where a drive through Ohio may start or end
+export const withCities = (towns: readonly Town[]): Town[] => [...towns, ...AROUND];
 export const AROUND: readonly Town[] = [
   ['Ann Arbor, MI', 42.281, -83.743],
   ['Ashland, KY', 38.478, -82.638],

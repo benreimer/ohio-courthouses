@@ -128,7 +128,11 @@ const ONE_WAY = [
   'The line on the map follows the roads.',
   "The stops are in the order you pass them. That isn't always the shortest drive.",
 ];
-export const aboutLines = ({way}: Pick<Trip, 'way'>) => (way ? ONE_WAY : ABOUT);
+// its own start or end isn't in a backup, so neither is the drive there
+const AFTER_RESTORE =
+  'If this trip came back from a backup, your own start or end is the closest town, and the drive there is rounded and drawn as a straight line.';
+export const aboutLines = ({way}: Pick<Trip, 'way'>) =>
+  !way ? ABOUT : way.from.spot || way.to.spot ? [...ONE_WAY, AFTER_RESTORE] : ONE_WAY;
 export const noStart = (why: NoSpot) =>
   noSpot(why, {
     or: 'pick a stop',

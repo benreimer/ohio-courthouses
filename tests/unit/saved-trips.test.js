@@ -29,7 +29,15 @@ test('saving a trip makes a copy with a name, a start and the moment', async () 
   assert.match(t.id, /^t-[0-9a-f]{12}$/);
   assert.deepEqual(
     {...t, id: ''},
-    {...loop, id: '', name: 'Spring loop', from: '39161', savedAt: noon.toISOString(), already: []},
+    {
+      ...loop,
+      id: '',
+      name: 'Spring loop',
+      from: '39161',
+      savedAt: noon.toISOString(),
+      updatedAt: noon.toISOString(),
+      already: [],
+    },
   );
   assert.equal(loop.name, 'Test loop', 'the one it came from is as it was');
   assert.equal(
@@ -137,6 +145,21 @@ test('a saved trip comes back from the phone exactly as it was', async () => {
     ],
   );
 });
+test('one saved before 1.6.0 does not say when it changed: that is when it was saved', async () => {
+  const {cleanSavedTrips} = await load();
+  const {updatedAt: _, ...old} = saved();
+  assert.deepEqual([...cleanSavedTrips([old], by).values()], [saved()]);
+  assert.deepEqual([...cleanSavedTrips([saved({updatedAt: 'soon'})], by).values()], [saved()]);
+});
+test('which saved trips the last backup does not have as they are now', async () => {
+  const {tripsNotKept} = await load();
+  const all = (...list) => new Map(list.map((t, i) => [i, t]));
+  const later = saved({updatedAt: '2026-01-07T15:00:00.000Z'});
+  const left = (tripsBackup, ...list) => tripsNotKept({savedTrips: all(...list), tripsBackup});
+  assert.equal(left('', saved(), later), 2, 'no backup has had any yet');
+  assert.equal(left('2026-01-06T15:00:00.000Z', saved(), later), 1);
+  assert.equal(left('2026-01-08T15:00:00.000Z', saved(), later), 0);
+});
 test('a damaged saved trip is skipped, and the rest still load', async () => {
   const {cleanSavedTrips} = await load();
   const good = saved();
@@ -225,6 +248,9 @@ test('what is said about saved trips', async () => {
   assert.equal(w.nameTaken('Spring loop'), 'You already have a trip called Spring loop.');
   assert.equal(w.removedTrip('Spring loop'), 'Removed Spring loop. Your visits are unchanged.');
   assert.equal(w.TRIP_SAVED, 'Saved. You can find it under Your trips, in Plan a trip.');
-  assert.equal(w.ONLY_HERE, "Saved trips stay on this phone. They aren't in backups.");
+  assert.equal(
+    w.IN_BACKUPS,
+    'Saved trips go in your backups. If one starts or ends at your location or a spot on the map, the backup only names the closest town.',
+  );
   assert.equal(w.NO_TRIP, "That trip isn't on this phone any more.");
 });
