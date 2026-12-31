@@ -1,24 +1,17 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {
-  backupEntry,
-  backupText,
-  countiesWithVisits,
-  csv,
-  FORMAT,
-  NewerFile,
-  photoFileName,
-  pictureIn,
-  planRestore,
-  readBackup,
-  readVisits,
-} from '../../app/backup.ts';
+import {NewerFile, pictureIn, readBackup, readVisits} from '../../app/backup.ts';
+import {FORMAT, writeBackup} from '../../app/backupKinds.ts';
+import {planRestore} from '../../app/restore.ts';
+import {csv} from '../../app/spreadsheet.ts';
+import {countiesWithVisits} from '../../app/visits.ts';
 import {restoredText, unreadable} from '../../app/backupView.ts';
 import {planMerge} from '../../app/friends.ts';
 import {isOwnerId, isPhotoId, newPhotoId, randomHex} from '../../app/ids.ts';
 import {
   by,
   bytes,
+  claudeFile,
   counties,
   delaware,
   early,
@@ -26,7 +19,6 @@ import {
   jpeg,
   late,
   me,
-  plainFile,
   vanWert,
   visit,
   zipped,
@@ -67,24 +59,17 @@ test('notes with commas, quotes and new lines stay in one cell, and are never ru
 
 test('a backup can be read again', async () => {
   const v = visit('2026-01-02', 'Clock ⚖ tower', ['p-abc123']);
-  const name = photoFileName(vanWert, v, 'p-abc123');
-  assert.equal(name, 'photos/Van-Wert-2026-01-02-p-abc123.jpg');
-  const text = backupText(
-    me,
-    [
-      backupEntry({c: vanWert, v, w: null}, [{id: 'p-abc123', file: name}]),
-      backupEntry({c: delaware, v: null, w: visit('2026-02-01')}, []),
-    ],
-    late,
+  const files = writeBackup(me, late, [
+    {c: vanWert, v, w: null, photos: [{id: 'p-abc123', bytes: jpeg(1, 2)}]},
+    {c: delaware, v: null, w: visit('2026-02-01'), photos: []},
+  ]);
+  assert.deepEqual(
+    files.map(([name]) => name),
+    ['visits.json', 'photos/Van-Wert-2026-01-02-p-abc123.jpg'],
   );
-  const b = readBackup(
-    await zipped([
-      ['visits.json', bytes(text)],
-      [name, jpeg(1, 2)],
-    ]),
-  );
+  const b = readBackup(await zipped(files));
   assert.equal(b.owner, me);
-  assert.equal(b.data.format, 2);
+  assert.equal(b.data.format, FORMAT);
   assert.equal(b.data.visits[0].notes, 'Clock ⚖ tower');
   assert.deepEqual(b.data.visits[1].secondBuilding, {
     name: 'Current courthouse',
@@ -121,7 +106,6 @@ test('a file from a newer version of the app is refused, so nothing in it is los
     assert.equal(readBackup(made(...fine)).data.visits.length, 1, String(fine));
   const inZip = await zipped([['visits.json', bytes({visits: [], format: FORMAT + 1})]]);
   assert.throws(() => readBackup(inZip), NewerFile);
-  assert.equal(JSON.parse(backupText(me, [], late)).format, FORMAT);
 });
 test('the message says whether to update the app or to pick another file', () => {
   assert.match(
@@ -296,7 +280,7 @@ test('restore says which photos are missing', async () => {
   assert.deepEqual(two.photos, []);
   assert.equal(two.text, '1 visit added. 2 photos weren’t in the file, so add them again.');
   assert.equal(
-    restore(plainFile([{fips: '39001', visitedOn: '2026-01-02', photoIds: ['photo-0001']}]))
+    restore(claudeFile([{fips: '39001', visitedOn: '2026-01-02', photoIds: ['photo-0001']}]))
       .missing,
     1,
     'the Claude version lists photos it cannot hold',

@@ -53,10 +53,15 @@ export const visit = (day, notes = '', photoIds = [], updatedAt = early) =>
 export const bytes = x => new TextEncoder().encode(typeof x === 'string' ? x : JSON.stringify(x));
 export const zipped = files => makeZip(files).arrayBuffer();
 
-// A backup file as the app would read it. files: {name in the ZIP: bytes}
+// A backup in format 2, as the app would read it. files: {name in the ZIP: bytes}
 export const file = async (visits, files = {}, owner = me) =>
-  readBackup(await zipped([['visits.json', bytes({owner, visits})], ...Object.entries(files)]));
-export const plainFile = visits => readBackup(bytes({visits}).buffer);
+  readBackup(
+    await zipped([['visits.json', bytes({format: 2, owner, visits})], ...Object.entries(files)]),
+  );
+// the same without photos, and without the ZIP around it, so a test doesn't have to wait for one
+export const plainFile = visits => readBackup(bytes({format: 2, visits}).buffer);
+// and one from the version inside Claude
+export const claudeFile = visits => readBackup(bytes({format: 1, visits}).buffer);
 
 // Adams, Van Wert, Delaware, and back
 export const loop = {

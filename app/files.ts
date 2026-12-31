@@ -1,17 +1,13 @@
 // Makes the files that leave the app: a backup, and a spreadsheet. share.ts hands them over.
-import {
-  backupEntry,
-  backupText,
-  countiesWithVisits,
-  csv,
-  photoFileName,
-  pictureIn,
-} from './backup.ts';
+import {pictureIn} from './backup.ts';
+import {writeBackup} from './backupKinds.ts';
+import {csv} from './spreadsheet.ts';
+import {countiesWithVisits} from './visits.ts';
 import {today} from './dates.ts';
 import {courthouse} from './ids.ts';
 import {makeZip} from './zip.ts';
 import {photo} from './store.ts';
-import type {State} from './types.ts';
+import type {Picture, State, ToBackUp} from './types.ts';
 import type {Finished, Lost} from './actions.ts';
 
 export async function backupFile(now: () => State): Promise<Finished> {
@@ -19,35 +15,22 @@ export async function backupFile(now: () => State): Promise<Finished> {
   // before anything is read. Whatever is saved while the file is being made isn't in it, so
   // it has to count as changed since
   const at = new Date().toISOString();
-  const files: [string, Uint8Array<ArrayBuffer>][] = [];
-  const entries: ReturnType<typeof backupEntry>[] = [];
+  const entries: ToBackUp[] = [];
   const lost: Lost[] = [];
   for (const x of countiesWithVisits(counties, visits)) {
     const {c, v} = x;
-    const photos: {id: string; file?: string}[] = [];
-    let gone = 0;
-    if (v)
-      for (const id of v.photoIds) {
-        const picture = pictureIn(await photo(id));
-        if (!picture) {
-          // unless it was deleted just now
-          if (now().visits.get(courthouse(c.fips))?.photoIds.includes(id)) {
-            gone++;
-            photos.push({id});
-          }
-          continue;
-        }
-        const file = photoFileName(c, v, id);
-        files.push([file, picture]);
-        photos.push({id, file});
-      }
+    const photos: Picture[] = [];
+    for (const id of v?.photoIds ?? []) {
+      const bytes = pictureIn(await photo(id));
+      // one that was deleted just now isn't lost
+      if (bytes || now().visits.get(courthouse(c.fips))?.photoIds.includes(id))
+        photos.push({id, bytes});
+    }
+    const gone = photos.filter(p => !p.bytes).length;
     if (gone) lost.push({county: c.county, photos: gone});
-    entries.push(backupEntry(x, photos));
+    entries.push({...x, photos});
   }
-  const zip = makeZip([
-    ['visits.json', new TextEncoder().encode(backupText(me, entries, at))],
-    ...files,
-  ]);
+  const zip = makeZip(writeBackup(me, at, entries));
   return {
     file: new File([zip], `ohio-courthouse-backup-${today()}.zip`, {type: 'application/zip'}),
     at,

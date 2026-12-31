@@ -11,7 +11,7 @@ import {
   type TripId,
 } from '../../app/ids.ts';
 import {friendsAt} from '../../app/places.ts';
-import {planRestore} from '../../app/backup.ts';
+import {planRestore} from '../../app/restore.ts';
 import {saveVisit} from '../../app/store.ts';
 import {shared} from '../../app/state.ts';
 import type {CardActions, FriendsActions, MapActions, TripActions} from '../../app/actions.ts';

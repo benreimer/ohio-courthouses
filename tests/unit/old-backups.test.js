@@ -2,7 +2,8 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {planRestore, readBackup} from '../../app/backup.ts';
+import {readBackup} from '../../app/backup.ts';
+import {planRestore} from '../../app/restore.ts';
 import {planMerge} from '../../app/friends.ts';
 import {bytesOf, fingerprint, folder, SAMPLES, savedFile, wanted} from '../backups/samples.js';
 

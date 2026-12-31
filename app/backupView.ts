@@ -1,6 +1,7 @@
 // What the Backup section says: about the last backup, while a file is made, about one it can't
 // read, and what a restore did. No screen in here, so tests/unit can check it directly.
-import {NewerFile, type RestorePlan} from './backup.ts';
+import {NewerFile} from './backup.ts';
+import type {RestorePlan} from './restore.ts';
 import {timeInWords} from './dates.ts';
 import type {Lost} from './actions.ts';
 

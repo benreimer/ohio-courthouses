@@ -1,0 +1,107 @@
+// The list of every kind of backup, and what has to happen when a backup changes.
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import {FORMAT, KINDS, upToDate, writeBackup} from '../../app/backupKinds.ts';
+import {countiesWithVisits, makeVisit} from '../../app/visits.ts';
+import {readZip} from '../../app/zip.ts';
+import {bytesOf, fingerprint, SAMPLES, savedFile} from '../backups/samples.js';
+
+const app = f => fs.readFileSync(new URL(`../../app/${f}`, import.meta.url), 'utf8');
+const main = new Map(JSON.parse(app('courthouses.json')).map(c => [c.fips, c]));
+const counties = JSON.parse(app('counties.json')).map(c => ({...c, ...main.get(c.fips)}));
+const textOf = bytes => JSON.parse(new TextDecoder().decode(bytes));
+const HOW = 'README.md has the steps, under "When a backup has to change"';
+
+test('every kind of backup has a sample, in the same order, and the last format is written', () => {
+  assert.deepEqual(
+    KINDS.map(k => k.sample),
+    SAMPLES.map(s => s.file),
+    `the list and tests/backups go together. ${HOW}`,
+  );
+  const formats = KINDS.map(k => k.format);
+  assert.deepEqual(
+    formats,
+    [...formats].sort((a, b) => a - b),
+  );
+  assert.deepEqual(
+    [...new Set(formats)],
+    [...Array(FORMAT)].map((_, i) => i + 1),
+    'none missing',
+  );
+  for (const {format, sample} of KINDS) {
+    const bytes = new Uint8Array(bytesOf({file: sample}));
+    const said = textOf(bytes[0] === 0x50 ? readZip(bytes.buffer).get('visits.json') : bytes);
+    assert.equal(said.format, format, sample);
+  }
+});
+test('each older format becomes the next one, and the newest stays as it is', () => {
+  for (let format = 1; format < FORMAT; format++)
+    assert.equal(KINDS.filter(k => k.format === format && k.next).length, 1, `format ${format}`);
+  assert.equal(KINDS.filter(k => k.format === FORMAT && k.next).length, 0);
+  const entry = {fips: '39001', visitedOn: '2026-01-02', somethingElse: 1};
+  assert.equal(upToDate(entry, FORMAT), entry);
+});
+
+/* ---------- the alarm ---------- */
+// The app writes the newest samples again, from what the version that made them had saved. The
+// words about a building may differ, because an address can be put right.
+const PLACE = ['county', 'courthouse', 'address', 'name'];
+const comparable = files =>
+  files.map(([name, bytes]) =>
+    name === 'visits.json'
+      ? [
+          name,
+          JSON.parse(JSON.stringify(textOf(bytes)), (k, v) => (PLACE.includes(k) ? typeof v : v)),
+        ]
+      : [name, fingerprint(bytes)],
+  );
+for (const {sample} of KINDS.filter(k => k.format === FORMAT))
+  test(`a backup is still what it was when ${sample} was made`, () => {
+    const {owner, visits} = JSON.parse(bytesOf({file: savedFile({file: sample})}));
+    const zip = readZip(new Uint8Array(bytesOf({file: sample})).buffer);
+    const saved = new Map(visits.map(({id, ...v}) => [id, v]));
+    const pictures = new Map(
+      [...zip].flatMap(([name, bytes]) => {
+        const id = name.match(/(p-[\w-]+)\.jpg$/)?.[1];
+        return id ? [[id, bytes]] : [];
+      }),
+    );
+    const now = writeBackup(
+      owner,
+      textOf(zip.get('visits.json')).madeAt,
+      countiesWithVisits(counties, saved).map(x => ({
+        ...x,
+        photos: (x.v?.photoIds ?? []).map(id => ({id, bytes: pictures.get(id) ?? null})),
+      })),
+    );
+    assert.deepEqual(
+      comparable(now),
+      comparable([...zip]),
+      `A backup is no longer what it was. If an older version would lose something in it, this is a new format. ${HOW}`,
+    );
+  });
+
+test('a backup holds everything a visit says', () => {
+  assert.deepEqual(
+    Object.keys(makeVisit('2026-01-02')),
+    ['visitedOn', 'notes', 'photoIds', 'updatedAt'],
+    `A visit says something new, and backups leave it out until a new format has it. ${HOW}`,
+  );
+});
+
+/* ---------- the freeze ---------- */
+// Formats that are finished, by what is in their file apart from spaces and line breaks.
+const FINISHED = {
+  'backupFormat1.ts': '2609246c40acc8f7030e9aaf7fff9aeb028664eb0cc95fc207eabd473f31c629',
+};
+test('a finished format never changes: people may still have files like it', () => {
+  const older = [...Array(FORMAT - 1)].map((_, i) => `backupFormat${i + 1}.ts`);
+  assert.deepEqual(Object.keys(FINISHED), older, HOW);
+  for (const [file, print] of Object.entries(FINISHED))
+    assert.equal(
+      fingerprint(app(file).replace(/\s+/g, '')),
+      print,
+      `${file} was changed. Put it back, and change the newest format instead. ${HOW}`,
+    );
+});

@@ -37,6 +37,13 @@ export type Trip = {
 export type Visit = {visitedOn: string; notes: string; photoIds: string[]; updatedAt: string};
 export type FriendVisit = Omit<Visit, 'updatedAt'>;
 export type Photo = {id: string; type: string; data: ArrayBuffer}; // data: the JPEG's bytes
+// one visit's photo on its way into a backup. bytes: null if the phone has lost it
+export type Picture = {id: string; bytes: Uint8Array<ArrayBuffer> | null};
+// a county with something to save: v is the visit, w is the second building
+export type Logged = {c: County; v: Visit | null; w: Visit | null};
+export type ToBackUp = Logged & {photos: Picture[]};
+// what a file or the phone says before it has been checked, so any of it could be missing or odd
+export type Unchecked<T> = {[k in keyof T]?: unknown};
 // what their last file said. owner: the id in their backup files
 export type Friend = {
   id: FriendId;

@@ -4,7 +4,8 @@
 // can tell what changed by comparing.
 // What only one screen needs, such as how far the map is zoomed in, stays with that screen.
 import * as phone from './store.ts';
-import {pictureIn, planRestore, type BackupFile} from './backup.ts';
+import {pictureIn, type BackupFile} from './backup.ts';
+import {planRestore} from './restore.ts';
 import {restoredText} from './backupView.ts';
 import {cleanFriends, oldPhotos, planMerge, replacedBy} from './friends.ts';
 import {GONE, mergedText, NOTHING_MERGED, removedText} from './friendsView.ts';

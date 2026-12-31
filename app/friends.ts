@@ -1,8 +1,8 @@
 // What is kept of a friend: a list of their own, read from the file
 // they sent. Also whose file it is.
 import {readVisits, withOwn, type BackupFile} from './backup.ts';
-import {cleanVisits, type RawVisit} from './visits.ts';
-import type {Codes, Friend, FriendVisit, Photo, Visit} from './types.ts';
+import {cleanVisits} from './visits.ts';
+import type {Codes, Friend, FriendVisit, Photo, Unchecked, Visit} from './types.ts';
 import {counted, placesIn, type FriendId, type PlaceId} from './ids.ts';
 import {named} from './names.ts';
 
@@ -73,7 +73,10 @@ export function cleanFriends(rows: readonly unknown[], by: Codes): Map<FriendId,
   for (const row of rows) {
     const {id, name, owner, mergedAt, visits} = (row ?? {}) as Partial<Friend>;
     if (typeof id !== 'string' || typeof name !== 'string') continue;
-    const list = Object.entries<RawVisit>(visits ?? {}).map(([id, visit]) => ({...visit, id}));
+    const list = Object.entries<Unchecked<Visit>>(visits ?? {}).map(([id, visit]) => ({
+      ...visit,
+      id,
+    }));
     friends.set(id, {
       id,
       name,

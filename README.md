@@ -19,7 +19,7 @@ Open the address on a phone, add it to the home screen, and use it from the icon
 
 In the styles, `--l` and `--r` are the space at the sides of the screen, which is wider where a phone keeps some for itself. Use them for anything that reaches an edge. `.bar` is the row with the × that stays at the top of the Menu and the card.
 
-In `app/`, the rules are in ten files, one job each: `dates.ts`, `names.ts`, `directions.ts`, `visits.ts`, `distance.ts`, `backup.ts`, `friends.ts`, `trips.ts`, `savedTrips.ts` and `savedSettings.ts`. None of them touches the screen or the phone's storage, and a test keeps each one to its job. The answers people get after saving, restoring or merging are worded in the files that end in `View.ts`, never where things are saved. Every kind of ID is made and checked in `ids.ts`, and the shapes that files share are in `types.ts`, so no two files lean on each other. `state.ts` holds everything the screens share, and the only actions that can change it; it never changes anything where it is, but puts a new copy in its place. `store.ts` writes it to the phone, and only `state.ts` asks it to. Everything is TypeScript, with React for the screen, except the two files that start things: `main.js` starts the app, and `sw.js` keeps a copy of it on the phone. `main.js` does nothing else, and `index.html` only holds the styles and a place for React to draw.
+In `app/`, the rules are in a file for each job: `dates.ts`, `names.ts`, `directions.ts`, `visits.ts`, `distance.ts`, `backup.ts` and the files it reads formats with, `restore.ts`, `spreadsheet.ts`, `friends.ts`, `trips.ts`, `savedTrips.ts` and `savedSettings.ts`. None of them touches the screen or the phone's storage, and a test keeps each one to its job. The answers people get after saving, restoring or merging are worded in the files that end in `View.ts`, never where things are saved. Every kind of ID is made and checked in `ids.ts`, and the shapes that files share are in `types.ts`, so no two files lean on each other. `state.ts` holds everything the screens share, and the only actions that can change it; it never changes anything where it is, but puts a new copy in its place. `store.ts` writes it to the phone, and only `state.ts` asks it to. Everything is TypeScript, with React for the screen, except the two files that start things: `main.js` starts the app, and `sw.js` keeps a copy of it on the phone. `main.js` does nothing else, and `index.html` only holds the styles and a place for React to draw.
 
 Near me and trips are two kinds of search. `search.ts` lists what a search has to answer: which courthouses, in what order, what to say beside each one, and what to draw on the map. The list, the map and the card only ask those questions, so they never know which kind it is. To add another kind, name it in `Showing` in `types.ts`, write its answers in a file of its own, and give it a panel. TypeScript points to the two places that need it, `showing.ts` and `screens.tsx`. If it draws something new, such as a line that isn't a loop, add that to `Drawing` in `search.ts` and to the map.
 
@@ -27,7 +27,9 @@ Near me and trips are two kinds of search. `search.ts` lists what a search has t
 - `ids.ts` has every kind of ID. A county's code, a place to visit, a friend and a saved trip look alike, so each has its own type, and `npm run types` fails if one is passed for the other. Only this file knows how a second building's ID is made
 - `ohio.ts` has the numbers that are only true of Ohio
 - `savedSettings.ts` lists every choice the phone remembers, with its starting value and how to check a saved one. To add one, name it in `SavedSettings` in `types.ts`, and TypeScript asks for the rest. The names can't change, because phones already hold them. `restored` has the moment a backup file last put each visit here, so a visit that is years old still counts as not backed up
-- `visits.ts` reads every visit, from the phone, a backup or a friend's list, and says how one is written down. To add something to a visit, name it in `Visit` in `types.ts` and read it in `makeVisit`. The phone, backups, restores and friends' lists then have it, and a test asks for a new backup format, so an older app refuses the file instead of dropping what it doesn't know. Three things are separate: showing it on the card, a column in the spreadsheet, and a second building's visit, because a backup only holds the date one was seen (`secondBuilding` in `backup.ts`)
+- `visits.ts` reads every visit, from the phone, a backup or a friend's list, and says how one is written down. To add something to a visit, name it in `Visit` in `types.ts` and read it in `makeVisit`. The phone then has it. A test fails until backups have it too, which takes a new format (see "When a backup has to change"), so an older app refuses the file instead of dropping what it doesn't know. Showing it on the card and a column in the spreadsheet are separate
+- `backupKinds.ts` lists every kind of backup there has ever been. `backupFormat1.ts` and `backupFormat2.ts` each say what one format looks like, and the older one how it becomes the next. Writing a backup is in the newest one. `backup.ts` opens a file of any age, has it brought up to the newest format, and checks once what it says. `restore.ts` works out what a restore changes on this phone, and `friends.ts` what a merge does
+- `spreadsheet.ts` writes the spreadsheet, which can't be read back
 - `*View.ts` files work out what a part of the screen should say, with no screen in them
 - `*.tsx` files draw it
 - `screens.tsx` is the whole screen, and the one place React starts. Each part there reads what it needs from `state.ts`, and is drawn again only when that changes
@@ -58,12 +60,31 @@ npm run types             # TypeScript's checks
 npm run lint              # ESLint: likely mistakes, React's own rules, and lines that are too long
 npm run format            # Prettier lays out every file the same way. "npm run style" only checks
 npm run test:unit
+npm run live              # builds the version people have now, which test:integration needs
 npm run test:integration  # BROWSER=webkit for Safari's engine
 ```
 
 GitHub also runs them after every push (the Actions tab), in Chrome's engine and Safari's. A push to `main` is published only if they all pass, and the style and ESLint's checks too.
 
 Lines are at most 100 characters, except sentences that people read, which stay whole so they can be searched for. The styles in `index.html` go to phones just as they are, so the tools leave that file alone. To let ESLint skip a line, say why after `--`.
+
+## When a backup has to change
+
+Someone may still have a backup from any version there has ever been, so the app has to read them all. `tests/backups/` has a real one of every kind, and the tests restore each of them in full. They also have this version and the one people have now open each other's backups. A test fails when a backup is no longer what it was. Then ask: would an older version of the app lose something in the new file without saying so?
+
+**If it would, it is a new format.** Older versions refuse it and say to update, so friends have to update before they can open one.
+
+1. Copy `backupFormat2.ts` to `backupFormat3.ts`, and change it there.
+2. In `backupFormat2.ts`, leave only what one looks like and add `toFormat3`, which says the same visit the new way. It is finished now, so add its fingerprint to `FINISHED` in `backup-kinds.test.js`. The test that fails says what it is.
+3. In `backupKinds.ts`, add a line for the new format, give the last one before it `next: toFormat3`, and point `Entry` and `writeBackup` to the new file.
+4. In `backup.ts`, read and check what is new.
+5. Add a sample: copy the newest `.saved.json` in `tests/backups/`, put what is new in it, and run `npm run sample -- 3-normal`.
+
+**If it wouldn't, it is another kind of the same format.** Add a line for it in `backupKinds.ts`, and a sample.
+
+The tests only know the cases they are given. If a backup can leave something out, or has something only now and then, such as a photo the phone has lost, that case needs a sample of its own.
+
+Samples and finished formats never change, and a test checks that. Everything in the samples is made up.
 
 ## Packages
 

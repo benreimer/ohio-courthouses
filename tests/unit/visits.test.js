@@ -2,10 +2,10 @@
 // or in a file.
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {backupEntry, FORMAT, readVisits} from '../../app/backup.ts';
+import {readVisits} from '../../app/backup.ts';
 import {cleanFriends, planMerge} from '../../app/friends.ts';
 import {cleanVisits, makeVisit, notKept, visitRow} from '../../app/visits.ts';
-import {adams, by, delaware, early, late, plainFile, visit} from './made-up.js';
+import {by, early, late, plainFile, visit} from './made-up.js';
 
 const SHAPE = ['visitedOn', 'notes', 'photoIds', 'updatedAt'];
 const all = {visitedOn: '2026-01-02', notes: 'Hi', photoIds: ['p-abc123'], updatedAt: early};
@@ -89,15 +89,4 @@ test('a friend with nothing readable in the list can still be seen and removed, 
     [...kept.values()],
     [{id: 'f-1', name: 'Sam', owner: '', mergedAt: '', visits: {}}],
   );
-});
-test('what a backup says about a visit. If this changes, older versions lose something, so raise FORMAT', () => {
-  assert.equal(FORMAT, 2);
-  const place = ['fips', 'county', 'courthouse', 'address'];
-  const says = [...place, 'visitedOn', 'notes', 'updatedAt', 'photos'];
-  const v = makeVisit('2026-01-02'); // so a new field is in here too
-  assert.deepEqual(Object.keys(backupEntry({c: adams, v, w: null}, [])), says);
-  const second = backupEntry({c: delaware, v: null, w: v}, []);
-  assert.deepEqual(Object.keys(second), [...says, 'secondBuilding']);
-  assert.deepEqual([second.visitedOn, second.notes, second.updatedAt], [null, '', '']);
-  assert.deepEqual(Object.keys(second.secondBuilding), ['name', 'address', 'seenOn', 'updatedAt']);
 });
