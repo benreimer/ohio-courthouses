@@ -14,6 +14,7 @@ jobs:
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@v5
+        with: {fetch-depth: 0} # the version people have now is built from the history
       - uses: actions/setup-node@v5
         with: {node-version: 22}
       - run: npm ci
@@ -24,6 +25,9 @@ jobs:
       - run: npm run build
       - uses: actions/upload-artifact@v7
         with: {name: site, path: dist}
+      - run: npm run live
+      - uses: actions/upload-artifact@v7
+        with: {name: live, path: live}
   tests:
     name: ${{ matrix.name }}
     needs: build
@@ -42,6 +46,8 @@ jobs:
       - run: npm ci
       - uses: actions/download-artifact@v8
         with: {name: site, path: dist}
+      - uses: actions/download-artifact@v8
+        with: {name: live, path: live}
       - run: npx playwright install --with-deps ${{ matrix.browser }}
       - name: Whole-app tests
         timeout-minutes: 7

@@ -10,6 +10,7 @@ import {fileURLToPath} from 'node:url';
 import os from 'node:os';
 import {make} from '../../build.mjs';
 import {CHANGES} from '../../app/changes.ts';
+import {fingerprint, SAMPLES} from '../backups/samples.js';
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const app = path.join(root, 'app');
 const out = await make(path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'built-')), 'site'));
@@ -122,7 +123,7 @@ const files = (function walk(d) {
   return fs
     .readdirSync(d, {withFileTypes: true})
     .flatMap(e =>
-      ['.git', 'node_modules', 'dist'].includes(e.name)
+      ['.git', 'node_modules', 'dist', 'live'].includes(e.name)
         ? []
         : e.isDirectory()
           ? walk(path.join(d, e.name))
@@ -146,10 +147,14 @@ never(
   /-{5}BEGIN|\b(gh[pousr]_|github_pat_|sk-|AKIA|AIza|xox[abp]-)[\w-]{10,}|\b(password|passwd|secret|api_?key|token)\b\s*[:=]\s*['"][^'"]+['"]/i,
 );
 test('nothing private is here: backup files', () => {
+  // The made-up samples are the only ones. Each is known by its fingerprint, not by its name, so
+  // nobody's real backup can take the place of one.
+  const samples = SAMPLES.map(s => s.fingerprint);
   assert.deepEqual(
     files
-      .map(f => path.basename(f))
-      .filter(f => /courthouse-(visits|backup)|\.(zip|csv)$/i.test(f)),
+      .filter(f => /courthouse-(visits|backup)|\.(zip|csv)$/i.test(path.basename(f)))
+      .filter(f => !samples.includes(fingerprint(fs.readFileSync(f))))
+      .map(f => path.relative(root, f)),
     [],
   );
 });

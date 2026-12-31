@@ -2,5 +2,9 @@
 *courthouse-visits*
 *courthouse-backup*
 *.zip
+# made up, and a test checks that they are the only ones
+!tests/backups/2-normal.zip
+!tests/backups/2-lost-photo.zip
 node_modules/
 dist/
+live/

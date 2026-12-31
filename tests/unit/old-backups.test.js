@@ -1,0 +1,74 @@
+// Every kind of backup there has ever been is still read exactly as it was saved.
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import {planRestore, readBackup} from '../../app/backup.ts';
+import {planMerge} from '../../app/friends.ts';
+import {bytesOf, fingerprint, folder, SAMPLES, savedFile, wanted} from '../backups/samples.js';
+
+const json = f => JSON.parse(fs.readFileSync(new URL(`../../app/${f}`, import.meta.url), 'utf8'));
+const by = new Map(json('courthouses.json').map(c => [c.fips, c]));
+const read = sample => readBackup(new Uint8Array(bytesOf(sample)).buffer);
+const inOrder = visits => visits.sort((a, b) => (a.id < b.id ? -1 : 1));
+const prints = photos =>
+  Object.fromEntries(photos.map(p => [p.id, fingerprint(new Uint8Array(p.data))]));
+
+for (const sample of SAMPLES) {
+  test(`${sample.file}, from ${sample.madeBy}, is restored exactly`, () => {
+    const want = wanted(sample);
+    const plan = planRestore(read(sample), by, new Map());
+    assert.equal(read(sample).owner, want.owner);
+    assert.deepEqual(inOrder(plan.take.map(([id, visit]) => ({id, ...visit}))), want.visits);
+    assert.deepEqual(prints(plan.photos), want.photos);
+    assert.equal(plan.missing, sample.missing);
+    assert.equal(plan.added, want.visits.filter(v => !v.id.endsWith('-2')).length);
+  });
+  test(`${sample.file} is merged as a friend's in full`, () => {
+    const want = wanted(sample);
+    const plan = planMerge(read(sample), by, 'f-0a1b2c3d');
+    const theirs = id => 'f-0a1b2c3d-' + id;
+    assert.deepEqual(
+      plan.visits,
+      Object.fromEntries(
+        want.visits.map(({id, updatedAt, ...v}) => [id, {...v, photoIds: v.photoIds.map(theirs)}]),
+      ),
+    );
+    assert.deepEqual(
+      prints(plan.photos),
+      Object.fromEntries(Object.entries(want.photos).map(([id, print]) => [theirs(id), print])),
+    );
+    assert.equal(plan.missing, sample.missing);
+  });
+}
+test('the samples hold the hard cases', () => {
+  const visits = SAMPLES.filter(s => s.file !== '2-lost-photo.zip').map(s => wanted(s).visits);
+  const seconds = [...by.values()].filter(c => c.also).map(c => c.fips + '-2');
+  for (const all of visits) {
+    const ids = all.map(v => v.id);
+    assert.equal(ids.filter(id => !id.endsWith('-2')).length, 87);
+    assert.deepEqual(
+      seconds.filter(id => !ids.includes(id)),
+      [],
+      'every second building',
+    );
+    assert.ok(!ids.includes('39041'), 'one county with only its second building');
+    assert.equal(Math.max(...all.map(v => v.notes.length)), 5000, 'the longest note');
+    for (const date of ['1900-01-01', '2024-02-29']) assert.ok(all.some(v => v.visitedOn === date));
+  }
+});
+test('the samples never change: people may still have files like them', () => {
+  for (const sample of SAMPLES)
+    for (const [file, print] of [
+      [sample.file, sample.fingerprint],
+      [savedFile(sample), sample.saved],
+    ])
+      assert.equal(
+        fingerprint(bytesOf({file})),
+        print,
+        `${file} was changed. Put it back, and add a new sample for a new kind of backup`,
+      );
+  assert.deepEqual(
+    fs.readdirSync(folder).sort(),
+    ['samples.js', ...SAMPLES.flatMap(s => [s.file, savedFile(s)])].sort(),
+  );
+});

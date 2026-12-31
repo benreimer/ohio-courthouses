@@ -1,0 +1,869 @@
+{
+  "from": "Ohio courthouse tracker",
+  "format": 1,
+  "exportedOn": "2026-11-05",
+  "visits": [
+    {
+      "fips": "39001",
+      "county": "Adams",
+      "courthouse": "Adams County Courthouse",
+      "address": "110 W Main St, West Union, OH 45693",
+      "visitedOn": "1900-01-01",
+      "notes": "",
+      "photoIds": []
+    },
+    {
+      "fips": "39003",
+      "county": "Allen",
+      "courthouse": "Allen County Courthouse",
+      "address": "301 N Main St, Lima, OH 45801",
+      "visitedOn": "2024-01-10",
+      "notes": "",
+      "photoIds": [],
+      "secondBuilding": {
+        "name": "Allen County Justice Center",
+        "address": "333 N Main St, Lima, OH 45801",
+        "seenOn": "2026-11-05"
+      }
+    },
+    {
+      "fips": "39005",
+      "county": "Ashland",
+      "courthouse": "Ashland County Courthouse",
+      "address": "142 W 2nd St, Ashland, OH 44805",
+      "visitedOn": "2024-01-19",
+      "notes": "",
+      "photoIds": []
+    },
+    {
+      "fips": "39007",
+      "county": "Ashtabula",
+      "courthouse": "Ashtabula County Courthouse",
+      "address": "25 W Jefferson St, Jefferson, OH 44047",
+      "visitedOn": "2024-01-28",
+      "notes": "",
+      "photoIds": [],
+      "secondBuilding": {
+        "name": "Current courthouse",
+        "address": "25 W Jefferson St, Jefferson, OH 44047",
+        "seenOn": "2026-11-05"
+      }
+    },
+    {
+      "fips": "39009",
+      "county": "Athens",
+      "courthouse": "Athens County Courthouse",
+      "address": "1 S Court St, Athens, OH 45701",
+      "visitedOn": "2024-02-06",
+      "notes": "",
+      "photoIds": []
+    },
+    {
+      "fips": "39011",
+      "county": "Auglaize",
+      "courthouse": "Auglaize County Courthouse",
+      "address": "201 S Willipie St, Wapakoneta, OH 45895",
+      "visitedOn": "2024-02-15",
+      "notes": "",
+      "photoIds": []
+    },
+    {
+      "fips": "39013",
+      "county": "Belmont",
+      "courthouse": "Belmont County Courthouse",
+      "address": "101 W Main St, St. Clairsville, OH 43950",
+      "visitedOn": "2024-02-24",
+      "notes": "",
+      "photoIds": []
+    },
+    {
+      "fips": "39015",
+      "county": "Brown",
+      "courthouse": "Brown County Courthouse",
+      "address": "101 S Main St, Georgetown, OH 45121",
+      "visitedOn": "2024-03-04",
+      "notes": "",
+      "photoIds": []
+    },
+    {
+      "fips": "39017",
+      "county": "Butler",
+      "courthouse": "Butler County Courthouse",
+      "address": "101 High St, Hamilton, OH 45011",
+      "visitedOn": "2024-03-13",
+      "notes": "",
+      "photoIds": [],
+      "secondBuilding": {
+        "name": "Government Services Center",
+        "address": "315 High St, Hamilton, OH 45011",
+        "seenOn": "2026-11-05"
+      }
+    },
+    {
+      "fips": "39019",
+      "county": "Carroll",
+      "courthouse": "Carroll County Courthouse",
+      "address": "119 S Lisbon St, Carrollton, OH 44615",
+      "visitedOn": "2024-03-22",
+      "notes": "",
+      "photoIds": []
+    },
+    {
+      "fips": "39021",
+      "county": "Champaign",
+      "courthouse": "Champaign County Courthouse",
+      "address": "200 N Main St, Urbana, OH 43078",
+      "visitedOn": "2024-03-31",
+      "notes": "",
+      "photoIds": []
+    },
+    {
+      "fips": "39023",
+      "county": "Clark",
+      "courthouse": "Clark County Courthouse",
+      "address": "101 N Limestone St, Springfield, OH 45502",
+      "visitedOn": "2024-04-09",
+      "notes": "",
+      "photoIds": []
+    },
+    {
+      "fips": "39025",
+      "county": "Clermont",
+      "courthouse": "Clermont County Courthouse",
+      "address": "270 E Main St, Batavia, OH 45103",
+      "visitedOn": "2024-04-18",
+      "notes": "",
+      "photoIds": []
+    },
+    {
+      "fips": "39027",
+      "county": "Clinton",
+      "courthouse": "Clinton County Courthouse",
+      "address": "46 S South St, Wilmington, OH 45177",
+      "visitedOn": "2024-04-27",
+      "notes": "",
+      "photoIds": []
+    },
+    {
+      "fips": "39029",
+      "county": "Columbiana",
+      "courthouse": "Columbiana County Courthouse",
+      "address": "105 S Market St, Lisbon, OH 44432",
+      "visitedOn": "2024-05-06",
+      "notes": "",
+      "photoIds": []
+    },
+    {
+      "fips": "39031",
+      "county": "Coshocton",
+      "courthouse": "Coshocton County Courthouse",
+      "address": "318 Main St, Coshocton, OH 43812",
+      "visitedOn": "2024-05-15",
+      "notes": "",
+      "photoIds": []
+    },
+    {
+      "fips": "39033",
+      "county": "Crawford",
+      "courthouse": "Crawford County Courthouse",
+      "address": "112 E Mansfield St, Bucyrus, OH 44820",
+      "visitedOn": "2024-05-24",
+      "notes": "",
+      "photoIds": []
+    },
+    {
+      "fips": "39035",
+      "county": "Cuyahoga",
+      "courthouse": "Cuyahoga County Courthouse",
+      "address": "1 W Lakeside Ave, Cleveland, OH 44113",
+      "visitedOn": "2024-02-29",
+      "notes": "Seen on a leap day.",
+      "photoIds": [],
+      "secondBuilding": {
+        "name": "Cuyahoga County Justice Center",
+        "address": "1200 Ontario St, Cleveland, OH 44113",
+        "seenOn": "2026-11-05"
+      }
+    },
+    {
+      "fips": "39037",
+      "county": "Darke",
+      "courthouse": "Darke County Courthouse",
+      "address": "504 S Broadway, Greenville, OH 45331",
+      "visitedOn": "2024-06-11",
+      "notes": "",
+      "photoIds": []
+    },
+    {
+      "fips": "39039",
+      "county": "Defiance",
+      "courthouse": "Defiance County Courthouse",
+      "address": "221 Clinton St, Defiance, OH 43512",
+      "visitedOn": "2024-06-20",
+      "notes": "",
+      "photoIds": []
+    },
+    {
+      "fips": "39041",
+      "county": "Delaware",
+      "courthouse": "Delaware County Courthouse",
+      "address": "91 N Sandusky St, Delaware, OH 43015",
+      "visitedOn": null,
+      "notes": "",
+      "photoIds": [],
+      "secondBuilding": {
+        "name": "Current courthouse",
+        "address": "117 N Union St, Delaware, OH 43015",
+        "seenOn": "2026-11-05"
+      }
+    },
+    {
+      "fips": "39043",
+      "county": "Erie",
+      "courthouse": "Erie County Courthouse",
+      "address": "323 Columbus Ave, Sandusky, OH 44870",
+      "visitedOn": "2024-07-08",
+      "notes": "",
+      "photoIds": []
+    },
+    {
+      "fips": "39045",
+      "county": "Fairfield",
+      "courthouse": "Fairfield County Courthouse",
+      "address": "210 E Main St, Lancaster, OH 43130",
+      "visitedOn": "2024-07-17",
+      "notes": "",
+      "photoIds": [],
+      "secondBuilding": {
+        "name": "Fairfield County Hall of Justice",
+        "address": "224 E Main St, Lancaster, OH 43130",
+        "seenOn": "2026-11-05"
+      }
+    },
+    {
+      "fips": "39047",
+      "county": "Fayette",
+      "courthouse": "Fayette County Courthouse",
+      "address": "110 E Court St, Washington Court House, OH 43160",
+      "visitedOn": "2024-07-26",
+      "notes": "",
+      "photoIds": []
+    },
+    {
+      "fips": "39049",
+      "county": "Franklin",
+      "courthouse": "Franklin County Courthouse",
+      "address": "345 S High St, Columbus, OH 43215",
+      "visitedOn": "2024-08-04",
+      "notes": "Made up for a test. The clock tower 🏛️ faces the square, and “Lady Justice” is on the roof. Made up for a test. The clock tower 🏛️ faces the square, and “Lady Justice” is on the roof. Made up for a test. The clock tower 🏛️ faces the square, and “Lady Justice” is on the roof. Made up for a test. The clock tower 🏛️ faces the square, and “Lady Justice” is on the roof. Made up for a test. The clock tower 🏛️ faces the square, and “Lady Justice” is on the roof. Made up for a test. The clock tower 🏛️ faces the square, and “Lady Justice” is on the roof. Made up for a test. The clock tower 🏛️ faces the square, and “Lady Justice” is on the roof. Made up for a test. The clock tower 🏛️ faces the square, and “Lady Justice” is on the roof. Made up for a test. The clock tower 🏛️ faces the square, and “Lady Justice” is on the roof. Made up for a test. The clock tower 🏛️ faces the square, and “Lady Justice” is on the roof. Made up for a test. The clock tower 🏛️ faces the square, and “Lady Justice” is on the roof. Made up for a test. The clock tower 🏛️ faces the square, and “Lady Justice” is on the roof. Made up for a test. The clock tower 🏛️ faces the square, and “Lady Justice” is on the roof. Made up for a test. The clock tower 🏛️ faces the square, and “Lady Justice” is on the roof. Made up for a test. The clock tower 🏛️ faces the square, and “Lady Justice” is on the roof. Made up for a test. The clock tower 🏛️ faces the square, and “Lady Justice” is on the roof. Made up for a test. The clock tower 🏛️ faces the square, and “Lady Justice” is on the roof. Made up for a test. The clock tower 🏛️ faces the square, and “Lady Justice” is on the roof. Made up for a test. The clock tower 🏛️ faces the square, and “Lady Justice” is on the roof. Made up for a test. The clock tower 🏛️ faces the square, and “Lady Justice” is on the roof. Made up for a test. The clock tower 🏛️ faces the square, and “Lady Justice” is on the roof. Made up for a test. The clock tower 🏛️ faces the square, and “Lady Justice” is on the roof. Made up for a test. The clock tower 🏛️ faces the square, and “Lady Justice” is on the roof. Made up for a test. The clock tower 🏛️ faces the square, and “Lady Justice” is on the roof. Made up for a test. The clock tower 🏛️ faces the square, and “Lady Justice” is on the roof. Made up for a test. The clock tower 🏛️ faces the square, and “Lady Justice” is on the roof. Made up for a test. The clock tower 🏛️ faces the square, and “Lady Justice” is on the roof. Made up for a test. The clock tower 🏛️ faces the square, and “Lady Justice” is on the roof. Made up for a test. The clock tower 🏛️ faces the square, and “Lady Justice” is on the roof. Made up for a test. The clock tower 🏛️ faces the square, and “Lady Justice” is on the roof. Made up for a test. The clock tower 🏛️ faces the square, and “Lady Justice” is on the roof. Made up for a test. The clock tower 🏛️ faces the square, and “Lady Justice” is on the roof. Made up for a test. The clock tower 🏛️ faces the square, and “Lady Justice” is on the roof. Made up for a test. The clock tower 🏛️ faces the square, and “Lady Justice” is on the roof. Made up for a test. The clock tower 🏛️ faces the square, and “Lady Justice” is on the roof. Made up for a test. The clock tower 🏛️ faces the square, and “Lady Justice” is on the roof. Made up for a test. The clock tower 🏛️ faces the square, and “Lady Justice” is on the roof. Made up for a test. The clock tower 🏛️ faces the square, and “Lady Justice” is on the roof. Made up for a test. The clock tower 🏛️ faces the square, and “Lady Justice” is on the roof. Made up for a test. The clock tower 🏛️ faces the square, and “Lady Justice” is on the roof. Made up for a test. The clock tower 🏛️ faces the square, and “Lady Justice” is on the roof. Made up for a test. The clock tower 🏛️ faces the square, and “Lady Justice” is on the roof. Made up for a test. The clock tower 🏛️ faces the square, and “Lady Justice” is on the roof. Made up for a test. The clock tower 🏛️ faces the square, and “Lady Justice” is on the roof. Made up for a test. The clock tower 🏛️ faces the square, and “Lady Justice” is on the roof. Made up for a test. The clock tower 🏛️ faces the square, and “Lady Justice” is on the roof. Made up for a test. The clock tower 🏛️ faces the square, and “Lady Justice” is on the roof. Made up for a test. The clock tower 🏛️ faces the square, and “Lady Justice” is on the roof. Made up for a test. The clock tower 🏛️ faces the square, and “Lady Justice” is on the roof. Made up for a test. The clock tower 🏛️ faces the square, and “Lady Justice” is on the roof. Made up for a test. The clock tower 🏛️ faces the square, and “Lady Justice” is on the roof. Made up for a test. The clock tower 🏛️ faces the square, and “Lady Justice” is on the roof. Made up for a test. The clock tower 🏛️ faces the square, and “Lady Justice” is on the roof. Made up for a test. The clock tower 🏛️ faces the square, and “Lady Ju.",
+      "photoIds": [
+        "photo-0001",
+        "photo-0002"
+      ],
+      "secondBuilding": {
+        "name": "1991 courthouse complex",
+        "address": "373 S High St, Columbus, OH 43215",
+        "seenOn": "2026-11-05"
+      }
+    },
+    {
+      "fips": "39051",
+      "county": "Fulton",
+      "courthouse": "Fulton County Courthouse",
+      "address": "210 S Fulton St, Wauseon, OH 43567",
+      "visitedOn": "2024-08-13",
+      "notes": "",
+      "photoIds": []
+    },
+    {
+      "fips": "39053",
+      "county": "Gallia",
+      "courthouse": "Gallia County Courthouse",
+      "address": "18 Locust St, Gallipolis, OH 45631",
+      "visitedOn": "2024-08-22",
+      "notes": "",
+      "photoIds": []
+    },
+    {
+      "fips": "39055",
+      "county": "Geauga",
+      "courthouse": "Geauga County Courthouse",
+      "address": "100 Short Court St, Chardon, OH 44024",
+      "visitedOn": "2024-08-31",
+      "notes": "",
+      "photoIds": []
+    },
+    {
+      "fips": "39057",
+      "county": "Greene",
+      "courthouse": "Greene County Courthouse",
+      "address": "45 N Detroit St, Xenia, OH 45385",
+      "visitedOn": "2024-09-09",
+      "notes": "",
+      "photoIds": []
+    },
+    {
+      "fips": "39059",
+      "county": "Guernsey",
+      "courthouse": "Guernsey County Courthouse",
+      "address": "801 E Wheeling Ave, Cambridge, OH 43725",
+      "visitedOn": "2024-09-18",
+      "notes": "",
+      "photoIds": []
+    },
+    {
+      "fips": "39061",
+      "county": "Hamilton",
+      "courthouse": "Hamilton County Courthouse",
+      "address": "1000 Main St, Cincinnati, OH 45202",
+      "visitedOn": "2024-09-27",
+      "notes": "",
+      "photoIds": []
+    },
+    {
+      "fips": "39063",
+      "county": "Hancock",
+      "courthouse": "Hancock County Courthouse",
+      "address": "300 S Main St, Findlay, OH 45840",
+      "visitedOn": "2024-10-06",
+      "notes": "",
+      "photoIds": []
+    },
+    {
+      "fips": "39065",
+      "county": "Hardin",
+      "courthouse": "Hardin County Courthouse",
+      "address": "1 Courthouse Sq, Kenton, OH 43326",
+      "visitedOn": "2024-10-15",
+      "notes": "",
+      "photoIds": []
+    },
+    {
+      "fips": "39067",
+      "county": "Harrison",
+      "courthouse": "Harrison County Courthouse",
+      "address": "100 W Market St, Cadiz, OH 43907",
+      "visitedOn": "2024-10-24",
+      "notes": "",
+      "photoIds": []
+    },
+    {
+      "fips": "39069",
+      "county": "Henry",
+      "courthouse": "Henry County Courthouse",
+      "address": "660 N Perry St, Napoleon, OH 43545",
+      "visitedOn": "2024-11-02",
+      "notes": "",
+      "photoIds": []
+    },
+    {
+      "fips": "39071",
+      "county": "Highland",
+      "courthouse": "Highland County Courthouse",
+      "address": "105 N High St, Hillsboro, OH 45133",
+      "visitedOn": "2024-11-11",
+      "notes": "",
+      "photoIds": []
+    },
+    {
+      "fips": "39073",
+      "county": "Hocking",
+      "courthouse": "Hocking County Courthouse",
+      "address": "1 E Main St, Logan, OH 43138",
+      "visitedOn": "2024-11-20",
+      "notes": "",
+      "photoIds": []
+    },
+    {
+      "fips": "39075",
+      "county": "Holmes",
+      "courthouse": "Holmes County Courthouse",
+      "address": "1 E Jackson St, Millersburg, OH 44654",
+      "visitedOn": "2024-11-29",
+      "notes": "",
+      "photoIds": []
+    },
+    {
+      "fips": "39077",
+      "county": "Huron",
+      "courthouse": "Huron County Courthouse",
+      "address": "2 E Main St, Norwalk, OH 44857",
+      "visitedOn": "2024-12-08",
+      "notes": "",
+      "photoIds": []
+    },
+    {
+      "fips": "39079",
+      "county": "Jackson",
+      "courthouse": "Jackson County Courthouse",
+      "address": "226 E Main St, Jackson, OH 45640",
+      "visitedOn": "2024-12-17",
+      "notes": "",
+      "photoIds": []
+    },
+    {
+      "fips": "39081",
+      "county": "Jefferson",
+      "courthouse": "Jefferson County Courthouse",
+      "address": "301 Market St, Steubenville, OH 43952",
+      "visitedOn": "2024-12-26",
+      "notes": "",
+      "photoIds": []
+    },
+    {
+      "fips": "39083",
+      "county": "Knox",
+      "courthouse": "Knox County Courthouse",
+      "address": "111 E High St, Mount Vernon, OH 43050",
+      "visitedOn": "2025-01-04",
+      "notes": "",
+      "photoIds": []
+    },
+    {
+      "fips": "39085",
+      "county": "Lake",
+      "courthouse": "Lake County Courthouse",
+      "address": "47 N Park Pl, Painesville, OH 44077",
+      "visitedOn": "2025-01-13",
+      "notes": "",
+      "photoIds": []
+    },
+    {
+      "fips": "39087",
+      "county": "Lawrence",
+      "courthouse": "Lawrence County Courthouse",
+      "address": "111 S 4th St, Ironton, OH 45638",
+      "visitedOn": "2025-01-22",
+      "notes": "",
+      "photoIds": []
+    },
+    {
+      "fips": "39089",
+      "county": "Licking",
+      "courthouse": "Licking County Courthouse",
+      "address": "1 Courthouse Sq, Newark, OH 43055",
+      "visitedOn": "2025-01-31",
+      "notes": "",
+      "photoIds": []
+    },
+    {
+      "fips": "39091",
+      "county": "Logan",
+      "courthouse": "Logan County Courthouse",
+      "address": "101 S Main St, Bellefontaine, OH 43311",
+      "visitedOn": "2025-02-09",
+      "notes": "",
+      "photoIds": []
+    },
+    {
+      "fips": "39093",
+      "county": "Lorain",
+      "courthouse": "Lorain County Courthouse",
+      "address": "308 2nd St, Elyria, OH 44035",
+      "visitedOn": "2025-02-18",
+      "notes": "",
+      "photoIds": [],
+      "secondBuilding": {
+        "name": "Lorain County Justice Center",
+        "address": "225 Court St, Elyria, OH 44035",
+        "seenOn": "2026-11-05"
+      }
+    },
+    {
+      "fips": "39095",
+      "county": "Lucas",
+      "courthouse": "Lucas County Courthouse",
+      "address": "700 Adams St, Toledo, OH 43604",
+      "visitedOn": "2025-02-27",
+      "notes": "",
+      "photoIds": []
+    },
+    {
+      "fips": "39097",
+      "county": "Madison",
+      "courthouse": "Madison County Courthouse",
+      "address": "1 N Main St, London, OH 43140",
+      "visitedOn": "2025-03-08",
+      "notes": "=SUM(1,2) and <b>not bold</b>, \"quoted\"",
+      "photoIds": []
+    },
+    {
+      "fips": "39099",
+      "county": "Mahoning",
+      "courthouse": "Mahoning County Courthouse",
+      "address": "120 Market St, Youngstown, OH 44503",
+      "visitedOn": "2025-03-17",
+      "notes": "",
+      "photoIds": []
+    },
+    {
+      "fips": "39101",
+      "county": "Marion",
+      "courthouse": "Marion County Courthouse",
+      "address": "100 N Main St, Marion, OH 43302",
+      "visitedOn": "2025-03-26",
+      "notes": "",
+      "photoIds": []
+    },
+    {
+      "fips": "39103",
+      "county": "Medina",
+      "courthouse": "Medina County Courthouse",
+      "address": "93 Public Sq, Medina, OH 44256",
+      "visitedOn": "2025-04-04",
+      "notes": "",
+      "photoIds": [],
+      "secondBuilding": {
+        "name": "Current courthouse",
+        "address": "225 E Washington St, Medina, OH 44256",
+        "seenOn": "2026-11-05"
+      }
+    },
+    {
+      "fips": "39105",
+      "county": "Meigs",
+      "courthouse": "Meigs County Courthouse",
+      "address": "100 E 2nd St, Pomeroy, OH 45769",
+      "visitedOn": "2025-04-13",
+      "notes": "",
+      "photoIds": [],
+      "secondBuilding": {
+        "name": "Original courthouse",
+        "address": "46450 OH-248, Chester, OH 45720",
+        "seenOn": "2026-11-05"
+      }
+    },
+    {
+      "fips": "39107",
+      "county": "Mercer",
+      "courthouse": "Mercer County Courthouse",
+      "address": "101 N Main St, Celina, OH 45822",
+      "visitedOn": "2025-04-22",
+      "notes": "",
+      "photoIds": []
+    },
+    {
+      "fips": "39109",
+      "county": "Miami",
+      "courthouse": "Miami County Courthouse",
+      "address": "215 W Main St, Troy, OH 45373",
+      "visitedOn": "2025-05-01",
+      "notes": "",
+      "photoIds": [],
+      "secondBuilding": {
+        "name": "Miami County Safety Building",
+        "address": "201 W Main St, Troy, OH 45373",
+        "seenOn": "2026-11-05"
+      }
+    },
+    {
+      "fips": "39111",
+      "county": "Monroe",
+      "courthouse": "Monroe County Courthouse",
+      "address": "101 N Main St, Woodsfield, OH 43793",
+      "visitedOn": "2025-05-10",
+      "notes": "",
+      "photoIds": []
+    },
+    {
+      "fips": "39113",
+      "county": "Montgomery",
+      "courthouse": "Montgomery County Courthouse",
+      "address": "21 N Main St, Dayton, OH 45402",
+      "visitedOn": "2025-05-19",
+      "notes": "",
+      "photoIds": [],
+      "secondBuilding": {
+        "name": "Montgomery County Courts Building",
+        "address": "41 N Perry St, Dayton, OH 45422",
+        "seenOn": "2026-11-05"
+      }
+    },
+    {
+      "fips": "39115",
+      "county": "Morgan",
+      "courthouse": "Morgan County Courthouse",
+      "address": "19 E Main St, McConnelsville, OH 43756",
+      "visitedOn": "2025-05-28",
+      "notes": "",
+      "photoIds": []
+    },
+    {
+      "fips": "39117",
+      "county": "Morrow",
+      "courthouse": "Morrow County Courthouse",
+      "address": "48 E High St, Mount Gilead, OH 43338",
+      "visitedOn": "2025-06-06",
+      "notes": "",
+      "photoIds": []
+    },
+    {
+      "fips": "39119",
+      "county": "Muskingum",
+      "courthouse": "Muskingum County Courthouse",
+      "address": "401 Main St, Zanesville, OH 43701",
+      "visitedOn": "2025-06-15",
+      "notes": "",
+      "photoIds": []
+    },
+    {
+      "fips": "39121",
+      "county": "Noble",
+      "courthouse": "Noble County Courthouse",
+      "address": "350 Courthouse Sq, Caldwell, OH 43724",
+      "visitedOn": "2025-06-24",
+      "notes": "",
+      "photoIds": []
+    },
+    {
+      "fips": "39123",
+      "county": "Ottawa",
+      "courthouse": "Ottawa County Courthouse",
+      "address": "315 Madison St, Port Clinton, OH 43452",
+      "visitedOn": "2025-07-03",
+      "notes": "",
+      "photoIds": []
+    },
+    {
+      "fips": "39125",
+      "county": "Paulding",
+      "courthouse": "Paulding County Courthouse",
+      "address": "115 N Williams St, Paulding, OH 45879",
+      "visitedOn": "2025-07-12",
+      "notes": "",
+      "photoIds": []
+    },
+    {
+      "fips": "39127",
+      "county": "Perry",
+      "courthouse": "Perry County Courthouse",
+      "address": "105 N Main St, New Lexington, OH 43764",
+      "visitedOn": "2025-07-21",
+      "notes": "",
+      "photoIds": []
+    },
+    {
+      "fips": "39129",
+      "county": "Pickaway",
+      "courthouse": "Pickaway County Courthouse",
+      "address": "207 S Court St, Circleville, OH 43113",
+      "visitedOn": "2025-07-30",
+      "notes": "",
+      "photoIds": []
+    },
+    {
+      "fips": "39131",
+      "county": "Pike",
+      "courthouse": "Pike County Courthouse",
+      "address": "100 E 2nd St, Waverly, OH 45690",
+      "visitedOn": "2025-08-08",
+      "notes": "",
+      "photoIds": []
+    },
+    {
+      "fips": "39133",
+      "county": "Portage",
+      "courthouse": "Portage County Courthouse",
+      "address": "203 W Main St, Ravenna, OH 44266",
+      "visitedOn": "2025-08-17",
+      "notes": "",
+      "photoIds": []
+    },
+    {
+      "fips": "39135",
+      "county": "Preble",
+      "courthouse": "Preble County Courthouse",
+      "address": "101 E Main St, Eaton, OH 45320",
+      "visitedOn": "2025-08-26",
+      "notes": "",
+      "photoIds": []
+    },
+    {
+      "fips": "39137",
+      "county": "Putnam",
+      "courthouse": "Putnam County Courthouse",
+      "address": "245 E Main St, Ottawa, OH 45875",
+      "visitedOn": "2025-09-04",
+      "notes": "",
+      "photoIds": []
+    },
+    {
+      "fips": "39139",
+      "county": "Richland",
+      "courthouse": "Richland County Courthouse",
+      "address": "50 Park Ave E, Mansfield, OH 44902",
+      "visitedOn": "2025-09-13",
+      "notes": "",
+      "photoIds": []
+    },
+    {
+      "fips": "39141",
+      "county": "Ross",
+      "courthouse": "Ross County Courthouse",
+      "address": "2 N Paint St, Chillicothe, OH 45601",
+      "visitedOn": "2025-09-22",
+      "notes": "",
+      "photoIds": []
+    },
+    {
+      "fips": "39143",
+      "county": "Sandusky",
+      "courthouse": "Sandusky County Courthouse",
+      "address": "100 N Park Ave, Fremont, OH 43420",
+      "visitedOn": "2025-10-01",
+      "notes": "",
+      "photoIds": []
+    },
+    {
+      "fips": "39145",
+      "county": "Scioto",
+      "courthouse": "Scioto County Courthouse",
+      "address": "602 7th St, Portsmouth, OH 45662",
+      "visitedOn": "2025-10-10",
+      "notes": "",
+      "photoIds": []
+    },
+    {
+      "fips": "39147",
+      "county": "Seneca",
+      "courthouse": "Seneca County Justice Center",
+      "address": "103 E Market St, Tiffin, OH 44883",
+      "visitedOn": "2025-10-19",
+      "notes": "",
+      "photoIds": []
+    },
+    {
+      "fips": "39149",
+      "county": "Shelby",
+      "courthouse": "Shelby County Courthouse",
+      "address": "100 E Court St, Sidney, OH 45365",
+      "visitedOn": "2025-10-28",
+      "notes": "",
+      "photoIds": []
+    },
+    {
+      "fips": "39151",
+      "county": "Stark",
+      "courthouse": "Stark County Courthouse",
+      "address": "115 Central Plaza N, Canton, OH 44702",
+      "visitedOn": "2025-11-06",
+      "notes": "",
+      "photoIds": []
+    },
+    {
+      "fips": "39153",
+      "county": "Summit",
+      "courthouse": "Summit County Courthouse",
+      "address": "209 S High St, Akron, OH 44308",
+      "visitedOn": "2025-11-15",
+      "notes": "",
+      "photoIds": []
+    },
+    {
+      "fips": "39155",
+      "county": "Trumbull",
+      "courthouse": "Trumbull County Courthouse",
+      "address": "161 High St NW, Warren, OH 44481",
+      "visitedOn": "2025-11-24",
+      "notes": "",
+      "photoIds": []
+    },
+    {
+      "fips": "39157",
+      "county": "Tuscarawas",
+      "courthouse": "Tuscarawas County Courthouse",
+      "address": "101 E High Ave, New Philadelphia, OH 44663",
+      "visitedOn": "2025-12-03",
+      "notes": "",
+      "photoIds": []
+    },
+    {
+      "fips": "39159",
+      "county": "Union",
+      "courthouse": "Union County Courthouse",
+      "address": "215 W 5th St, Marysville, OH 43040",
+      "visitedOn": "2025-12-12",
+      "notes": "",
+      "photoIds": []
+    },
+    {
+      "fips": "39161",
+      "county": "Van Wert",
+      "courthouse": "Van Wert County Courthouse",
+      "address": "121 E Main St, Van Wert, OH 45891",
+      "visitedOn": "2025-12-21",
+      "notes": "  Two lines,\nand spaces at both ends.  ",
+      "photoIds": [
+        "photo-0003"
+      ]
+    },
+    {
+      "fips": "39163",
+      "county": "Vinton",
+      "courthouse": "Vinton County Courthouse",
+      "address": "100 E Main St, McArthur, OH 45651",
+      "visitedOn": "2025-12-30",
+      "notes": "",
+      "photoIds": []
+    },
+    {
+      "fips": "39165",
+      "county": "Warren",
+      "courthouse": "Warren County Courthouse",
+      "address": "300 E Silver St, Lebanon, OH 45036",
+      "visitedOn": "2026-01-08",
+      "notes": "",
+      "photoIds": [],
+      "secondBuilding": {
+        "name": "Current courthouse",
+        "address": "500 Justice Dr, Lebanon, OH 45036",
+        "seenOn": "2026-11-05"
+      }
+    },
+    {
+      "fips": "39167",
+      "county": "Washington",
+      "courthouse": "Washington County Courthouse",
+      "address": "205 Putnam St, Marietta, OH 45750",
+      "visitedOn": "2026-01-17",
+      "notes": "",
+      "photoIds": []
+    },
+    {
+      "fips": "39169",
+      "county": "Wayne",
+      "courthouse": "Wayne County Courthouse",
+      "address": "107 W Liberty St, Wooster, OH 44691",
+      "visitedOn": "2026-01-26",
+      "notes": "",
+      "photoIds": []
+    },
+    {
+      "fips": "39171",
+      "county": "Williams",
+      "courthouse": "Williams County Courthouse",
+      "address": "1 Courthouse Sq, Bryan, OH 43506",
+      "visitedOn": "2026-02-04",
+      "notes": "",
+      "photoIds": []
+    },
+    {
+      "fips": "39173",
+      "county": "Wood",
+      "courthouse": "Wood County Courthouse",
+      "address": "1 Courthouse Sq, Bowling Green, OH 43402",
+      "visitedOn": "2026-02-13",
+      "notes": "",
+      "photoIds": []
+    },
+    {
+      "fips": "39175",
+      "county": "Wyandot",
+      "courthouse": "Wyandot County Courthouse",
+      "address": "109 S Sandusky Ave, Upper Sandusky, OH 43351",
+      "visitedOn": "2026-02-22",
+      "notes": "",
+      "photoIds": []
+    }
+  ]
+}

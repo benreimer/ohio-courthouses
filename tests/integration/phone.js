@@ -83,13 +83,14 @@ const TYPES = {
   '.png': 'image/png',
   '.webmanifest': 'application/manifest+json',
 };
-// edit(name, bytes): lets a test serve a different release. down: no signal
-export const site = {edit: null, down: false};
+// edit(name, bytes): lets a test serve a different release. down: no signal. from: the folder with
+// another version, for the phones that are opened while it is set
+export const site = {edit: null, down: false, from: null};
 const server = http.createServer((q, r) => {
   if (site.down) return q.socket.destroy();
   const u = new URL(q.url, 'http://x').pathname;
   const name = u === base ? 'index.html' : u.replace(base, '');
-  const f = path.join(dist, name);
+  const f = path.join(site.from ?? dist, name);
   if (!u.startsWith(base) || !fs.existsSync(f)) {
     r.writeHead(404);
     return r.end();
@@ -151,6 +152,7 @@ class App {
   // the app, open on a phone
   constructor(page, wrong) {
     this.page = page;
+    this.old = !!site.from; // another version is no longer ours to put right
     this.wrong = wrong; // what the test will fail for at its end
   }
   $(s) {
@@ -165,6 +167,7 @@ class App {
     return got;
   }
   async look(when) {
+    if (this.old) return;
     const {width, height} = this.page.viewportSize();
     for (const p of await look(this.page)) this.wrong.push(`${width} by ${height}, ${when}: ${p}`);
   }
@@ -336,6 +339,7 @@ export function it(name, options, fn = options) {
     const wrong = [];
     site.edit = null;
     site.down = false;
+    site.from = null;
     const phone = async (o = {}, init = fromIcon) => {
       const c = await browser.newContext({
         viewport: {width: 390, height: 760},
@@ -398,6 +402,7 @@ export function it(name, options, fn = options) {
     } finally {
       site.edit = null;
       site.down = false;
+      site.from = null;
       for (const c of phones) await soon(c.close());
     }
   });

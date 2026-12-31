@@ -11,7 +11,8 @@
     "style": "prettier --check .",
     "format": "prettier --write .",
     "lint": "eslint . --max-warnings 0",
-    "test": "npm run build && node --test --test-force-exit \"tests/unit/*.test.js\" \"tests/integration/*.test.js\"",
+    "live": "node tests/live.mjs",
+    "test": "npm run build && npm run live && node --test --test-force-exit \"tests/unit/*.test.js\" \"tests/integration/*.test.js\"",
     "test:unit": "node --test --test-force-exit \"tests/unit/*.test.js\"",
     "test:integration": "node --test --test-force-exit \"tests/integration/*.test.js\""
   },

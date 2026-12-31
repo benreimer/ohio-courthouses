@@ -6,3 +6,6 @@ app/index.html
 app/manifest.webmanifest
 
 tests/fixtures/
+
+# written by earlier versions of the app
+tests/backups/*.json
