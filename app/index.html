@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Ohio courthouses</title>
 <meta name="description" content="Track your visits to Ohio's 88 county courthouses.">
-<meta name="app-version" content="1.4.2">
+<meta name="app-version" content="1.5.0">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#1b3f95">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -89,8 +89,8 @@ button:disabled,label:has(:disabled){opacity:.5;cursor:default}
 #tripoff,#others{min-height:44px;margin:-10px 0;background:none;border:0;padding:0 2px;font-weight:600;text-decoration:underline;white-space:nowrap}
 #trip h3{font-size:18px;margin:4px 0 0}#trip section{display:grid;gap:8px}#trip.all header{order:-2}#trip.all #tripsaid{order:-1}#tripsaid:empty{display:none}#keep{min-height:48px;border-radius:10px;border:1.5px solid var(--ink);background:none;font-weight:600}#owned{display:flex;gap:8px;margin:-2px 0 -8px}#owned button{min-height:44px;padding:0 16px 0 0;background:none;border:0;font-weight:600;text-decoration:underline}
 .trips{list-style:none;margin:0;padding:0;display:grid;gap:8px}.trips button{width:100%;min-height:60px;padding:10px 14px;text-align:left;border:1.5px solid var(--line);border-radius:10px;background:var(--card)}.trips b,.trips span{display:block}.trips b,#pallist b,#met,#card p{overflow-wrap:anywhere}.trips span{font-size:14px;color:var(--dim)}
-#route{display:grid;gap:14px}#unseen{width:22px;height:22px;margin:0;flex:none;accent-color:light-dark(#1b3f95,#8fabf0)}label:has(#unseen){display:flex;align-items:center;gap:10px;min-height:44px;margin:-4px 0}#go-on{display:grid;gap:4px}#look,#make{min-height:48px;padding:0 14px;border-radius:10px;border:0;background:light-dark(#1b3f95,#3a5cb3);color:#fff;font-weight:600}#roadwhy:empty,#lack:empty{display:none}#lack{color:var(--dim)}#reroute{justify-self:start;min-height:44px;margin:-8px 0;padding:0;background:none;border:0;font-weight:600;text-decoration:underline}
-#tripsum,#tripdone,#wayfound{font-weight:600}.small,#tripdays,#triphint{font-size:14px;color:var(--dim)}.small a{color:inherit}
+#route{display:grid;gap:14px}#route .box{position:relative;grid-column:1/-1}#route .mine{border:1.5px solid var(--line);background:none;color:inherit;padding:0 2px}#unseen{width:22px;height:22px;margin:0;flex:none;accent-color:light-dark(#1b3f95,#8fabf0)}label:has(#unseen){display:flex;align-items:center;gap:10px;min-height:44px;margin:-4px 0}#go-on{display:grid;gap:4px}#look,#make{min-height:48px;padding:0 14px;border-radius:10px;border:0;background:light-dark(#1b3f95,#3a5cb3);color:#fff;font-weight:600}#roadwhy:empty,#lack:empty{display:none}#lack{color:var(--dim)}#reroute{justify-self:start;min-height:44px;margin:-8px 0;padding:0;background:none;border:0;font-weight:600;text-decoration:underline}
+#tripsum,#tripdone,#wayfound{font-weight:600}.small,#tripdays,#triphint{font-size:14px;color:var(--dim)}.small a{color:inherit;white-space:nowrap}
 #next{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px}#next>p{grid-column:1/-1;font-weight:600}
 #nextopen{text-align:left;background:none;border:0;padding:0;min-height:44px}#nextopen>*{display:block}#nextopen small{font-size:14px;font-weight:600;color:light-dark(#c01f2e,#ff8a92)}#nextopen b{font-weight:600}#nextopen span{font-size:14px;color:var(--dim)}
 .start{display:flex;flex-wrap:wrap;gap:8px}.start label{flex:1 0 100%;margin-bottom:-2px;font-size:14px;font-weight:600}#startat{flex:999 1 300px;height:48px;padding:0 10px;font-size:16px;font-weight:600;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px}#closest{flex:1 0 auto;height:48px;padding:0 14px;border-radius:10px;border:1.5px solid var(--line);background:none;font-weight:600;white-space:nowrap}#closest:disabled{opacity:.7;cursor:default}

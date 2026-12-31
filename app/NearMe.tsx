@@ -86,6 +86,7 @@ export function NearMe({near, places, towns, picking, ready, actions}: NearProps
         </button>
         <TownBox
           id="town"
+          hint="Or type an Ohio town"
           label={near.label ? capitalized(near.label) : ''}
           towns={towns}
           onTown={([label, lat, lng]) => {

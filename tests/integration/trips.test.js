@@ -451,12 +451,16 @@ it('a backup is the same with a trip open or closed', async ({phone}) => {
   assert.equal(after, before);
   assert.doesNotMatch(after, /loop|trip/i);
 });
-it('if the trips do not load, everything else still works', async ({phone}) => {
+it('if the trips do not load, everything else still works, custom trips too', async ({phone}) => {
   site.edit = (name, bytes) => (name === 'trips.json' ? 'not a list' : bytes);
   const app = await (await phone()).open();
-  await app.tap('#menuon');
-  assert.equal(await app.$('#plan').isDisabled(), true);
-  await app.tap('#menuoff');
+  await app.tap('#plan');
+  await app.see('#custom', /^Custom trip/);
+  assert.equal(await app.$('#trips').count(), 0);
+  assert.equal(await app.$('#trip h3').count(), 0);
+  await app.tap('#custom');
+  await app.see('#trip h2', 'Custom trip');
+  await app.tap('#tripoff');
   await app.mark('39049');
   await app.count(1);
   assert.equal((await app.rows()).length, 88);

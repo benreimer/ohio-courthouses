@@ -137,20 +137,7 @@ export function OhioMap({counties, places, search, open, picking, fit, actions}:
               <path id="tripline" d={track} />
             </>
           )}
-          {loop.length > 0 ? (
-            <>
-              <Numbers shapes={shapes} places={places} search={search} u={u} />
-            </>
-          ) : (
-            <>
-              <Dots shapes={shapes} places={places} search={search} u={u} />
-              <Several shapes={shapes} places={places} search={search} u={u} />
-            </>
-          )}
-          {start && (
-            <circle id="you" cx={tenth(start[0])} cy={tenth(start[1])} r={(8 / u).toFixed(2)} />
-          )}
-          <Names shapes={shapes} places={places} search={search} start={start} u={u} />
+          {/* below the numbers and dots, because a courthouse is often right there */}
           {ends.length > 0 && (
             <g id="ends" fontSize={(11 / u).toFixed(2)}>
               {ends.map(({mark, spot}) => {
@@ -173,6 +160,20 @@ export function OhioMap({counties, places, search, open, picking, fit, actions}:
               })}
             </g>
           )}
+          {loop.length > 0 ? (
+            <>
+              <Numbers shapes={shapes} places={places} search={search} u={u} />
+            </>
+          ) : (
+            <>
+              <Dots shapes={shapes} places={places} search={search} u={u} />
+              <Several shapes={shapes} places={places} search={search} u={u} />
+            </>
+          )}
+          {start && (
+            <circle id="you" cx={tenth(start[0])} cy={tenth(start[1])} r={(8 / u).toFixed(2)} />
+          )}
+          <Names shapes={shapes} places={places} search={search} start={start} u={u} />
         </g>
       </svg>
       <div className="zoom">

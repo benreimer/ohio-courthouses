@@ -152,6 +152,18 @@ function EndPick({side, mark, label, end, towns, picking, actions}: EndPickProps
           </i>
           {label}
         </label>
+        <div className="box">
+          <TownBox
+            id={box}
+            hint="Type a town"
+            label={end ? endName(end) : ''}
+            towns={towns}
+            onTown={town => {
+              forget();
+              actions.move({[side]: townEnd(town)});
+            }}
+          />
+        </div>
         <button
           id={side + 'me'}
           className="mine"
@@ -172,15 +184,6 @@ function EndPick({side, mark, label, end, towns, picking, actions}: EndPickProps
         >
           {waiting ? 'Cancel' : 'Tap the map'}
         </button>
-        <TownBox
-          id={box}
-          label={end ? endName(end) : ''}
-          towns={towns}
-          onTown={town => {
-            forget();
-            actions.move({[side]: townEnd(town)});
-          }}
-        />
       </div>
       <p id={box + 'hint'} className="hint" role="status" hidden={!why}>
         {why && noSpotNear(why)}

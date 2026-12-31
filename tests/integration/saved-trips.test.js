@@ -73,11 +73,11 @@ it('an open trip can be saved under a name, and is found again under Your trips'
   assert.equal(await app.$('#stops circle').count(), 14);
   assert.equal(await app.$('#tripsaid').isVisible(), false, 'said once');
 });
-it('with nothing saved, Plan a trip looks as it did', async ({phone}) => {
+it('with nothing saved, Plan a trip has no list of your own', async ({phone}) => {
   const app = await (await phone()).open();
   assert.deepEqual(await list(app), []);
   assert.equal(await app.$('#mytrips').count(), 0);
-  assert.equal(await app.$('#trip h3').count(), 0);
+  assert.deepEqual(await app.$('#trip h3').allInnerTexts(), ['Pre-built trips']);
   assert.doesNotMatch(await app.text('#trip'), /Your trips|backups/);
 });
 it('several trips can be saved, and changing one leaves the others alone', async ({phone}) => {

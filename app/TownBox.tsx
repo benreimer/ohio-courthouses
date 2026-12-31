@@ -7,11 +7,13 @@ import type {Town} from './types.ts';
 export function TownBox({
   id,
   label,
+  hint,
   towns,
   onTown,
 }: {
   id: string; // of the box. What it finds has the same one with more behind it
   label: string;
+  hint: string; // while it is empty
   towns: readonly Town[];
   onTown: (town: Town) => void;
 }) {
@@ -46,7 +48,7 @@ export function TownBox({
         className="townbox"
         ref={box}
         type="text"
-        placeholder="Or type an Ohio town"
+        placeholder={hint}
         autoComplete="off"
         autoCapitalize="words"
         spellCheck={false}

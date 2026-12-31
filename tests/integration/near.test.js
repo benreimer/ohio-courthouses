@@ -29,7 +29,7 @@ it('one tap shows what is near, closest first', async ({phone}) => {
   const r = await app.rows();
   assert.deepEqual(r.slice(0, 2), ['Franklin Under 1 mi', 'Delaware 24 mi']);
   assert.equal(r.length, 17);
-  await app.see('#hint', /^Near Columbus, found today at /);
+  await app.see('#townhint', /^Near Columbus, found today at /);
   await app.county('39041');
   await app.see('#fact', /24 miles from where you are\.$/);
   await app.tap('#x');
@@ -100,12 +100,12 @@ it('a town works as the starting point', async ({phone}) => {
   await app.tap('#nearon');
   await app.see('#found', /^17/);
   await app.$('#town').fill('findlay oh');
-  await app.tap('#hits li >> nth=0');
+  await app.tap('#townhits li >> nth=0');
   await app.see('#found', /within 50 miles of Findlay/);
   assert.equal((await app.rows())[0], 'Hancock Under 1 mi');
   await app.see('#me', 'Use my location');
   await app.$('#town').fill('zzzz');
-  await app.see('#hits', /^No town by that name/);
+  await app.see('#townhits', /^No town by that name/);
   await app.$('#town').press('Escape');
   await app.see('#found', /of Findlay/);
   await app.$('#town').fill('lima');
@@ -165,7 +165,7 @@ it('a place that was tapped or typed stays, also when the app is opened again', 
   app = await p.open();
   await stays(/your spot near /);
   await app.$('#town').fill('lima');
-  await app.tap('#hits li >> nth=0');
+  await app.tap('#townhits li >> nth=0');
   await stays(/of Lima/);
 });
 it('far from Ohio, the old starting point stays', async ({phone}) => {
@@ -175,7 +175,7 @@ it('far from Ohio, the old starting point stays', async ({phone}) => {
   await app.see('#found', /^17/);
   await p.setGeolocation({latitude: 28.5, longitude: -81.4});
   await app.tap('#me');
-  await app.see('#hint', /long way from Ohio/);
+  await app.see('#townhint', /long way from Ohio/);
   await app.see('#found', /^17/);
 });
 it('without permission, the other ways still work', async ({phone}) => {
@@ -186,10 +186,10 @@ it('without permission, the other ways still work', async ({phone}) => {
     })
   ).open();
   await app.tap('#nearon');
-  await app.see('#hint', /didn't allow it/);
+  await app.see('#townhint', /didn't allow it/);
   assert.equal(await app.$('#me').isEnabled(), true);
   await app.$('#town').fill('toledo');
-  await app.tap('#hits li >> nth=0');
+  await app.tap('#townhits li >> nth=0');
   await app.see('#found', /of Toledo/);
 });
 it('says what is left, or what is closest', async ({phone}) => {
@@ -235,7 +235,7 @@ it('the town box works from the keyboard, and shows where you are when it is lef
   const app = await (await phone(here)).open();
   const chosen = () =>
     app.page.evaluate(() =>
-      [...document.querySelectorAll('#hits li')].findIndex(
+      [...document.querySelectorAll('#townhits li')].findIndex(
         l => l.getAttribute('aria-selected') === 'true',
       ),
     );
@@ -244,14 +244,14 @@ it('the town box works from the keyboard, and shows where you are when it is lef
   await app.see('#found', /^17/);
   assert.equal(await box.inputValue(), 'Where you are');
   await box.fill('new');
-  await until(() => app.$('#hits li').count(), 5);
+  await until(() => app.$('#townhits li').count(), 5);
   assert.deepEqual(
     [
       await chosen(),
       await box.getAttribute('aria-expanded'),
       await box.getAttribute('aria-activedescendant'),
     ],
-    [0, 'true', 'hit0'],
+    [0, 'true', 'townhit0'],
   );
   await box.press('ArrowDown');
   assert.equal(await chosen(), 1);
@@ -259,21 +259,21 @@ it('the town box works from the keyboard, and shows where you are when it is lef
   await box.press('ArrowUp');
   assert.equal(await chosen(), 4);
   await box.press('Escape');
-  assert.equal(await app.$('#hits').isVisible(), false);
+  assert.equal(await app.$('#townhits').isVisible(), false);
   assert.equal(await box.inputValue(), 'new');
   await box.press('Enter');
   await app.see('#found', /where you are/, 'nothing was chosen');
   await box.blur();
   assert.equal(await box.inputValue(), 'Where you are');
   await box.fill('new');
-  const second = await app.text('#hits li >> nth=1');
+  const second = await app.text('#townhits li >> nth=1');
   await box.press('ArrowDown');
   await box.press('Enter');
   await app.see('#found', t => t.includes(`of ${second},`));
   assert.equal(await box.inputValue(), second);
   assert.notEqual(await focus(app), 'town', 'the keyboard goes away');
   await box.fill('');
-  assert.equal(await app.$('#hits').isVisible(), false);
+  assert.equal(await app.$('#townhits').isVisible(), false);
 });
 it('while waiting for a tap, the map is plain and shows all of Ohio', async ({phone}) => {
   const app = await (await phone(here)).open();
@@ -318,12 +318,16 @@ it('says when it is looking, and why it could not find you', async ({phone}) => 
   await app.see('#me', 'Finding you…');
   assert.equal(await app.$('#me').isDisabled(), true);
   assert.deepEqual(
-    [await app.$('#hint').isVisible(), await app.$('#crow').isVisible(), await app.text('#found')],
+    [
+      await app.$('#townhint').isVisible(),
+      await app.$('#crow').isVisible(),
+      await app.text('#found'),
+    ],
     [false, false, ''],
   );
   await app.page.evaluate(() => refuse(2));
   await app.see(
-    '#hint',
+    '#townhint',
     "The phone couldn't find where you are. Try again outside, or type a town.",
   );
   await app.see('#me', 'Use my location');
@@ -335,7 +339,7 @@ it('says when it is looking, and why it could not find you', async ({phone}) => 
   await app.tap('#nearon');
   await app.see('#me', 'Finding you…', 'looks again when turned back on');
   await app.page.evaluate(() => refuse(1));
-  await app.see('#hint', /didn't allow it/);
+  await app.see('#townhint', /didn't allow it/);
   await app.see('#found', /^17/, 'the old place is still used');
   await app.tap('#spot');
   await app.tap('#spot');
@@ -347,7 +351,7 @@ it('says when it is looking, and why it could not find you', async ({phone}) => 
   await until(() => app.page.evaluate(() => scrollY), 0);
   await app.page.touchscreen.tap(x, y > 0 ? y : 250);
   await app.see('#found', /your spot near/);
-  assert.equal(await app.$('#hint').isVisible(), false, 'an old problem is forgotten');
+  assert.equal(await app.$('#townhint').isVisible(), false, 'an old problem is forgotten');
 });
 it('choosing the same town again also ends the problem', async ({phone}) => {
   const app = await (await phone({}, slow)).open();
@@ -359,14 +363,14 @@ it('choosing the same town again also ends the problem', async ({phone}) => {
   await app.tap('#nearon');
   await app.see('#me', 'Finding you…');
   await app.page.evaluate(() => refuse(1));
-  await app.see('#hint', /didn't allow it/);
+  await app.see('#townhint', /didn't allow it/);
   await lima();
-  assert.equal(await app.$('#hint').isVisible(), false);
+  assert.equal(await app.$('#townhint').isVisible(), false);
   await app.tap('#me');
   await app.page.evaluate(() => refuse(2));
-  await app.see('#hint', /couldn't find where you are/);
+  await app.see('#townhint', /couldn't find where you are/);
   await lima();
-  await until(() => app.$('#hint').isVisible(), false);
+  await until(() => app.$('#townhint').isVisible(), false);
 });
 it('a phone that cannot tell where it is says so', async ({phone}) => {
   const app = await (
@@ -376,7 +380,7 @@ it('a phone that cannot tell where it is says so', async ({phone}) => {
     })
   ).open();
   await app.tap('#nearon');
-  await app.see('#hint', "This browser can't read your location. Type a town or tap the map.");
+  await app.see('#townhint', "This browser can't read your location. Type a town or tap the map.");
 });
 it('coming back only looks again if the phone will not ask, and says nothing if it fails', async ({
   phone,
@@ -403,7 +407,7 @@ it('coming back only looks again if the phone will not ask, and says nothing if 
   await app.see('#me', 'Finding you…');
   await app.page.evaluate(() => refuse(2));
   await app.see('#me', 'Update my location');
-  await app.see('#hint', /^Near Columbus, found/);
+  await app.see('#townhint', /^Near Columbus, found/);
 });
 it('a small move keeps the zoom', async ({phone}) => {
   const p = await phone(here);
@@ -505,10 +509,10 @@ it('Tap the map goes up to the map, and Escape in the town list leaves the card 
   await app.see('#found', /^17/);
   await app.county('39049');
   await app.$('#town').fill('new');
-  await until(() => app.$('#hits li').count(), 5);
+  await until(() => app.$('#townhits li').count(), 5);
   await app.$('#town').press('Escape');
   assert.deepEqual(
-    [await app.$('#hits').isVisible(), await app.$('#card').isVisible()],
+    [await app.$('#townhits').isVisible(), await app.$('#card').isVisible()],
     [false, true],
   );
   await app.$('#town').press('Escape');

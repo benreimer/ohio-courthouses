@@ -17,7 +17,7 @@ function problems(safe) {
   const style = e => getComputedStyle(e);
   const root = [...document.querySelectorAll('dialog[open]')].at(-1) ?? document.body;
   const card = root === document.body ? document.querySelector('#card') : null;
-  const towns = document.querySelector('#hits:not([hidden])');
+  const towns = document.querySelector('#townhits:not([hidden])');
   const all = s => [...root.querySelectorAll(s)].filter(e => box(e).width && box(e).height);
   const short = text => text.trim().replace(/\s+/g, ' ').slice(0, 30);
   const name = e =>

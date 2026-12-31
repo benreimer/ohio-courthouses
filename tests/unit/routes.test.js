@@ -270,6 +270,17 @@ test('a trip that runs one way says so everywhere', async () => {
     '70 miles from Adams, about 100 minutes',
   );
   assert.equal(backLine(stops, t), 'Then on to Cleveland: 34 miles, about 50 minutes.');
+  const last = [...t.stops.slice(0, 1), ['39041', 0.4, 1]];
+  assert.equal(
+    backLine(stops, {...t, stops: last}),
+    'Then on to Cleveland: less than a mile, about 1 minute.',
+    'a courthouse right beside the end',
+  );
+  const beside = {...t, way: {...t.way, first: [1.2, 3]}};
+  assert.equal(
+    nextLine(stopsOn(beside, await placed()), beside.way).drive,
+    '1 mile from Columbus, about 3 minutes',
+  );
   const about = aboutLines(t).join(' ');
   assert.doesNotMatch(about, /loop|two route services|December 2026|ServeOhio/);
   assert.match(about, /main courthouse/);

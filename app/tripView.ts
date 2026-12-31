@@ -2,7 +2,7 @@
 // next, what the panel says, and the answers for the list and the map. The order of the stops is
 // worked out in trips.ts.
 // No screen in here, so tests/unit can check it directly.
-import {shortMiles} from './distance.ts';
+import {milesInWords, shortMiles} from './distance.ts';
 import {inHours} from './dates.ts';
 import {marksOf} from './routeView.ts';
 import {stopsOf, sumOf, type Stop} from './trips.ts';
@@ -58,8 +58,9 @@ export function tripSearch(stops: readonly OnTrip[], trip: Partial<Trip> = {}): 
 }
 
 /* ---------- words ---------- */
-const drive = ({miles}: Pick<Stop, 'miles'>) => `${Math.round(miles)} miles`;
-const about = ({minutes}: Pick<Stop, 'minutes'>) => `about ${minutes} minutes`;
+const drive = ({miles}: Pick<Stop, 'miles'>) => milesInWords(miles).toLowerCase();
+const about = ({minutes}: Pick<Stop, 'minutes'>) =>
+  minutes === 1 ? 'about 1 minute' : `about ${minutes} minutes`;
 export function tripLine(trip: Trip): string {
   const {stops, hours, way} = trip;
   const [miles, minutes] = sumOf(trip);
@@ -85,7 +86,7 @@ export function nextLine(stops: readonly OnTrip[], way?: Way) {
     name: `${next.county} County, ${next.seat}`,
     drive:
       before || way
-        ? `${drive(stop)} from ${before?.county ?? way!.from.town}, ${about(stop)}`
+        ? `${milesInWords(stop.miles)} from ${before?.county ?? way!.from.town}, ${about(stop)}`
         : 'Your first stop',
   };
 }

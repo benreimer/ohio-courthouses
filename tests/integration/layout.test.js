@@ -273,7 +273,7 @@ it('no screen covers a button, cuts off a word or is too wide, on the smallest p
     await app.tap('#nearon');
     await app.$('#town').fill('oakwood');
     await app.fine('towns to choose from');
-    await app.tap('#hits li >> nth=0');
+    await app.tap('#townhits li >> nth=0');
     await app.see('#found', /of Oakwood/);
     await app.fine('near a town');
     await app.tap('#nearoff');

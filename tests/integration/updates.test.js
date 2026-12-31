@@ -58,7 +58,7 @@ it('opens and saves with no signal', async ({phone, url}) => {
   await app.count(1);
   await app.tap('#nearon');
   await app.$('#town').fill('lima');
-  await app.tap('#hits li >> nth=0');
+  await app.tap('#townhits li >> nth=0');
   await app.see('#found', /of Lima/);
 });
 it('a new release is offered, and visits and friends stay', async ({phone}) => {

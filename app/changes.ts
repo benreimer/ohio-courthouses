@@ -6,6 +6,16 @@ export const SHOWN = 5;
 export type Change = {version: string; date: string; notes: string[]};
 export const CHANGES: Change[] = [
   {
+    version: '1.5.0',
+    date: '2026-12-31',
+    notes: [
+      'New under Plan a trip: a custom trip. Pick a start and an end, and see the courthouses along the way.',
+      'Make this trip works out the drive through them, one way, with the miles and minutes between stops.',
+      'Choose how far off the road is fine, and leave out the courthouses you have already visited.',
+      'You can start or end in a bigger city around Ohio too, such as Indianapolis or Pittsburgh.',
+    ],
+  },
+  {
     version: '1.4.2',
     date: '2026-12-30',
     notes: ['What’s new opens on top of the Menu, with its own ×, so the Menu stays where it was.'],

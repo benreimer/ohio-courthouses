@@ -160,7 +160,7 @@ it('near me hides the search box, and brings back what was typed', async ({phone
   assert.deepEqual(found, ['Madison']);
   await app.tap('#nearon');
   await app.$('#town').fill('lima');
-  await app.tap('#hits li >> nth=0');
+  await app.tap('#townhits li >> nth=0');
   await app.see('#found', /of Lima/);
   assert.equal(await app.$('#q').isVisible(), false);
   assert.ok((await app.rows()).length > 5, 'the search is not used');
