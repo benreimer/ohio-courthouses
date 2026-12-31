@@ -53,14 +53,23 @@ test('with a few stops it is the best of every order there is', () => {
     }
 });
 test('the way there can take longer than the way back', () => {
-  // one-way streets: 0 to 2 to 1 to 3 is quick, and the other way around is not
-  const times = [
-    [0, 9, 1, 9],
-    [9, 0, 9, 1],
-    [9, 1, 0, 9],
-    [9, 9, 9, 0],
-  ];
-  assert.deepEqual(bestOrder(times), [0, 2, 1, 3]);
+  for (const [stops, seed] of [
+    [3, 4],
+    [5, 55],
+    [7, 6],
+    [7, 707],
+  ]) {
+    // one-way streets: each drive has a time of its own
+    const at = places((stops + 2) ** 2, seed);
+    const times = Array.from({length: stops + 2}, (_, i) =>
+      Array.from({length: stops + 2}, (_, j) => at[i * (stops + 2) + j][0]),
+    );
+    for (const every of [EVERY_ORDER, 0]) {
+      const order = bestOrder(times, every);
+      fair(times, order);
+      assert.ok(Math.abs(took(times, order) - shortest(times)) < 1e-6, `${stops}, ${every}`);
+    }
+  }
 });
 test('it does not drive past places and come back for them, as the route service did', () => {
   // Along a road and back along the other side of a river, with a bridge at each end. The service
@@ -78,14 +87,23 @@ test('it does not drive past places and come back for them, as the route service
     bend.map((_, i) => i),
   );
 });
-test('with more stops than it can try every order of, it still comes close to the best', () => {
-  // The best is worked out for the most it can try, and held against what it does with more
-  for (const seed of [5, 66, 777, 8888]) {
-    const all = places(EVERY_ORDER + 2, seed);
-    const best = took(timesOf(all), bestOrder(timesOf(all)));
-    const quick = took(timesOf(all), bestOrder(timesOf(all), 0));
-    assert.ok(quick >= best - 1e-6);
-    assert.ok(quick <= best * 1.005, `${((quick / best - 1) * 100).toFixed(1)}% longer`);
+test('with more stops than it tries every order of, it still comes close to the best', () => {
+  // trying them all takes a computer a moment longer here, and is what it is held against
+  for (const [stops, seed] of [
+    [EVERY_ORDER + 1, 5],
+    [EVERY_ORDER + 2, 66],
+    [EVERY_ORDER + 3, 777],
+    [EVERY_ORDER + 3, 31],
+    [EVERY_ORDER + 4, 8888],
+    [EVERY_ORDER + 4, 2024],
+  ]) {
+    const times = timesOf(places(stops + 2, seed));
+    const best = took(times, bestOrder(times, stops));
+    const order = bestOrder(times);
+    fair(times, order);
+    assert.ok(took(times, order) >= best - 1e-6);
+    const more = ((took(times, order) / best - 1) * 100).toFixed(1);
+    assert.ok(more < 0.5, `${stops} stops: ${more}% longer`);
   }
 });
 test('all 88 at once take no time to speak of, and none is left out', () => {
