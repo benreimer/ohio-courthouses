@@ -136,6 +136,11 @@ test('the road from where it passes a place, once it is a mile away', async () =
     [40.2, -84],
   ];
   assert.deepEqual(roadFrom([[40, -83], at, ...back], at), [at, ...back], 'there and back');
+  assert.deepEqual(
+    roadFrom([[40, -83], at, [40.5, -83], at, [40.3, -84]], at),
+    [at, [40.3, -84]],
+    'past it, and back to it: from the last time',
+  );
   assert.deepEqual(roadFrom([[40, -83], [at[0] + 0.005, -83], [at[0] + 0.01, -83], ...north], at), [
     at,
     ...north,
