@@ -442,6 +442,8 @@ it('everything saved by app-6 opens in this version', async ({phone, url}) => {
   await app.see('#found', /within 40 miles of Columbus/);
   await app.see('#kept', /^Last backup .+ Nothing has changed since\.$/);
   await app.see('#pallist', /Sam/);
+  await app.see('#key', /^Only you 1\s+Both 1\s+Only Sam 1$/);
+  assert.equal(await app.color('39007'), 'co pal gold far', 'gold, as friends were then');
   assert.equal(await app.$('#app2').inputValue(), 'waze');
   await app.tap('#nearoff');
   await app.county('39049');

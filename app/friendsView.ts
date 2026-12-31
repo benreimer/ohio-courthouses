@@ -1,23 +1,29 @@
 // What the Friends section says: in the list, and after a merge or a removal. No screen in here, so
 // tests/unit can check it directly.
-import {mainCourthouses} from './friends.ts';
+import {byName, mainCourthouses} from './friends.ts';
 import {timeInWords} from './dates.ts';
-import type {Friend} from './types.ts';
+import type {Color, Friend} from './types.ts';
+
+export const COLOR_NAMES: Record<Color, string> = {
+  gold: 'Gold',
+  orange: 'Orange',
+  purple: 'Purple',
+  green: 'Green',
+  pink: 'Pink',
+};
 
 export const askHint = (friends: Friend[]) =>
   friends.length
     ? `To replace a list you already have, type the same name: ${friends.map(p => p.name).join(', ')}.`
     : 'Next time, this app will know the file is theirs.';
 export const friendLines = (friends: Friend[], now = new Date()) =>
-  [...friends]
-    .sort((a, b) => a.name.localeCompare(b.name))
-    .map(friend => {
-      const n = mainCourthouses(friend.visits).length;
-      return {
-        friend,
-        detail: `${n === 1 ? '1 visit' : `${n} visits`}, merged ${timeInWords(friend.mergedAt, now)}`,
-      };
-    });
+  byName(friends).map(friend => {
+    const n = mainCourthouses(friend.visits).length;
+    return {
+      friend,
+      detail: `${n === 1 ? '1 visit' : `${n} visits`}, merged ${timeInWords(friend.mergedAt, now)}`,
+    };
+  });
 
 /* ---------- a file, or a name ---------- */
 export const READING = 'Reading the file…';

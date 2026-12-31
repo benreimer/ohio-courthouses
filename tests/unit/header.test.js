@@ -32,3 +32,30 @@ test('the line at the top, the most pressing first', async () => {
     'Tap the map where you are. | nopick:Cancel',
   );
 });
+const seen = {visitedOn: '2026-01-02'};
+const [sam, kit] = [
+  {name: 'Sam', color: 'gold'},
+  {name: 'Kit', color: 'pink'},
+];
+const place = (visit, ...friends) => ({visit, friends});
+test('with one friend the key counts each kind', async () => {
+  const {keyOf} = await load();
+  const places = [place(seen), place(seen), place(seen, sam), place(null, sam), place(null)];
+  assert.deepEqual(keyOf(places, [sam]), [
+    {look: 'lit', text: 'Only you 2'},
+    {look: 'both gold', text: 'Both 1'},
+    {look: 'pal gold', text: 'Only Sam 1'},
+  ]);
+  const long = {...sam, name: 'Maximiliana Featherstone-Worthington'};
+  assert.equal(keyOf([], [long])[2].text, 'Only Maximiliana Fea… 0');
+});
+test('with several, the key says whose color is whose', async () => {
+  const {keyOf} = await load();
+  assert.deepEqual(keyOf([place(seen, sam, kit)], [kit, sam]), [
+    {look: 'pal pink', text: 'Kit'},
+    {look: 'pal gold', text: 'Sam'},
+    {look: 'pal several', text: 'Several'},
+    {look: 'both several', text: 'You too'},
+  ]);
+  assert.deepEqual(keyOf([], []), []);
+});

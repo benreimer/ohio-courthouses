@@ -1,6 +1,6 @@
 // Asks for a name: a friend's, or a saved trip's. It stays open, and
 // says why, until the name is fine.
-import {useRef, useState, type FormEvent} from 'react';
+import {useRef, useState, type FormEvent, type ReactNode} from 'react';
 import {tidyName} from './names.ts';
 type NameFormProps = {
   id: string; // goes in front of the ids inside: palname, ownname
@@ -12,6 +12,7 @@ type NameFormProps = {
   replace?: boolean; // the first name is only a suggestion, so typing takes its place
   onName: (name: string) => Promise<string>; // '' when the name is fine, or else why it isn't
   onCancel: () => void;
+  children?: ReactNode; // anything else it asks for
 };
 export function NameForm({
   id,
@@ -23,6 +24,7 @@ export function NameForm({
   replace = false,
   onName,
   onCancel,
+  children,
 }: NameFormProps) {
   const [name, setName] = useState(first);
   const [wrong, setWrong] = useState('');
@@ -65,6 +67,7 @@ export function NameForm({
       <p id={id + 'hint'} role="status">
         {wrong || hint}
       </p>
+      {children}
       <div>
         <button id={id + 'ok'}>{go}</button>
         <button type="button" id={id + 'no'} onClick={onCancel}>

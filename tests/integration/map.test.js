@@ -298,7 +298,10 @@ it('the goal can be yours or shared, and the count follows', async ({phone}) => 
   await app.see('#g-mine', '1 yours');
   await app.see('#g-all', '2 together');
   assert.deepEqual(await on(), ['true', 'false']);
-  assert.deepEqual([await app.color('39001'), await app.color('39003')], ['co lit', 'co pal']);
+  assert.deepEqual(
+    [await app.color('39001'), await app.color('39003')],
+    ['co both gold', 'co pal gold'],
+  );
   await app.tap('#g-all');
   await app.count(2);
   assert.deepEqual(await on(), ['false', 'true']);

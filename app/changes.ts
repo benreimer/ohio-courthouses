@@ -6,6 +6,16 @@ export const SHOWN = 5;
 export type Change = {version: string; date: string; notes: string[]};
 export const CHANGES: Change[] = [
   {
+    version: '1.4.0',
+    date: '2026-12-30',
+    notes: [
+      'Stripes on the map show where you and a friend have both been.',
+      'Each friend has a color of their own. Pick it when you merge their file, or tap Edit later.',
+      'Gray with a number means several friends have been there. Show picks just one of them.',
+      'The key at the top of the map counts how many you share.',
+    ],
+  },
+  {
     version: '1.3.11',
     date: '2026-12-30',
     notes: [

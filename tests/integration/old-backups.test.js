@@ -134,6 +134,7 @@ it('everything the live version has saved is still there after the update', asyn
   await app.see('#trip h2', 'Spring break');
   await app.tap('#menuon');
   await app.see('#pallist', /^Sam\n/);
+  assert.match(await app.$('#pallist i').getAttribute('class'), /gold/, 'the color it always had');
   assert.equal(await app.$('#app2').inputValue(), 'waze');
   assert.deepEqual(await everything(app), before);
 });

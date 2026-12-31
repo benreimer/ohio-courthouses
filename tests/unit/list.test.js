@@ -65,9 +65,9 @@ test('a row says what is known about the place', () => {
   );
 });
 test('a friend is named where the date would be, or after your own visit', () => {
-  const r = rowOf({...adams, friends: ['Sam', 'Alex']}, EVERYWHERE);
+  const r = rowOf({...adams, friends: [{name: 'Sam'}, {name: 'Alex'}]}, EVERYWHERE);
   assert.deepEqual([r.note, r.detail, r.look], ['Sam and Alex', 'West Union', '']);
-  const both = rowOf({...franklin, friends: ['Sam']}, EVERYWHERE);
+  const both = rowOf({...franklin, friends: [{name: 'Sam'}]}, EVERYWHERE);
   assert.deepEqual(
     [both.note, both.detail, both.look],
     ['Jan 2, 2026', 'Columbus · also Sam', 'lit'],
@@ -82,7 +82,7 @@ test('search looks at the county and the county seat', () => {
 test('the tabs go by the goal that is switched on, so a friend can count', () => {
   assert.deepEqual(view(all, {tab: 'done'}), [['Franklin'], '']);
   assert.deepEqual(view(all, {tab: 'todo'}), [['Adams', 'Madison'], '']);
-  const together = [{...adams, friends: ['Sam'], been: true}, franklin, madison];
+  const together = [{...adams, friends: [{name: 'Sam'}], been: true}, franklin, madison];
   assert.deepEqual(view(together, {tab: 'done'})[0], ['Adams', 'Franklin']);
   assert.deepEqual(view(together, {tab: 'todo'})[0], ['Madison']);
 });
@@ -144,12 +144,12 @@ test('each tab is counted, whichever one is open', () => {
   assert.deepEqual(counts([adams]), {all: 1, todo: 1, done: 0}, 'none is 0, not blank');
 });
 test('a tab counts the goal that is switched on, so a friend can count', () => {
-  assert.deepEqual(counts([{...adams, friends: ['Sam'], been: true}, franklin, madison]), {
+  assert.deepEqual(counts([{...adams, friends: [{name: 'Sam'}], been: true}, franklin, madison]), {
     all: 3,
     todo: 1,
     done: 2,
   });
-  assert.deepEqual(counts([{...adams, friends: ['Sam']}, franklin, madison]), {
+  assert.deepEqual(counts([{...adams, friends: [{name: 'Sam'}]}, franklin, madison]), {
     all: 3,
     todo: 2,
     done: 1,
@@ -169,7 +169,7 @@ test('a tab counts only what the search box, or any other search, leaves in the 
 });
 test('the number on a tab is always how many rows it opens', () => {
   const some = [
-    {...adams, friends: ['Sam'], been: true},
+    {...adams, friends: [{name: 'Sam'}], been: true},
     franklin,
     madison,
     place('39041', 'Delaware', 'Delaware'),

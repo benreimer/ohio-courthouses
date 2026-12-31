@@ -1,9 +1,10 @@
-// Friends: merging their backup files, and renaming or removing them. Their
+// Friends: merging their backup files, changing their name or color, and removing them. Their
 // visits are never mixed into yours.
 import {useState} from 'react';
+import {ColorPick} from './ColorPick.tsx';
 import {NameForm} from './NameForm.tsx';
 import {PickBackup} from './PickBackup.tsx';
-import {whose} from './friends.ts';
+import {nextColor, whose} from './friends.ts';
 import {named} from './names.ts';
 import {Ask} from './Ask.tsx';
 import {askRemoveFriend} from './askView.ts';
@@ -11,11 +12,12 @@ import {askHint, friendLines, nameTakenBy, OWN_FILE, READING} from './friendsVie
 import type {FriendsActions} from './actions.ts';
 import type {BackupFile} from './backup.ts';
 import type {FriendId} from './ids.ts';
-import type {Friend} from './types.ts';
+import type {Color, Friend} from './types.ts';
 
 export type FriendsProps = {friends: Friend[]; ready: boolean; me: string; actions: FriendsActions};
-// what the name form is for. rename: the friend's id
-type Asking = {merge: BackupFile} | {rename: FriendId};
+// what the form is for. edit: the friend's id. color: only once one is picked, because until then a
+// friend keeps theirs and a new one gets the next that is free
+type Asking = ({merge: BackupFile} | {edit: FriendId}) & {color?: Color};
 
 // Kept apart from the drawing, because a friend's file can also arrive through Restore.
 export function useFriends({friends, me, actions}: FriendsProps) {
@@ -36,12 +38,13 @@ export function useFriends({friends, me, actions}: FriendsProps) {
     const other = named(friends, name);
     if ('merge' in asking) {
       setAsking(null);
-      say(await actions.merge(asking.merge, other?.id, name));
+      say(await actions.merge(asking.merge, other?.id, name, asking.color));
       return '';
     }
-    if (other && other.id !== asking.rename) return nameTakenBy(other.name);
+    const {edit, color} = asking;
+    if (other && other.id !== edit) return nameTakenBy(other.name);
     setAsking(null);
-    say(await actions.rename(asking.rename, name));
+    say(await actions.edit(edit, color ? {name, color} : {name}));
     return '';
   }
   // nothing half done is waiting when the menu is opened again
@@ -62,8 +65,8 @@ export function Friends({
   const lines = friendLines(friends);
   const goes = lines.find(l => l.friend.id === leaving);
   // looked up each time, so a friend who is gone is asked about no more
-  const renamed =
-    asking && 'rename' in asking ? friends.find(p => p.id === asking.rename) : undefined;
+  const changing = asking && 'edit' in asking ? friends.find(p => p.id === asking.edit) : undefined;
+  const pick = (color: Color) => setAsking(a => a && {...a, color});
   async function remove(id: FriendId) {
     setLeaving(null);
     say(await actions.remove(id));
@@ -72,24 +75,27 @@ export function Friends({
     <div id="friends">
       <h2>Friends</h2>
       <p>
-        Merge a friend's backup file to see their visits on your map in gold. Your own visits don't
-        change.
+        Merge a friend's backup file to see their visits on your map in their own color, with
+        stripes where you have both been. Your own visits don't change.
       </p>
       <ul id="pallist">
         {lines.map(({friend: p, detail}) => (
           <li key={p.id}>
             <span>
-              <b>{p.name}</b>
+              <b>
+                <i className={p.color} />
+                {p.name}
+              </b>
               <small>{detail}</small>
             </span>
             <button
-              aria-label={`Rename ${p.name}`}
+              aria-label={`Edit ${p.name}`}
               onClick={() => {
                 say('');
-                setAsking({rename: p.id});
+                setAsking({edit: p.id});
               }}
             >
-              Rename
+              Edit
             </button>
             <button
               aria-label={`Remove ${p.name}`}
@@ -120,20 +126,24 @@ export function Friends({
           go="Merge"
           onName={answer}
           onCancel={() => setAsking(null)}
-        />
+        >
+          <ColorPick value={asking.color ?? nextColor(friends)} onPick={pick} />
+        </NameForm>
       )}
-      {renamed && (
+      {changing && (
         <NameForm
-          key={renamed.id}
+          key={changing.id}
           id="pal"
           placeholder="Their name"
-          ask="New name"
+          ask="Name"
           hint=""
           go="Save"
-          first={renamed.name}
+          first={changing.name}
           onName={answer}
           onCancel={() => setAsking(null)}
-        />
+        >
+          <ColorPick value={asking?.color ?? changing.color} onPick={pick} />
+        </NameForm>
       )}
       <div>
         <PickBackup

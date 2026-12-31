@@ -23,6 +23,7 @@ export function rowOf(place: Place, search: Search): Row {
   const {id, county, seat, visit, friends} = place;
   const photos = visit ? visit.photoIds.length : 0;
   const label = search.label(place);
+  const who = joinNames(friends.map(p => p.name));
   return {
     id,
     name: county,
@@ -32,11 +33,11 @@ export function rowOf(place: Place, search: Search): Row {
       seat,
       visit?.notes && 'notes',
       photos && (photos === 1 ? '1 photo' : `${photos} photos`),
-      visit && friends.length && 'also ' + joinNames(friends),
+      visit && who && 'also ' + who,
     ]
       .filter(Boolean)
       .join(' · '),
-    note: visit ? shortDate(visit.visitedOn) : joinNames(friends),
+    note: visit ? shortDate(visit.visitedOn) : who,
     // sub: the note is below the label, so it is the quieter of the two
     look: (visit ? 'lit' : '') + (label && ' sub'),
   };

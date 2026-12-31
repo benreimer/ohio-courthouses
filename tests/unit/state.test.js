@@ -29,6 +29,7 @@ const full = "That didn't save: the phone is out of storage.";
 const sam = {
   id: 'f-1',
   name: 'Sam',
+  color: 'gold',
   owner: other,
   mergedAt: early,
   visits: {39001: {visitedOn: '2026-01-05', notes: '', photoIds: ['f-1-p-abc123']}},
@@ -393,7 +394,7 @@ test('a friend is merged, merged again, renamed and removed', async () => {
     [only().length, only()[0].name, only()[0].owner, Object.keys(only()[0].visits)],
     [1, 'Sam', other, ['39161']],
   );
-  assert.equal(await s.rename(first.id, 'Samuel'), '');
+  assert.equal(await s.edit(first.id, {name: 'Samuel'}), '');
   assert.equal(only()[0].name, 'Samuel');
   assert.equal(db.rows('friends')[0].name, 'Samuel');
   assert.match(await s.remove(first.id), /^Removed Samuel's visits/);
@@ -401,19 +402,63 @@ test('a friend is merged, merged again, renamed and removed', async () => {
   assert.match(await s.merge(plainFile([]), undefined, 'Nobody'), /nothing was merged/);
   assert.deepEqual(only(), []);
 });
+test('a friend has a color: the next one nobody has, unless one is picked, and it is kept', async () => {
+  const s = await start();
+  const colors = () => [...s.get().friends.values()].map(f => [f.name, f.color]);
+  const theirs = () => plainFile([{fips: '39001', visitedOn: '2026-01-05'}]);
+  await Promise.all([
+    s.merge(theirs(), undefined, 'Sam'),
+    s.merge(theirs(), undefined, 'Kit'),
+    s.merge(theirs(), undefined, 'Alex', 'pink'),
+  ]);
+  const three = [
+    ['Sam', 'gold'],
+    ['Kit', 'orange'],
+    ['Alex', 'pink'],
+  ];
+  assert.deepEqual(colors(), three, 'also when all of them come at the same moment');
+  await s.merge(theirs(), undefined, 'Alex');
+  assert.deepEqual(colors(), three, 'a newer file keeps it');
+  await s.merge(theirs(), undefined, 'Alex', 'green');
+  assert.equal(colors()[2][1], 'green', 'unless another one is picked with it');
+  const [{id}] = s.get().friends.values();
+  assert.equal(await s.edit(id, {color: 'purple'}), '');
+  assert.deepEqual(colors()[0], ['Sam', 'purple'], 'the name stays');
+  assert.equal(await s.edit(id, {name: 'Samuel', color: 'pink'}), '');
+  assert.deepEqual(colors()[0], ['Samuel', 'pink']);
+  assert.deepEqual(
+    db
+      .rows('friends')
+      .map(f => f.color)
+      .sort(),
+    ['green', 'orange', 'pink'],
+    'on the phone too',
+  );
+});
+test('which friend is shown is kept on the phone', async () => {
+  const s = await start({friends: [sam]});
+  assert.equal(s.get().showFriend, '');
+  s.showOnly('f-1');
+  assert.equal(s.get().showFriend, 'f-1');
+  await wait(15);
+  assert.equal(db.rows('settings').find(x => x.id === 'showFriend').value, 'f-1');
+  s.showOnly('');
+  await wait(15);
+  assert.equal(db.rows('settings').find(x => x.id === 'showFriend').value, '');
+});
 test('changes to a friend are made one at a time, each to what is there by then', async () => {
   const newer = () => plainFile(['39041', '39161'].map(fips => ({fips, visitedOn: '2026-01-06'})));
   const now = s => [...s.get().friends.values()].map(f => [f.name, Object.keys(f.visits)]);
   const kept = () => db.rows('friends').map(f => [f.name, Object.keys(f.visits)]);
   const both = [['Samuel', ['39041', '39161']]];
   let s = await start({friends: [sam]});
-  await Promise.all([s.merge(newer(), 'f-1', 'Sam'), s.rename('f-1', 'Samuel')]);
+  await Promise.all([s.merge(newer(), 'f-1', 'Sam'), s.edit('f-1', {name: 'Samuel'})]);
   assert.deepEqual([now(s), kept()], [both, both], 'renamed while a newer file was being written');
   s = await start({friends: [sam]});
-  await Promise.all([s.rename('f-1', 'Samuel'), s.merge(newer(), 'f-1', 'Sam')]);
+  await Promise.all([s.edit('f-1', {name: 'Samuel'}), s.merge(newer(), 'f-1', 'Sam')]);
   assert.deepEqual([now(s), kept()], [both, both], 'and the other way around');
   s = await start({friends: [sam]});
-  const [gone, said] = await Promise.all([s.remove('f-1'), s.rename('f-1', 'Samuel')]);
+  const [gone, said] = await Promise.all([s.remove('f-1'), s.edit('f-1', {name: 'Samuel'})]);
   assert.match(gone, /^Removed Sam's visits/);
   assert.equal(said, "That friend isn't on this phone any more.");
   assert.deepEqual(
@@ -434,9 +479,9 @@ test('changes to a friend are made one at a time, each to what is there by then'
   await s.merge(newer(), undefined, 'Sam');
   const [{id}] = s.get().friends.values();
   db.full = id;
-  assert.equal(await s.rename(id, 'Samuel'), full);
+  assert.equal(await s.edit(id, {name: 'Samuel'}), full);
   db.full = null;
-  assert.equal(await s.rename(id, 'Samuel'), '', 'one that fails does not hold up the next');
+  assert.equal(await s.edit(id, {name: 'Samuel'}), '', 'one that fails does not hold up the next');
 });
 test('two backups restored at the same moment: the newer visit is kept, on the screen and on the phone', async () => {
   const of = (at, notes, photo) =>
@@ -508,7 +553,7 @@ test('a restore that fails does not hold up the next one, or a merge', async () 
   const said = await Promise.all([
     s.restore(big),
     s.restore(plainFile([{fips: '39001', visitedOn: '2026-01-02'}])),
-    s.rename('f-1', 'Samuel'),
+    s.edit('f-1', {name: 'Samuel'}),
   ]);
   assert.match(said[0], /out of storage, so nothing was restored/);
   assert.deepEqual(said.slice(1), ['1 visit added.', '']);
@@ -522,7 +567,7 @@ test('a friend that could not be saved changes nothing, and the reason is given'
     await s.merge(plainFile([{fips: '39161', visitedOn: '2026-01-06'}]), 'f-1', 'Sam'),
     /out of storage, so nothing was merged/,
   );
-  assert.equal(await s.rename('f-1', 'Samuel'), full);
+  assert.equal(await s.edit('f-1', {name: 'Samuel'}), full);
   assert.equal(s.get().friends, before);
 });
 
@@ -964,7 +1009,8 @@ const ACTIONS = {
       s.get().friends.get('f-1'),
       'Sam',
     ),
-  'a friend renamed': s => s.rename('f-1', 'Samuel'),
+  'a friend changed': s => s.edit('f-1', {name: 'Samuel', color: 'pink'}),
+  'one friend shown': s => s.showOnly('f-1'),
   'a friend removed': s => s.remove('f-1'),
   'the goal': s => s.setGoal('all'),
   'the maps app': s => s.useMapsApp('waze'),

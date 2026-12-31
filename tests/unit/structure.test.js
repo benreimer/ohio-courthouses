@@ -150,7 +150,7 @@ test('the list, the map and the card only ask the search, so they never know whi
   ])
     assert.doesNotMatch(
       code[f]?.replace(/\/\*[^]*?\*\//g, '').replace(/ id="[^"]*"/g, '') ?? 'trip',
-      /\bnear(?!est)|Near(?!est)|trip/i,
+      /\bnear(?!est)|Near(?!est)|(?<!s)trip/i, // stripes are fine
       f,
     );
 });

@@ -56,6 +56,7 @@ test('friends who have been, with labels for their photos', async () => {
   const pal = (name, notes, ...photoIds) => ({
     id: 'f-' + name,
     name,
+    color: 'pink',
     owner: '',
     mergedAt: 'then',
     visits: {
@@ -69,7 +70,16 @@ test('friends who have been, with labels for their photos', async () => {
   assert.equal(friendsSaid([sam], '39041'), null);
   assert.deepEqual(friendsSaid([kit], '39001'), {
     heading: "A friend's visit",
-    visits: [{key: 'f-Kitthen', name: 'Kit', date: 'Jan 5, 2026', notes: '', photos: []}],
+    visits: [
+      {
+        key: 'f-Kitthen',
+        name: 'Kit',
+        color: 'pink',
+        date: 'Jan 5, 2026',
+        notes: '',
+        photos: [],
+      },
+    ],
   });
   const both = friendsSaid([sam, kit], '39001');
   assert.equal(both.heading, "Friends' visits");

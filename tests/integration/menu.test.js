@@ -90,7 +90,7 @@ it('closing the menu forgets anything half done', async ({phone}) => {
   assert.equal(await app.$('#menubox').isVisible(), true, 'only the question closes');
   await app.$('#menuoff').tap();
   await app.$('#menuon').tap();
-  await app.tap('#pallist button[aria-label="Rename Sam"]');
+  await app.tap('#pallist button[aria-label="Edit Sam"]');
   assert.equal(await app.$('#palform').isVisible(), true);
   await app.$('#menuoff').tap();
   await app.$('#menuon').tap();

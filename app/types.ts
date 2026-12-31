@@ -44,10 +44,13 @@ export type Logged = {c: County; v: Visit | null; w: Visit | null};
 export type ToBackUp = Logged & {photos: Picture[]};
 // what a file or the phone says before it has been checked, so any of it could be missing or odd
 export type Unchecked<T> = {[k in keyof T]?: unknown};
+// a friend's on the map. index.html has what each one looks like
+export type Color = 'gold' | 'orange' | 'purple' | 'green' | 'pink';
 // what their last file said. owner: the id in their backup files
 export type Friend = {
   id: FriendId;
   name: string;
+  color: Color;
   owner: string;
   mergedAt: string;
   visits: Record<PlaceId, FriendVisit>;
@@ -71,6 +74,7 @@ export type SavedSettings = {
   near: Near; // stays on this phone and out of backups, because it can say where someone is
   trip: OpenTrip | null; // the trip that is open
   goal: 'mine' | 'all'; // whose visits count
+  showFriend: FriendId | ''; // the one friend who is shown beside you, or '' for all of them
   mapsApp: MapsApp; // which app Directions opens
   lastBackup: string; // the moment it is from
   me: string; // a random id that marks this phone's backups, so a friend's app knows whose they are
@@ -91,7 +95,7 @@ export type Codes = ReadonlyMap<CountyCode, County>;
 // n is new every time, so opening the same county again starts its card over
 export type Open = {id: CountyCode; from: 'list' | 'map'; n: number};
 export type State = Readonly<
-  Pick<SavedSettings, 'goal' | 'mapsApp' | 'lastBackup' | 'me' | 'restored'> & {
+  Pick<SavedSettings, 'goal' | 'showFriend' | 'mapsApp' | 'lastBackup' | 'me' | 'restored'> & {
     counties: readonly County[];
     byCode: Codes;
     towns: readonly Town[];

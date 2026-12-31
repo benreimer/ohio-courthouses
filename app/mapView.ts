@@ -2,7 +2,8 @@
 // in here, so tests/unit can check it directly.
 // The map is W units wide and H tall, however big it is on the screen.
 import type {CountyCode} from './ids.ts';
-import type {County, Start} from './types.ts';
+import type {Place} from './places.ts';
+import type {Color, County, Start} from './types.ts';
 export type XY = readonly [x: number, y: number];
 // middle: where its name goes. centre: of the box around it. dot: its courthouse
 export type Shape = {
@@ -116,6 +117,21 @@ export function fitted(points: readonly XY[], H: number, corner: XY = [0, 0]): V
   return HOME;
 }
 
+/* ---------- who has been ---------- */
+// look: white for you, a color for a friend, both for the two of you, and gray for several friends.
+// The key at the top and the styles in index.html go by the same words
+export type Fill = {look: string; stripes: Color | 'several' | ''; number: string};
+export function fillOf({visit, friends}: Pick<Place, 'visit' | 'friends'>): Fill {
+  const [first, second] = friends;
+  if (!first) return {look: visit ? 'lit' : '', stripes: '', number: ''};
+  const color = second ? 'several' : first.color;
+  return {
+    look: `${visit ? 'both' : 'pal'} ${color}`,
+    stripes: visit ? color : '',
+    number: second ? String(friends.length) : '',
+  };
+}
+
 /* ---------- near me ---------- */
 export function circle(
   {toMap}: Pick<Chart, 'toMap'>,
@@ -145,9 +161,11 @@ export function nameSpot(
   start: XY | null,
   u: number,
   up = 15,
+  below = false,
 ): XY {
-  // u: pixels to a map unit, so the gaps look the same at every size. up: how far above its dot
-  if (!dotted) return middle;
+  // u: pixels to a map unit, so the gaps look the same at every size. up: how far above its dot.
+  // below: there is a number of friends under it
+  if (!dotted) return below ? [middle[0], middle[1] - 9 / u] : middle;
   const inTheWay =
     start &&
     Math.abs(dot[0] - start[0]) < 45 / u &&
@@ -155,3 +173,10 @@ export function nameSpot(
     start[1] > dot[1] - 32 / u;
   return [dot[0], inTheWay ? start[1] - 18 / u : dot[1] - up / u];
 }
+// Where the number of friends goes: in place of the dot, or else in the middle of the county, and
+// under its name once there is room for names.
+export const friendsSpot = (
+  {middle, dot}: Shape,
+  {dotted, named}: {dotted: boolean; named: boolean},
+  u: number,
+): XY => (dotted ? dot : named ? [middle[0], middle[1] + 9 / u] : middle);

@@ -5,6 +5,8 @@ import {flushSync} from 'react-dom';
 import {createRoot} from 'react-dom/client';
 import {Card} from './Card.tsx';
 import {Goal, InstallHint, Tally} from './Header.tsx';
+import {keyOf} from './headerView.ts';
+import {byName} from './friends.ts';
 import {List} from './List.tsx';
 import {Menu, openMenu} from './Menu.tsx';
 import {NearMe} from './NearMe.tsx';
@@ -15,7 +17,7 @@ import {shared} from './state.ts';
 import type {Showing, State} from './types.ts';
 import {note} from './note.ts';
 import {nearOf, spotLabel} from './nearView.ts';
-import {placesOf, together, totals, type Place} from './places.ts';
+import {placesOf, shownFriends, together, totals, type Place} from './places.ts';
 import {EVERYWHERE} from './search.ts';
 import {searchOf} from './showing.ts';
 import {shrink} from './photos.ts';
@@ -59,16 +61,19 @@ const headerActions: HeaderActions = {
   reload: updateActions.reload,
 };
 function TallyPart() {
-  const counties = useShared('counties');
+  const places = usePlaces();
   const visits = useShared('visits');
   const friends = useShared('friends');
+  const showFriend = useShared('showFriend');
   const goal = useShared('goal');
   const lastBackup = useShared('lastBackup');
   const restored = useShared('restored');
   const trouble = useShared('trouble');
-  const n = useMemo(
-    () => totals({counties, visits, friends, goal}),
-    [counties, visits, friends, goal],
+  const n = useMemo(() => totals(places), [places]);
+  const pals = useMemo(() => byName([...friends.values()]), [friends]);
+  const keys = useMemo(
+    () => keyOf(places, byName(shownFriends({friends, showFriend}))),
+    [places, friends, showFriend],
   );
   const loose = useMemo(
     () => notKept({visits, restored, lastBackup}),
@@ -88,7 +93,16 @@ function TallyPart() {
         actions={headerActions}
       />
       {friends.size > 0 && (
-        <Goal mine={n.mine} together={n.together} shared={all} onGoal={shared.setGoal} />
+        <Goal
+          mine={n.mine}
+          together={n.together}
+          shared={all}
+          friends={pals}
+          showFriend={showFriend}
+          keys={keys}
+          onGoal={shared.setGoal}
+          onShow={shared.showOnly}
+        />
       )}
     </>
   );
@@ -134,10 +148,11 @@ function usePlaces() {
   const counties = useShared('counties');
   const visits = useShared('visits');
   const friends = useShared('friends');
+  const showFriend = useShared('showFriend');
   const goal = useShared('goal');
   return useMemo(
-    () => placesOf({counties, visits, friends, goal}),
-    [counties, visits, friends, goal],
+    () => placesOf({counties, visits, friends, showFriend, goal}),
+    [counties, visits, friends, showFriend, goal],
   );
 }
 function useSearch(places: Place[]) {
@@ -156,7 +171,7 @@ function ListPart() {
   return <List places={places} search={search} ready={useShared('ready')} onOpen={openFromList} />;
 }
 
-const {merge, rename, remove, restore, backedUp, useMapsApp} = shared;
+const {merge, edit, remove, restore, backedUp, useMapsApp} = shared;
 const finishTyping = () => {
   note.finish();
 };
@@ -166,7 +181,7 @@ const menuActions: BackupActions & FriendsActions & SettingsActions & PlanAction
     plan: () => tripActions.choose(),
     finishTyping,
     merge,
-    rename,
+    edit,
     remove,
     restore,
     backedUp,

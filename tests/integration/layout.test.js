@@ -340,6 +340,33 @@ it('a long name of one word never runs off the screen or into a county', async (
   }
 });
 
+it('with many friends, the key, the Show menu and the colors to pick from fit every phone', async ({
+  phone,
+}) => {
+  const all = ['39001', '39003', '39005', '39007', '39009', '39011'];
+  const names = [ONE_WORD, LONG, 'Sam', 'Christopher Lee', 'Kit', 'Alexandria'];
+  for (const [width, height] of PHONES) {
+    const app = await open(phone, width, height);
+    for (const [i, name] of names.entries())
+      await app.merge(
+        tempFile('x.json', {
+          visits: all.slice(i).map(fips => ({fips, visitedOn: '2026-09-28'})),
+        }),
+        name,
+      );
+    await app.$('#pallist button').first().tap();
+    await app.fine('changing a friend');
+    await app.tap('#menuoff');
+    await app.fine('everyone');
+    await app.$('#whose').selectOption({index: 6});
+    await app.see('#key', /Only Wolfe/);
+    await app.fine('one friend');
+    const map = await app.box('#map');
+    if (height > width) assert.ok(map.y < height * 0.62, `the map starts at ${map.y}`);
+    await app.close();
+  }
+});
+
 /* ---------- the check itself ---------- */
 it('every test notices what is covered, cut off, past the side, out of reach or quietly off', async ({
   phone,

@@ -31,8 +31,8 @@ it("merging shows a friend's visits next to yours, and never changes yours", asy
   assert.deepEqual(await me.stored('visits'), mine);
   assert.deepEqual(
     await Promise.all(['39097', '39001', '39043', '39005'].map(f => me.color(f))),
-    ['co lit', 'co lit', 'co pal', 'co'],
-    'white for mine, gold for friends only',
+    ['co both gold', 'co lit', 'co pal gold', 'co'],
+    'white for mine, gold for only theirs, and stripes for both',
   );
   assert.match(await me.line('39043'), /Sam/);
   assert.match(await me.line('39097'), /also Sam/);
@@ -89,7 +89,7 @@ it('the next file from the same friend updates their list without asking', async
     "Merged Sam's file: 2 visits, 1 new, 1 removed.",
   );
   assert.equal(await me.color('39043'), 'co');
-  assert.equal(await me.color('39045'), 'co pal');
+  assert.equal(await me.color('39045'), 'co pal gold');
   assert.equal((await me.stored('photos')).length, 1);
   assert.deepEqual(await me.stored('visits'), mine);
 });
@@ -122,7 +122,7 @@ it('renaming a friend keeps what was merged while the name was being typed', asy
   const p = await phone();
   let app = await p.open();
   await app.merge(list('sam1.json', ['39001']), 'Sam');
-  await app.tap('#pallist button[aria-label="Rename Sam"]');
+  await app.tap('#pallist button[aria-label="Edit Sam"]');
   await app.give('#old', list('sam2.json', ['39001', '39003', '39005']));
   await app.tap('#istheirs');
   await app.see('#met', "Merged Sam's file: 3 visits, 2 new.");
@@ -138,7 +138,7 @@ it('a friend removed while their name was being changed stays removed', async ({
   const p = await phone();
   let app = await p.open();
   await app.merge(list('sam1.json', ['39001']), 'Sam');
-  await app.tap('#pallist button[aria-label="Rename Sam"]');
+  await app.tap('#pallist button[aria-label="Edit Sam"]');
   await app.tap('#pallist button[aria-label="Remove Sam"]');
   await app.yes();
   await app.see('#met', /^Removed Sam's visits/);
@@ -203,7 +203,7 @@ it('friends can be renamed and removed, and are there after closing', async ({ph
     'Kit',
   );
   await until(() => app.$('#pallist li').count(), 2);
-  await app.tap('#pallist button[aria-label="Rename Kit"]');
+  await app.tap('#pallist button[aria-label="Edit Kit"]');
   await app.$('#palname').fill('sam');
   await app.tap('#palok');
   await app.see('#palhint', 'You already have a friend called Sam.');
@@ -260,7 +260,7 @@ it('when the phone is full, friends stay as they were and the app says so', asyn
       };
     }
   });
-  await app.tap('#pallist button[aria-label="Rename Sam"]');
+  await app.tap('#pallist button[aria-label="Edit Sam"]');
   await app.$('#palname').fill('Kit');
   await app.tap('#palok');
   await app.see('#met', "That didn't save: the phone is out of storage.");

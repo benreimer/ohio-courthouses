@@ -68,7 +68,14 @@ test('a visit that was restored since the last backup counts too, however old it
 });
 test("a friend's list from the phone gets the same check as your visits", () => {
   const {updatedAt, ...seen} = all;
-  const sam = {id: 'f-1', name: 'Sam', owner: '', mergedAt: early, visits: {39001: seen}};
+  const sam = {
+    id: 'f-1',
+    name: 'Sam',
+    color: 'pink',
+    owner: '',
+    mergedAt: early,
+    visits: {39001: seen},
+  };
   assert.deepEqual([...cleanFriends([sam], by)], [['f-1', sam]], 'nothing in a good one changes');
   const odd = {
     39001: {visitedOn: '2026-01-02', notes: 5},
@@ -87,6 +94,6 @@ test('a friend with nothing readable in the list can still be seen and removed, 
   const kept = cleanFriends([{id: 'f-1', name: 'Sam'}, {id: 'f-2'}, null, 5], by);
   assert.deepEqual(
     [...kept.values()],
-    [{id: 'f-1', name: 'Sam', owner: '', mergedAt: '', visits: {}}],
+    [{id: 'f-1', name: 'Sam', color: 'gold', owner: '', mergedAt: '', visits: {}}],
   );
 });

@@ -39,7 +39,7 @@ card.save(place, visit);
 visits.get(place);
 adding.get(place);
 friend.visits[place];
-friendsAt({friends: [friend]}, place);
+friendsAt([friend], place);
 visits.get(courthouse(county));
 visits.get(secondBuilding(county));
 planRestore(backup, byCode, visits);
@@ -58,7 +58,7 @@ adding.get(county);
 // @ts-expect-error
 friend.visits[county];
 // @ts-expect-error
-friendsAt({friends: [friend]}, county);
+friendsAt([friend], county);
 
 /* ---------- a place where a county belongs ---------- */
 // @ts-expect-error
@@ -81,13 +81,13 @@ shared.openCounty('39049', 'list');
 visits.get('39049');
 
 /* ---------- a friend's name where their ID belongs ---------- */
-friends.rename(friendId, name);
+friends.edit(friendId, {name});
 friends.remove(friendId);
 friends.merge(file, friendId, name);
 friends.merge(file, undefined, name);
 shared.get().friends.get(friendId);
 // @ts-expect-error
-friends.rename(name, friendId);
+friends.edit(name, {name: friendId});
 // @ts-expect-error
 friends.remove(name);
 // @ts-expect-error

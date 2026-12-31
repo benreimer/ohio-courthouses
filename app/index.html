@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Ohio courthouses</title>
 <meta name="description" content="Track your visits to Ohio's 88 county courthouses.">
-<meta name="app-version" content="1.3.11">
+<meta name="app-version" content="1.4.0">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#1b3f95">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -16,9 +16,10 @@
 <link rel="icon" href="icon-192.png">
 <link rel="stylesheet" media="print" onload="this.media='all'" crossorigin href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;600;700&family=Zilla+Slab:wght@600&display=swap">
 <style>
-:root{color-scheme:light dark;--field:light-dark(#1b3f95,#10255c);--land:light-dark(#5b7fd4,#38569f);--lit:light-dark(#ffffff,#eef2ff);--soft:light-dark(#d5e0fb,#b9c8ee);--pal:light-dark(#f3c24b,#dcab3f);
+:root{color-scheme:light dark;--field:light-dark(#1b3f95,#10255c);--land:light-dark(#5b7fd4,#38569f);--lit:light-dark(#ffffff,#eef2ff);--soft:light-dark(#d5e0fb,#b9c8ee);
 --bg:light-dark(#ffffff,#0c1222);--ink:light-dark(#131a2c,#eef2ff);--dim:light-dark(#515b73,#a8b3cf);--line:light-dark(#d9deea,#28324d);--card:light-dark(#ffffff,#18213a);--red:#c01f2e;--ring:light-dark(#ff5a64,#ff6b74)}
 :root{--l:max(16px,env(safe-area-inset-left,0px));--r:max(16px,env(safe-area-inset-right,0px));--x:calc(max(8px,env(safe-area-inset-right,0px)) - var(--r))}
+.gold{--pal:light-dark(#f3c24b,#dcab3f)}.orange{--pal:light-dark(#ff9a52,#ff9a52)}.purple{--pal:light-dark(#d9b3ff,#c9a4ee)}.green{--pal:light-dark(#7ddba3,#6cc791)}.pink{--pal:light-dark(#f59ac0,#f59ac0)}.several{--pal:light-dark(#bcb5ad,#bcb5ad)}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
 html{background:var(--field)}body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--field);z-index:4}
 body{margin:0;min-height:100vh;min-height:100dvh;background:var(--bg);color:var(--ink);font:16px/1.5 "Public Sans",system-ui,sans-serif;overflow-x:clip}
@@ -37,25 +38,27 @@ button:disabled,label:has(:disabled){opacity:.5;cursor:default}
 #menuon svg,#menuoff svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.25;stroke-linecap:round}
 #note,.wait{color:var(--soft);min-height:1.5em}
 #note button{background:none;border:0;padding:10px 12px 10px 0;margin:-10px 0;color:#fff;font-weight:700;text-decoration:underline}
-#goal{display:flex;align-items:center;gap:12px;font-size:14px;color:var(--soft)}
+#goal{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:14px;color:var(--soft)}
 #goal div{display:flex;border:1px solid var(--land);border-radius:10px;overflow:hidden}
-#goal button{min-height:44px;padding:0 12px;border:0;background:none;color:#fff;font-size:15px}#goal button+button{border-left:1px solid var(--land)}
+#goal button{min-height:44px;padding:0 10px;border:0;background:none;color:#fff;font-size:15px}#goal button+button{border-left:1px solid var(--land)}
 #goal [aria-pressed=true]{background:#fff;color:#1b3f95;font-weight:700}
-#goal i{display:inline-block;width:13px;height:13px;border-radius:3px;background:var(--pal);vertical-align:-1px;margin-right:6px}
+#goal label{display:flex;align-items:center;gap:6px}#whose{height:46px;padding:0 6px;border:1px solid var(--land);border-radius:10px;background:var(--field);color:#fff;font:inherit;font-size:16px;font-weight:600}
+#key{flex:1 1 100%;display:flex;flex-wrap:wrap;gap:2px 14px;margin:0;padding:0;list-style:none}#key li{overflow-wrap:anywhere}
+#key i,#pallist i{display:inline-block;width:13px;height:13px;border-radius:3px;background:var(--pal);vertical-align:-1px;margin-right:6px}#key .lit{background:var(--lit)}#key .both{background:repeating-linear-gradient(-45deg,var(--pal) 0 2.3px,var(--lit) 2.3px 4.6px)}#pallist i{width:14px;height:14px;border-radius:7px}
 .map{position:relative}
 #map{display:block;width:100%;height:auto;max-height:68vh;overflow:hidden;overflow-anchor:none;touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
 #map path,#map circle{vector-effect:non-scaling-stroke}
 .co{fill:var(--land);stroke:var(--field);stroke-width:1.25;stroke-linejoin:round;cursor:pointer;transition:fill .2s}
-.co.lit{fill:var(--lit)}.co.pal{fill:var(--pal)}
+.co.lit,#map rect.lit{fill:var(--lit)}.co.pal,#map rect{fill:var(--pal)}
 #pick{fill:none;stroke:var(--ring);stroke-width:3.5;stroke-linejoin:round;pointer-events:none}
 #names{pointer-events:none;font-weight:600;text-anchor:middle}
-#names text{fill:#fff;dominant-baseline:central}#names .lit,#names .pal{fill:#1b3f95}
+#names text{fill:#fff;dominant-baseline:central}#names .lit,#names .pal,#names .both{fill:#1b3f95}
 .co.far{opacity:.38}
 #reachback{fill:none;stroke:#1b3f95;stroke-width:4;opacity:.7;pointer-events:none}
 #reachline{fill:none;stroke:#fff;stroke-width:2;stroke-dasharray:7 5;pointer-events:none}
-.dot{fill:#fff;stroke:#1b3f95;stroke-width:1.5;pointer-events:none}.dot.lit,.dot.pal{fill:#1b3f95;stroke:#fff}
+.dot{fill:#fff;stroke:#1b3f95;stroke-width:1.5;pointer-events:none}.dot.lit,.dot.pal,.dot.both{fill:#1b3f95;stroke:#fff}
 #triptrack{fill:none;stroke:#1b3f95;stroke-width:5;stroke-linejoin:round;opacity:.75;pointer-events:none}#tripline{fill:none;stroke:#ffd76a;stroke-width:2.25;stroke-linejoin:round;pointer-events:none}
-#stops{pointer-events:none;font-weight:700;text-anchor:middle}#stops circle{fill:#fff;stroke:#1b3f95;stroke-width:1.5}#stops text{fill:#1b3f95;dominant-baseline:central}#stops .been circle{fill:#1b3f95;stroke:#fff}#stops .been text,#stops .next text{fill:#fff}#stops .next circle{fill:var(--red);stroke:#fff}
+#stops,#several{pointer-events:none;font-weight:700;text-anchor:middle}#several circle{fill:#1b3f95}#several text{fill:#fff;dominant-baseline:central}#stops circle{fill:#fff;stroke:#1b3f95;stroke-width:1.5}#stops text{fill:#1b3f95;dominant-baseline:central}#stops .been circle{fill:#1b3f95;stroke:#fff}#stops .been text,#stops .next text{fill:#fff}#stops .next circle{fill:var(--red);stroke:#fff}
 #you{fill:var(--red);stroke:#fff;stroke-width:3;pointer-events:none}
 .picking #map{cursor:crosshair;outline:3px dashed #fff;outline-offset:-2px;border-radius:8px}
 .zoom{position:absolute;right:0;bottom:0;display:grid;gap:6px}
@@ -127,6 +130,7 @@ button:disabled,label:has(:disabled){opacity:.5;cursor:default}
 #pallist{list-style:none;margin:0;padding:0}#pallist li{display:flex;flex-wrap:wrap;align-items:center;gap:0 8px;border-bottom:1px solid var(--line);padding:6px 0}#pallist span{flex:1 1 100%}#pallist b{display:block;font-weight:600}#pallist small{font-size:14px;color:var(--dim)}
 form.naming{display:grid;gap:8px;border:1px solid var(--line);border-radius:12px;padding:14px}.naming label{font-weight:600}.naming p{font-size:14px;color:var(--dim)}
 .naming input{width:100%;height:48px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);font-size:16px}
+.colors{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 6px;padding:0;border:0}.colors legend{font-weight:600;padding:0;margin-bottom:10px}.colors input{appearance:none;-webkit-appearance:none;width:44px;height:44px;margin:0;padding:0;border:1.5px solid rgb(8 16 44/.35);border-radius:22px;background:var(--pal);cursor:pointer}.colors input:checked{box-shadow:0 0 0 2px var(--card),0 0 0 4.5px var(--ink)}.colors input:focus-visible{outline-offset:6px}
 #export #zip,#friends #palok,.naming #ownok{background:light-dark(#1b3f95,#3a5cb3);border-color:transparent;color:#fff}
 #card{position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--card);border-radius:18px 18px 0 0;padding:0 var(--r) max(18px,env(safe-area-inset-bottom,0px)) var(--l);box-shadow:0 -6px 28px rgb(8 16 44/.32);display:grid;gap:12px}
 #card:focus{outline:0}

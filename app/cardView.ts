@@ -40,21 +40,22 @@ export const unread = (n: number) =>
 export const factLine = (b: Building, more: string) => buildingFacts(b) + (more && ' ' + more);
 
 export const seenBy = (friends: Friend[], id: PlaceId) => {
-  const who = friendsAt({friends}, id);
+  const who = friendsAt(friends, id);
   return who.length ? `Seen by ${joinNames(who.map(p => p.name))}.` : '';
 };
 export function friendsSaid(friends: Friend[], id: PlaceId) {
   // null when none of them has been
-  const who = friendsAt({friends}, id);
+  const who = friendsAt(friends, id);
   if (!who.length) return null;
   return {
     heading: who.length === 1 ? "A friend's visit" : "Friends' visits",
-    visits: who.map(({id: friend, name, mergedAt, visits}) => {
+    visits: who.map(({id: friend, name, color, mergedAt, visits}) => {
       const v = visits[id]!;
       // key: a newer file from them starts over, pictures too
       return {
         key: friend + mergedAt,
         name,
+        color,
         date: shortDate(v.visitedOn),
         notes: v.notes,
         photos: v.photoIds.map((photo, i) => ({

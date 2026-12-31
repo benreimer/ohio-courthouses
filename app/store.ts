@@ -1,7 +1,7 @@
 // The only file that saves. Everything stays on this phone, in one IndexedDB database.
 //   visits:   {id: which place, visitedOn, notes, photoIds, updatedAt}
 //   photos:   {id, type, data: the JPEG's bytes}
-//   friends: {id, name, owner: the id in their backup files, mergedAt, visits: {place:
+//   friends: {id, name, color, owner: the id in their backup files, mergedAt, visits: {place:
 //   {visitedOn, notes, photoIds}}}
 //             a copy of what a friend's last file said; their photos are in
 //             photos, with the friend's id in front

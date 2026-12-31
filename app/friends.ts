@@ -2,7 +2,7 @@
 // they sent. Also whose file it is.
 import {readVisits, withOwn, type BackupFile} from './backup.ts';
 import {cleanVisits} from './visits.ts';
-import type {Codes, Friend, FriendVisit, Photo, Unchecked, Visit} from './types.ts';
+import type {Codes, Color, Friend, FriendVisit, Photo, Unchecked, Visit} from './types.ts';
 import {counted, placesIn, type FriendId, type PlaceId} from './ids.ts';
 import {named} from './names.ts';
 
@@ -14,6 +14,16 @@ export const joinNames = (a: readonly string[]) =>
       : `${a[0]} and ${a.length - 1} others`;
 export const mainCourthouses = (visits: Readonly<Record<PlaceId, unknown>>) =>
   placesIn(visits).filter(counted);
+export const byName = <T extends {name: string}>(friends: readonly T[]) =>
+  [...friends].sort((a, b) => a.name.localeCompare(b.name));
+/* ---------- their colors ---------- */
+export const COLORS: readonly Color[] = ['gold', 'orange', 'purple', 'green', 'pink'];
+// for a new friend: one that nobody has, or else the one that is used least
+export function nextColor(friends: readonly Pick<Friend, 'color'>[]): Color {
+  const used = (color: Color) => friends.filter(p => p.color === color).length;
+  return COLORS.reduce((least, color) => (used(color) < used(least) ? color : least));
+}
+
 /* ---------- whose file is it ---------- */
 const from = (owner: string, friends: Friend[]) =>
   owner ? friends.find(p => p.owner === owner) : undefined;
@@ -71,7 +81,7 @@ export const oldPhotos = (old: Pick<Friend, 'visits'> | undefined, visits: Frien
 export function cleanFriends(rows: readonly unknown[], by: Codes): Map<FriendId, Friend> {
   const friends = new Map<FriendId, Friend>();
   for (const row of rows) {
-    const {id, name, owner, mergedAt, visits} = (row ?? {}) as Partial<Friend>;
+    const {id, name, color, owner, mergedAt, visits} = (row ?? {}) as Partial<Friend>;
     if (typeof id !== 'string' || typeof name !== 'string') continue;
     const list = Object.entries<Unchecked<Visit>>(visits ?? {}).map(([id, visit]) => ({
       ...visit,
@@ -80,6 +90,8 @@ export function cleanFriends(rows: readonly unknown[], by: Codes): Map<FriendId,
     friends.set(id, {
       id,
       name,
+      // friends were all gold before each had a color
+      color: COLORS.find(c => c === color) ?? 'gold',
       owner: typeof owner === 'string' ? owner : '',
       mergedAt: typeof mergedAt === 'string' ? mergedAt : '',
       visits: Object.fromEntries([...cleanVisits(list, by)].map(([id, v]) => [id, kept(v)])),

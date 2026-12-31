@@ -1,5 +1,8 @@
 // What the top of the screen says. No screen in here, so tests/unit can check it directly.
+import {shortName} from './names.ts';
 import {UPDATE_READY} from './updateView.ts';
+import type {Place} from './places.ts';
+import type {Friend} from './types.ts';
 export type Top = {
   picking: boolean;
   trouble: string;
@@ -31,4 +34,28 @@ export function topLine({
       text: together ? 'Together you have visited every one.' : 'You have visited every one.',
     };
   return {text: seen ? `${all - seen} to go.` : "Tap a county once you've seen its courthouse."};
+}
+
+/* ---------- the key to the map's colors ---------- */
+type Look = {look: string; text: string};
+export function keyOf(
+  places: readonly Pick<Place, 'visit' | 'friends'>[],
+  friends: readonly Pick<Friend, 'name' | 'color'>[],
+): Look[] {
+  // friends: the ones who are shown
+  const [one, second] = friends;
+  if (!one) return [];
+  if (second)
+    return [
+      ...friends.map(p => ({look: `pal ${p.color}`, text: shortName(p.name, 18)})),
+      {look: 'pal several', text: 'Several'},
+      {look: 'both several', text: 'You too'},
+    ];
+  const count = (yours: boolean, theirs: boolean) =>
+    places.filter(p => !!p.visit === yours && p.friends.length > 0 === theirs).length;
+  return [
+    {look: 'lit', text: `Only you ${count(true, false)}`},
+    {look: `both ${one.color}`, text: `Both ${count(true, true)}`},
+    {look: `pal ${one.color}`, text: `Only ${shortName(one.name, 16)} ${count(false, true)}`},
+  ];
 }

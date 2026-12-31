@@ -186,3 +186,35 @@ test('the view keeps every point out of a corner, zooming out no more than it ha
   );
   assert.equal(whole.k, 1, 'when it cannot be avoided, the whole map');
 });
+test('the fill says who has been, and its color which friend', async () => {
+  const {fillOf} = await load();
+  const seen = {visitedOn: '2026-01-02'};
+  const [sam, kit] = [
+    {name: 'Sam', color: 'gold'},
+    {name: 'Kit', color: 'pink'},
+  ];
+  const fill = (visit, ...friends) => fillOf({visit, friends});
+  assert.deepEqual(fill(null), {look: '', stripes: '', number: ''});
+  assert.deepEqual(fill(seen), {look: 'lit', stripes: '', number: ''});
+  assert.deepEqual(fill(null, kit), {look: 'pal pink', stripes: '', number: ''});
+  assert.deepEqual(fill(seen, sam), {look: 'both gold', stripes: 'gold', number: ''});
+  assert.deepEqual(fill(null, sam, kit), {look: 'pal several', stripes: '', number: '2'});
+  assert.deepEqual(fill(seen, sam, kit, sam), {
+    look: 'both several',
+    stripes: 'several',
+    number: '3',
+  });
+});
+test("the number of friends takes the dot's place, or sits below the name, or alone in the middle", async () => {
+  const {friendsSpot, nameSpot} = await load();
+  const shape = {id: 'a', name: 'A', outline: '', middle: [100, 200], dot: [110, 220]};
+  assert.deepEqual(friendsSpot(shape, {dotted: true, named: true}, 1), [110, 220]);
+  assert.deepEqual(friendsSpot(shape, {dotted: false, named: false}, 1), [100, 200]);
+  for (const u of [1, 4]) {
+    const [x, y] = friendsSpot(shape, {dotted: false, named: true}, u);
+    const [nameX, nameY] = nameSpot(shape, false, null, u, undefined, true);
+    assert.equal(x, nameX);
+    assert.ok((y - nameY) * u > 16 && (y - nameY) * u < 20, 'close, and not touching');
+    assert.ok(nameY < 200 && y > 200, 'the two are in the middle together');
+  }
+});

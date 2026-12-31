@@ -2,30 +2,37 @@
 // screen in here, so tests/unit can check it directly.
 import {courthouse, type CountyCode, type PlaceId} from './ids.ts';
 import type {Building, Friend, State, Visit} from './types.ts';
-type Known = Pick<State, 'counties' | 'visits' | 'friends' | 'goal'>;
+type Shown = Pick<State, 'friends' | 'showFriend'>;
+type Known = Shown & Pick<State, 'counties' | 'visits' | 'goal'>;
 export type Place = {
   id: CountyCode;
   county: string;
   seat: string;
   at: Building['at']; // where its courthouse is
   visit: Visit | null; // yours
-  friends: string[]; // names of friends who have been
+  friends: Pick<Friend, 'name' | 'color'>[]; // who else has been, of those who are shown
   been: boolean; // counts toward the goal that is switched on
   last: string; // the last day someone who counts was there, or ''
 };
 
-export const friendsAt = ({friends}: {friends: {values(): Iterable<Friend>}}, id: PlaceId) =>
-  [...friends.values()].filter(p => Object.hasOwn(p.visits, id));
+// the friend who was picked, or everyone
+export function shownFriends({friends, showFriend}: Shown): Friend[] {
+  const one = showFriend && friends.get(showFriend);
+  return one ? [one] : [...friends.values()];
+}
+export const friendsAt = (friends: readonly Friend[], id: PlaceId) =>
+  friends.filter(p => Object.hasOwn(p.visits, id));
 // friends' visits count toward the goal
 export const together = ({goal, friends}: Pick<State, 'goal' | 'friends'>) =>
   goal === 'all' && friends.size > 0;
 
 export function placesOf(data: Known): Place[] {
   const all = together(data);
+  const shown = shownFriends(data);
   return data.counties.map(c => {
     const here = courthouse(c.fips);
     const visit = data.visits.get(here) ?? null;
-    const pals = friendsAt(data, here);
+    const pals = friendsAt(shown, here);
     const days = [
       ...(visit ? [visit.visitedOn] : []),
       ...(all ? pals.map(p => p.visits[here]!.visitedOn) : []),
@@ -36,15 +43,14 @@ export function placesOf(data: Known): Place[] {
       seat: c.seat,
       at: c.main.at,
       visit,
-      friends: pals.map(p => p.name),
+      friends: pals.map(({name, color}) => ({name, color})),
       been: days.length > 0,
       last: days.at(-1) ?? '',
     };
   });
 }
-export function totals(data: Known) {
-  // how many counties: yours, everyone's together, and toward the goal that is switched on
-  const places = placesOf(data);
+export function totals(places: readonly Place[]) {
+  // how many counties: yours, together, and toward the goal that is switched on
   const count = (yes: (p: Place) => boolean) => places.filter(yes).length;
   return {
     mine: count(p => !!p.visit),

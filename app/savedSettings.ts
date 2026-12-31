@@ -5,7 +5,7 @@
 import {isStamp} from './dates.ts';
 import {isMapsApp} from './directions.ts';
 import {cleanNear} from './distance.ts';
-import {isOwnerId} from './ids.ts';
+import {isFriendId, isOwnerId, type FriendId} from './ids.ts';
 import {cleanTrip} from './trips.ts';
 import type {SavedSettings, Trip} from './types.ts';
 
@@ -25,6 +25,11 @@ const SETTINGS: {[K in keyof SavedSettings]: Setting<SavedSettings[K]>} = {
   near: {first: () => ({on: false, miles: 50}), read: cleanNear},
   trip: {first: () => null, read: cleanTrip},
   goal: {first: () => 'mine', read: only(x => x === 'all' || x === 'mine')},
+  // whoever it is may be gone by now, and then everyone is shown
+  showFriend: {
+    first: () => '',
+    read: only((x): x is FriendId | '' => x === '' || isFriendId(x)),
+  },
   mapsApp: {first: () => (isApple() ? 'apple' : 'google'), read: only(isMapsApp)},
   lastBackup: {first: () => '', read: only(isStamp)},
   me: {first: () => '', read: only(isOwnerId)},

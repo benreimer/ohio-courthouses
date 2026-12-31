@@ -7,7 +7,7 @@ import * as phone from './store.ts';
 import {pictureIn, type BackupFile} from './backup.ts';
 import {planRestore} from './restore.ts';
 import {restoredText} from './backupView.ts';
-import {cleanFriends, oldPhotos, planMerge, replacedBy} from './friends.ts';
+import {cleanFriends, nextColor, oldPhotos, planMerge, replacedBy} from './friends.ts';
 import {GONE, mergedText, NOTHING_MERGED, removedText} from './friendsView.ts';
 import {NO_MAP, NO_STORAGE, notMerged, notRestored, notSaved} from './troubleView.ts';
 import {cleanVisits} from './visits.ts';
@@ -31,6 +31,7 @@ import {cleanSavedTrips, newSavedTrip} from './savedTrips.ts';
 import {NO_TRIP} from './savedTripsView.ts';
 import {cleanTrip, everyTrip} from './trips.ts';
 import type {
+  Color,
   County,
   Friend,
   Near,
@@ -52,7 +53,7 @@ const TRIPS: Showing = {what: 'trips'};
 const reachOf = ({on, ...reach}: Near): Reach => reach;
 
 export function makeShared(store: typeof phone) {
-  const {near, me, goal, mapsApp, lastBackup, restored} = firstSettings();
+  const {near, me, goal, showFriend, mapsApp, lastBackup, restored} = firstSettings();
   let now: State = {
     counties: [],
     byCode: new Map(),
@@ -63,6 +64,7 @@ export function makeShared(store: typeof phone) {
     savedTrips: new Map(),
     me,
     goal,
+    showFriend,
     mapsApp,
     lastBackup,
     restored,
@@ -301,16 +303,18 @@ export function makeShared(store: typeof phone) {
     /* ---------- friends ---------- */
     // Each takes an id and looks the friend up when its turn comes, because the screen
     // may still show them as they were.
-    merge: (b: BackupFile, friend: FriendId | undefined, name: string) =>
+    // friend: who it is, if the screen knew them. color: only if one was picked
+    merge: (b: BackupFile, friend: FriendId | undefined, name: string, color?: Color) =>
       inTurn(async () => {
-        // friend: who was picked, if the screen knew them
-        const old = replacedBy(b.owner, friend, name, [...now.friends.values()]);
+        const friends = [...now.friends.values()];
+        const old = replacedBy(b.owner, friend, name, friends);
         const id = old ? old.id : newFriendId();
         const {visits, photos, missing} = planMerge(b, now.byCode, id, old);
         if (!Object.keys(visits).length) return NOTHING_MERGED;
         const p: Friend = {
           id,
           name: old ? old.name : name,
+          color: color ?? old?.color ?? nextColor(friends),
           owner: b.owner || (old ? old.owner : ''),
           mergedAt: new Date().toISOString(),
           visits,
@@ -323,11 +327,11 @@ export function makeShared(store: typeof phone) {
         set({friends: swap(now.friends, id, p)});
         return mergedText(p.name, old, visits, missing);
       }),
-    rename: (id: FriendId, name: string) =>
+    edit: (id: FriendId, change: Partial<Pick<Friend, 'name' | 'color'>>) =>
       inTurn(async () => {
         const friend = now.friends.get(id);
         if (!friend) return GONE;
-        const p = {...friend, name};
+        const p = {...friend, ...change};
         try {
           await store.saveFriend(p);
         } catch (e) {
@@ -390,6 +394,10 @@ export function makeShared(store: typeof phone) {
     setGoal(goal: State['goal']) {
       set({goal});
       store.setSetting('goal', goal);
+    },
+    showOnly(showFriend: State['showFriend']) {
+      set({showFriend});
+      store.setSetting('showFriend', showFriend);
     },
     useMapsApp(mapsApp: string) {
       if (!isMapsApp(mapsApp)) return;

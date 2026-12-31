@@ -1,7 +1,16 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {joinNames, mainCourthouses, oldPhotos, planMerge} from '../../app/friends.ts';
-import {tidyName} from '../../app/names.ts';
+import {
+  byName,
+  cleanFriends,
+  COLORS,
+  joinNames,
+  mainCourthouses,
+  nextColor,
+  oldPhotos,
+  planMerge,
+} from '../../app/friends.ts';
+import {shortName, tidyName} from '../../app/names.ts';
 import {mergedText} from '../../app/friendsView.ts';
 import {by, file, jpeg, plainFile} from './made-up.js';
 const two = [
@@ -121,6 +130,42 @@ test('the message after merging', () => {
     mergedText('Sam', undefined, {39001: {}}, 3),
     "Merged Sam's file: 1 visit. 3 photos were missing from it.",
   );
+});
+test('a new friend gets a color nobody has yet, and after five the one that is used least', () => {
+  const next = (...colors) => nextColor(colors.map(color => ({color})));
+  assert.deepEqual(COLORS, ['gold', 'orange', 'purple', 'green', 'pink']);
+  assert.equal(next(), 'gold');
+  assert.equal(next('gold'), 'orange');
+  assert.equal(next('orange', 'gold', 'green'), 'purple');
+  assert.equal(next('orange'), 'gold', 'one that was given up is free again');
+  assert.equal(next(...COLORS), 'gold');
+  assert.equal(next(...COLORS, 'gold', 'purple'), 'orange');
+});
+test('a color comes back from the phone, and a friend from before there were colors is gold', () => {
+  const row = {id: 'f-1', name: 'Sam', owner: '', mergedAt: '', visits: {}};
+  const color = o => cleanFriends([{...row, ...o}], by).get('f-1').color;
+  assert.equal(color({color: 'pink'}), 'pink');
+  for (const odd of [undefined, null, 'red', 5, 'toString', ['gold']])
+    assert.equal(color({color: odd}), 'gold', String(odd));
+});
+test('friends are listed by name', () => {
+  const all = ['Sam', 'alex', 'Kit'].map(name => ({name}));
+  assert.deepEqual(
+    byName(all).map(p => p.name),
+    ['alex', 'Kit', 'Sam'],
+  );
+  assert.equal(all[0].name, 'Sam', 'the list it was given stays as it was');
+});
+test('a long name is cut short where there is little room', () => {
+  assert.equal(shortName('Sam', 8), 'Sam');
+  assert.equal(shortName('Maximiliana', 11), 'Maximiliana');
+  assert.equal(shortName('Maximiliana Featherstone', 14), 'Maximiliana F…');
+  assert.equal(
+    shortName('Maximiliana Featherstone', 13),
+    'Maximiliana…',
+    'no space before the dots',
+  );
+  assert.equal(shortName('😀😀😀😀', 3), '😀😀…', 'never half a letter');
 });
 test('names', () => {
   assert.deepEqual([[], ['Sam'], ['Sam', 'Alex'], ['Sam', 'Alex', 'Kit']].map(joinNames), [

@@ -36,6 +36,8 @@ export const newOwnerId = () => 'u-' + randomHex(8); // marks this phone's backu
 export const isOwnerId = (x: unknown): x is string =>
   typeof x === 'string' && /^u-[0-9a-f]{16}$/.test(x);
 export const newFriendId = () => ('f-' + randomHex(4)) as FriendId;
+export const isFriendId = (x: unknown): x is FriendId =>
+  typeof x === 'string' && /^f-[\w-]+$/.test(x);
 export const newTripId = () => ('t-' + randomHex(6)) as TripId;
 export const isTripId = (x: unknown): x is TripId =>
   typeof x === 'string' && /^t-[0-9a-f]{12}$/.test(x);

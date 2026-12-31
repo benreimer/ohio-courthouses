@@ -168,7 +168,7 @@ function Inside({
         <div id="pals">
           <h3>{pals.heading}</h3>
           {pals.visits.map(v => (
-            <article key={v.key}>
+            <article key={v.key} className={v.color}>
               <p>
                 <b>{v.name}</b>, {v.date}
               </p>

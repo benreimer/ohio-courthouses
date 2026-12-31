@@ -4,7 +4,9 @@ import {memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseE
 import {
   chart,
   circle,
+  fillOf,
   fitted,
+  friendsSpot,
   HOME,
   nameSpot,
   path,
@@ -29,8 +31,6 @@ export type MapProps = {
   fit: number; // when this changes, what the search draws is brought into view
   actions: MapActions;
 };
-// yours, or only a friend's
-const tone = ({visit, friends}: Place) => (visit ? 'lit' : friends.length ? 'pal' : '');
 const names = (...all: (string | false)[]) => all.filter(Boolean).join(' ') || undefined;
 
 export function OhioMap({counties, places, search, open, picking, fit, actions}: MapProps) {
@@ -108,6 +108,7 @@ export function OhioMap({counties, places, search, open, picking, fit, actions}:
         onClick={tap}
       >
         <g transform={`translate(${view.x} ${view.y}) scale(${view.k})`}>
+          <Stripes places={places} u={u} />
           <Counties shapes={shapes} places={places} search={search} />
           <path id="pick" d={chosen?.outline ?? ''} />
           {around && (
@@ -123,7 +124,10 @@ export function OhioMap({counties, places, search, open, picking, fit, actions}:
               <Numbers shapes={shapes} places={places} search={search} u={u} />
             </>
           ) : (
-            <Dots shapes={shapes} places={places} search={search} u={u} />
+            <>
+              <Dots shapes={shapes} places={places} search={search} u={u} />
+              <Several shapes={shapes} places={places} search={search} u={u} />
+            </>
           )}
           {start && (
             <circle id="you" cx={tenth(start[0])} cy={tenth(start[1])} r={(8 / u).toFixed(2)} />
@@ -170,18 +174,47 @@ function useScale(svg: {current: SVGSVGElement | null}, H: number) {
 // the same counties in the same order
 type Layer = {shapes: Shape[]; places: Place[]; search: Search};
 const dotted = (p: Place, {map, includes}: Search) => !!map.circle && includes(p);
+// there is room for names
+const named = (u: number) => u >= 0.8;
+// How many friends have been, if it is more than one. Not on a trip, where a number is a stop
+const several = (p: Place, {map}: Search) => (map.loop.length ? '' : fillOf(p).number);
+// What the counties you share are filled with. As wide on the screen however far it is zoomed in
+const Stripes = memo(function Stripes({places, u}: {places: Place[]; u: number}) {
+  const used = [...new Set(places.map(p => fillOf(p).stripes))].filter(Boolean);
+  return (
+    <defs>
+      {used.map(color => (
+        <pattern
+          key={color}
+          id={`both-${color}`}
+          patternUnits="userSpaceOnUse"
+          width="8"
+          height="8"
+          patternTransform={`scale(${(1 / u).toFixed(4)}) rotate(45)`}
+        >
+          <rect className="lit" width="8" height="8" />
+          <rect className={color} width="4" height="8" />
+        </pattern>
+      ))}
+    </defs>
+  );
+});
 const Counties = memo(function Counties({shapes, places, search}: Layer) {
   return (
     <>
-      {places.map((p, i) => (
-        <path
-          key={p.id}
-          d={shapes[i]!.outline}
-          className={names('co', tone(p), !search.includes(p) && 'far')}
-          data-f={p.id}
-          fillRule="evenodd"
-        />
-      ))}
+      {places.map((p, i) => {
+        const {look, stripes} = fillOf(p);
+        return (
+          <path
+            key={p.id}
+            d={shapes[i]!.outline}
+            className={names('co', look, !search.includes(p) && 'far')}
+            style={stripes ? {fill: `url(#both-${stripes})`} : undefined}
+            data-f={p.id}
+            fillRule="evenodd"
+          />
+        );
+      })}
     </>
   );
 });
@@ -191,14 +224,36 @@ const Dots = memo(function Dots({shapes, places, search, u}: Layer & {u: number}
       {places.map((p, i) => (
         <circle
           key={p.id}
-          className={names('dot', tone(p))}
+          className={names('dot', fillOf(p).look)}
           cx={tenth(shapes[i]!.dot[0])}
           cy={tenth(shapes[i]!.dot[1])}
           r={(5 / u).toFixed(2)}
-          style={dotted(p, search) ? undefined : {display: 'none'}}
+          style={dotted(p, search) && !several(p, search) ? undefined : {display: 'none'}}
         />
       ))}
     </>
+  );
+});
+const Several = memo(function Several({shapes, places, search, u}: Layer & {u: number}) {
+  const roomy = named(u);
+  return (
+    <g id="several" fontSize={((roomy ? 11 : 9.5) / u).toFixed(2)}>
+      {places.map((p, i) => {
+        const number = several(p, search);
+        if (!number) return null;
+        const [x, y] = friendsSpot(shapes[i]!, {dotted: dotted(p, search), named: roomy}, u).map(
+          tenth,
+        );
+        return (
+          <g key={p.id} data-n={p.id} style={search.includes(p) ? undefined : {opacity: 0.5}}>
+            <circle cx={x} cy={y} r={((roomy ? 9 : 7) / u).toFixed(2)} />
+            <text x={x} y={y}>
+              {number}
+            </text>
+          </g>
+        );
+      })}
+    </g>
   );
 });
 const Numbers = memo(function Numbers({shapes, places, search, u}: Layer & {u: number}) {
@@ -232,20 +287,22 @@ const Names = memo(function Names({
   u,
 }: Layer & {start: XY | null; u: number}) {
   return (
-    <g id="names" fontSize={(13 / u).toFixed(2)} style={u >= 0.8 ? undefined : {display: 'none'}}>
+    <g id="names" fontSize={(13 / u).toFixed(2)} style={named(u) ? undefined : {display: 'none'}}>
       {places.map((p, i) => {
         const number = search.number(p);
+        const pals = several(p, search);
         const [x, y] = nameSpot(
           shapes[i]!,
           !!number || dotted(p, search),
           start,
           u,
-          number ? 18 : undefined,
+          number || pals ? 18 : undefined,
+          !!pals,
         );
         return (
           <text
             key={p.id}
-            className={names(tone(p))}
+            className={names(fillOf(p).look)}
             x={tenth(x)}
             y={tenth(y)}
             style={search.includes(p) ? undefined : {opacity: 0.5}}

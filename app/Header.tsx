@@ -1,9 +1,11 @@
-// The line and the count at the top, whose visits count, and the reminder to
-// add the app to the home screen.
+// The line and the count at the top, whose visits count, whose are shown, the key to the map's
+// colors, and the reminder to add the app to the home screen.
 import {useState} from 'react';
 import {OHIO} from './ohio.ts';
-import {topLine, type Top} from './headerView.ts';
+import {keyOf, topLine, type Top} from './headerView.ts';
+import {shortName} from './names.ts';
 import type {HeaderActions} from './actions.ts';
+import type {Friend, State} from './types.ts';
 
 export function Tally({actions, ...top}: Omit<Top, 'all'> & {actions: HeaderActions}) {
   const {text, button} = topLine({...top, all: OHIO.counties});
@@ -31,14 +33,21 @@ export function Goal({
   mine,
   together,
   shared,
+  friends,
+  showFriend,
+  keys,
   onGoal,
+  onShow,
 }: {
   mine: number;
   together: number;
-  shared: boolean;
-  onGoal: (goal: 'mine' | 'all') => void;
+  shared: boolean; // friends' visits count too
+  friends: Friend[];
+  showFriend: State['showFriend'];
+  keys: ReturnType<typeof keyOf>;
+  onGoal: (goal: State['goal']) => void;
+  onShow: (friend: State['showFriend']) => void;
 }) {
-  // shared: friends' visits count too
   return (
     <div id="goal">
       <div role="group" aria-label="Which visits count">
@@ -53,10 +62,31 @@ export function Goal({
           onClick={() => onGoal('all')}
         >{`${together} together`}</button>
       </div>
-      <span>
-        <i />
-        Friends only
-      </span>
+      {friends.length > 1 && (
+        <label>
+          Show{' '}
+          <select
+            id="whose"
+            value={friends.some(p => p.id === showFriend) ? showFriend : ''}
+            onChange={e => onShow(friends.find(p => p.id === e.target.value)?.id ?? '')}
+          >
+            <option value="">Everyone</option>
+            {friends.map(p => (
+              <option key={p.id} value={p.id}>
+                {shortName(p.name, 20)}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      <ul id="key" aria-label="Colors on the map">
+        {keys.map(({look, text}, i) => (
+          <li key={i}>
+            <i className={look} />
+            {text}
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }
