@@ -48,45 +48,51 @@ export function Goal({
   onGoal: (goal: State['goal']) => void;
   onShow: (friend: State['showFriend']) => void;
 }) {
+  // only yours are shown, so there is nobody to count with and no color to explain
+  const alone = showFriend === 'mine';
+  const one = friends.length > 1 && friends.some(p => p.id === showFriend);
+  const picked = alone || one ? showFriend : '';
+  const show = (who: string) =>
+    onShow(who === 'mine' ? who : (friends.find(p => p.id === who)?.id ?? ''));
   return (
     <div id="goal">
-      <div role="group" aria-label="Which visits count">
-        <button
-          id="g-mine"
-          aria-pressed={!shared}
-          onClick={() => onGoal('mine')}
-        >{`${mine} yours`}</button>
-        <button
-          id="g-all"
-          aria-pressed={shared}
-          onClick={() => onGoal('all')}
-        >{`${together} together`}</button>
-      </div>
-      {friends.length > 1 && (
-        <label>
-          Show{' '}
-          <select
-            id="whose"
-            value={friends.some(p => p.id === showFriend) ? showFriend : ''}
-            onChange={e => onShow(friends.find(p => p.id === e.target.value)?.id ?? '')}
-          >
-            <option value="">Everyone</option>
-            {friends.map(p => (
+      {!alone && (
+        <div role="group" aria-label="Which visits count">
+          <button
+            id="g-mine"
+            aria-pressed={!shared}
+            onClick={() => onGoal('mine')}
+          >{`${mine} yours`}</button>
+          <button
+            id="g-all"
+            aria-pressed={shared}
+            onClick={() => onGoal('all')}
+          >{`${together} together`}</button>
+        </div>
+      )}
+      <label>
+        Show{' '}
+        <select id="whose" value={picked} onChange={e => show(e.target.value)}>
+          <option value="">Everyone</option>
+          <option value="mine">Only mine</option>
+          {friends.length > 1 &&
+            friends.map(p => (
               <option key={p.id} value={p.id}>
                 {shortName(p.name, 20)}
               </option>
             ))}
-          </select>
-        </label>
+        </select>
+      </label>
+      {!alone && (
+        <ul id="key" aria-label="Colors on the map">
+          {keys.map(({look, text}, i) => (
+            <li key={i}>
+              <i className={look} />
+              {text}
+            </li>
+          ))}
+        </ul>
       )}
-      <ul id="key" aria-label="Colors on the map">
-        {keys.map(({look, text}, i) => (
-          <li key={i}>
-            <i className={look} />
-            {text}
-          </li>
-        ))}
-      </ul>
     </div>
   );
 }

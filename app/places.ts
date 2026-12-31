@@ -15,16 +15,17 @@ export type Place = {
   last: string; // the last day someone who counts was there, or ''
 };
 
-// the friend who was picked, or everyone
+// the friend who was picked, everyone, or nobody when only yours are shown
 export function shownFriends({friends, showFriend}: Shown): Friend[] {
+  if (showFriend === 'mine') return [];
   const one = showFriend && friends.get(showFriend);
   return one ? [one] : [...friends.values()];
 }
 export const friendsAt = (friends: readonly Friend[], id: PlaceId) =>
   friends.filter(p => Object.hasOwn(p.visits, id));
 // friends' visits count toward the goal
-export const together = ({goal, friends}: Pick<State, 'goal' | 'friends'>) =>
-  goal === 'all' && friends.size > 0;
+export const together = (data: Shown & Pick<State, 'goal'>) =>
+  data.goal === 'all' && shownFriends(data).length > 0;
 
 export function placesOf(data: Known): Place[] {
   const all = together(data);

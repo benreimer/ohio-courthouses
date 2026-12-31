@@ -324,7 +324,10 @@ export function makeShared(store: typeof phone) {
         } catch (e) {
           return notMerged(store.isFull(e));
         }
-        set({friends: swap(now.friends, id, p)});
+        // someone new is shown at once, whoever was picked before
+        const showFriend = old ? now.showFriend : '';
+        if (showFriend !== now.showFriend) store.setSetting('showFriend', showFriend);
+        set({friends: swap(now.friends, id, p), showFriend});
         return mergedText(p.name, old, visits, missing);
       }),
     edit: (id: FriendId, change: Partial<Pick<Friend, 'name' | 'color'>>) =>

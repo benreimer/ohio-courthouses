@@ -61,6 +61,8 @@ test('the settings, and what each one is until someone chooses', async () => {
 test('what a phone already holds is read as it was written', async () => {
   const {readSettings} = await load();
   assert.deepEqual(readSettings(good, trips), good);
+  for (const showFriend of ['', 'mine'])
+    assert.deepEqual(readSettings({showFriend}, trips), {showFriend});
 });
 test('anything odd is left out, and so is a setting this version does not know', async () => {
   const {readSettings} = await load();
@@ -72,7 +74,7 @@ test('anything odd is left out, and so is a setting this version does not know',
     near: [null, 5, 'Lima'],
     trip: [null, {}, {id: 'oh-loop-gone', from: '39001'}],
     goal: ['theirs', '', 1],
-    showFriend: [null, 5, 'Sam', 'u-0a1b2c3d'],
+    showFriend: [null, 5, 'Sam', 'u-0a1b2c3d', 'Mine'],
     mapsApp: ['bing', 'constructor', null],
     lastBackup: ['yesterday', '', 5],
     me: ['x', 'u-1', null],

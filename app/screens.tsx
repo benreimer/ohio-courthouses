@@ -79,7 +79,7 @@ function TallyPart() {
     () => notKept({visits, restored, lastBackup}),
     [visits, restored, lastBackup],
   );
-  const all = together({goal, friends});
+  const all = together({goal, friends, showFriend});
   return (
     <>
       <Tally

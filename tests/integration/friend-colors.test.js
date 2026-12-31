@@ -31,6 +31,7 @@ const numbers = app =>
       [...document.querySelectorAll('#several g')].map(g => [g.dataset.n, g.textContent]),
     ),
   );
+const choices = app => app.$('#whose option').allInnerTexts();
 const picked = app =>
   app.page.evaluate(() => document.querySelector('.colors input:checked').value);
 
@@ -45,7 +46,7 @@ it('one friend: stripes where you have both been, and a key that counts each kin
     '',
   ]);
   await app.see('#key', /^Only you 2\s+Both 2\s+Only Sam 2$/);
-  assert.equal(await app.$('#whose').count(), 0, 'nobody to choose between');
+  assert.deepEqual(await choices(app), ['Everyone', 'Only mine']);
   assert.deepEqual(await numbers(app), {});
   await app.mark('39045');
   assert.deepEqual(await colors(app, '39045'), ['both gold']);
@@ -107,6 +108,59 @@ it('one friend can be picked, and the map, the list and the counts follow, also 
   await app.see('#key', /^Kim\s+Sam\s/, 'everyone is back when the one who was picked is gone');
   await app.see('#g-all', '6 together');
   assert.deepEqual(await numbers(app), {39041: '2', 39045: '2'});
+});
+it('only mine: a map without friends, and the counts, the list and a trip go by yours', async ({
+  phone,
+}) => {
+  const {p, app: first} = await open(phone);
+  let app = first;
+  assert.deepEqual(await choices(app), ['Everyone', 'Only mine', 'Kim', 'Pat', 'Sam']);
+  await app.tap('#g-all');
+  await app.count(7);
+  const alone = async () => {
+    await app.count(4);
+    await app.see('#note', '84 to go.');
+    assert.equal(await app.$('#whose').inputValue(), 'mine');
+    assert.deepEqual(await colors(app, '39001', '39049', '39041', '39045', '39089'), [
+      'lit',
+      'lit',
+      'lit',
+      '',
+      '',
+    ]);
+    assert.deepEqual(await numbers(app), {});
+    assert.equal(await app.$('#g-mine').count(), 0, 'both buttons would say the same');
+    assert.equal(await app.$('#key').count(), 0, 'and so would the key');
+    assert.doesNotMatch(await app.line('39041'), /also/);
+    assert.doesNotMatch(await app.line('39045'), /Sam|Pat|Kim/);
+  };
+  await app.$('#whose').selectOption({label: 'Only mine'});
+  await alone();
+  await app.tap('#t-done');
+  assert.equal((await app.rows()).length, 4);
+  await app.tap('#t-all');
+  await app.county('39045');
+  await app.see('#pals', /Sam, /, 'the card still says who has been');
+  await app.tap('#x');
+  await app.trip('Central Ohio');
+  await app.see('#trip', /3 of 14 visited/);
+  await app.tap('#tripoff');
+  await app.close();
+  app = await p.open();
+  await alone();
+  await app.$('#whose').selectOption({label: 'Everyone'});
+  await app.count(7);
+  assert.equal(await app.$('#g-all').getAttribute('aria-pressed'), 'true', 'as it was before');
+  await app.see('#key', /You too$/);
+});
+it('a new friend is on the map at once, also when only yours were shown', async ({phone}) => {
+  const {app} = await open(phone, ['Sam']);
+  await app.$('#whose').selectOption({label: 'Only mine'});
+  assert.deepEqual(await colors(app, '39129'), ['']);
+  await app.merge(tempFile('pat.json', visits(THEIRS.Pat)), 'Pat');
+  await app.tap('#menuoff');
+  assert.deepEqual(await colors(app, '39129', '39089'), ['pal orange', 'pal gold']);
+  assert.equal(await app.$('#whose').inputValue(), '');
 });
 it('a new friend gets a color nobody has, or the one that is picked, and Edit changes it', async ({
   phone,

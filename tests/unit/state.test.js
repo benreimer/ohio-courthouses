@@ -435,6 +435,19 @@ test('a friend has a color: the next one nobody has, unless one is picked, and i
     'on the phone too',
   );
 });
+test('a new friend is always shown, and a newer file from one leaves the choice alone', async () => {
+  const s = await start({friends: [sam]});
+  const file = () => plainFile([{fips: '39161', visitedOn: '2026-01-05'}]);
+  for (const showFriend of ['mine', 'f-1']) {
+    s.showOnly(showFriend);
+    await s.merge(file(), 'f-1', 'Sam');
+    assert.equal(s.get().showFriend, showFriend);
+    await s.merge(file(), undefined, `New ${showFriend}`);
+    assert.equal(s.get().showFriend, '');
+    await wait(15);
+    assert.equal(db.rows('settings').find(x => x.id === 'showFriend').value, '');
+  }
+});
 test('which friend is shown is kept on the phone', async () => {
   const s = await start({friends: [sam]});
   assert.equal(s.get().showFriend, '');

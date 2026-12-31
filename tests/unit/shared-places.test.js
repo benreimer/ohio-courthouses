@@ -103,3 +103,19 @@ test('one friend can be shown alone, and then only their visits count with yours
       'everyone, also when the one who was picked is gone',
     );
 });
+test('with only yours shown, no friend is on the map or counts, whichever goal is on', async () => {
+  const {placesOf, shownFriends, together, totals} = await load();
+  const mine = data({showFriend: 'mine', goal: 'all'});
+  assert.deepEqual(shownFriends(mine), []);
+  assert.equal(together(mine), false);
+  const places = placesOf(mine);
+  assert.deepEqual(
+    places.map(p => [p.friends, p.been, p.last]),
+    [
+      [[], true, '2026-01-02'],
+      [[], false, ''],
+      [[], false, ''],
+    ],
+  );
+  assert.deepEqual(totals(places), {mine: 1, together: 1, goal: 1});
+});

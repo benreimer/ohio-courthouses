@@ -358,7 +358,9 @@ it('with many friends, the key, the Show menu and the colors to pick from fit ev
     await app.fine('changing a friend');
     await app.tap('#menuoff');
     await app.fine('everyone');
-    await app.$('#whose').selectOption({index: 6});
+    await app.$('#whose').selectOption('mine');
+    await app.fine('only mine');
+    await app.$('#whose').selectOption({index: 7});
     await app.see('#key', /Only Wolfe/);
     await app.fine('one friend');
     const map = await app.box('#map');

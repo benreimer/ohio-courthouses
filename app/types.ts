@@ -74,7 +74,8 @@ export type SavedSettings = {
   near: Near; // stays on this phone and out of backups, because it can say where someone is
   trip: OpenTrip | null; // the trip that is open
   goal: 'mine' | 'all'; // whose visits count
-  showFriend: FriendId | ''; // the one friend who is shown beside you, or '' for all of them
+  // who is shown beside you: one friend, nobody if it is only yours, or '' for all of them
+  showFriend: FriendId | 'mine' | '';
   mapsApp: MapsApp; // which app Directions opens
   lastBackup: string; // the moment it is from
   me: string; // a random id that marks this phone's backups, so a friend's app knows whose they are

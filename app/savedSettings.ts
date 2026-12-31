@@ -28,7 +28,7 @@ const SETTINGS: {[K in keyof SavedSettings]: Setting<SavedSettings[K]>} = {
   // whoever it is may be gone by now, and then everyone is shown
   showFriend: {
     first: () => '',
-    read: only((x): x is FriendId | '' => x === '' || isFriendId(x)),
+    read: only((x): x is FriendId | 'mine' | '' => x === '' || x === 'mine' || isFriendId(x)),
   },
   mapsApp: {first: () => (isApple() ? 'apple' : 'google'), read: only(isMapsApp)},
   lastBackup: {first: () => '', read: only(isStamp)},

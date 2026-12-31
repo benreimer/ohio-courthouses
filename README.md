@@ -33,7 +33,7 @@ Near me and trips are two kinds of search. `search.ts` lists what a search has t
 - `*View.ts` files work out what a part of the screen should say, with no screen in them
 - `*.tsx` files draw it
 - `screens.tsx` is the whole screen, and the one place React starts. Each part there reads what it needs from `state.ts`, and is drawn again only when that changes
-- `places.ts` works out what the shared data says about each county, for the map, the list and the counts alike. If one friend is picked under Show, it leaves the others out. The card always shows everyone
+- `places.ts` works out what the shared data says about each county, for the map, the list and the counts alike. If one friend is picked under Show, it leaves the others out, and Only mine leaves out all of them. The card always shows everyone
 - `mapView.ts` says how a county is filled (`fillOf`): white for you, a friend's color for them, stripes for both, and gray with a number for several friends. `headerView.ts` has the key to it. An open trip hides the numbers, because a number is a stop then
 - `Trips.tsx` is "Plan a trip": the pre-built loops and the one that is open. `trips.ts` has the order of the stops, and `tripView.ts` which one is next, and the words. The open trip stays on the phone and is left out of backups
 - `SavedTrips.tsx` lists the trips someone has saved, and has the buttons to save, rename and remove one. `savedTrips.ts` has the rules, and `savedTripsView.ts` the words. Each one is a copy with a row of its own in the phone's storage, so saving one never touches another, and an update to the pre-built trips never changes one under way. They are left out of backups
