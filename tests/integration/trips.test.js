@@ -217,7 +217,7 @@ it('a trip puts the list in driving order, with numbers and the drive from the s
   await app.see('#trip', /Driving time only\. Traffic, stops and breaks aren't included\./);
   await app.see('#trip', /Route data from OpenStreetMap/);
   assert.equal(
-    await app.$('#trip a[href*="openstreetmap.org/copyright"]').isVisible(),
+    await app.$('#trip .small a[href*="openstreetmap.org/copyright"]').isVisible(),
     true,
     'the credit can be seen without a tap',
   );
