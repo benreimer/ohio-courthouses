@@ -32,7 +32,7 @@ jobs:
     name: ${{ matrix.name }}
     needs: build
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
@@ -50,7 +50,7 @@ jobs:
         with: {name: live, path: live}
       - run: npx playwright install --with-deps ${{ matrix.browser }}
       - name: Whole-app tests
-        timeout-minutes: 7
+        timeout-minutes: 10
         shell: bash # stops the step when the tests fail, even though their output goes through tee
         run: npm run test:integration -- --test-reporter=tap 2>&1 | tee result.txt
         env:

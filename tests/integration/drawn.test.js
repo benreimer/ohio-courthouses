@@ -50,19 +50,20 @@ async function open(phone, names, options) {
   );
   return app;
 }
-// a square inside a county, between its left side and the middle, where a number would be
-async function patch(app, code, size) {
+// a square inside a county, on its left side. down: how far, to stay clear of a name or a number,
+// which are in the middle
+async function patch(app, code, size, down = 0.5) {
   const spot = await app.page.evaluate(
-    ([code, size]) => {
+    ([code, size, down]) => {
       const county = document.querySelector(`path[data-f="${code}"]`);
       const {x, y, width, height} = county.getBoundingClientRect();
-      const at = {x: Math.round(x + width * 0.14), y: Math.round(y + (height - size) / 2)};
+      const at = {x: Math.round(x + width * 0.14), y: Math.round(y + (height - size) * down)};
       const inside = [0, size].every(dx =>
         [0, size].every(dy => document.elementFromPoint(at.x + dx, at.y + dy) === county),
       );
       return inside && at;
     },
-    [code, size],
+    [code, size, down],
   );
   assert.ok(spot, `there is room in ${code}`);
   return app.drawn({...spot, width: size, height: size});
@@ -115,7 +116,10 @@ for (const colorScheme of ['light', 'dark']) {
     for (const n of [1, 2, 3, 4]) key.push(plain(colorScheme, await inKey(app, n)));
     assert.deepEqual(key, [map.Kim, map.Pat, map.Sam, map.Several]);
     slanted(colorScheme, await inKey(app, 5), 'several');
-    slanted(colorScheme, await patch(app, '39049', 14), 'several');
+    // closer, because the number takes up most of the county
+    await app.tap('#zin');
+    await app.tap('#zin');
+    slanted(colorScheme, await patch(app, '39049', 24, 0.85), 'several');
   });
   it(`with one friend, the stripes slant on the map and in the key, ${colorScheme}`, async ({
     phone,
