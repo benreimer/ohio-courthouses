@@ -5,7 +5,8 @@ import assert from 'node:assert/strict';
 import {fakeDb} from './fake-db.js';
 import {counties, late, me, plainFile} from './made-up.js';
 const load = () => import('../../app/savedSettings.ts');
-const trips = [
+const by = new Map(counties.map(c => [c.fips, c]));
+const loops = [
   {
     id: 'oh-loop-test',
     name: 'Test loop',
@@ -16,10 +17,35 @@ const trips = [
     ],
   },
 ];
+const trips = {trips: loops, by};
+const [columbus, marion] = [
+  {lat: 40, lng: -83, town: 'Columbus', spot: false},
+  {lat: 40.6, lng: -83.1, town: 'Marion', spot: true},
+];
+const line = [
+  [40, -83],
+  [40.6, -83.1],
+];
+const route = {
+  from: columbus,
+  to: marion,
+  miles: 15,
+  unseen: true,
+  road: {line, miles: 45.2, minutes: 60},
+};
+const custom = {
+  id: 'custom',
+  name: 'Columbus to Marion',
+  hours: [1, 1],
+  stops: [['39041', 20, 30]],
+  way: {from: columbus, to: marion, first: [25.2, 31], line},
+};
 const real = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
 const lima = {on: true, miles: 30, lat: 40.74, lng: -84.1, label: 'Lima', gps: false, setAt: ''};
 const good = {
   near: lima,
+  route,
+  custom,
   trip: {id: 'oh-loop-test', from: '39041'},
   goal: 'all',
   showFriend: 'f-0a1b2c3d',
@@ -40,6 +66,8 @@ test('the settings, and what each one is until someone chooses', async () => {
   device('Android');
   assert.deepEqual(firstSettings(), {
     near: {on: false, miles: 50},
+    route: {from: null, to: null, miles: 10, unseen: false, road: null},
+    custom: null,
     trip: null,
     goal: 'mine',
     showFriend: '',
@@ -72,7 +100,16 @@ test('anything odd is left out, and so is a setting this version does not know',
   });
   const odd = {
     near: [null, 5, 'Lima'],
-    trip: [null, {}, {id: 'oh-loop-gone', from: '39001'}],
+    route: [null, 5, 'Lima'],
+    custom: [
+      null,
+      {},
+      {...custom, id: 'oh-loop-test'},
+      {...custom, way: undefined},
+      {...custom, stops: []},
+      {...custom, stops: [['39999', 1, 2]]},
+    ],
+    trip: [null, {}, {id: 'oh-loop-gone', from: '39001'}, {id: 'custom', from: '39041'}],
     goal: ['theirs', '', 1],
     showFriend: [null, 5, 'Sam', 'u-0a1b2c3d', 'Mine'],
     mapsApp: ['bing', 'constructor', null],
@@ -98,6 +135,11 @@ test('anything odd is left out, and so is a setting this version does not know',
     'and so is each moment by itself',
   );
 });
+test('a custom trip that is open is found again, whatever order the phone gives them in', async () => {
+  const {readSettings} = await load();
+  const trip = {id: 'custom', from: '39041'};
+  assert.deepEqual(readSettings({trip, custom}, trips).trip, trip);
+});
 test('whatever the app saves is a setting on the list, and comes back the same', async () => {
   const db = fakeDb();
   globalThis.indexedDB = db.indexedDB;
@@ -106,7 +148,7 @@ test('whatever the app saves is a setting on the list, and comes back the same',
   const {readSettings, firstSettings} = await load();
   const open = async () => {
     const s = makeShared(store);
-    s.setPlaces(counties, [], trips);
+    s.setPlaces(counties, [], loops);
     await s.load();
     return s;
   };
@@ -120,6 +162,11 @@ test('whatever the app saves is a setting on the list, and comes back the same',
     () => s.restore(plainFile([{fips: '39001', visitedOn: '2026-01-02'}])),
     () => s.moveNear(lima),
     () => wait(430),
+    () => s.planRoute(),
+    () => s.moveRoute({from: columbus, to: marion, miles: 15}),
+    () => s.moveRoute({unseen: true}),
+    () => s.foundRoad({from: columbus, to: marion}, route.road),
+    () => s.makeTrip(custom),
     () => s.openTrip('oh-loop-test'),
     () => s.startTripAt('39041'),
   ]) {
@@ -135,12 +182,16 @@ test('whatever the app saves is a setting on the list, and comes back the same',
     showFriend: 'f-0a1b2c3d',
     mapsApp: 'waze',
     lastBackup: late,
+    route,
+    custom,
     trip: {id: 'oh-loop-test', from: '39041'},
   });
   assert.deepEqual(near, {...lima, on: false});
   assert.match(mine, /^u-[0-9a-f]{16}$/);
   assert.deepEqual(Object.keys(restored), ['39001']);
-  const {showing, goal, mapsApp, lastBackup, me: same, near: reach} = (await open()).get();
+  const again = (await open()).get();
+  const {showing, goal, mapsApp, lastBackup, me: same, near: reach} = again;
+  assert.deepEqual([again.route, again.custom], [route, custom]);
   const {on, ...spot} = near;
   assert.deepEqual(
     [showing, goal, mapsApp, lastBackup, same, reach],

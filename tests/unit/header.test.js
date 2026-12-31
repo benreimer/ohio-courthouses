@@ -6,7 +6,7 @@ test('the line at the top, the most pressing first', async () => {
   const {topLine} = await load();
   const say = o => {
     const {text, button} = topLine({
-      picking: false,
+      picking: '',
       trouble: '',
       ready: true,
       update: false,
@@ -28,9 +28,11 @@ test('the line at the top, the most pressing first', async () => {
   assert.equal(say({update: true, ready: false}), 'Loading your visits…');
   assert.equal(say({ready: false, trouble: 'No.'}), 'No.');
   assert.equal(
-    say({picking: true, trouble: 'No.', loose: 9}),
+    say({picking: 'near', trouble: 'No.', loose: 9}),
     'Tap the map where you are. | nopick:Cancel',
   );
+  assert.equal(say({picking: 'from'}), 'Tap the map where you start. | nopick:Cancel');
+  assert.equal(say({picking: 'to'}), "Tap the map where you're going. | nopick:Cancel");
 });
 const seen = {visitedOn: '2026-01-02'};
 const [sam, kit] = [

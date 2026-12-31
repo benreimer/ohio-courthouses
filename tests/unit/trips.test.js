@@ -204,7 +204,13 @@ test('a trip leaves out and leaves alone every other county, draws its loop with
     [s.label(delaware), s.number(delaware), s.fact(delaware), s.fact(all[0])],
     ['', '', '', ''],
   );
-  assert.deepEqual(s.map, {circle: null, loop: ['39161', '39001'], next: '39161'});
+  assert.deepEqual(s.map, {
+    circle: null,
+    stops: ['39161', '39001'],
+    road: [],
+    marks: [],
+    next: '39161',
+  });
   assert.equal(s.byName, false);
   assert.equal(s.after, 'Then back to Van Wert County: 60 miles, about 70 minutes.');
   assert.equal(tripSearch(await seen(['39001', '39161', '39041'])).map.next, null, 'none left');

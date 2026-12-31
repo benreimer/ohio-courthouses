@@ -29,14 +29,18 @@ import {nearOf} from './nearView.ts';
 import {placesOf} from './places.ts';
 import {cleanSavedTrips, newSavedTrip} from './savedTrips.ts';
 import {NO_TRIP} from './savedTripsView.ts';
-import {cleanTrip, everyTrip} from './trips.ts';
+import {cleanRoute, CUSTOM, sameEnds} from './routes.ts';
+import {cleanTrip, everyTrip, tripOf} from './trips.ts';
 import type {
   Color,
   County,
   Friend,
   Near,
   Open,
+  Picking,
   Reach,
+  Road,
+  Route,
   SavedTrip,
   Showing,
   State,
@@ -49,11 +53,12 @@ const NONE: State['adding'] = new Map();
 const OHIO: Showing = {what: 'ohio'};
 const NEAR: Showing = {what: 'near'};
 const TRIPS: Showing = {what: 'trips'};
+const ROUTE: Showing = {what: 'route'};
 // where from and how far, without whether it is on
 const reachOf = ({on, ...reach}: Near): Reach => reach;
 
 export function makeShared(store: typeof phone) {
-  const {near, me, goal, showFriend, mapsApp, lastBackup, restored} = firstSettings();
+  const {near, trip: _, ...choices} = firstSettings();
   let now: State = {
     counties: [],
     byCode: new Map(),
@@ -62,19 +67,14 @@ export function makeShared(store: typeof phone) {
     visits: new Map(),
     friends: new Map(),
     savedTrips: new Map(),
-    me,
-    goal,
-    showFriend,
-    mapsApp,
-    lastBackup,
-    restored,
+    ...choices,
     showing: OHIO,
     near: reachOf(near),
     ready: false,
     trouble: null,
     open: null,
     adding: NONE,
-    picking: false,
+    picking: '',
     fit: 0,
     update: false,
   };
@@ -90,7 +90,8 @@ export function makeShared(store: typeof phone) {
     else next.delete(id);
     return next;
   };
-  let slow: ReturnType<typeof setTimeout> | undefined;
+  // written once a slider stops, or at once by whatever can't wait
+  const slow: {near?: ReturnType<typeof setTimeout>; route?: ReturnType<typeof setTimeout>} = {};
   let opened = 0;
   // your visits as the phone has them. now.visits runs ahead of this while a save is being written
   let kept: State['visits'] = now.visits;
@@ -130,10 +131,19 @@ export function makeShared(store: typeof phone) {
     turn = mine.catch(() => {});
     return mine;
   };
-  const keepNear = () => {
-    clearTimeout(slow);
-    store.setSetting('near', nearOf(now));
+  const KEEP = {
+    near: () => store.setSetting('near', nearOf(now)),
+    route: () => store.setSetting('route', now.route),
   };
+  const keep = (what: keyof typeof KEEP) => {
+    clearTimeout(slow[what]);
+    KEEP[what]();
+  };
+  const keepSoon = (what: keyof typeof KEEP) => {
+    clearTimeout(slow[what]);
+    slow[what] = setTimeout(KEEP[what], 400);
+  };
+  const keepCustom = (custom: Trip | null) => store.setSetting('custom', custom);
   function show(showing: Showing, also: Partial<State>) {
     // the only way to change what is showing, so the phone always has
     // the trip that is open, or none
@@ -146,8 +156,8 @@ export function makeShared(store: typeof phone) {
   function showTrips(showing: Showing, also: Partial<State> = {}) {
     // the card closes, and the map goes to what comes next
     const near = now.showing.what === 'near';
-    show(showing, {open: null, picking: false, fit: now.fit + 1, ...also});
-    if (near) keepNear(); // near me has gone off
+    show(showing, {open: null, picking: '', fit: now.fit + 1, ...also});
+    if (near) keep('near'); // near me has gone off
   }
   const changeTrip = (id: TripId, change: Partial<Pick<SavedTrip, 'name' | 'from'>>) =>
     inTurn(async () => {
@@ -185,10 +195,10 @@ export function makeShared(store: typeof phone) {
         const {visits, friends, settings, ...rows} = await store.loadAll();
         const mine = cleanVisits(visits, now.byCode);
         const savedTrips = cleanSavedTrips(rows.savedTrips, now.byCode);
-        const {near, trip, ...choices} = readSettings(
-          settings,
-          everyTrip({trips: now.trips, savedTrips}),
-        );
+        const {near, trip, ...choices} = readSettings(settings, {
+          trips: everyTrip({trips: now.trips, savedTrips, custom: null}),
+          by: now.byCode,
+        });
         const me = choices.me ?? newOwnerId();
         if (!choices.me) store.setSetting('me', me);
         const showing: Showing = trip ? {what: 'trip', ...trip} : near?.on ? NEAR : now.showing;
@@ -362,7 +372,8 @@ export function makeShared(store: typeof phone) {
     saveTrip(name: string) {
       // the trip that is open now, even if another one is by the time its turn comes
       const {showing} = now;
-      const trip = showing.what === 'trip' ? now.trips.find(t => t.id === showing.id) : undefined;
+      const trip =
+        showing.what === 'trip' && !isTripId(showing.id) ? tripOf(now, showing.id) : undefined;
       return inTurn(async () => {
         if (showing.what !== 'trip' || !trip) return NO_TRIP;
         const own = newSavedTrip({trip, from: showing.from, name, places: placesOf(now)});
@@ -372,9 +383,13 @@ export function makeShared(store: typeof phone) {
           return notSaved(store.isFull(e));
         }
         const savedTrips = swap(now.savedTrips, own.id, own);
+        // a custom one has a name of its own now, so it isn't kept twice
+        const custom = now.custom === trip ? null : now.custom;
+        const also = {savedTrips, custom};
         if (now.showing.what === 'trip' && now.showing.id === trip.id)
-          show({what: 'trip', id: own.id, from: own.from}, {savedTrips});
-        else set({savedTrips});
+          show({what: 'trip', id: own.id, from: own.from}, also);
+        else set(also);
+        if (trip.id === CUSTOM && !custom) keepCustom(null);
         return '';
       });
     },
@@ -415,18 +430,42 @@ export function makeShared(store: typeof phone) {
       show(showing, {
         near,
         fit: now.fit + (refit ? 1 : 0),
-        picking: now.picking && part.lat === undefined && on !== false,
+        picking: part.lat === undefined && on !== false ? now.picking : '',
       });
-      clearTimeout(slow);
-      slow = setTimeout(keepNear, 400);
+      keepSoon('near');
     },
     // the card makes way for the map
-    aim(picking: boolean) {
+    aim(picking: Picking) {
       if (picking !== now.picking)
         set({picking, fit: now.fit + 1, open: picking ? null : now.open});
     },
     planTrip() {
       showTrips(TRIPS);
+    },
+
+    /* ---------- a custom trip ---------- */
+    planRoute() {
+      showTrips(ROUTE);
+    },
+    moveRoute(part: Partial<Omit<Route, 'road'>>) {
+      // another start or end needs another road
+      const moved = part.from !== undefined || part.to !== undefined;
+      const route = cleanRoute({...now.route, ...(moved ? {road: null} : {}), ...part});
+      if (!route) return;
+      set({route, ...(moved ? {picking: '', fit: now.fit + 1} : {})});
+      keepSoon('route');
+    },
+    // ends: the ones it was looked up for. If they have changed since, it is of no use
+    foundRoad(ends: Pick<Route, 'from' | 'to'>, {line, miles, minutes}: Road) {
+      const {route} = now;
+      if (!sameEnds(route, ends)) return;
+      set({route: {...route, road: {line, miles, minutes}}, fit: now.fit + 1});
+      keep('route');
+    },
+    makeTrip(custom: Trip) {
+      // opened at once, in place of the last one that wasn't saved
+      keepCustom(custom);
+      showTrips({what: 'trip', id: custom.id, from: custom.stops[0]![0]}, {custom});
     },
     openTrip(id: string) {
       const trip = cleanTrip({id}, everyTrip(now));

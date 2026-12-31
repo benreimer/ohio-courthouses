@@ -6,11 +6,15 @@ import {isStamp} from './dates.ts';
 import {isMapsApp} from './directions.ts';
 import {cleanNear} from './distance.ts';
 import {isFriendId, isOwnerId, type FriendId} from './ids.ts';
-import {cleanTrip} from './trips.ts';
-import type {SavedSettings, Trip} from './types.ts';
+import {cleanRoute, CUSTOM, FIRST_ROUTE} from './routes.ts';
+import {cleanTrip, readTrip} from './trips.ts';
+import type {Codes, SavedSettings, Trip} from './types.ts';
 
+// what a saved setting may name, so it can be checked
+export type Known = {trips: readonly Trip[]; by: Codes};
 // read: null when it makes no sense
-type Setting<T> = {first: () => T; read: (saved: unknown, trips: readonly Trip[]) => T | null};
+type Setting<T> = {first: () => T; read: (saved: unknown, known: Known) => T | null};
+const customOnly = (trip: Trip | null) => (trip?.id === CUSTOM && trip.way ? trip : null);
 const isApple = () => /iPhone|iPad|iPod|Macintosh/.test(globalThis.navigator?.userAgent ?? '');
 const only =
   <T>(ok: (x: unknown) => x is T) =>
@@ -23,7 +27,10 @@ const moments = (x: unknown): SavedSettings['restored'] | null =>
     : null;
 const SETTINGS: {[K in keyof SavedSettings]: Setting<SavedSettings[K]>} = {
   near: {first: () => ({on: false, miles: 50}), read: cleanNear},
-  trip: {first: () => null, read: cleanTrip},
+  route: {first: () => FIRST_ROUTE, read: cleanRoute},
+  custom: {first: () => null, read: (saved, {by}) => customOnly(readTrip(saved, by))},
+  // after custom, because that may be the one that is open
+  trip: {first: () => null, read: (saved, {trips}) => cleanTrip(saved, trips)},
   goal: {first: () => 'mine', read: only(x => x === 'all' || x === 'mine')},
   // whoever it is may be gone by now, and then everyone is shown
   showFriend: {
@@ -41,13 +48,15 @@ export const firstSettings = () =>
   Object.fromEntries(NAMES.map(name => [name, SETTINGS[name].first()])) as SavedSettings;
 export function readSettings(
   saved: Readonly<Record<string, unknown>>,
-  trips: readonly Trip[],
+  {trips, by}: Known,
 ): Partial<SavedSettings> {
   // what the phone has kept, without anything that is missing or odd
-  return Object.fromEntries(
-    NAMES.flatMap(name => {
-      const value = Object.hasOwn(saved, name) ? SETTINGS[name].read(saved[name], trips) : null;
-      return value === null ? [] : [[name, value]];
-    }),
-  );
+  const found: Partial<SavedSettings> = {};
+  for (const name of NAMES) {
+    if (!Object.hasOwn(saved, name)) continue;
+    const known = {by, trips: found.custom ? [...trips, found.custom] : trips};
+    const value = SETTINGS[name].read(saved[name], known);
+    if (value !== null) Object.assign(found, {[name]: value});
+  }
+  return found;
 }

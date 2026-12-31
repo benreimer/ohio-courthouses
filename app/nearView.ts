@@ -43,11 +43,22 @@ export function nearSearch(near: Near & Start, places: readonly Place[]): Search
         ? `Nothing left to visit in this range. The closest one left is ${next.county} County, ${milesInWords(next.miles).toLowerCase()} away.`
         : '';
     },
-    map: {circle: near, loop: [], next: null},
+    map: {circle: near, stops: [], road: [], marks: [], next: null},
   };
 }
 
 /* ---------- the panel ---------- */
+// how many of them are visited, to go at the end of a line
+export const visitedPart = (all: number, left: number, ready: boolean) =>
+  !ready
+    ? ''
+    : left === all
+      ? ', none visited yet'
+      : left
+        ? `, ${left} not visited`
+        : all === 1
+          ? ', already visited'
+          : ', all visited';
 export function foundLine(near: Near, places: Place[], ready: boolean): string {
   // ready: the visits have loaded, so it is known what is left
   if (!nearing(near)) return '';
@@ -63,16 +74,7 @@ export function foundLine(near: Near, places: Place[], ready: boolean): string {
         ? ` The closest is ${closest.county} County, ${milesInWords(closest.miles).toLowerCase()} away.`
         : '')
     );
-  const visited = !ready
-    ? ''
-    : left === n.length
-      ? ', none visited yet'
-      : left
-        ? `, ${left} not visited`
-        : n.length === 1
-          ? ', already visited'
-          : ', all visited';
-  return `${n.length === 1 ? '1 courthouse' : n.length + ' courthouses'} within ${reach} of ${near.label}${visited}.`;
+  return `${n.length === 1 ? '1 courthouse' : n.length + ' courthouses'} within ${reach} of ${near.label}${visitedPart(n.length, left, ready)}.`;
 }
 export const noSpotNear = (why: NoSpot) =>
   noSpot(why, {

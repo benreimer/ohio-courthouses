@@ -2,9 +2,9 @@
 import {shortName} from './names.ts';
 import {UPDATE_READY} from './updateView.ts';
 import type {Place} from './places.ts';
-import type {Friend} from './types.ts';
+import type {Friend, Picking} from './types.ts';
 export type Top = {
-  picking: boolean;
+  picking: Picking;
   trouble: string;
   ready: boolean;
   update: boolean;
@@ -14,6 +14,11 @@ export type Top = {
   together: boolean; // counties that count toward the goal, and whose goal it is
 };
 export type TopLine = {text: string; button?: [id: 'nopick' | 'fresh' | 'backup', label: string]};
+const TAP = {
+  near: 'Tap the map where you are.',
+  from: 'Tap the map where you start.',
+  to: "Tap the map where you're going.",
+};
 export function topLine({
   picking,
   trouble,
@@ -25,7 +30,7 @@ export function topLine({
   together,
 }: Top): TopLine {
   // the most pressing first
-  if (picking) return {text: 'Tap the map where you are.', button: ['nopick', 'Cancel']};
+  if (picking) return {text: TAP[picking], button: ['nopick', 'Cancel']};
   if (trouble || !ready) return {text: trouble || 'Loading your visits…'};
   if (update) return {text: UPDATE_READY, button: ['fresh', 'Reload']};
   if (loose >= 5) return {text: `${loose} visits aren't backed up.`, button: ['backup', 'Back up']};

@@ -27,6 +27,11 @@ export function timeInWords(iso: string, now = new Date()): string {
     t
   );
 }
+// how long something takes
+export function inHours(minutes: number): string {
+  const [h, min] = [Math.floor(minutes / 60), Math.round(minutes % 60)];
+  return [h && `${h} h`, (min || !h) && `${min} min`].filter(Boolean).join(' ');
+}
 export const isStamp = (s: unknown): s is string =>
   typeof s === 'string' && /^\d{4}-\d\d-\d\dT/.test(s) && !isNaN(Date.parse(s));
 export const isDate = (s: unknown): s is string =>

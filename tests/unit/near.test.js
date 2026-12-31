@@ -171,7 +171,7 @@ test('near me stops at the edge, sorts by distance, and says how far', async () 
 test('near me draws a circle, and nothing else', async () => {
   const {map} = await from(three, {miles: 30});
   assert.deepEqual([map.circle.lat, map.circle.lng, map.circle.miles], [39.96, -83, 30]);
-  assert.deepEqual([map.loop, map.next], [[], null]);
+  assert.deepEqual([map.stops, map.road, map.marks, map.next], [[], [], [], null]);
 });
 test('near me says what is left when nothing is in range', async () => {
   const s = await from(three, {miles: 10});

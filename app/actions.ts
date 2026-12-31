@@ -3,7 +3,8 @@
 import type {CountyCode, FriendId, PlaceId, TripId} from './ids.ts';
 import type {BackupFile} from './backup.ts';
 import type {Found} from './updates.ts';
-import type {Color, Friend, Near, OpenTrip, Start, Visit} from './types.ts';
+import type {NoRoad} from './roads.ts';
+import type {Color, Friend, Near, OpenTrip, Route, Start, Visit} from './types.ts';
 // photos that a visit lists and the phone no longer has, by county
 export type Lost = {county: string; photos: number};
 // a backup that has been made, the moment it is from, and what couldn't go in it
@@ -47,12 +48,23 @@ export type NearActions = {
   move(part: Partial<Near>, refit?: boolean): void; // refit: bring near me into view on the map
   aim(on: boolean): void; // wait for a tap on the map, or stop waiting
 };
+export type RouteActions = {
+  routeNow(): Route; // as it is this moment
+  move(part: Partial<Omit<Route, 'road'>>): void;
+  aim(end: 'from' | 'to' | ''): void; // wait for a tap on the map, or stop waiting
+  // These two ask the route service, and answer '' or why there is no road
+  look(): Promise<NoRoad | ''>;
+  make(): Promise<NoRoad | ''>; // the trip through the courthouses that were found
+  choose(): void; // back to all the trips
+  close(): void;
+};
 export type TripActions = {
   openNow(): OpenTrip | null; // the trip that is open this moment, and the stop it starts at
   open(id: string): void; // one of the trips, pre-built or saved
   startAt(stop: string): void;
   see(id: CountyCode): void; // that county's card
   choose(): void; // back to all the trips
+  route(): void; // make a custom one
   // the open one. These three answer '' once the phone has it, or else why it doesn't
   save(name: string): Promise<string>;
   rename(id: TripId, name: string): Promise<string>;

@@ -6,7 +6,8 @@ import {isStamp, today} from './dates.ts';
 import {countyIn, isTripId, newTripId, type CountyCode, type TripId} from './ids.ts';
 import {tidyName} from './names.ts';
 import type {Place} from './places.ts';
-import type {Codes, SavedTrip, Trip} from './types.ts';
+import {readTrip} from './trips.ts';
+import type {Codes, SavedTrip, Trip, Unchecked} from './types.ts';
 
 const day = (savedAt: string) => today(new Date(savedAt));
 export function newSavedTrip(
@@ -27,32 +28,16 @@ export function newSavedTrip(
 export const visitedSince = ({savedAt, already}: SavedTrip, place: Pick<Place, 'id' | 'last'>) =>
   place.last >= day(savedAt) && !already.includes(place.id);
 
-const isNumber = (n: unknown): n is number => Number.isFinite(n) && (n as number) >= 0;
-const isPair = (x: unknown) => Array.isArray(x) && x.length === 2 && x.every(isNumber);
 function cleanSavedTrip(saved: unknown, by: Codes): SavedTrip | null {
-  const {id, name, hours, days, stops, from, savedAt, already} = (saved ??
-    {}) as Partial<SavedTrip>;
-  const real = (code: unknown) => !!countyIn(code, by);
-  const isStop = (s: unknown) => Array.isArray(s) && real(s[0]) && isPair(s.slice(1));
-  if (
-    !isTripId(id) ||
-    typeof name !== 'string' ||
-    !tidyName(name) ||
-    !isStamp(savedAt) ||
-    !hours ||
-    !isPair(hours) ||
-    !Array.isArray(stops) ||
-    !stops.length ||
-    !stops.every(isStop)
-  )
-    return null;
-  const start = stops.find(s => s[0] === from) ?? stops[0]!;
+  const trip = readTrip(saved, by);
+  const {from, savedAt, already} = (saved ?? {}) as Unchecked<SavedTrip>;
+  if (!trip || !isTripId(trip.id) || !isStamp(savedAt)) return null;
+  const real = (code: unknown): code is CountyCode => !!countyIn(code, by);
+  const start = trip.stops.find(s => s[0] === from) ?? trip.stops[0]!;
   return {
-    id,
-    name: tidyName(name),
-    hours,
-    ...(isNumber(days) ? {days} : {}),
-    stops,
+    ...trip,
+    id: trip.id,
+    name: tidyName(trip.name),
     from: start[0],
     savedAt,
     already: Array.isArray(already) ? already.filter(real) : [],

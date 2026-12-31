@@ -26,16 +26,35 @@ const loop = {
 };
 const trips = [loop];
 const near = {miles: 50, lat: 40, lng: -83, label: 'Lima', gps: false, setAt: ''};
+// a road straight past Delaware and Adams, 5 and 30 miles north of its start
+const [start, finish] = [
+  [40, -83],
+  [40.6, -83],
+];
+const end = ([lat, lng], town) => ({lat, lng, town, spot: false});
+const road = {line: [start, finish], miles: 42, minutes: 60};
+const route = {
+  from: end(start, 'Columbus'),
+  to: end(finish, 'Marion'),
+  miles: 10,
+  unseen: false,
+  road: null,
+};
 const KINDS = {
   'all of Ohio': {showing: {what: 'ohio'}},
   'near me': {showing: {what: 'near'}},
   'near me, with no starting point yet': {showing: {what: 'near'}, near: {miles: 50}},
   'the list of trips': {showing: {what: 'trips'}},
   'a trip': {showing: {what: 'trip', id: loop.id, from: '39161'}},
+  'a custom trip, with no road yet': {showing: {what: 'route'}},
+  'a custom trip': {showing: {what: 'route'}, route: {...route, road}},
   'a trip the app does not have': {showing: {what: 'trip', id: 'gone', from: '39161'}},
 };
 const search = async (o, places) =>
-  (await load()).searchOf({near, trips, savedTrips: new Map(), ...o}, places ?? (await placed()));
+  (await load()).searchOf(
+    {near, route, trips, savedTrips: new Map(), custom: null, ...o},
+    places ?? (await placed()),
+  );
 const names = (s, places) =>
   places
     .filter(s.includes)
@@ -52,6 +71,8 @@ test('what is showing decides which places there are, and in what order', async 
     'near me, with no starting point yet': ['Adams', 'Delaware', 'Van Wert'],
     'the list of trips': ['Adams', 'Delaware', 'Van Wert'],
     'a trip': ['Van Wert', 'Delaware'],
+    'a custom trip, with no road yet': ['Adams', 'Delaware', 'Van Wert'],
+    'a custom trip': ['Delaware', 'Adams'],
     'a trip the app does not have': ['Adams', 'Delaware', 'Van Wert'],
   });
 });
@@ -69,8 +90,11 @@ test('all of Ohio leaves nothing out, says nothing extra and draws nothing, and 
   const places = await placed();
   for (const [name, o] of Object.entries(KINDS)) {
     const s = await search(o, places);
-    assert.equal(s === EVERYWHERE, !['near me', 'a trip'].includes(name), name);
-    assert.equal(s.byName, s === EVERYWHERE, name);
+    const some = ['near me', 'a trip', 'a custom trip'].includes(name);
+    assert.equal(s.byName, !some, name);
+    assert.equal(names(s, places).length === places.length, !some, name);
+    // the ends of a road are marked as soon as they are chosen
+    if (!some && !s.map.marks.length) assert.equal(s, EVERYWHERE, name);
   }
   for (const p of places)
     assert.deepEqual(
@@ -84,7 +108,7 @@ test('all of Ohio leaves nothing out, says nothing extra and draws nothing, and 
       EVERYWHERE.empty('done', false),
       EVERYWHERE.map,
     ],
-    ['', '', '', {circle: null, loop: [], next: null}],
+    ['', '', '', {circle: null, stops: [], road: [], marks: [], next: null}],
   );
 });
 for (const [name, o] of Object.entries(KINDS))
@@ -106,11 +130,11 @@ for (const [name, o] of Object.entries(KINDS))
             'an order that can be trusted',
           );
       assert.deepEqual(
-        s.map.loop.filter(id => !inside.some(p => p.id === id)),
+        s.map.stops.filter(id => !inside.some(p => p.id === id)),
         [],
-        'the line only goes to places that are shown',
+        'only places that are shown have a number',
       );
-      if (s.map.next) assert.ok(s.map.loop.includes(s.map.next));
+      if (s.map.next) assert.ok(s.map.stops.includes(s.map.next));
       if (!s.byName) for (const p of inside) assert.notEqual(s.label(p), '', 'a row says how far');
     }
   });

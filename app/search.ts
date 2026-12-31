@@ -1,17 +1,21 @@
 // A search: which courthouses you are looking at. Near me and trips are two kinds, and each answers
 // these questions in a file of its own.
 // The list, the map and the card only ask, so none of them knows which kind it is. A new kind
-// changes the map only if it draws something new, such as a line that doesn't lead back to its
-// start. showing.ts picks the one to ask.
+// changes the map only if it draws something new. showing.ts picks the one to ask.
 import type {Place} from './places.ts';
 import type {CountyCode} from './ids.ts';
+import type {Point} from './types.ts';
 
 export type Tab = 'all' | 'todo' | 'done'; // the list's tabs
+export type Mark = {mark: 'A' | 'B'; at: Point};
 export type Drawing = {
   // a line this many miles around a spot. The spot is marked, and so are the courthouses inside
   circle: {lat: number; lng: number; miles: number} | null;
-  loop: readonly CountyCode[]; // a line from each of these to the one after, and back to the first
-  next: CountyCode | null; // the one on the line that stands out
+  stops: readonly CountyCode[]; // these have a number in place of a dot
+  // a line along these. With none, the line goes from each stop to the next and back to the first
+  road: readonly Point[];
+  marks: readonly Mark[]; // where the road starts and ends
+  next: CountyCode | null; // the stop that stands out
 };
 export type Search = {
   byName: boolean; // there is a search box
@@ -35,5 +39,5 @@ export const EVERYWHERE: Search = {
   fact: () => '',
   empty: () => '',
   after: '',
-  map: {circle: null, loop: [], next: null},
+  map: {circle: null, stops: [], road: [], marks: [], next: null},
 };

@@ -1,7 +1,7 @@
 // Asks for a name: a friend's, or a saved trip's. It stays open, and
 // says why, until the name is fine.
 import {useRef, useState, type FormEvent, type ReactNode} from 'react';
-import {tidyName} from './names.ts';
+import {NAME_LENGTH, tidyName} from './names.ts';
 type NameFormProps = {
   id: string; // goes in front of the ids inside: palname, ownname
   ask: string;
@@ -51,7 +51,7 @@ export function NameForm({
         id={id + 'name'}
         ref={box}
         type="text"
-        maxLength={40}
+        maxLength={NAME_LENGTH}
         autoComplete="off"
         autoCapitalize="words"
         enterKeyHint="done"

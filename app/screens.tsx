@@ -4,6 +4,7 @@ import {useEffect, useMemo, useSyncExternalStore, type ReactNode} from 'react';
 import {flushSync} from 'react-dom';
 import {createRoot} from 'react-dom/client';
 import {Card} from './Card.tsx';
+import {CustomTrip} from './CustomTrip.tsx';
 import {Goal, InstallHint, Tally} from './Header.tsx';
 import {keyOf} from './headerView.ts';
 import {byName} from './friends.ts';
@@ -18,12 +19,15 @@ import type {Showing, State} from './types.ts';
 import {note} from './note.ts';
 import {nearOf, spotLabel} from './nearView.ts';
 import {placesOf, shownFriends, together, totals, type Place} from './places.ts';
+import {findRoad} from './roads.ts';
+import {customTrip, onTheWay, spotEnd} from './routes.ts';
 import {EVERYWHERE} from './search.ts';
 import {searchOf} from './showing.ts';
 import {shrink} from './photos.ts';
 import {troubleHere} from './cardView.ts';
 import {notKept} from './visits.ts';
 import {courthouse, secondBuilding, type CountyCode} from './ids.ts';
+import {AROUND} from './ohio.ts';
 import {settled} from './store.ts';
 import {updates} from './updates.ts';
 import {backupFile, spreadsheetFile} from './files.ts';
@@ -35,6 +39,7 @@ import type {
   MapActions,
   NearActions,
   PlanActions,
+  RouteActions,
   SettingsActions,
   TripActions,
   UpdateActions,
@@ -46,7 +51,7 @@ const useShared = <K extends keyof State>(name: K): State[K] =>
   useSyncExternalStore(shared.watch, () => shared.get()[name]);
 const version = document.querySelector<HTMLMetaElement>('meta[name=app-version]')!.content;
 
-const stopPicking = () => shared.aim(false);
+const stopPicking = () => shared.aim('');
 const updateActions: UpdateActions = {
   checkForUpdate: updates.check,
   async reload() {
@@ -109,14 +114,19 @@ function TallyPart() {
 }
 const mapActions: MapActions = {
   open: id => shared.openCounty(id, 'map'),
-  startAt: spot =>
-    shared.moveNear({
-      on: true,
-      ...spot,
-      label: spotLabel(shared.get().towns, spot),
-      gps: false,
-      setAt: '',
-    }),
+  startAt(spot) {
+    const {picking, towns} = shared.get();
+    if (picking === 'from' || picking === 'to')
+      shared.moveRoute({[picking]: spotEnd([...towns, ...AROUND], spot)});
+    else
+      shared.moveNear({
+        on: true,
+        ...spot,
+        label: spotLabel(towns, spot),
+        gps: false,
+        setAt: '',
+      });
+  },
   stopPicking,
 };
 function MapPart() {
@@ -131,7 +141,8 @@ function MapPart() {
       <Safe part="The map">
         {counties.length > 0 ? (
           <OhioMap
-            {...{counties, places, open, picking, fit}}
+            {...{counties, places, open, fit}}
+            picking={!!picking}
             search={picking ? EVERYWHERE : search}
             actions={mapActions}
           />
@@ -158,11 +169,13 @@ function usePlaces() {
 function useSearch(places: Place[]) {
   const showing = useShared('showing');
   const near = useShared('near');
+  const route = useShared('route');
   const trips = useShared('trips');
   const savedTrips = useShared('savedTrips');
+  const custom = useShared('custom');
   return useMemo(
-    () => searchOf({showing, near, trips, savedTrips}, places),
-    [showing, near, trips, savedTrips, places],
+    () => searchOf({showing, near, route, trips, savedTrips, custom}, places),
+    [showing, near, route, trips, savedTrips, custom, places],
   );
 }
 function ListPart() {
@@ -211,7 +224,7 @@ function MenuPart() {
       mapsApp={useShared('mapsApp')}
       version={version}
       update={useShared('update')}
-      canPlan={useShared('trips').length + useShared('savedTrips').size > 0}
+      canPlan={useShared('counties').length > 0}
       actions={menuActions}
     />
   );
@@ -220,7 +233,7 @@ function MenuPart() {
 const nearActions: NearActions = {
   nearNow: () => nearOf(shared.get()),
   move: shared.moveNear,
-  aim: shared.aim,
+  aim: on => shared.aim(on ? 'near' : ''),
 };
 function NearPart() {
   const places = usePlaces();
@@ -236,7 +249,7 @@ function NearPart() {
         near={near}
         places={places}
         towns={towns}
-        picking={picking}
+        picking={picking === 'near'}
         ready={ready}
         actions={nearActions}
       />
@@ -250,6 +263,11 @@ const showTripPanel = () => {
   find('trip')?.focus({preventScroll: true});
   find('trip')?.scrollIntoView({behavior: motion()});
 };
+// up to the map, where its line is
+const showTripOnMap = () => {
+  find('trip')?.focus({preventScroll: true});
+  scrollTo({top: 0, behavior: motion()});
+};
 const tripActions: TripActions = {
   openNow() {
     const {showing} = shared.get();
@@ -259,11 +277,13 @@ const tripActions: TripActions = {
     flushSync(shared.planTrip);
     showTripPanel();
   },
-  // up to the map, where the loop is
   open(id) {
     flushSync(() => shared.openTrip(id));
-    find('trip')?.focus({preventScroll: true});
-    scrollTo({top: 0, behavior: motion()});
+    showTripOnMap();
+  },
+  route() {
+    flushSync(shared.planRoute);
+    showTripPanel();
   },
   // the button that was tapped is gone
   close() {
@@ -292,12 +312,56 @@ function TripPart() {
     <Trips
       trips={useShared('trips')}
       savedTrips={useShared('savedTrips')}
+      custom={useShared('custom')}
       open={showing.what === 'trip' ? showing : null}
       places={places}
       counties={useShared('counties')}
       mapsApp={useShared('mapsApp')}
       ready={useShared('ready')}
       actions={tripActions}
+    />
+  );
+}
+const routeActions: RouteActions = {
+  routeNow: () => shared.get().route,
+  move: shared.moveRoute,
+  aim: shared.aim,
+  async look() {
+    const {from, to} = shared.get().route;
+    if (!from || !to) return '';
+    const road = await findRoad([from, to]);
+    if (typeof road === 'string') return road;
+    shared.foundRoad({from, to}, road);
+    return '';
+  },
+  async make() {
+    const {route} = shared.get();
+    const {from, to} = route;
+    if (!from || !to) return '';
+    const stops = onTheWay(route, placesOf(shared.get()));
+    const at = stops.map(({at: [lat, lng]}) => ({lat, lng}));
+    const drive = await findRoad([from, ...at, to]);
+    if (typeof drive === 'string') return drive;
+    // whoever changed the route or went elsewhere in the meantime no longer wants this one
+    const now = shared.get();
+    if (now.route !== route || now.showing.what !== 'route') return '';
+    flushSync(() => shared.makeTrip(customTrip({from, to}, stops, drive)));
+    showTripOnMap();
+    return '';
+  },
+  choose: tripActions.choose,
+  close: tripActions.close,
+};
+function RoutePart() {
+  const towns = useShared('towns');
+  return (
+    <CustomTrip
+      route={useShared('route')}
+      places={usePlaces()}
+      towns={useMemo(() => [...towns, ...AROUND], [towns])}
+      picking={useShared('picking')}
+      ready={useShared('ready')}
+      actions={routeActions}
     />
   );
 }
@@ -313,11 +377,17 @@ const TripPanel = () => (
     <TripPart />
   </Safe>
 );
+const RoutePanel = () => (
+  <Safe part="Custom trip">
+    <RoutePart />
+  </Safe>
+);
 // ohio: the panel is only the button that turns near me on
 const PANELS: Record<Showing['what'], () => ReactNode> = {
   ohio: NearPanel,
   near: NearPanel,
   trips: TripPanel,
+  route: RoutePanel,
   trip: TripPanel,
 };
 function AboveList() {

@@ -1,5 +1,5 @@
 // The map: a shape for each county, the outline of the open one, and what the search draws: a
-// circle with its dots and the spot in the middle, or a line with its numbers.
+// circle with its dots and the spot in the middle, or a line with its numbers and its two ends.
 import {memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent} from 'react';
 import {
   chart,
@@ -8,7 +8,10 @@ import {
   fitted,
   friendsSpot,
   HOME,
+  markSpot,
   nameSpot,
+  onEdge,
+  openPath,
   path,
   tenth,
   W,
@@ -41,7 +44,7 @@ export function OhioMap({counties, places, search, open, picking, fit, actions}:
   const moved = useFingers(svg, H, view, setView);
   const scale = useScale(svg, H);
   const u = scale * view.k; // u: pixels to a map unit
-  const {circle: around, loop: stops} = search.map;
+  const {circle: around, stops, road, marks} = search.map;
   const ring = useMemo(() => (around ? circle(ohio, around) : []), [ohio, around]);
   const start = useMemo(() => around && ohio.toMap(around.lat, around.lng), [ohio, around]);
   const outline = path(ring);
@@ -49,12 +52,23 @@ export function OhioMap({counties, places, search, open, picking, fit, actions}:
     const at = new Map(shapes.map(s => [s.id, s.dot]));
     return stops.map(id => at.get(id)!);
   }, [shapes, stops]);
-  const looped = loop.length > 0;
-  const track = path(loop);
+  const along = useMemo(() => road.map(p => ohio.toMap(...p)), [ohio, road]);
+  const ends = useMemo(
+    () => marks.map(m => ({...m, spot: onEdge(ohio.toMap(...m.at), H)})),
+    [ohio, marks, H],
+  );
+  const track = useMemo(() => (along.length ? openPath(along) : path(loop)), [along, loop]);
   useLayoutEffect(() => {
     // the zoom buttons are in that corner, and would hide a number
+    const room = 30 / scale; // for the letter beside each end
+    const sides = ends.flatMap(({spot: [x, y]}): XY[] => [
+      [x - room, y],
+      [x + room, y],
+    ]);
+    // with one end so far, there is nothing to bring into view yet
+    const all = ends.length === 1 ? [] : [...loop, ...along.map(p => onEdge(p, H)), ...sides];
     // eslint-disable-next-line react-hooks/set-state-in-effect -- fingers move the view too
-    setView(looped ? fitted(loop, H, [53 / scale, 103 / scale]) : fitted(ring, H));
+    setView(all.length > 1 ? fitted(all, H, [53 / scale, 103 / scale]) : fitted(ring, H));
     // eslint-disable-next-line react-hooks/exhaustive-deps -- turning the phone keeps your zoom
   }, [fit]);
   useEffect(() => {
@@ -117,10 +131,14 @@ export function OhioMap({counties, places, search, open, picking, fit, actions}:
               <path id="reachline" d={outline} />
             </>
           )}
-          {looped ? (
+          {track && (
             <>
               <path id="triptrack" d={track} />
               <path id="tripline" d={track} />
+            </>
+          )}
+          {loop.length > 0 ? (
+            <>
               <Numbers shapes={shapes} places={places} search={search} u={u} />
             </>
           ) : (
@@ -133,6 +151,28 @@ export function OhioMap({counties, places, search, open, picking, fit, actions}:
             <circle id="you" cx={tenth(start[0])} cy={tenth(start[1])} r={(8 / u).toFixed(2)} />
           )}
           <Names shapes={shapes} places={places} search={search} start={start} u={u} />
+          {ends.length > 0 && (
+            <g id="ends" fontSize={(11 / u).toFixed(2)}>
+              {ends.map(({mark, spot}) => {
+                const [x, y] = markSpot(spot, u).map(tenth);
+                return (
+                  <g key={mark}>
+                    <circle cx={tenth(spot[0])} cy={tenth(spot[1])} r={(3.5 / u).toFixed(2)} />
+                    <rect
+                      x={(+x! - 8 / u).toFixed(1)}
+                      y={(+y! - 8 / u).toFixed(1)}
+                      width={(16 / u).toFixed(2)}
+                      height={(16 / u).toFixed(2)}
+                      rx={(4 / u).toFixed(2)}
+                    />
+                    <text x={x} y={y}>
+                      {mark}
+                    </text>
+                  </g>
+                );
+              })}
+            </g>
+          )}
         </g>
       </svg>
       <div className="zoom">
@@ -173,11 +213,12 @@ function useScale(svg: {current: SVGSVGElement | null}, H: number) {
 // moving the map redraws none of them.
 // the same counties in the same order
 type Layer = {shapes: Shape[]; places: Place[]; search: Search};
-const dotted = (p: Place, {map, includes}: Search) => !!map.circle && includes(p);
+const dotted = (p: Place, {map, includes}: Search) =>
+  (!!map.circle || (map.road.length > 0 && !map.stops.length)) && includes(p);
 // there is room for names
 const named = (u: number) => u >= 0.8;
-// How many friends have been, if it is more than one. Not on a trip, where a number is a stop
-const several = (p: Place, {map}: Search) => (map.loop.length ? '' : fillOf(p).number);
+// How many friends have been, if it is more than one. Not beside stops, which have numbers too
+const several = (p: Place, {map}: Search) => (map.stops.length ? '' : fillOf(p).number);
 // What the counties you share are filled with. As wide on the screen however far it is zoomed in
 const Stripes = memo(function Stripes({places, u}: {places: Place[]; u: number}) {
   const used = [...new Set(places.map(p => fillOf(p).stripes))].filter(Boolean);

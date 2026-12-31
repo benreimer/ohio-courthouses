@@ -30,9 +30,11 @@ const RULES = {
   'spreadsheet.ts': ['directions', 'types'],
   'names.ts': [],
   'friends.ts': ['backup', 'ids', 'names', 'types', 'visits'],
-  'trips.ts': ['distance', 'ids', 'types'],
-  'savedTrips.ts': ['dates', 'ids', 'names', 'places', 'types'],
-  'savedSettings.ts': ['dates', 'directions', 'distance', 'ids', 'trips', 'types'],
+  // where a road goes and what is near it. Asking for one is a job for roads.ts
+  'routes.ts': ['distance', 'places', 'types'],
+  'trips.ts': ['distance', 'ids', 'routes', 'types'],
+  'savedTrips.ts': ['dates', 'ids', 'names', 'places', 'trips', 'types'],
+  'savedSettings.ts': ['dates', 'directions', 'distance', 'ids', 'routes', 'trips', 'types'],
 };
 const using = pattern => Object.keys(code).filter(f => pattern.test(code[f]));
 
@@ -75,6 +77,7 @@ test('the rules and the shared data know nothing about the screen', () => {
     'askView.ts',
     'cardView.ts',
     'nearView.ts',
+    'routeView.ts',
     'tripView.ts',
     'savedTripsView.ts',
     'search.ts',
@@ -82,6 +85,7 @@ test('the rules and the shared data know nothing about the screen', () => {
     'mapView.ts',
     'headerView.ts',
     'location.ts',
+    'roads.ts',
     'note.ts',
     'state.ts',
     'store.ts',
@@ -112,6 +116,20 @@ test('main.js only starts things', () => {
 });
 test('only location.ts asks the phone where it is', () => {
   assert.deepEqual(using(/geolocation/), ['location.ts']);
+});
+test('only roads.ts asks the route service, and only when one of two buttons is tapped', () => {
+  assert.deepEqual(using(/geometries=geojson/), ['roads.ts']);
+  assert.deepEqual(
+    using(/\bfindRoad\(/).filter(f => f !== 'roads.ts'),
+    ['screens.tsx'],
+  );
+  assert.equal(code['CustomTrip.tsx'].match(/actions\.(look|make)\(/g).length, 2);
+  assert.doesNotMatch(code['CustomTrip.tsx'], /useEffect/, 'nothing is asked by itself');
+});
+test('one box to type a town in, and one slider for how far', () => {
+  assert.deepEqual(using(/<TownBox\b/).sort(), ['CustomTrip.tsx', 'NearMe.tsx']);
+  assert.deepEqual(using(/<HowFar\b/).sort(), ['CustomTrip.tsx', 'NearMe.tsx']);
+  assert.deepEqual(using(/\bfindTowns\(/).sort(), ['TownBox.tsx', 'distance.ts']);
 });
 test('the rules and storage are TypeScript: only the two files that start things are plain JavaScript', () => {
   assert.deepEqual(
@@ -155,12 +173,13 @@ test('the list, the map and the card only ask the search, so they never know whi
     );
 });
 test('each kind of search is chosen in one place, and has its panel in one place', () => {
-  assert.deepEqual(using(/\b(nearSearch|tripSearch)\(/).sort(), [
+  assert.deepEqual(using(/\b(nearSearch|routeSearch|tripSearch)\(/).sort(), [
     'nearView.ts',
+    'routeView.ts',
     'showing.ts',
     'tripView.ts',
   ]);
-  assert.deepEqual(using(/<(NearMe|Trips)\b/), ['screens.tsx']);
+  assert.deepEqual(using(/<(NearMe|CustomTrip|Trips)\b/), ['screens.tsx']);
   assert.doesNotMatch(
     code['showing.ts'],
     /default:/,
@@ -179,7 +198,14 @@ test('each file of rules has one job, and leans only on what that job needs', ()
   }
 });
 test('what people are told is worded in the View files, not where things are kept or saved', () => {
-  for (const f of ['state.ts', 'store.ts', 'location.ts', 'updates.ts', ...Object.keys(RULES)])
+  for (const f of [
+    'state.ts',
+    'store.ts',
+    'location.ts',
+    'roads.ts',
+    'updates.ts',
+    ...Object.keys(RULES),
+  ])
     assert.deepEqual(
       (code[f] ?? '').match(
         /"[A-Z][^"\n]* [^"\n]*\."|'[A-Z][^'\n]* [^'\n]*\.'|`[A-Z][^`\n]* [^`\n]*\.`/g,
@@ -275,7 +301,7 @@ test('one place waits for the phone to say where it is, for near me and trips al
     using(/\buseLocate[<(]/)
       .filter(f => f !== 'useLocate.ts')
       .sort(),
-    ['NearMe.tsx', 'Trips.tsx'],
+    ['CustomTrip.tsx', 'NearMe.tsx', 'Trips.tsx'],
   );
   assert.deepEqual(using(/didn't allow it|long way from Ohio/), ['locationView.ts']);
 });

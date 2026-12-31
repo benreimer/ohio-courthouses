@@ -21,8 +21,9 @@ export type County = {
   also?: Building[];
 };
 export type Town = [name: string, lat: number, lng: number];
-// a loop, so the last stop leads back to the first. from: the stop it starts
-// at, or left out for the first one
+// A loop, so the last stop leads back to the first. from: the stop it starts at, or left out for
+// the first one.
+// way: only on a trip that runs one way. Its last stop leads on to the end
 export type Trip = {
   id: string;
   name: string;
@@ -30,6 +31,29 @@ export type Trip = {
   days?: number;
   stops: [id: CountyCode, milesToNext: number, minutesToNext: number][];
   from?: CountyCode;
+  way?: Way;
+};
+
+/* ---------- from one place to another ---------- */
+export type Point = readonly [lat: number, lng: number];
+// where a road starts or ends. town: its name, or the closest one if it is only a spot
+export type End = {lat: number; lng: number; town: string; spot: boolean};
+export type Road = {line: readonly Point[]; miles: number; minutes: number};
+// first: the drive to the first stop. line: along the roads, through every stop
+export type Way = {
+  from: End;
+  to: End;
+  first: [miles: number, minutes: number];
+  line: readonly Point[];
+};
+// what a custom trip is made from. miles: how far off the road a courthouse may be. unseen: the
+// ones already visited are left out. road: null until it has been looked up
+export type Route = {
+  from: End | null;
+  to: End | null;
+  miles: number;
+  unseen: boolean;
+  road: Road | null;
 };
 
 /* ---------- what the phone keeps ---------- */
@@ -72,6 +96,8 @@ export type OpenTrip = {id: string; from: CountyCode};
 export type SavedSettings = {
   // savedSettings.ts has the list
   near: Near; // stays on this phone and out of backups, because it can say where someone is
+  route: Route; // what the last custom trip was made from. It stays here for the same reason
+  custom: Trip | null; // that trip, until it is saved or another one is made
   trip: OpenTrip | null; // the trip that is open
   goal: 'mine' | 'all'; // whose visits count
   // who is shown beside you: one friend, nobody if it is only yours, or '' for all of them
@@ -84,9 +110,11 @@ export type SavedSettings = {
 };
 
 /* ---------- what the list and the map are showing ---------- */
-// one at a time. trips: they are listed, and none is chosen yet
+// one at a time. trips: they are listed, and none is chosen yet. route: a custom one is being made
 export type Showing =
-  {what: 'ohio'} | {what: 'near'} | {what: 'trips'} | ({what: 'trip'} & OpenTrip);
+  {what: 'ohio'} | {what: 'near'} | {what: 'trips'} | {what: 'route'} | ({what: 'trip'} & OpenTrip);
+// what the next tap on the map is for: where near me starts, or an end of a route
+export type Picking = '' | 'near' | 'from' | 'to';
 
 /* ---------- what every screen shares. state.ts holds it ---------- */
 // at: the visit that wasn't saved, or null when it is about something else
@@ -96,7 +124,10 @@ export type Codes = ReadonlyMap<CountyCode, County>;
 // n is new every time, so opening the same county again starts its card over
 export type Open = {id: CountyCode; from: 'list' | 'map'; n: number};
 export type State = Readonly<
-  Pick<SavedSettings, 'goal' | 'showFriend' | 'mapsApp' | 'lastBackup' | 'me' | 'restored'> & {
+  Pick<
+    SavedSettings,
+    'goal' | 'showFriend' | 'mapsApp' | 'lastBackup' | 'me' | 'restored' | 'route' | 'custom'
+  > & {
     counties: readonly County[];
     byCode: Codes;
     towns: readonly Town[];
@@ -108,10 +139,10 @@ export type State = Readonly<
     trouble: Trouble | null; // why the last save didn't work
     open: Open | null; // the county whose card is open
     adding: ReadonlyMap<PlaceId, number>; // photos on their way in
-    // all of Ohio, near me, or a trip. One value, so two of them can't be on together
+    // all of Ohio, near me, a trip, or making one. One value, so two can't be on together
     showing: Showing;
     near: Reach; // near me's distance and starting point, also while it is off
-    picking: boolean; // waiting for a tap on the map, which will be the starting point
+    picking: Picking; // waiting for a tap on the map
     fit: number; // goes up each time the map should bring what is showing into view
     update: boolean; // a new version of the app is ready
   }

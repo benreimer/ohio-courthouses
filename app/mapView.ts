@@ -61,8 +61,11 @@ export function chart(counties: readonly County[]): Chart {
   });
   return {H: Math.round((north - Math.min(...lats)) * s + 2 * edge), shapes, toMap, toPlace};
 }
-export const path = (points: readonly XY[]) =>
-  points.length ? 'M' + points.map(p => tenth(p[0]) + ' ' + tenth(p[1])).join('L') + 'Z' : '';
+const drawn = (points: readonly XY[]) =>
+  'M' + points.map(p => tenth(p[0]) + ' ' + tenth(p[1])).join('L');
+// all the way around, and from one end to the other
+export const path = (points: readonly XY[]) => (points.length ? drawn(points) + 'Z' : '');
+export const openPath = (points: readonly XY[]) => (points.length ? drawn(points) : '');
 
 /* ---------- what is in view ---------- */
 // the map always fills its frame
@@ -173,6 +176,14 @@ export function nameSpot(
     start[1] > dot[1] - 32 / u;
   return [dot[0], inTheWay ? start[1] - 18 / u : dot[1] - up / u];
 }
+// where the map stops, for a place that is off it
+export const onEdge = ([x, y]: XY, H: number): XY => [
+  Math.min(W, Math.max(0, x)),
+  Math.min(H, Math.max(0, y)),
+];
+// Where the letter goes that marks an end of a road: beside it, because the courthouse there has a
+// number or a name of its own. Near the right edge there is only room on the other side.
+export const markSpot = ([x, y]: XY, u: number): XY => [x + (x > W - 40 / u ? -20 : 20) / u, y];
 // Where the number of friends goes: in place of the dot, or else in the middle of the county, and
 // under its name once there is room for names.
 export const friendsSpot = (

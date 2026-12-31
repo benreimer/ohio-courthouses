@@ -1,11 +1,14 @@
-// Pre-built trips: loops that stop at each courthouse once. Which stop is next, what the panel
-// says, and the answers for the list and the map. The order of the stops is worked out in trips.ts.
+// Trips: loops that stop at each courthouse once, and custom ones that run one way. Which stop is
+// next, what the panel says, and the answers for the list and the map. The order of the stops is
+// worked out in trips.ts.
 // No screen in here, so tests/unit can check it directly.
 import {shortMiles} from './distance.ts';
-import {stopsOf, type Stop} from './trips.ts';
+import {inHours} from './dates.ts';
+import {marksOf} from './routeView.ts';
+import {stopsOf, sumOf, type Stop} from './trips.ts';
 import type {Place} from './places.ts';
 import type {Search} from './search.ts';
-import type {Trip} from './types.ts';
+import type {Trip, Way} from './types.ts';
 import type {NoSpot} from './location.ts';
 import {noSpot} from './locationView.ts';
 export type OnTrip = Place & {stop: Stop};
@@ -19,12 +22,13 @@ export function stopsOn(trip: Trip, places: readonly Place[], from?: string): On
   });
 }
 export const nextOf = (stops: readonly OnTrip[]) => stops.find(p => !p.been);
-export function tripSearch(stops: readonly OnTrip[]): Search {
+export function tripSearch(stops: readonly OnTrip[], trip: Partial<Trip> = {}): Search {
+  const {way} = trip;
   const at = new Map(stops.map(p => [p.id, p.stop]));
   const n = (p: Place) => at.get(p.id)?.n ?? Infinity;
   return {
     byName: false,
-    after: backLine(stops),
+    after: backLine(stops, trip),
     fact: () => '',
     includes: p => at.has(p.id),
     order: (a, b) => n(a) - n(b),
@@ -33,7 +37,7 @@ export function tripSearch(stops: readonly OnTrip[]): Search {
       const stop = at.get(p.id);
       return !stop
         ? ''
-        : stop.n === 1
+        : stop.n === 1 && !way
           ? 'Start'
           : `${shortMiles(stop.miles)} · ${stop.minutes} min`;
     },
@@ -43,20 +47,33 @@ export function tripSearch(stops: readonly OnTrip[]): Search {
         : tab === 'done'
           ? 'No visits on this trip yet.'
           : 'Every stop on this trip is visited.',
-    map: {circle: null, loop: stops.map(p => p.id), next: nextOf(stops)?.id ?? null},
+    map: {
+      circle: null,
+      stops: stops.map(p => p.id),
+      road: way ? way.line : [],
+      marks: way ? marksOf(way) : [],
+      next: nextOf(stops)?.id ?? null,
+    },
   };
 }
 
 /* ---------- words ---------- */
-const drive = ({miles}: Stop) => `${Math.round(miles)} miles`;
-const about = ({minutes}: Stop) => `about ${minutes} minutes`;
-export const tripLine = ({stops, hours: [low, high]}: Trip) =>
-  `${stops.length} stops · ${Math.round(stops.reduce((t, s) => t + s[1], 0)).toLocaleString('en-US')} miles · ${low} to ${high} hours`;
+const drive = ({miles}: Pick<Stop, 'miles'>) => `${Math.round(miles)} miles`;
+const about = ({minutes}: Pick<Stop, 'minutes'>) => `about ${minutes} minutes`;
+export function tripLine(trip: Trip): string {
+  const {stops, hours, way} = trip;
+  const [miles, minutes] = sumOf(trip);
+  return [
+    stops.length === 1 ? '1 stop' : `${stops.length} stops`,
+    `${Math.round(miles).toLocaleString('en-US')} miles`,
+    way ? `about ${inHours(minutes)}` : `${hours[0]} to ${hours[1]} hours`,
+  ].join(' · ');
+}
 export const daysLine = ({days}: Trip) =>
   days ? `About ${days} days, at 8 hours a day with 10 minutes at each stop.` : '';
 export const doneLine = (stops: readonly OnTrip[]) =>
   `${stops.filter(p => p.been).length} of ${stops.length} visited`;
-export function nextLine(stops: readonly OnTrip[]) {
+export function nextLine(stops: readonly OnTrip[], way?: Way) {
   // null when every stop is visited
   const next = nextOf(stops);
   if (!next) return null;
@@ -66,23 +83,46 @@ export function nextLine(stops: readonly OnTrip[]) {
     title: `Next stop, ${stop.n} of ${stops.length}`,
     county: next.county,
     name: `${next.county} County, ${next.seat}`,
-    drive: before ? `${drive(stop)} from ${before.county}, ${about(stop)}` : 'Your first stop',
+    drive:
+      before || way
+        ? `${drive(stop)} from ${before?.county ?? way!.from.town}, ${about(stop)}`
+        : 'Your first stop',
   };
 }
-export const backLine = ([first]: readonly OnTrip[]) =>
-  first ? `Then back to ${first.county} County: ${drive(first.stop)}, ${about(first.stop)}.` : '';
+export function backLine([first]: readonly OnTrip[], trip: Partial<Trip> = {}): string {
+  // what comes after the last stop
+  if (!first) return '';
+  const {way, stops = []} = trip;
+  const [, miles, minutes] = stops.at(-1) ?? [];
+  return way
+    ? `Then on to ${way.to.town}: ${drive({miles: miles!})}, ${about({minutes: minutes!})}.`
+    : `Then back to ${first.county} County: ${drive(first.stop)}, ${about(first.stop)}.`;
+}
 
 export const DRIVING = "Driving time only. Traffic, stops and breaks aren't included.";
+const WHICH =
+  "Each stop is the county's main courthouse. Some no longer hold court, so check ahead if you want to go inside.";
+const STAY = "Courthouses you've already visited stay in the trip and in its totals.";
 export const ABOUT = [
   "Miles and hours cover the whole loop, back to your first stop. Getting to the first stop isn't included.",
-  "Courthouses you've already visited stay in the trip and in its totals.",
+  STAY,
   'Hours are a range because two route services gave different times. The minutes for each stop are from the slower one. Your drive may differ.',
   "Worked out in December 2026. Roadwork, closures and tolls aren't included, so follow your maps app on the day.",
-  "Each stop is the county's main courthouse. Some no longer hold court, so check ahead if you want to go inside.",
+  WHICH,
   "The line on the map joins the stops in order. It doesn't follow the roads.",
   "The order keeps driving time short. It doesn't consider scenery or opening hours.",
   "Regions follow ServeOhio's county list.",
 ];
+const ONE_WAY = [
+  "Miles and hours cover the drive from your start, through every stop, to where you're going.",
+  STAY,
+  'The times come from one route service. Your drive may differ.',
+  "Roadwork, closures and tolls aren't included, so follow your maps app on the day.",
+  WHICH,
+  'The line on the map follows the roads.',
+  "The stops are in the order you pass them. That isn't always the shortest drive.",
+];
+export const aboutLines = ({way}: Pick<Trip, 'way'>) => (way ? ONE_WAY : ABOUT);
 export const noStart = (why: NoSpot) =>
   noSpot(why, {
     or: 'pick a stop',

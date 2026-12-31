@@ -47,8 +47,8 @@ export function Menu(props: MenuProps) {
           <div id="trips-in">
             <h2>Trips</h2>
             <p>
-              Courthouses in driving order: all of Ohio, or one region at a time. Trips you save are
-              here too.
+              Courthouses in driving order: along a drive of your own, all of Ohio, or one region at
+              a time. Trips you save are here too.
             </p>
             <button
               id="plan"

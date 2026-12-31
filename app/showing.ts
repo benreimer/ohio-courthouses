@@ -1,6 +1,7 @@
 // Which search goes with what is showing. A new kind is added to Showing in types.ts, and
 // TypeScript then asks for it here and in screens.tsx.
 import {EVERYWHERE, type Search} from './search.ts';
+import {routeSearch} from './routeView.ts';
 import {nearing, nearOf, nearSearch} from './nearView.ts';
 import {stopsOn, tripSearch} from './tripView.ts';
 import {tripOf} from './trips.ts';
@@ -8,7 +9,12 @@ import type {Place} from './places.ts';
 import type {State} from './types.ts';
 
 export function searchOf(
-  {showing, near, ...all}: Pick<State, 'showing' | 'near' | 'trips' | 'savedTrips'>,
+  {
+    showing,
+    near,
+    route,
+    ...all
+  }: Pick<State, 'showing' | 'near' | 'route' | 'trips' | 'savedTrips' | 'custom'>,
   places: readonly Place[],
 ): Search {
   switch (showing.what) {
@@ -19,8 +25,10 @@ export function searchOf(
     }
     case 'trip': {
       const trip = tripOf(all, showing.id);
-      return trip ? tripSearch(stopsOn(trip, places, showing.from)) : EVERYWHERE;
+      return trip ? tripSearch(stopsOn(trip, places, showing.from), trip) : EVERYWHERE;
     }
+    case 'route':
+      return routeSearch(route, places);
     case 'ohio':
     case 'trips':
       return EVERYWHERE;

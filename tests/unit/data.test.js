@@ -87,6 +87,20 @@ test('the 13 counties with a second building have just one', () => {
     Array(13).fill(1),
   );
 });
+test('the cities around Ohio are outside it, close enough to start from, and say which state', async () => {
+  const {AROUND} = await import('../../app/ohio.ts');
+  const {isNearOhio} = await import('../../app/distance.ts');
+  const ohio = counties.flatMap(c => c.rings.map(ring => [c.county, ring]));
+  for (const [n, lat, lng] of AROUND) {
+    assert.match(n, /^[A-Z][a-z]+( [A-Z][a-z]+)*, (IN|KY|MI|IL|NY|PA|WV)$/);
+    assert.ok(isNearOhio({lat, lng}), n);
+    assert.equal(ohio.find(([, ring]) => inside([lng, lat], ring))?.[0], undefined, n);
+  }
+  assert.deepEqual(
+    AROUND.map(t => t[0]),
+    AROUND.map(t => t[0]).sort(),
+  );
+});
 test('towns are in Ohio, listed once, and include every county seat', () => {
   assert.equal(new Set(towns.map(t => t[0])).size, towns.length);
   for (const [n, lat, lng] of towns) assert.ok(n && inOhio(lat, lng), n);

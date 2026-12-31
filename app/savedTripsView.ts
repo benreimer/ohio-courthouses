@@ -1,7 +1,7 @@
 // What the app says about the trips someone has saved. No screen in here, so
 // tests/unit can check it directly.
 import {monthOf} from './dates.ts';
-import {named} from './names.ts';
+import {named, NAME_LENGTH, shortName} from './names.ts';
 import {visitedSince} from './savedTrips.ts';
 import {doneLine, nextOf, type OnTrip} from './tripView.ts';
 import type {SavedTrip, State, Trip} from './types.ts';
@@ -9,13 +9,17 @@ import type {SavedTrip, State, Trip} from './types.ts';
 export const newestFirst = (savedTrips: State['savedTrips']) =>
   [...savedTrips.values()].sort((a, b) => b.savedAt.localeCompare(a.savedAt));
 export function suggestName(
-  trip: Trip,
+  {name}: Pick<Trip, 'name'>,
   taken: readonly {name: string}[],
   now = new Date(),
 ): string {
-  const name = `${trip.name}, ${monthOf(now)}`;
+  const dated = `${name}, ${monthOf(now)}`;
+  const full = dated.length > NAME_LENGTH ? name : dated; // two long towns leave no room for it
   let n = 1;
-  const next = () => (n === 1 ? name : `${name} (${n})`);
+  const next = () => {
+    const end = n === 1 ? '' : ` (${n})`;
+    return shortName(full, NAME_LENGTH - end.length) + end;
+  };
   while (named(taken, next())) n++;
   return next();
 }

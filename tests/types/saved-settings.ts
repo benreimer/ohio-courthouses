@@ -18,7 +18,7 @@ setSetting('mapsApp', 'waze');
 setSetting('lastBackup', '');
 setSetting('me', '');
 const first: SavedSettings = firstSettings();
-const read: Partial<SavedSettings> = readSettings({}, []);
+const read: Partial<SavedSettings> = readSettings({}, {trips: [], by: new Map()});
 void [first, read, some];
 // @ts-expect-error
 setSetting('lastBackUp', '');

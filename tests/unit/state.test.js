@@ -66,7 +66,7 @@ test('before anything has loaded there is nothing to show, and nothing is claime
       s.picking,
       s.fit,
     ],
-    [0, 0, 0, 0, false, null, null, 'mine', '', false, 0, false, 0],
+    [0, 0, 0, 0, false, null, null, 'mine', '', false, 0, '', 0],
   );
   assert.deepEqual([s.near, s.showing], [{miles: 50}, {what: 'ohio'}]);
 });
@@ -694,23 +694,23 @@ test('waiting for a tap on the map closes the card, and ends with a starting poi
   const n = () => s.get().fit;
   s.openCounty('39001', 'list');
   let was = n();
-  s.aim(true);
-  assert.deepEqual([s.get().picking, s.get().open, n()], [true, null, was + 1]);
+  s.aim('near');
+  assert.deepEqual([s.get().picking, s.get().open, n()], ['near', null, was + 1]);
   let told = 0;
   s.watch(() => told++);
-  s.aim(true);
+  s.aim('near');
   assert.equal(told, 0);
   s.moveNear({miles: 30});
-  assert.equal(s.get().picking, true, 'the distance can still be changed');
+  assert.equal(s.get().picking, 'near', 'the distance can still be changed');
   was = n();
-  s.aim(false);
-  assert.deepEqual([s.get().picking, n()], [false, was + 1]);
-  s.aim(true);
+  s.aim('');
+  assert.deepEqual([s.get().picking, n()], ['', was + 1]);
+  s.aim('near');
   s.moveNear({on: true, lat: 40.5, lng: -83.5, label: 'Marion', gps: false, setAt: ''});
-  assert.equal(s.get().picking, false);
-  s.aim(true);
+  assert.equal(s.get().picking, '');
+  s.aim('near');
   s.moveNear({on: false});
-  assert.equal(s.get().picking, false);
+  assert.equal(s.get().picking, '');
 });
 
 const trips = [loop];
@@ -784,9 +784,9 @@ test('one thing is showing at a time, whichever comes second', async () => {
     [now(s), kept.filter(k => k[0] === 'near').at(-1)],
     [on('39001'), ['near', {...here, on: false}]],
   );
-  s.aim(true);
+  s.aim('near');
   s.planTrip();
-  assert.equal(s.get().picking, false, 'a tap is no longer waited for');
+  assert.equal(s.get().picking, '', 'a tap is no longer waited for');
 });
 test('near me can change without coming on, and turning it off leaves a trip alone', async () => {
   const s = await onTrips();
@@ -814,6 +814,92 @@ test('an open trip is there again after closing the app, and an odd one is not',
   s = await onTrips({trip: {id: 'oh-loop-gone', from: '39161'}, near: {on: false, miles: 50}});
   assert.deepEqual(now(s), OHIO);
   assert.equal(s.get().fit, 0);
+});
+
+/* ---------- a custom trip ---------- */
+const columbus = {lat: 40, lng: -83, town: 'Columbus', spot: false};
+const marion = {lat: 40.6, lng: -83.1, town: 'Marion', spot: false};
+const ends = {from: columbus, to: marion};
+const line = [
+  [40, -83],
+  [40.6, -83.1],
+];
+const road = {line, miles: 45, minutes: 60};
+const custom = {
+  id: 'custom',
+  name: 'Columbus to Marion',
+  hours: [1, 1],
+  stops: [['39041', 20, 30]],
+  way: {...ends, first: [25, 30], line},
+};
+const settingsOf = name => kept.filter(k => k[0] === name).map(k => k[1]);
+test('making a custom trip: another start or end needs another road, and the distance does not', async () => {
+  const s = await onTrips();
+  s.planRoute();
+  assert.deepEqual(now(s), {what: 'route'});
+  s.aim('from');
+  s.moveRoute({from: columbus});
+  assert.equal(s.get().picking, '', 'the tap that was waited for');
+  s.moveRoute({to: marion});
+  const fit = s.get().fit;
+  s.foundRoad(ends, road);
+  assert.deepEqual(s.get().route, {...ends, miles: 10, unseen: false, road});
+  assert.equal(s.get().fit, fit + 1, 'the map goes to it');
+  assert.deepEqual(
+    settingsOf('route').at(-1).road,
+    road,
+    'kept at once, for when there is no signal',
+  );
+  s.moveRoute({miles: 25});
+  s.moveRoute({unseen: true});
+  assert.deepEqual(s.get().route, {...ends, miles: 25, unseen: true, road});
+  assert.equal(s.get().fit, fit + 1, 'the map stays where it is');
+  await wait(500);
+  assert.equal(settingsOf('route').at(-1).miles, 25, 'written once the slider stops');
+  s.moveRoute({to: {...marion, lat: 40.7}});
+  assert.equal(s.get().route.road, null);
+  assert.equal(s.get().route.from.town, 'Columbus');
+});
+test('a road that comes back late is only used if it is still the one that was asked for', async () => {
+  const s = await onTrips();
+  s.planRoute();
+  s.moveRoute(ends);
+  s.moveRoute({miles: 30});
+  s.foundRoad(ends, road);
+  assert.deepEqual(s.get().route.road, road, 'the slider makes no difference');
+  s.moveRoute({to: {...marion, lat: 40.7}});
+  s.foundRoad(ends, road);
+  assert.equal(s.get().route.road, null);
+});
+test('the trip that is made opens, is there after closing the app, and makes way for the next one', async () => {
+  const s = await onTrips();
+  s.planRoute();
+  s.makeTrip(custom);
+  assert.deepEqual(now(s), {what: 'trip', id: 'custom', from: '39041'});
+  assert.equal(s.get().custom, custom);
+  await wait(15);
+  const later = await again();
+  assert.deepEqual([now(later), later.get().custom], [now(s), custom]);
+  const next = {...custom, name: 'Marion to Columbus'};
+  s.makeTrip(next);
+  assert.equal(s.get().custom, next);
+  s.planTrip();
+  s.openTrip('custom');
+  assert.equal(now(s).id, 'custom', 'it can be opened again');
+});
+test('saving it gives it a name of its own, and it is no longer there twice', async () => {
+  const s = await onTrips();
+  s.makeTrip(custom);
+  assert.equal(await s.saveTrip('To Marion'), '');
+  const [own] = s.get().savedTrips.values();
+  assert.deepEqual([own.name, own.way, own.stops], ['To Marion', custom.way, custom.stops]);
+  assert.equal(now(s).id, own.id);
+  assert.equal(s.get().custom, null);
+  assert.equal(settingsOf('custom').at(-1), null);
+  s.makeTrip(custom);
+  s.openTrip(loop.id);
+  assert.equal(await s.saveTrip('A loop'), '');
+  assert.equal(s.get().custom, custom, 'saving another trip leaves it alone');
 });
 
 /* ---------- saved trips ---------- */
@@ -1030,7 +1116,12 @@ const ACTIONS = {
   'a backup made': s => s.backedUp(late),
   'near me': s => s.moveNear({on: true}),
   'near me, with no need to move the map': s => s.moveNear({miles: 20}, false),
-  'waiting for a tap on the map': s => s.aim(true),
+  'waiting for a tap on the map': s => s.aim('near'),
+  'a custom trip started': s => s.planRoute(),
+  'an end of it chosen': s => s.moveRoute({from: columbus}),
+  'how far off the road is fine': s => s.moveRoute({miles: 20}),
+  'its road found': s => s.foundRoad({from: columbus, to: marion}, road),
+  'the trip made': s => s.makeTrip(custom),
   'places that could not be reached': s => s.noPlaces(),
   'a county opened': s => s.openCounty('39001', 'list'),
   'the same county opened again': s => s.openCounty('39161', 'map'),
@@ -1043,6 +1134,7 @@ const FIRST = {
   'a trip opened': s => s.setPlaces(s.get().counties, s.get().towns, trips),
   'a trip started somewhere else': opened,
   'a trip closed': opened,
+  'its road found': s => s.moveRoute({from: columbus, to: marion}),
   'the card closed': s => s.openCounty('39161', 'map'),
   'the same county opened again': s => s.openCounty('39161', 'map'),
 };
