@@ -116,3 +116,6 @@ Nothing personal belongs in this repository. Tests use made-up visits and public
 - County outlines: the State of Ohio's county boundary layer (maps.ohio.gov), simplified
 - Courthouse positions and towns: the U.S. Census Bureau
 - Trips: the stop order, miles and minutes come from [OpenStreetMap](https://www.openstreetmap.org/copyright) roads, through the OSRM and Valhalla route services, in December 2026. Regions follow ServeOhio's county list
+- Custom trips: the roads, miles and minutes come from the same OpenStreetMap data, through the OSRM route service that FOSSGIS runs, when someone asks for one
+
+`src/trips.txt` and `app/trips.json` contain information from OpenStreetMap, © OpenStreetMap contributors, which is made available under the [Open Database License](https://opendatacommons.org/licenses/odbl/) (ODbL). [Its rules](https://www.openstreetmap.org/copyright) ask for that credit and the name of the license wherever the data is used. `Credits.tsx` has the words the app shows: right below the map whenever a road or a trip is on it, on the list of trips, and on the form for a custom one.

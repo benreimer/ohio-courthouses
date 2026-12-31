@@ -1,5 +1,7 @@
 # The pre-built trips: loops that stop at each county's main courthouse once.
 # Worked out in December 2026 from OpenStreetMap roads with the OSRM route service. The order is very close to the shortest driving time.
+# Contains information from OpenStreetMap, (c) OpenStreetMap contributors, https://www.openstreetmap.org/copyright
+# It is made available under the Open Database License (ODbL), https://opendatacommons.org/licenses/odbl/
 #
 # Trip:  > id | name | fewest hours | most hours | days, if it takes more than two
 # Stop:  county | miles to the next stop | minutes to the next stop. The last one goes back to the first

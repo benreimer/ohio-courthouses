@@ -1,5 +1,6 @@
 // The map and the list of counties, for the main screen and an open trip alike. The search that
 // goes with what is showing decides what is on them.
+import {MapCredit} from './Credits.tsx';
 import {OhioMap} from './OhioMap.tsx';
 import {List, type ListProps} from './List.tsx';
 import {Safe} from './Safe.tsx';
@@ -14,21 +15,25 @@ export function MapPart() {
   const open = useShared('open');
   const picking = useShared('picking');
   const fit = useShared('fit');
+  const {stops, road} = search.map;
   return (
-    <div className={picking ? 'map picking' : 'map'}>
-      <Safe part="The map">
-        {counties.length > 0 ? (
-          <OhioMap
-            {...{counties, places, open, fit}}
-            picking={!!picking}
-            search={picking === 'near' ? EVERYWHERE : search}
-            actions={mapActions}
-          />
-        ) : (
-          <svg id="map" />
-        )}
-      </Safe>
-    </div>
+    <>
+      <div className={picking ? 'map picking' : 'map'}>
+        <Safe part="The map">
+          {counties.length > 0 ? (
+            <OhioMap
+              {...{counties, places, open, fit}}
+              picking={!!picking}
+              search={picking === 'near' ? EVERYWHERE : search}
+              actions={mapActions}
+            />
+          ) : (
+            <svg id="map" />
+          )}
+        </Safe>
+      </div>
+      {(stops.length > 0 || road.length > 0) && <MapCredit />}
+    </>
   );
 }
 export function ListPart(look: Pick<ListProps, 'look' | 'onLook'>) {

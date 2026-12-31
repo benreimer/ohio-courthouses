@@ -177,3 +177,13 @@ test('nothing private is here: tests only use public places as a location', () =
         `${f} has the location ${m[0]}`,
       );
 });
+// The miles, minutes and order in these files come from their roads, and this repository is public
+test('OpenStreetMap is credited, with its license, wherever its data is published', () => {
+  const text = f => fs.readFileSync(path.join(root, f), 'utf8');
+  for (const f of ['README.md', 'src/trips.txt']) {
+    assert.match(text(f), /OpenStreetMap/, f);
+    assert.match(text(f), /https:\/\/www\.openstreetmap\.org\/copyright/, f);
+    assert.match(text(f), /Open Database License/, f);
+    assert.match(text(f), /https:\/\/opendatacommons\.org\/licenses\/odbl\//, f);
+  }
+});

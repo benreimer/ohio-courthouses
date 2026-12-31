@@ -6,6 +6,14 @@ export const SHOWN = 5;
 export type Change = {version: string; date: string; notes: string[]};
 export const CHANGES: Change[] = [
   {
+    version: '1.7.1',
+    date: '2026-12-31',
+    notes: [
+      'A trip credits OpenStreetMap, whose road data it uses, right below the map.',
+      'The name of the license for that data is there too.',
+    ],
+  },
+  {
     version: '1.7.0',
     date: '2026-12-31',
     notes: [

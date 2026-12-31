@@ -163,6 +163,27 @@ it('one tap on Find courthouses goes straight to the trip on the map, not saved 
   assert.match(second, /\/trip\/v1\/driving\/.*&source=first&destination=last&roundtrip=false$/);
   assert.deepEqual(more, []);
 });
+it('whose road data it is shows with the map when a road is drawn on it', async ({phone}) => {
+  const {app} = await start(phone);
+  const credit = 'Route data © OpenStreetMap contributors';
+  await plan(app);
+  await app.see('#route', /OpenStreetMap, under the Open Database License\./);
+  await app.tap('#fromspot');
+  await app.$('#map').waitFor();
+  assert.equal(await app.$('#credit').count(), 0, 'no road yet, so none of their data');
+  await app.tap('#fromspot');
+  await make(app);
+  await app.see('#credit', credit);
+  const {y, height} = await app.$('#credit').boundingBox();
+  assert.ok(y + height <= app.page.viewportSize().height, 'without scrolling');
+  await app.see('#trip', /OpenStreetMap, under the Open Database License\./);
+  await app.tap('#reroute');
+  await app.see('#trip h2', 'Custom trip');
+  await app.tap('#tospot');
+  await app.$('#map').waitFor();
+  assert.equal(await app.$('#tripline').count(), 0, 'only the ends are on the map now');
+  assert.equal(await app.$('#credit').count(), 0);
+});
 it('the distance and the switch change what is found, without asking again', async ({phone}) => {
   const {app} = await start(phone);
   await restore(app, ['39139', '39005']);

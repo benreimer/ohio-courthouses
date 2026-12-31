@@ -127,6 +127,38 @@ it('a trip opens on a screen of its own: the map at the top, and the way back al
     await app.close();
   }
 });
+// OpenStreetMap asks for this wherever its data is used: https://www.openstreetmap.org/copyright
+it('whose road data it is shows with the map, without scrolling, on every size of phone', async ({
+  phone,
+}) => {
+  for (const [width, height] of [
+    [320, 568],
+    [390, 664],
+    [402, 874],
+    [844, 390],
+    [1180, 820],
+  ]) {
+    const app = await (await phone({viewport: {width, height}})).open();
+    assert.equal(await app.$('#credit').count(), 0, 'the map of the visits has none of it');
+    await app.trip('Central Ohio');
+    await app.see('#credit', 'Route data © OpenStreetMap contributors');
+    const link = app.$('#credit a[href="https://www.openstreetmap.org/copyright"]');
+    const [credit, map] = [await link.boundingBox(), await app.$('#map').boundingBox()];
+    const size = `${width} by ${height}`;
+    assert.equal(await app.page.evaluate(() => scrollY), 0);
+    assert.ok(credit.y >= map.y + map.height, `${size}: it is below the map, not on it`);
+    assert.ok(credit.y - map.y - map.height < 16, `${size}: and right below it`);
+    assert.ok(
+      credit.y + credit.height <= height,
+      `${size}: it ends at ${credit.y + credit.height}`,
+    );
+    await app.see('#trip', /OpenStreetMap, under the Open Database License\./);
+    await app.tap('#goback');
+    assert.equal(await app.$('#credit').count(), 0, 'there is no map on this screen');
+    await app.see('#trip', /OpenStreetMap, under the Open Database License\./);
+    await app.close();
+  }
+});
 it('closing the trips brings back the map and the list as they were', async ({phone}) => {
   const app = await (await phone(here)).open();
   await app.$('#q').fill('lima');
