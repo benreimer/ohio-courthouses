@@ -10,7 +10,8 @@ export const CHANGES: Change[] = [
     date: '2026-12-31',
     notes: [
       'A custom trip with eight stops or more gets a better order, which can save a lot of driving.',
-      'For one you haven’t saved, tap Change it and then Find courthouses. A saved one has to be made again.',
+      'Recalculate, on a trip from A to B that you saved, puts its stops in the best order and updates the drive.',
+      'For one you haven’t saved, tap Change it and then Find courthouses.',
     ],
   },
   {

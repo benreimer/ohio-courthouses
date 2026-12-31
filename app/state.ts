@@ -162,7 +162,8 @@ export function makeShared(store: typeof phone) {
     show(showing, {open: null, picking: '', fit: now.fit + 1, ...also});
     if (nearOf(now).on !== was) keep('near'); // near me has gone off, or is on again
   }
-  const changeTrip = (id: TripId, change: Partial<Pick<SavedTrip, 'name' | 'from'>>) =>
+  type Change = Partial<Pick<SavedTrip, 'name' | 'from'> & Pick<OneWay, 'stops' | 'way'>>;
+  const changeTrip = (id: TripId, change: Change) =>
     inTurn(async () => {
       const was = now.savedTrips.get(id);
       if (!was) return NO_TRIP;
@@ -406,6 +407,9 @@ export function makeShared(store: typeof phone) {
       });
     },
     renameTrip: (id: TripId, name: string) => changeTrip(id, {name}),
+    // the same trip with another drive, which starts at its first stop
+    driveTrip: (id: TripId, {stops, way}: Pick<OneWay, 'stops' | 'way'>) =>
+      changeTrip(id, {stops, way, from: stops[0]![0]}),
     removeTrip: (id: TripId) =>
       inTurn(async () => {
         if (!now.savedTrips.has(id)) return NO_TRIP;

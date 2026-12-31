@@ -112,6 +112,24 @@ test('the same route again asks nothing, and another one does', async () => {
   await finder.find({...REQUEST, to: north2, choose: near(1)}, {straight});
   assert.equal(service.asked.length, n + 2, 'the same stop, and another end');
 });
+test('asked for all of them, it takes them however far they are, and needs no road first', async () => {
+  const service = pretend();
+  const told = [];
+  const {route} = await find(
+    service,
+    {...REQUEST, choose: {by: 'all'}},
+    {onStraight: road => told.push(road)},
+  );
+  assert.deepEqual(stopsOf({route}).toSorted(), ['39001', '39003', '39005', '39007']);
+  assert.deepEqual(
+    service.asked.map(a => a[0]),
+    ['times', 'road'],
+  );
+  assert.equal(route.straight, null, 'nobody asked for it');
+  assert.deepEqual(told, []);
+  const nobody = await find(service, {...REQUEST, among: [], choose: {by: 'all'}});
+  assert.deepEqual(nobody, {ok: false, why: 'nothing close'});
+});
 test('without a courthouse close enough it says so', async () => {
   const service = pretend();
   const told = [];

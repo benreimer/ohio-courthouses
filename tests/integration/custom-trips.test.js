@@ -358,6 +358,114 @@ it('it is there after closing the app with no signal, until it is saved or anoth
   await app.$('#mytrips li > button').tap();
   assert.deepEqual([await app.stops(), await line(app)], [stops, road]);
 });
+// a trip that was saved with its stops in another order, as versions before 1.7.2 could do
+const mixUp = app =>
+  app.page.evaluate(
+    () =>
+      new Promise(ok => {
+        const r = indexedDB.open('courthouses');
+        r.onsuccess = () => {
+          const t = r.result.transaction('settings', 'readwrite');
+          const rows = t.objectStore('settings');
+          rows.getAll().onsuccess = e => {
+            const {id, value} = e.target.result.find(s => s.id.startsWith('t-'));
+            const [a, b, c, d, ...rest] = value.stops;
+            const stops = [a, d, c, b, ...rest].map(([stop]) => [stop, 60, 80]);
+            rows.put({id, value: {...value, stops, way: {...value.way, first: [3, 5]}}});
+          };
+          t.oncomplete = () => {
+            r.result.close();
+            ok();
+          };
+        };
+      }),
+  );
+it('Recalculate puts the stops of a saved trip in the best order, and the rest of it stays', async ({
+  phone,
+}) => {
+  const {p, app: before} = await start(phone);
+  await make(before);
+  const [best, road] = [await before.stops(), await line(before)];
+  await before.tap('#keep');
+  await before.$('#ownname').fill('To the lake');
+  await before.tap('#ownok');
+  await before.see('#trip h2', 'To the lake');
+  await mixUp(before);
+  await before.close();
+  let app = await p.open();
+  await app.see('#trip h2', 'To the lake');
+  assert.notDeepEqual(await app.stops(), best);
+  await app.see('#tripsum', '6 stops · 363 miles · about 8 h 5 min');
+  await app.see(
+    '#trip',
+    /Recalculate sends your start, your end and the stops to the route service/,
+  );
+  assert.deepEqual(await asked(app), [], 'nothing has been sent');
+  await app.tap('#redo');
+  const said = await app.see(
+    '#tripsaid',
+    /^Recalculated: 1\d\d miles, about \d h \d+ min\. It was /,
+  );
+  assert.match(said, /It was 363 miles, about 8 h 5 min\.$/);
+  assert.deepEqual(await app.stops(), best);
+  assert.equal(await line(app), road);
+  assert.equal(await focus(app), 'redo');
+  await app.see('#trip h2', 'To the lake');
+  await app.see('#tripdone', '0 of 6 visited');
+  assert.deepEqual(
+    (await asked(app)).map(url => url.match(/org\/(\w+)/)[1]),
+    ['table', 'route'],
+  );
+  // once more, and there is nothing better
+  await app.tap('#redo');
+  await app.see('#tripsaid', /^This is still the best order: 1\d\d miles, about \d h/);
+  assert.equal((await asked(app)).length, 2);
+  await app.close();
+  app = await p.open();
+  await app.see('#trip h2', 'To the lake');
+  assert.deepEqual([await app.stops(), await line(app)], [best, road], 'it is on the phone');
+});
+it('a trip that cannot be recalculated stays as it was, and says why', async ({phone}) => {
+  const {app} = await start(phone);
+  await make(app);
+  await app.tap('#keep');
+  await app.tap('#ownok');
+  await app.see('#tripsaid', /^Saved\./);
+  await mixUp(app);
+  await app.page.reload();
+  await app.see('#trip h2', /^Columbus to Cleveland, /);
+  const was = await app.stops();
+  await app.page.evaluate(() => {
+    self.roadFails = 'offline';
+  });
+  await app.tap('#redo');
+  await app.see('#tripsaid', /^Couldn't reach the route service\./);
+  assert.deepEqual(await app.stops(), was);
+  await app.page.evaluate(() => {
+    self.roadFails = '';
+    self.roadWaits = true;
+  });
+  await app.tap('#redo');
+  await app.see('#redo', 'Working out the drive…');
+  assert.equal(await app.$('#redo').isDisabled(), true);
+  await app.see('#tripsaid', '');
+  await until(async () => (await asked(app)).length, 2);
+  // closed before the answer: it is left alone, without a word
+  await app.tap('#goback');
+  await go(app);
+  await pause(300);
+  await app.see('#tripsaid', '');
+  assert.equal((await asked(app)).length, 2);
+  await app.$('#mytrips li > button').first().tap();
+  await app.see('#redo', 'Recalculate');
+  assert.deepEqual(await app.stops(), was);
+  // a loop that comes with the app has no start and end of its own
+  await app.trip('Central Ohio');
+  await app.tap('#keep');
+  await app.tap('#ownok');
+  await app.see('#tripsaid', /^Saved\./);
+  assert.equal(await app.$('#redo').count(), 0);
+});
 const onPhone = async (app, name) => (await app.stored('settings')).find(s => s.id === name)?.value;
 const EMPTY = {from: null, to: null, miles: 10, unseen: false, road: null};
 const isEmpty = async app => {
@@ -905,6 +1013,12 @@ it('it fits a small phone, in dark mode too, with the longest names, and everyth
     await app.tap('#ownno');
     await app.tap('#reroute');
     await app.see('#wayfound', /courthouses/);
+    assert.deepEqual([await wide(), await small()], [0, []]);
+    await app.tap('#look');
+    await app.tap('#keep');
+    await app.tap('#ownok');
+    await app.tap('#redo');
+    await app.see('#tripsaid', /^This is still the best order/);
     assert.deepEqual([await wide(), await small()], [0, []]);
     await app.tap('#goback');
     assert.deepEqual([await wide(), await small()], [0, []]);

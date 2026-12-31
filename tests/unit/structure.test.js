@@ -108,6 +108,7 @@ test('the rules and the shared data know nothing about the screen', () => {
     'location.ts',
     'routeService.ts',
     'findTrip.ts',
+    'redoTrip.ts',
     'note.ts',
     'state.ts',
     'store.ts',
@@ -139,7 +140,7 @@ test('main.js only starts things', () => {
 test('only location.ts asks the phone where it is', () => {
   assert.deepEqual(using(/geolocation/), ['location.ts']);
 });
-test('only routeService.ts knows the route service, and it is asked when Find courthouses is tapped', () => {
+test('only routeService.ts knows the route service, and it is asked when a button for it is tapped', () => {
   assert.deepEqual(using(/geometries=geojson|router\.project-osrm/), ['routeService.ts']);
   // the others may only know its type, so tests can put another one in its place
   assert.deepEqual(
@@ -153,12 +154,19 @@ test('only routeService.ts knows the route service, and it is asked when Find co
     using(/\bfindTrip\(/).filter(f => f !== 'findTrip.ts'),
     ['screenActions.ts'],
   );
+  assert.deepEqual(
+    using(/\bredoTrip\(/).filter(f => f !== 'redoTrip.ts'),
+    ['screenActions.ts'],
+  );
   assert.equal(code['CustomTrip.tsx'].match(/actions\.find\(/g).length, 1);
+  assert.deepEqual(using(/actions\.recalculate\(/), ['SavedTrips.tsx']);
+  assert.doesNotMatch(code['SavedTrips.tsx'], /useEffect/);
   assert.doesNotMatch(code['CustomTrip.tsx'], /useEffect/, 'nothing is asked by itself');
 });
-test('a route is made in one place, and turned into a trip in one place', () => {
+test('a route is made in one place, and turned into a trip where one is asked for', () => {
   assert.deepEqual(using(/(?<!function )\bmakeRoute\(/), ['routeFinder.ts']);
-  assert.deepEqual(using(/(?<!function )\btripFrom\(/), ['findTrip.ts']);
+  // of the form, and of a saved trip
+  assert.deepEqual(using(/(?<!function )\btripFrom\(/).sort(), ['findTrip.ts', 'redoTrip.ts']);
 });
 test('the screens are wired up in one file, and each one is laid out in a file of its own', () => {
   // screens.tsx has the parts that are on every screen, and picks which one is on
@@ -246,6 +254,7 @@ test('what people are told is worded in the View files, not where things are kep
     'location.ts',
     'routeService.ts',
     'findTrip.ts',
+    'redoTrip.ts',
     'updates.ts',
     ...Object.keys(RULES),
   ])

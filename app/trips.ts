@@ -49,7 +49,7 @@ export function stopsOf({stops, from: usual, way}: Trip, from: string | undefine
   });
 }
 // the whole drive
-export const sumOf = ({stops, way}: Trip) =>
+export const sumOf = ({stops, way}: Pick<Trip, 'stops' | 'way'>) =>
   stops.reduce<readonly [miles: number, minutes: number]>(
     ([miles, minutes], [, m, min]) => [miles + m, minutes + min],
     way?.first ?? [0, 0],

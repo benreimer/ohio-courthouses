@@ -3,8 +3,8 @@
 import {monthOf} from './dates.ts';
 import {freeName, NAME_LENGTH} from './names.ts';
 import {visitedSince} from './savedTrips.ts';
-import {doneLine, nextOf, type OnTrip} from './tripView.ts';
-import type {SavedTrip, State, Trip} from './types.ts';
+import {doneLine, driveLine, nextOf, type OnTrip} from './tripView.ts';
+import type {OneWay, SavedTrip, State, Trip} from './types.ts';
 
 export const newestFirst = (savedTrips: State['savedTrips']) =>
   [...savedTrips.values()].sort((a, b) => b.savedAt.localeCompare(a.savedAt));
@@ -30,6 +30,14 @@ export function upNext(stops: readonly OnTrip[]): string {
 export const IN_BACKUPS =
   'Saved trips go in your backups. If one starts or ends at your location or a spot on the map, the backup only names the closest town.';
 export const TRIP_SAVED = 'Saved. You can find it under Your trips.';
+export const RECALCULATE = 'Recalculate';
+// on an open trip that is saved, like SENT on the form
+export const SENT_AGAIN =
+  'Recalculate sends your start, your end and the stops to the route service, which keeps a log.';
+type Drive = Pick<OneWay, 'stops' | 'way'>;
+export const recalculated = (before: Pick<Trip, 'stops' | 'way'>, after: Drive) =>
+  `Recalculated: ${driveLine(after)}. It was ${driveLine(before)}.`;
+export const stillBest = (drive: Drive) => `This is still the best order: ${driveLine(drive)}.`;
 export const NO_TRIP = "That trip isn't on this phone any more.";
 export const nameTaken = (name: string) => `You already have a trip called ${name}.`;
 export const removedTrip = (name: string) => `Removed ${name}. Your visits are unchanged.`;

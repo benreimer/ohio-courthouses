@@ -4,7 +4,7 @@ import {RoadCredit, TripCredit} from './Credits.tsx';
 import {KeepTrip, type KeepTripProps} from './SavedTrips.tsx';
 import {directionsLink} from './directions.ts';
 import {useLocate} from './useLocate.ts';
-import {progress} from './savedTripsView.ts';
+import {progress, SENT_AGAIN} from './savedTripsView.ts';
 import {closestStop, sameTrip} from './trips.ts';
 import {
   aboutLines,
@@ -97,6 +97,7 @@ export function OneTrip({trip, own, from, road, places, counties, mapsApp, ...re
         {why && noStart(why)}
       </p>
       <p className="small">
+        {own?.way && `${SENT_AGAIN} `}
         {DRIVING} {trip.way ? <RoadCredit /> : <TripCredit />}
       </p>
       <details id="about">

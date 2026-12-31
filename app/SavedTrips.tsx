@@ -7,12 +7,13 @@ import {askRemoveTrip} from './askView.ts';
 import type {TripId} from './ids.ts';
 import {named} from './names.ts';
 import {CUSTOM} from './route.ts';
-import {NOT_KEPT, NOT_SAVED_YET} from './routeView.ts';
+import {MAKING_TRIP, NOT_KEPT, NOT_SAVED_YET} from './routeView.ts';
 import {
   IN_BACKUPS,
   nameTaken,
   newestFirst,
   progress,
+  RECALCULATE,
   removedTrip,
   suggestName,
   TRIP_SAVED,
@@ -50,6 +51,29 @@ export function RemoveTrip({id, name, done, onRemove}: RemoveProps) {
     </>
   );
 }
+// another order can save a lot of driving, and the stops stay the same
+type AgainProps = {
+  id: TripId;
+  say: (text: string) => void;
+  actions: Pick<TripActions, 'recalculate'>;
+};
+function Recalculate({id, say, actions}: AgainProps) {
+  const [busy, setBusy] = useState(false);
+  async function go() {
+    if (busy) return;
+    setBusy(true);
+    say('');
+    const told = await actions.recalculate(id);
+    setBusy(false);
+    if (told) say(told);
+  }
+  // not disabled, because then a keyboard would lose its place while it waits
+  return (
+    <button id="redo" aria-disabled={busy} onClick={go}>
+      {busy ? MAKING_TRIP : RECALCULATE}
+    </button>
+  );
+}
 type OwnTripProps = {
   trip: SavedTrip;
   done: string;
@@ -59,8 +83,19 @@ type OwnTripProps = {
   onNaming: (on: boolean) => void;
   say: (text: string) => void;
   actions: Pick<TripActions, 'rename' | 'remove'>;
+  children?: ReactNode; // more buttons, before the one that removes it
 };
-function OwnTrip({trip, done, others, isOpen, naming, onNaming, say, actions}: OwnTripProps) {
+function OwnTrip({
+  trip,
+  done,
+  others,
+  isOpen,
+  naming,
+  onNaming,
+  say,
+  actions,
+  children,
+}: OwnTripProps) {
   const {id, name} = trip;
   // the button that opened the form gets the focus again
   const [back, setBack] = useState(false);
@@ -101,6 +136,7 @@ function OwnTrip({trip, done, others, isOpen, naming, onNaming, say, actions}: O
       >
         Rename
       </button>
+      {children}
       <RemoveTrip
         id={isOpen ? 'untrip' : undefined}
         {...{name, done}}
@@ -195,7 +231,7 @@ export type KeepTripProps = {
   savedTrips: State['savedTrips'];
   ready: boolean;
   say: (text: string) => void;
-  actions: Pick<TripActions, 'save' | 'rename' | 'remove' | 'route'>;
+  actions: Pick<TripActions, 'save' | 'rename' | 'remove' | 'route' | 'recalculate'>;
 };
 // children: what the trip takes, between the word that it isn't saved and the buttons
 export function KeepTrip({
@@ -232,7 +268,9 @@ export function KeepTrip({
         {children}
       </div>
       {own ? (
-        <OwnTrip trip={own} isOpen onNaming={setNaming} {...{done, others, naming, say, actions}} />
+        <OwnTrip trip={own} isOpen onNaming={setNaming} {...{done, others, naming, say, actions}}>
+          {own.way && <Recalculate id={own.id} {...{say, actions}} />}
+        </OwnTrip>
       ) : naming ? (
         <NameForm
           id="own"

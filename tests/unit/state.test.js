@@ -1050,6 +1050,26 @@ test('saving it gives it a name of its own, and it is no longer there twice', as
   assert.equal(s.get().custom, custom, 'saving another trip leaves it alone');
 });
 
+test('a saved trip that is worked out again keeps its name, its day and what was visited before', async () => {
+  const s = await onTrips();
+  s.makeTrip({...custom, stops: [...custom.stops, ['39001', 5, 6]]});
+  await s.saveTrip('To Marion');
+  const [own] = s.get().savedTrips.values();
+  const showing = now(s);
+  await wait(5);
+  const stops = own.stops.toReversed();
+  const way = {...custom.way, first: [9, 9]};
+  assert.equal(await s.driveTrip(own.id, {stops, way}), '');
+  const redone = s.get().savedTrips.get(own.id);
+  const {updatedAt, ...rest} = redone;
+  assert.ok(updatedAt > own.updatedAt, 'so the Menu knows the last backup has the old one');
+  const {updatedAt: _was, ...same} = own;
+  assert.deepEqual(rest, {...same, stops, way, from: '39001'});
+  assert.equal(now(s), showing, 'the screen stays as it is');
+  assert.deepEqual((await again()).get().savedTrips.get(own.id), redone);
+  assert.match(await s.driveTrip('t-000000000000', {stops, way}), /isn't on this phone/);
+});
+
 /* ---------- saved trips ---------- */
 const spring = saved();
 const fall = saved({id: 't-ba9876543210', name: 'Fall loop', from: '39041'});
@@ -1326,6 +1346,8 @@ const ACTIONS = {
   'a step back': s => s.back(),
   'a trip saved': s => s.saveTrip('Mine'),
   'a saved trip renamed': s => s.renameTrip(spring.id, 'Summer loop'),
+  'a saved trip worked out again': s =>
+    s.driveTrip(spring.id, {stops: custom.stops, way: custom.way}),
   'a saved trip removed': s => s.removeTrip(spring.id),
   'places loaded': s => s.setPlaces([...counties], [...towns]),
   'a visit saved': s => s.saveVisit('39161', visit('2026-01-05')),

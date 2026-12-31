@@ -71,6 +71,11 @@ export function tripLine(trip: Trip): string {
     way ? `about ${inHours(minutes)}` : `${trip.hours[0]} to ${trip.hours[1]} hours`,
   ].join(' · ');
 }
+// in a sentence, for a trip that runs one way
+export function driveLine(trip: Pick<Trip, 'stops' | 'way'>): string {
+  const [miles, minutes] = sumOf(trip);
+  return `${milesInWords(miles).toLowerCase()}, about ${inHours(minutes)}`;
+}
 // road: straight there, without the stops. It is only known until the trip is saved
 export function addedLine(trip: Trip, road: Road | null): string {
   if (!road) return '';

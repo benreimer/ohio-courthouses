@@ -72,6 +72,9 @@ export type TripActions = {
   save(name: string): Promise<string>;
   rename(id: TripId, name: string): Promise<string>;
   remove(id: TripId): Promise<string>;
+  // A saved one, in the best order and with the drive as it is now. Asks the route service, and
+  // answers with what to tell the person, or '' if they have closed the trip
+  recalculate(id: TripId): Promise<string>;
   close(): void; // back to the whole map
 };
 export type NoteActions = Pick<UpdateActions, 'reload'> & {stopPicking(): void};

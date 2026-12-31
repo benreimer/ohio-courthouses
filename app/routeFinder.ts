@@ -2,7 +2,7 @@
 // It knows no form, no visits, no shared data and no screen, so anything can ask it. The route
 // service is passed in, so tests give it a pretend one.
 import {bestOrder} from './bestOrder.ts';
-import {chooseStops} from './chooseStops.ts';
+import {chooseStops, needsRoad} from './chooseStops.ts';
 import {answering, makeRoute, sameEnds, type Route, type RouteRequest} from './route.ts';
 import type {NoRoad, RouteService} from './routeService.ts';
 import type {Road} from './types.ts';
@@ -29,8 +29,8 @@ export function routeFinder(service: RouteService): RouteFinder {
   return {
     async find(request, {straight: known, onStraight, wanted = () => true} = {}) {
       const {from, to} = request;
-      let straight = known;
-      if (!straight) {
+      let straight = known ?? null;
+      if (!straight && needsRoad(request)) {
         const road = await service.road([from, to]);
         if (typeof road === 'string') return none(road);
         const {line, miles, minutes} = road;

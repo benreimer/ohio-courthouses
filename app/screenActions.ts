@@ -8,6 +8,7 @@ import {nearOf, spotLabel} from './nearView.ts';
 import {note} from './note.ts';
 import {withCities} from './ohio.ts';
 import {shrink} from './photos.ts';
+import {redoTrip} from './redoTrip.ts';
 import {routeFinder} from './routeFinder.ts';
 import {spotEnd} from './routeForm.ts';
 import {routeService} from './routeService.ts';
@@ -99,6 +100,7 @@ function turnTo(change: () => void, id = 'trip') {
   focus(id);
   scrollTo(0, 0);
 }
+const finder = routeFinder(routeService());
 export const tripActions: TripActions = {
   showingNow: () => shared.get().showing,
   openNow() {
@@ -121,13 +123,13 @@ export const tripActions: TripActions = {
   },
   forget: () => turnTo(shared.startOver),
   rename: shared.renameTrip,
+  recalculate: id => redoTrip(shared, finder, id),
   async remove(id) {
     const why = await shared.removeTrip(id);
     if (!why && shared.get().showing.what === 'trips') turnTo(() => {});
     return why;
   },
 };
-const finder = routeFinder(routeService());
 export const routeActions: RouteActions = {
   routeNow: () => shared.get().route,
   move: shared.moveRoute,
