@@ -36,7 +36,10 @@ export default [
   {files: ['app/**'], ...hooks.configs.flat.recommended},
   {files: ['app/main.js'], languageOptions: {globals: globals.browser}},
   {files: ['app/sw.js'], languageOptions: {globals: globals.serviceworker}},
-  {files: ['*.js', '*.mjs', 'tests/*.mjs', 'tests/**/*.js'], languageOptions: {globals: globals.node}},
+  {
+    files: ['*.js', '*.mjs', 'tests/*.mjs', 'tests/**/*.js'],
+    languageOptions: {globals: globals.node},
+  },
   // These run the app in a browser, and hand it code to run there.
   {files: ['tests/integration/*.js'], languageOptions: {globals: globals.browser}},
   // Every line in here is a mix-up that TypeScript has to refuse, so it does nothing else.
