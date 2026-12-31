@@ -6,6 +6,14 @@ export const SHOWN = 5;
 export type Change = {version: string; date: string; notes: string[]};
 export const CHANGES: Change[] = [
   {
+    version: '1.7.2',
+    date: '2026-12-31',
+    notes: [
+      'A custom trip with eight stops or more gets a better order, which can save a lot of driving.',
+      'For one you haven’t saved, tap Change it and then Find courthouses. A saved one has to be made again.',
+    ],
+  },
+  {
     version: '1.7.1',
     date: '2026-12-31',
     notes: [

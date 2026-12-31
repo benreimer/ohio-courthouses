@@ -2,8 +2,9 @@
 // started or ended, only which town that is closest to. The trip on the phone stays as it is.
 import {closestTown} from './distance.ts';
 import {withCities} from './ohio.ts';
-import {roadFrom, type Leg} from './routes.ts';
+import {roadFrom} from './roadLine.ts';
 import type {TripEntry} from './backupKinds.ts';
+import type {Leg} from './route.ts';
 import type {End, OneWay, Point, SavedTrip, State} from './types.ts';
 
 type Places = Pick<State, 'towns' | 'byCode'>;

@@ -28,16 +28,33 @@ const RULES = {
   'backupFormat2.ts': ['backupFormat3', 'types'],
   'backupFormat3.ts': ['directions', 'types'],
   // what of a trip is private, and stays out of a backup
-  'tripBackup.ts': ['backupKinds', 'distance', 'ohio', 'routes', 'types'],
+  'tripBackup.ts': ['backupKinds', 'distance', 'ohio', 'roadLine', 'route', 'types'],
   'restore.ts': ['backup', 'ids', 'names', 'types'],
   'spreadsheet.ts': ['directions', 'types'],
   'names.ts': [],
   'friends.ts': ['backup', 'ids', 'names', 'types', 'visits'],
-  // where a road goes and what is near it. Asking for one is a job for roads.ts
-  'routes.ts': ['distance', 'places', 'types'],
-  'trips.ts': ['distance', 'ids', 'routes', 'types'],
+  // Finding a route: a request goes in and a route comes out. The finder knows no form, no shared
+  // data and no screen, and only the type of the service that it asks
+  'routeFinder.ts': ['bestOrder', 'chooseStops', 'route', 'routeService', 'types'],
+  'route.ts': ['places', 'types'],
+  'chooseStops.ts': ['places', 'roadLine', 'route', 'types'],
+  'bestOrder.ts': [],
+  'roadLine.ts': ['types'],
+  // the form that a request can come from, and what the phone kept
+  'routeForm.ts': ['chooseStops', 'distance', 'keptRoads', 'places', 'route', 'types'],
+  'keptRoads.ts': ['distance', 'route', 'types'],
+  'trips.ts': ['distance', 'ids', 'keptRoads', 'types'],
   'savedTrips.ts': ['dates', 'ids', 'names', 'places', 'trips', 'types'],
-  'savedSettings.ts': ['dates', 'directions', 'distance', 'ids', 'routes', 'trips', 'types'],
+  'savedSettings.ts': [
+    'dates',
+    'directions',
+    'distance',
+    'ids',
+    'route',
+    'routeForm',
+    'trips',
+    'types',
+  ],
 };
 const lineOf = (f, from) => code[f].match(new RegExp(`^import .*'\\./${from}\\.tsx?'.*$`, 'm'))[0];
 const using = pattern => Object.keys(code).filter(f => pattern.test(code[f]));
@@ -89,7 +106,7 @@ test('the rules and the shared data know nothing about the screen', () => {
     'mapView.ts',
     'headerView.ts',
     'location.ts',
-    'roads.ts',
+    'routeService.ts',
     'findTrip.ts',
     'note.ts',
     'state.ts',
@@ -122,18 +139,26 @@ test('main.js only starts things', () => {
 test('only location.ts asks the phone where it is', () => {
   assert.deepEqual(using(/geolocation/), ['location.ts']);
 });
-test('only roads.ts asks the route service, and only when Find courthouses is tapped', () => {
-  assert.deepEqual(using(/geometries=geojson|router\.project-osrm/), ['roads.ts']);
+test('only routeService.ts knows the route service, and it is asked when Find courthouses is tapped', () => {
+  assert.deepEqual(using(/geometries=geojson|router\.project-osrm/), ['routeService.ts']);
+  // the others may only know its type, so tests can put another one in its place
   assert.deepEqual(
-    using(/from '\.\/roads\.ts'/).filter(f => !/import type/.test(lineOf(f, 'roads'))),
-    ['findTrip.ts'],
+    using(/from '\.\/routeService\.ts'/).filter(
+      f => !/import type/.test(lineOf(f, 'routeService')),
+    ),
+    ['screenActions.ts'],
   );
+  assert.deepEqual(using(/(?<!function )\brouteFinder\(/), ['screenActions.ts']);
   assert.deepEqual(
     using(/\bfindTrip\(/).filter(f => f !== 'findTrip.ts'),
     ['screenActions.ts'],
   );
   assert.equal(code['CustomTrip.tsx'].match(/actions\.find\(/g).length, 1);
   assert.doesNotMatch(code['CustomTrip.tsx'], /useEffect/, 'nothing is asked by itself');
+});
+test('a route is made in one place, and turned into a trip in one place', () => {
+  assert.deepEqual(using(/(?<!function )\bmakeRoute\(/), ['routeFinder.ts']);
+  assert.deepEqual(using(/(?<!function )\btripFrom\(/), ['findTrip.ts']);
 });
 test('the screens are wired up in one file, and each one is laid out in a file of its own', () => {
   // screens.tsx has the parts that are on every screen, and picks which one is on
@@ -219,7 +244,7 @@ test('what people are told is worded in the View files, not where things are kep
     'state.ts',
     'store.ts',
     'location.ts',
-    'roads.ts',
+    'routeService.ts',
     'findTrip.ts',
     'updates.ts',
     ...Object.keys(RULES),

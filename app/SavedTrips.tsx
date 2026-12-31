@@ -6,7 +6,7 @@ import {NameForm} from './NameForm.tsx';
 import {askRemoveTrip} from './askView.ts';
 import type {TripId} from './ids.ts';
 import {named} from './names.ts';
-import {CUSTOM} from './routes.ts';
+import {CUSTOM} from './route.ts';
 import {NOT_KEPT, NOT_SAVED_YET} from './routeView.ts';
 import {
   IN_BACKUPS,

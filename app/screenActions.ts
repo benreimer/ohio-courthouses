@@ -8,7 +8,9 @@ import {nearOf, spotLabel} from './nearView.ts';
 import {note} from './note.ts';
 import {withCities} from './ohio.ts';
 import {shrink} from './photos.ts';
-import {spotEnd} from './routes.ts';
+import {routeFinder} from './routeFinder.ts';
+import {spotEnd} from './routeForm.ts';
+import {routeService} from './routeService.ts';
 import {shared} from './state.ts';
 import {settled} from './store.ts';
 import {updates} from './updates.ts';
@@ -125,15 +127,16 @@ export const tripActions: TripActions = {
     return why;
   },
 };
+const finder = routeFinder(routeService());
 export const routeActions: RouteActions = {
   routeNow: () => shared.get().route,
   move: shared.moveRoute,
   aim: shared.aim,
   async find() {
-    const found = await findTrip(shared);
-    if (typeof found === 'string') return found;
-    turnTo(() => shared.makeTrip(found));
-    return '';
+    const found = await findTrip(shared, finder);
+    if (!found.ok) return found.why;
+    turnTo(() => shared.makeTrip(found.trip));
+    return null;
   },
   clear: shared.startOver,
 };

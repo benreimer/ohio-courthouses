@@ -13,7 +13,7 @@ import {withCities} from './ohio.ts';
 import {Safe} from './Safe.tsx';
 import {noteActions, routeActions, tripActions} from './screenActions.ts';
 import {TripList} from './TripList.tsx';
-import {CUSTOM, sameEnds} from './routes.ts';
+import {CUSTOM, sameEnds} from './route.ts';
 import {savedTripOf, tripOf} from './trips.ts';
 import {usePlaces, useShared} from './useShared.ts';
 import type {Showing} from './types.ts';

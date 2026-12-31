@@ -7,32 +7,25 @@ import {RoadCredit} from './Credits.tsx';
 import {HowFar} from './HowFar.tsx';
 import {TownBox} from './TownBox.tsx';
 import {noSpotNear} from './nearView.ts';
-import {
-  FARTHEST_OFF,
-  isFirstRoute,
-  onTheWay,
-  samePlace,
-  sameRoute,
-  spotEnd,
-  townEnd,
-} from './routes.ts';
+import {samePlace} from './route.ts';
+import {closeTo, FARTHEST_OFF, isEmptyForm, sameForm, spotEnd, townEnd} from './routeForm.ts';
 import {
   endName,
   foundOnRoute,
   LOOKING,
   MAKING_TRIP,
   missing,
-  noRoad,
+  noTrip,
+  type NoTrip,
   roadLine,
   SENT,
 } from './routeView.ts';
 import {useLocate} from './useLocate.ts';
 import type {RouteActions} from './actions.ts';
-import type {NoRoad} from './roads.ts';
 import type {Place} from './places.ts';
-import type {End, Picking, Route, Town} from './types.ts';
+import type {End, Picking, RouteForm, Town} from './types.ts';
 export type RouteProps = {
-  route: Route;
+  route: RouteForm;
   places: Place[];
   towns: readonly Town[];
   picking: Picking;
@@ -44,16 +37,16 @@ export function CustomTrip({route, places, towns, picking, ready, actions}: Rout
   const {road} = route;
   // the route that was asked about, until the answer is there, and why it didn't work. Neither
   // says anything about what the route has been changed into since
-  const [asked, setAsked] = useState<Route | null>(null);
-  const [failed, setFailed] = useState<{why: NoRoad; at: Route} | null>(null);
-  const busy = !!asked && sameRoute(asked, route);
-  const why = failed && sameRoute(failed.at, route) && failed.why;
+  const [asked, setAsked] = useState<RouteForm | null>(null);
+  const [failed, setFailed] = useState<{why: NoTrip; at: RouteForm} | null>(null);
+  const busy = !!asked && sameForm(asked, route);
+  const why = failed && sameForm(failed.at, route) ? noTrip(failed.why) : '';
   const lack = missing(route);
-  const n = onTheWay(route, places).length;
+  const n = closeTo(route, places).length;
   const off = busy || !!lack || (!!road && !n);
   // the ends start anew each time it is cleared, so a location that is on its way in is dropped
   const [round, setRound] = useState(0);
-  const empty = isFirstRoute(route);
+  const empty = isEmptyForm(route);
   function clear() {
     if (empty) return;
     setRound(round + 1);
@@ -95,7 +88,7 @@ export function CustomTrip({route, places, towns, picking, ready, actions}: Rout
           {road && <p id="roadline">{roadLine(road)}</p>}
           {road && <p id="wayfound">{foundOnRoute(route, places, ready)}</p>}
           {lack && <p id="lack">{lack}</p>}
-          {why && <p id="roadwhy">{noRoad(why)}</p>}
+          {why && <p id="roadwhy">{why}</p>}
         </div>
         {/* not disabled, because then a keyboard would lose its place while it waits */}
         <div className="go-on">

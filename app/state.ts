@@ -29,7 +29,8 @@ import {nearOf} from './nearView.ts';
 import {placesOf} from './places.ts';
 import {cleanSavedTrips, newSavedTrip} from './savedTrips.ts';
 import {NO_TRIP} from './savedTripsView.ts';
-import {CUSTOM, FIRST_ROUTE, sameEnds, type Ends} from './routes.ts';
+import {CUSTOM, sameEnds, type Ends} from './route.ts';
+import {EMPTY_FORM} from './routeForm.ts';
 import {cleanTrip, everyTrip, onTrips, tripOf} from './trips.ts';
 import type {
   Color,
@@ -41,7 +42,7 @@ import type {
   Picking,
   Reach,
   Road,
-  Route,
+  RouteForm,
   SavedTrip,
   Showing,
   State,
@@ -395,7 +396,7 @@ export function makeShared(store: typeof phone) {
         const custom = now.custom === trip ? null : now.custom;
         // and the next one starts empty, unless its start or end has been filled in already
         const done = trip.id === CUSTOM && !!trip.way && sameEnds(now.route, trip.way);
-        const also = {savedTrips, custom, route: done ? FIRST_ROUTE : now.route};
+        const also = {savedTrips, custom, route: done ? EMPTY_FORM : now.route};
         if (now.showing.what === 'trip' && now.showing.id === trip.id)
           show({what: 'trip', id: own.id, from: own.from}, also);
         else set(also);
@@ -468,7 +469,7 @@ export function makeShared(store: typeof phone) {
       goTo({what: 'route'}, {route: {...now.route, from, to, road: null}});
       keepSoon('route');
     },
-    moveRoute(part: Partial<Omit<Route, 'road'>>) {
+    moveRoute(part: Partial<Omit<RouteForm, 'road'>>) {
       // another start or end needs another road
       const moved = !!(part.from || part.to);
       const {picking} = now;
@@ -481,7 +482,7 @@ export function makeShared(store: typeof phone) {
     },
     startOver() {
       // both can say where someone lives, so they go from the phone too
-      set({route: FIRST_ROUTE, custom: null, picking: ''});
+      set({route: EMPTY_FORM, custom: null, picking: ''});
       keep('route');
       keepCustom(null);
     },

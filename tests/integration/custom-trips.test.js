@@ -7,9 +7,9 @@ import {AROUND} from '../../app/ohio.ts';
 import {it, loseSignal, pause, statehouse, tempFile, until} from './phone.js';
 import {readBackup} from '../../app/backup.ts';
 
-// In place of the route service: a straight road through the places it is asked for, in their order
-// or the best one. It keeps what
-// it was asked, and a test can make it fail or wait. roadGood: how many answers come before that
+// In place of the route service: a straight road through the places it is asked for, in their
+// order, or how long the drive is between every two of them. It keeps what it was asked, and a
+// test can make it fail or wait. roadGood: how many answers come before that
 const service = () => {
   self.asked = [];
   const real = self.fetch;
@@ -20,37 +20,19 @@ const service = () => {
     const fails = self.roadGood-- > 0 ? '' : self.roadFails;
     if (fails === 'offline') throw new TypeError('Load failed');
     if (fails) return new Response('no', {status: fails});
-    const given = String(url)
+    const places = String(url)
       .match(/driving\/([^?]+)/)[1]
       .split(';')
       .map(p => p.split(',').map(Number));
-    const miles = ([x1, y1], [x2, y2]) => Math.hypot((x2 - x1) * 53, (y2 - y1) * 69) * 1.1;
-    const best = String(url).includes('/trip/v1/');
-    // the best order: each place goes where it adds the least, the farthest ones first
-    const [first, last] = [given[0], given.at(-1)];
-    const order = best ? [0, given.length - 1] : given.map((_, i) => i);
-    const adds = (i, at) => {
-      const [a, b] = [given[order[at - 1]], given[order[at]]];
-      return miles(a, given[i]) + miles(given[i], b) - miles(a, b);
-    };
-    const left = best ? given.map((_, i) => i).slice(1, -1) : [];
-    left.sort(
-      (i, j) =>
-        miles(first, given[j]) +
-        miles(given[j], last) -
-        (miles(first, given[i]) + miles(given[i], last)),
-    );
-    for (const i of left) {
-      const spots = order.slice(1).map((_, k) => k + 1);
-      order.splice(
-        spots.reduce((a, b) => (adds(i, b) < adds(i, a) ? b : a)),
-        0,
-        i,
-      );
-    }
-    const places = order.map(i => given[i]);
+    const meters = ([x1, y1], [x2, y2]) =>
+      Math.hypot((x2 - x1) * 53, (y2 - y1) * 69) * 1.1 * 1609.344;
+    if (String(url).includes('/table/v1/'))
+      return Response.json({
+        code: 'Ok',
+        durations: places.map(a => places.map(b => meters(a, b) / 20)),
+      });
     const legs = places.slice(1).map((p, i) => {
-      const distance = miles(places[i], p) * 1609.344;
+      const distance = meters(places[i], p);
       return {distance, duration: distance / 20};
     });
     const sum = what => legs.reduce((t, l) => t + l[what], 0);
@@ -60,8 +42,7 @@ const service = () => {
     });
     return Response.json({
       code: 'Ok',
-      waypoints: given.map((_, i) => ({waypoint_index: order.indexOf(i)})),
-      [best ? 'trips' : 'routes']: [
+      routes: [
         {
           legs,
           distance: sum('distance'),
@@ -74,8 +55,9 @@ const service = () => {
 };
 const appFile = f => JSON.parse(fs.readFileSync(new URL(`../../app/${f}`, import.meta.url)));
 const [towns, courthouses] = ['towns.json', 'courthouses.json'].map(appFile);
+const counties = appFile('counties.json');
 const ohio = chart(
-  appFile('counties.json').map(c => ({
+  counties.map(c => ({
     ...c,
     main: {at: [0, 0]},
   })),
@@ -153,14 +135,21 @@ it('one tap on Find courthouses goes straight to the trip on the map, not saved 
   assert.equal(await focus(app), 'trip');
   assert.ok(await line(app), 'the road is on the map');
   assert.deepEqual(await marks(app), ['A', 'B']);
-  const [first, second, ...more] = await asked(app);
+  const [first, second, third, ...more] = await asked(app);
   const through = ['Columbus', 'Cleveland'].map(town).map(([lat, lng]) => `${lng},${lat}`);
   assert.equal(
     first,
     `https://router.project-osrm.org/route/v1/driving/${through.join(';')}?overview=full&geometries=geojson&skip_waypoints=true`,
   );
-  assert.equal(second.split(';').length, 8, 'from the start, through six, to the end');
-  assert.match(second, /\/trip\/v1\/driving\/.*&source=first&destination=last&roundtrip=false$/);
+  assert.match(second, /\/table\/v1\/driving\/.*\?annotations=duration&skip_waypoints=true$/);
+  assert.equal(second.split(';').length, 8, 'the start, six courthouses and the end');
+  // the drive through them, in the order they have on the screen
+  const at = (await app.stops()).map(s => counties.find(c => c.county === s.replace(/^\d+ /, '')));
+  const stops = at.map(c => courthouse(c.fips).map(n => +n.toFixed(4)));
+  assert.equal(
+    third,
+    `https://router.project-osrm.org/route/v1/driving/${[through[0], ...stops.map(([lat, lng]) => `${lng},${lat}`), through[1]].join(';')}?overview=full&geometries=geojson&skip_waypoints=true`,
+  );
   assert.deepEqual(more, []);
 });
 it('whose road data it is shows with the map when a road is drawn on it', async ({phone}) => {
@@ -202,7 +191,7 @@ it('the distance and the switch change what is found, without asking again', asy
   await app.$('#miles').blur();
   assert.equal(await app.$('#miles').inputValue(), '50');
   await app.tap('#unseen');
-  assert.equal((await asked(app)).length, 2, 'only what the trip took');
+  assert.equal((await asked(app)).length, 3, 'only what the trip took');
 });
 it('without a courthouse close enough it says so, and a longer distance only needs the drive', async ({
   phone,
@@ -221,7 +210,7 @@ it('without a courthouse close enough it says so, and a longer distance only nee
   await app.see('#wayfound', /^6 courthouses/);
   await app.tap('#look');
   await found(app);
-  assert.equal((await asked(app)).length, 2);
+  assert.equal((await asked(app)).length, 3);
 });
 it('the ones that are left out are not on the trip either', async ({phone}) => {
   const {app} = await start(phone);
@@ -288,6 +277,24 @@ it('the stops are in the best order, not the one along the road, and it says wha
   await app.see('#tripsaid', /^Saved\./);
   assert.deepEqual(await app.stops(), stops);
 });
+it('a trip with a lot of stops comes just as well, each of them once', async ({phone}) => {
+  const {app} = await start(phone);
+  await fillIn(app, 'toledo', 'marion');
+  await app.$('#miles').fill('50');
+  await app.$('#miles').blur();
+  await app.tap('#look');
+  await found(app);
+  const stops = (await app.stops()).map(s => s.replace(/^\d+ /, ''));
+  assert.ok(stops.length > 20, `${stops.length} stops`);
+  assert.equal(new Set(stops).size, stops.length);
+  const [, times, drive] = await asked(app);
+  const places = url => url.match(/driving\/([^?]+)/)[1].split(';');
+  assert.deepEqual(places(drive).toSorted(), places(times).toSorted(), 'the same places');
+  assert.deepEqual(
+    [places(drive)[0], places(drive).at(-1)],
+    [places(times)[0], places(times).at(-1)],
+  );
+});
 it('back goes to the form as it was, and the same trip comes back without asking', async ({
   phone,
 }) => {
@@ -300,7 +307,7 @@ it('back goes to the form as it was, and the same trip comes back without asking
   await app.tap('#look');
   await app.see('#trip h2', 'Columbus to Cleveland');
   assert.deepEqual([await app.stops(), await line(app)], [stops, road]);
-  assert.equal((await asked(app)).length, 2);
+  assert.equal((await asked(app)).length, 3);
   await app.tap('#goback');
   await app.$('#miles').fill('25');
   await app.$('#miles').blur();
@@ -309,7 +316,7 @@ it('back goes to the form as it was, and the same trip comes back without asking
     async () => (await app.stops()).length,
     n => n > stops.length,
   );
-  assert.equal((await asked(app)).length, 3, 'only the drive through the other stops');
+  assert.equal((await asked(app)).length, 5, 'only about the drive through the other stops');
   await app.tap('#goback');
   await app.tap('#goback');
   await app.see('#trip h2', 'Trips');
@@ -567,7 +574,7 @@ it('when the route service cannot be reached it says so, and trying again works'
   await fail('');
   await app.tap('#look');
   await app.see('#trip h2', 'Columbus to Akron');
-  assert.equal((await asked(app)).length, n + 1, 'only the drive');
+  assert.equal((await asked(app)).length, n + 2, 'only about the drive');
 });
 it('an answer that comes after something else was chosen is not used, and the button says what is going on', async ({
   phone,
@@ -702,9 +709,12 @@ it('the keyboard keeps its place, and what is going on is read out', async ({pho
   await app.see('#wayfound', /^6 courthouses/);
   assert.match(await says(), /straight there\.\s+6 courthouses/);
   await app.see('#look', 'Working out the drive…');
-  await until(async () => (await asked(app)).length, 2);
-  assert.equal(await focus(app), 'look');
-  await go(app);
+  for (const n of [2, 3]) {
+    await until(async () => (await asked(app)).length, n);
+    assert.equal(await focus(app), 'look');
+    await app.see('#look', 'Working out the drive…');
+    await go(app);
+  }
   await found(app);
   assert.equal(await focus(app), 'trip');
 });

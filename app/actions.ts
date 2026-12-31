@@ -3,9 +3,9 @@
 import type {CountyCode, FriendId, PlaceId, TripId} from './ids.ts';
 import type {BackupFile} from './backup.ts';
 import type {Found} from './updates.ts';
-import type {NoRoad} from './roads.ts';
-import type {Ends} from './routes.ts';
-import type {Color, Friend, Near, OpenTrip, Route, Showing, Start, Visit} from './types.ts';
+import type {NoTrip} from './routeView.ts';
+import type {Ends} from './route.ts';
+import type {Color, Friend, Near, OpenTrip, RouteForm, Showing, Start, Visit} from './types.ts';
 // photos that a visit lists and the phone no longer has, by county
 export type Lost = {county: string; photos: number};
 // a backup that has been made, the moment it is from, and what couldn't go in it
@@ -50,12 +50,12 @@ export type NearActions = {
   aim(on: boolean): void; // wait for a tap on the map, or stop waiting
 };
 export type RouteActions = {
-  routeNow(): Route; // as it is this moment
-  move(part: Partial<Omit<Route, 'road'>>): void;
+  routeNow(): RouteForm; // as it is this moment
+  move(part: Partial<Omit<RouteForm, 'road'>>): void;
   aim(end: 'from' | 'to' | ''): void; // wait for a tap on the map, or stop waiting
   // Goes to the trip through the courthouses along the road. Asks the route service, and answers
-  // with why it had no road, or ''
-  find(): Promise<NoRoad | ''>;
+  // with why there is no trip, or null
+  find(): Promise<NoTrip | null>;
   clear(): void; // empties it, and forgets the trip that was made from it and not saved
 };
 export type TripActions = {

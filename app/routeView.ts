@@ -2,27 +2,27 @@
 // No screen in here, so tests/unit can check it directly.
 import {inHours} from './dates.ts';
 import {visitedPart} from './nearView.ts';
-import {onTheWay, tooClose} from './routes.ts';
+import {closeTo, tooClose} from './routeForm.ts';
 import {EVERYWHERE, type Mark, type Search} from './search.ts';
-import type {NoRoad} from './roads.ts';
+import type {NotFound} from './routeFinder.ts';
 import type {Place} from './places.ts';
-import type {End, Road, Route} from './types.ts';
+import type {End, Road, RouteForm} from './types.ts';
 
 export const endName = ({town, spot}: End) => (spot ? (town ? `Near ${town}` : 'Your spot') : town);
 // for a custom trip. A spot that is close to no town is only yours
 export const tripName = ({from, to}: {from: End; to: End}) =>
   `${from.town || 'Your spot'} to ${to.town || 'your spot'}`;
-export const marksOf = ({from, to}: Pick<Route, 'from' | 'to'>): Mark[] => [
+export const marksOf = ({from, to}: Pick<RouteForm, 'from' | 'to'>): Mark[] => [
   ...(from ? [{mark: 'A', at: [from.lat, from.lng]} as const] : []),
   ...(to ? [{mark: 'B', at: [to.lat, to.lng]} as const] : []),
 ];
 // The form has no list, and has the map only while a spot is picked on it. So nothing is left out
-export function routeSearch(route: Pick<Route, 'from' | 'to'>): Search {
+export function routeSearch(route: Pick<RouteForm, 'from' | 'to'>): Search {
   return {...EVERYWHERE, map: {...EVERYWHERE.map, marks: marksOf(route)}};
 }
 
 /* ---------- the form ---------- */
-export function missing({from, to}: Pick<Route, 'from' | 'to'>): string {
+export function missing({from, to}: Pick<RouteForm, 'from' | 'to'>): string {
   // what it still needs before it can look, or ''
   if (!from && !to) return "Choose where you start and where you're going.";
   if (!from) return 'Choose where you start.';
@@ -33,11 +33,11 @@ export const roadLine = ({miles, minutes}: Road) => {
   const n = Math.max(1, Math.round(miles));
   return `${n === 1 ? '1 mile' : `${n} miles`}, ${inHours(minutes)} if you drive straight there.`;
 };
-export function foundOnRoute(route: Route, places: readonly Place[], ready: boolean): string {
+export function foundOnRoute(route: RouteForm, places: readonly Place[], ready: boolean): string {
   // ready: the visits have loaded, so it is known what is left
   const {road, miles, unseen} = route;
   if (!road) return '';
-  const all = onTheWay({...route, unseen: false}, places);
+  const all = closeTo({...route, unseen: false}, places);
   const left = all.filter(p => !p.been).length;
   const reach = miles === 1 ? '1 mile' : `${miles} miles`;
   const many = (n: number) => (n === 1 ? '1 courthouse' : `${n} courthouses`);
@@ -48,12 +48,19 @@ export function foundOnRoute(route: Route, places: readonly Place[], ready: bool
     ? `${many(left)} within ${reach} of this road that you have left to visit.`
     : `You have visited every courthouse within ${reach} of this road.`;
 }
-export const noRoad = (why: NoRoad) =>
+// incomplete: the form has no start or no end yet
+export type NoTrip = NotFound | 'incomplete';
+// '' if there is nothing to add: the form says itself that nothing is close or what is missing, and
+// nobody is waiting for an answer that was dropped
+export const noTrip = (why: NoTrip) =>
   ({
     offline: "Couldn't reach the route service. Make sure you have a signal, then try again.",
     slow: "The route service didn't answer. Try again in a minute.",
     busy: 'The route service is busy or has a problem. Try again in a minute.',
     none: "The route service didn't find a road between those places. Try others close by.",
+    'nothing close': '',
+    dropped: '',
+    incomplete: '',
   })[why];
 export const LOOKING = 'Looking for the road…';
 export const MAKING_TRIP = 'Working out the drive…';

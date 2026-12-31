@@ -46,9 +46,9 @@ export type Way = {
   first: [miles: number, minutes: number];
   line: readonly Point[];
 };
-// what the next custom trip will be made from. miles: how far off the road a courthouse may be.
+// What the form for a custom trip says. miles: how far off the road a courthouse may be.
 // unseen: the ones already visited are left out. road: null until it has been looked up
-export type Route = {
+export type RouteForm = {
   from: End | null;
   to: End | null;
   miles: number;
@@ -97,7 +97,7 @@ export type OpenTrip = {id: string; from: CountyCode};
 export type SavedSettings = {
   // savedSettings.ts has the list
   near: Near; // stays on this phone and out of backups, because it can say where someone is
-  route: Route; // the last one that was filled in. It stays here for the same reason
+  route: RouteForm; // the last one that was filled in. It stays here for the same reason
   custom: OneWay | null; // the last custom trip, until it is saved or another one is made
   trip: OpenTrip | null; // the trip that is open
   goal: 'mine' | 'all'; // whose visits count

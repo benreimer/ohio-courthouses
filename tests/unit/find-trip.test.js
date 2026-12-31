@@ -1,8 +1,7 @@
-// The steps of finding a custom trip: the road, the courthouses along it, and the drive through
-// those. With a pretend route service, and no screen.
+// From the form to the trip: what is asked of the route finder, and what becomes of its answer
+// when the form has changed since. With a pretend finder, and no screen.
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {placesOf} from '../../app/places.ts';
 import {findTrip} from '../../app/findTrip.ts';
 
 const town = (name, lat, lng = -83) => ({lat, lng, town: name, spot: false});
@@ -11,13 +10,14 @@ const line = [
   [40, -83],
   [41, -83],
 ];
+const road = {line, miles: 70, minutes: 90};
 const county = (fips, name, at) => ({fips, county: name, seat: name, main: {at}});
 const counties = [
   county('39001', 'Adams', [40.5, -83]),
   county('39003', 'Allen', [40.2, -83.05]),
-  county('39005', 'Ashland', [40.7, -80.6]), // far off the road
+  county('39005', 'Ashland', [40.7, -80.6]),
 ];
-const ROUTE = {from: south, to: north, miles: 10, unseen: false, road: null};
+const FORM = {from: south, to: north, miles: 10, unseen: false, road: null};
 // what findTrip needs of the shared data
 function app(route = {}, more = {}) {
   let now = {
@@ -27,121 +27,111 @@ function app(route = {}, more = {}) {
     showFriend: '',
     goal: 'mine',
     showing: {what: 'route'},
-    custom: null,
-    route: {...ROUTE, ...route},
+    route: {...FORM, ...route},
     ...more,
   };
   return {
     get: () => now,
     set: part => (now = {...now, ...part}),
-    foundRoad({to}, {line, miles, minutes}) {
+    foundRoad({to}, found) {
       if (to.lat !== now.route.to.lat) return; // as state.ts does
-      now = {...now, route: {...now.route, road: {line, miles, minutes}}};
+      now = {...now, route: {...now.route, road: found}};
     },
   };
 }
-// Answers with a straight road, and keeps what it was asked. order: how the best one runs, or as
-// the places were given
-function service(answers = [], order) {
+const answer = request => ({
+  ok: true,
+  route: {
+    request,
+    stops: [{id: '39003', miles: 20, minutes: 30}],
+    last: [21, 31],
+    miles: 41,
+    minutes: 61,
+    straight: road,
+    line,
+  },
+});
+// during: what happens while it looks
+function finder(during = () => {}, reply = answer) {
   const asked = [];
-  const reply = kind => async places => {
-    asked.push([kind, ...places.map(p => p.lat)]);
-    const answer = answers.shift();
-    if (typeof answer === 'function') answer();
-    else if (answer) return answer;
-    const legs = places.slice(1).map((_, i) => [20 + i, 30 + i]);
-    return {line, miles: 70, minutes: 90, legs, order: order ?? places.map((_, i) => i)};
+  return {
+    asked,
+    async find(request, asking) {
+      asked.push({request, straight: asking.straight});
+      asking.onStraight(road);
+      during();
+      return asking.wanted() ? reply(request) : {ok: false, why: 'dropped'};
+    },
   };
-  return {asked, ask: {findRoad: reply('road'), findTour: reply('tour')}};
 }
+const names = ({request}) => request.among.map(p => p.county);
 
-test('it asks for the road, and then for the best drive through the courthouses along it', async () => {
-  const s = app();
-  const {ask, asked} = service();
-  const trip = await findTrip(s, ask);
-  assert.deepEqual(asked, [
-    ['road', 40, 41],
-    ['tour', 40, 40.2, 40.5, 41],
-  ]);
+test('the form becomes a request, and the route becomes a trip with a name', async () => {
+  const s = app({miles: 25});
+  const f = finder();
+  const {ok, trip} = await findTrip(s, f);
+  assert.equal(ok, true);
+  const [{request, straight}] = f.asked;
+  assert.deepEqual([request.from, request.to], [south, north]);
+  assert.deepEqual(request.choose, {by: 'road', miles: 25});
+  assert.deepEqual(names(f.asked[0]), ['Adams', 'Allen', 'Ashland']);
+  assert.equal(straight, null);
   assert.equal(trip.name, 'South to North');
+  assert.deepEqual(trip.stops, [['39003', 21, 31]]);
   assert.deepEqual(trip.way.first, [20, 30]);
-  assert.deepEqual(trip.stops, [
-    ['39003', 21, 31],
-    ['39001', 22, 32],
-  ]);
-  assert.deepEqual(s.get().route.road, {line, miles: 70, minutes: 90}, 'the road is kept');
+  assert.deepEqual(s.get().route.road, road, 'the road is kept');
 });
-test('the stops are in the order that the service found best, each with the drive after it', async () => {
-  const {ask} = service([], [0, 2, 1, 3]);
-  const trip = await findTrip(app(), ask);
-  assert.deepEqual(trip.stops, [
-    ['39001', 21, 31],
-    ['39003', 22, 32],
-  ]);
+test('a road the form has already goes along', async () => {
+  const f = finder();
+  await findTrip(app({road}), f);
+  assert.equal(f.asked[0].straight, road);
 });
-test('a road that is known already is not asked for again', async () => {
-  const s = app({road: {line, miles: 70, minutes: 90}});
-  const {ask, asked} = service();
-  assert.equal((await findTrip(s, ask)).stops.length, 2);
-  assert.equal(asked.length, 1);
+test('visited ones are left out if the form says so, also a friend’s if those count', async () => {
+  const visit = {visitedOn: '2026-01-05', photoIds: []};
+  const sam = {name: 'Sam', color: 'gold', visits: {39005: {visitedOn: '2026-01-06'}}};
+  const more = {visits: new Map([['39001', visit]]), friends: new Map([['f-1', sam]])};
+  const asks = async (route, also) => {
+    const f = finder();
+    await findTrip(app(route, {...more, ...also}), f);
+    return names(f.asked[0]);
+  };
+  assert.deepEqual(await asks({}), ['Adams', 'Allen', 'Ashland']);
+  assert.deepEqual(await asks({unseen: true}), ['Allen', 'Ashland']);
+  assert.deepEqual(await asks({unseen: true}, {goal: 'all'}), ['Allen']);
 });
-test('if nothing has changed since the last one was made, it is that one, and nothing is asked', async () => {
-  const s = app();
-  const {ask, asked} = service([], [0, 2, 1, 3]);
-  const trip = await findTrip(s, ask);
-  s.set({custom: trip});
-  assert.equal(await findTrip(s, ask), trip);
-  assert.equal(asked.length, 2);
-  // 1 mile leaves one of the two out
-  s.set({route: {...s.get().route, miles: 1}});
-  assert.equal((await findTrip(s, service().ask)).stops.length, 1);
-  s.set({route: {...s.get().route, miles: 10, to: town('Elsewhere', 41.01)}});
-  assert.notEqual(await findTrip(s, ask), trip, 'the same stops, but another end');
+test('it passes on why there is no route, and asks nothing before both ends are there', async () => {
+  for (const why of ['offline', 'nothing close'])
+    assert.deepEqual(
+      await findTrip(
+        app(),
+        finder(undefined, () => ({ok: false, why})),
+      ),
+      {ok: false, why},
+    );
+  const f = finder();
+  assert.deepEqual(await findTrip(app({to: null}), f), {ok: false, why: 'incomplete'});
+  assert.deepEqual(f.asked, []);
 });
-test('one from before the app was closed is made again, because its order may be an old one', async () => {
-  const s = app();
-  const {ask, asked} = service();
-  const trip = await findTrip(s, ask);
-  s.set({custom: structuredClone(trip)});
-  await findTrip(s, ask);
-  assert.equal(asked.length, 3);
-});
-test('without a courthouse close enough there is no trip, and the road is kept for a longer distance', async () => {
-  const s = app({unseen: true});
-  s.set({
-    visits: new Map(['39001', '39003'].map(id => [id, {visitedOn: '2026-01-05', photoIds: []}])),
-  });
-  assert.equal(placesOf(s.get()).filter(p => p.been).length, 2);
-  const {ask, asked} = service();
-  assert.equal(await findTrip(s, ask), '');
-  assert.equal(asked.length, 1);
-  assert.ok(s.get().route.road);
-});
-test('it says why there is no road, or no drive', async () => {
-  assert.equal(await findTrip(app(), service(['offline']).ask), 'offline');
-  const s = app();
-  assert.equal(await findTrip(s, service([null, 'busy']).ask), 'busy');
-  assert.ok(s.get().route.road, 'the first answer still counts');
-  assert.equal(await findTrip(app({to: null}), service(['offline']).ask), '', 'nothing to ask');
-});
-test('an answer is dropped once the route has changed or something else is on the screen', async () => {
+test('an answer is dropped once the form has changed or something else is on the screen', async () => {
   for (const change of [
     s => s.set({route: {...s.get().route, miles: 20}}),
     s => s.set({route: {...s.get().route, unseen: true}}),
     s => s.set({showing: {what: 'ohio'}}),
     s => s.set({showing: {what: 'route'}}), // gone and back again
-  ])
-    for (const when of [0, 1]) {
-      const s = app();
-      const answers = [null, null];
-      answers[when] = () => change(s);
-      const {ask, asked} = service(answers);
-      assert.equal(await findTrip(s, ask), '', `${change}, at question ${when + 1}`);
-      assert.equal(asked.length, when + 1, 'and nothing more is asked');
-      assert.ok(s.get().route.road, 'the road is still the road');
-    }
+  ]) {
+    const s = app();
+    assert.deepEqual(
+      await findTrip(
+        s,
+        finder(() => change(s)),
+      ),
+      {ok: false, why: 'dropped'},
+      String(change),
+    );
+    assert.ok(s.get().route.road, 'the road is still the road');
+  }
   const s = app();
-  const {ask} = service([() => s.set({route: {...ROUTE, to: town('Elsewhere', 40.9)}})]);
-  assert.equal(await findTrip(s, ask), '');
+  const elsewhere = () => s.set({route: {...FORM, to: town('Elsewhere', 40.9)}});
+  assert.equal((await findTrip(s, finder(elsewhere))).why, 'dropped');
   assert.equal(s.get().route.road, null, 'a road to somewhere else is of no use');
 });

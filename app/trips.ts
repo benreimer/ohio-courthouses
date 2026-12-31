@@ -2,7 +2,7 @@
 // is one the app has, and whether trips are on the screen at all.
 import {milesBetween} from './distance.ts';
 import {countyIn, isTripId, type CountyCode} from './ids.ts';
-import {amount, cleanWay, isLeg} from './routes.ts';
+import {amount, cleanWay, isLeg} from './keptRoads.ts';
 import type {
   Codes,
   County,
