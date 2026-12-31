@@ -47,7 +47,8 @@ Near me and trips are two kinds of search. `search.ts` lists what a search has t
 - `photos.ts` makes a photo small on its way in, and reads it back to show
 - `PhotoViews.tsx` draws the photos on the card, and one as big as the screen
 - `useFingers.ts` moves and zooms the map with fingers, a mouse or the wheel
-- `Box.tsx` is a box over the whole app, which a keyboard can't leave until it is closed. The photo viewer and the question before a delete are made from it
+- `Box.tsx` is a box over the whole app, which a keyboard can't leave until it is closed. The photo viewer, what's new and the question before a delete are made from it
+- `Bar.tsx` is the row with the × at the top of the card, the menu and `WhatsNew.tsx`, which shows what changed on top of the menu
 - `Ask.tsx` is the one box that asks before anything is deleted, and `askView.ts` has its words
 - `PickBackup.tsx` asks for a backup file and reads it, for Restore and Merge alike
 - `MapsMenu.tsx` is the menu of maps apps, for the card and Settings. To add an app, add its name and link in `directions.ts`

@@ -6,6 +6,11 @@ export const SHOWN = 5;
 export type Change = {version: string; date: string; notes: string[]};
 export const CHANGES: Change[] = [
   {
+    version: '1.4.2',
+    date: '2026-12-30',
+    notes: ['What’s new opens on top of the Menu, with its own ×, so the Menu stays where it was.'],
+  },
+  {
     version: '1.4.1',
     date: '2026-12-30',
     notes: ['Show has a new choice, Only mine, for a map without your friends.'],

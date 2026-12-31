@@ -12,6 +12,7 @@ import {askRemoveVisit} from './askView.ts';
 import {Photos, Thumb, Viewer, type OnShow, type Shown} from './PhotoViews.tsx';
 import {useToday} from './useToday.ts';
 import {Ask} from './Ask.tsx';
+import {Bar} from './Bar.tsx';
 import {MapsMenu} from './MapsMenu.tsx';
 import {Safe} from './Safe.tsx';
 import type {CardActions} from './actions.ts';
@@ -68,14 +69,7 @@ export function Card(props: CardProps) {
   return (
     <>
       <section id="card" ref={card} tabIndex={-1} aria-labelledby="who">
-        <header className="bar">
-          <h2 id="who">{county.main.name}</h2>
-          <button id="x" aria-label="Close" onClick={actions.close}>
-            <svg viewBox="0 0 20 20" aria-hidden="true">
-              <path d="M5 5l10 10M15 5L5 15" />
-            </svg>
-          </button>
-        </header>
+        <Bar title={county.main.name} titleId="who" closeId="x" onClose={actions.close} />
         <Safe part="The card">
           <Inside {...props} onShow={show} />
         </Safe>

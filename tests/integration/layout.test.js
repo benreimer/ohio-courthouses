@@ -61,7 +61,9 @@ it("the menu's × never covers a button, wherever the menu is scrolled", async (
       await app.fine(`the menu, scrolled ${at * 24}`);
     await app.tap('#news');
     await until(() => app.$('#changes').isVisible(), true);
-    await app.fine('what changed');
+    for (let at = 0; at === 0 || (await app.scroll('#whatsnew', 60)); at++)
+      await app.fine(`what changed, scrolled ${at * 60}`);
+    await app.tap('#newsoff');
     await app.page.evaluate(() => document.querySelector('#plan').scrollIntoView());
     const plan = await app.box('#plan');
     await app.page.touchscreen.tap(plan.x + plan.width - 12, plan.y + plan.height / 2);

@@ -181,7 +181,7 @@ class App {
   async reach(s) {
     // opens the menu for the things that are in it, and closes it for the things that aren't
     const inside =
-      /^#(plan|zip|csv|old|ismine|istheirs|pal|palname|palok|palno|pallist|app2|news|check|checked|fresh2|menuoff)\b/.test(
+      /^#(plan|zip|csv|old|ismine|istheirs|pal|palname|palok|palno|pallist|app2|news|newsoff|check|checked|fresh2|menuoff)\b/.test(
         s,
       );
     const open = await this.page.evaluate(() => !!document.querySelector('#menubox[open]'));

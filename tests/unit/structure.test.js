@@ -257,7 +257,10 @@ test('one menu of maps apps, and one list of what is in it', () => {
 test('whatever covers the page is a box the keyboard cannot leave, made in one place', () => {
   assert.deepEqual(using(/role="dialog"|aria-modal/), []);
   assert.deepEqual(using(/\.showModal\(/).sort(), ['Box.tsx', 'Menu.tsx']);
-  assert.deepEqual(using(/<Box\b/).sort(), ['Ask.tsx', 'PhotoViews.tsx']);
+  assert.deepEqual(using(/<Box\b/).sort(), ['Ask.tsx', 'PhotoViews.tsx', 'WhatsNew.tsx']);
+  // and each row with an × at the top is the same one
+  assert.deepEqual(using(/<Bar\b/).sort(), ['Card.tsx', 'Menu.tsx', 'WhatsNew.tsx']);
+  assert.deepEqual(using(/className="bar"/), ['Bar.tsx']);
 });
 test('the card shows photos, but how they are shown and opened has a file of its own', () => {
   assert.deepEqual(
