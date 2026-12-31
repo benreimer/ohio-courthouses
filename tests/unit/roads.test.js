@@ -2,7 +2,8 @@
 // asked, how often, and what happens when it doesn't answer all matter.
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-const load = async () => (await import('../../app/roads.ts?' + Math.random())).findRoad;
+const roads = () => import('../../app/roads.ts?' + Math.random());
+const load = async () => (await roads()).findRoad;
 const A = {lat: 40, lng: -83};
 const B = {lat: 41, lng: -82};
 const C = {lat: 41.123456, lng: -81.5};
@@ -113,6 +114,51 @@ test('when there is no road, it says why', async () => {
     const text = typeof odd === 'string' ? odd : JSON.stringify(odd);
     assert.equal(await ask(() => new Response(text)), 'busy', text);
   }
+});
+// the same places in another order. at: where each one comes on the drive
+const tour = (at, over = {}) => {
+  const {routes} = answer({legs: at.slice(1).map(() => ({distance: 16093.44, duration: 900}))});
+  return {code: 'Ok', trips: routes, waypoints: at.map(n => ({waypoint_index: n})), ...over};
+};
+test('for the best order it says which place comes when, from the first to the last', async () => {
+  const {findTour} = await roads();
+  const ask = web(tour([0, 3, 1, 2, 4]));
+  const got = await findTour([A, B, C, A, B], ask);
+  assert.deepEqual(got.order, [0, 2, 3, 1, 4], 'the third, the fourth, and then the second');
+  assert.equal(got.legs.length, 4);
+  assert.deepEqual([got.miles, got.minutes], [100, 120]);
+  assert.equal(
+    ask.asked[0].url,
+    'https://router.project-osrm.org/trip/v1/driving/-83,40;-82,41;-81.5,41.1235;-83,40;-82,41?overview=full&geometries=geojson&source=first&destination=last&roundtrip=false',
+  );
+});
+test('an order that makes no sense is no answer', async () => {
+  const {findTour} = await roads();
+  for (const odd of [
+    tour([0, 1, 1, 3]), // one twice
+    tour([1, 0, 2, 3]), // another start
+    tour([0, 1, 3, 2]), // another end
+    tour([0, 1, 2]),
+    tour([0, 1, 2, 9]),
+    tour([0, 1, 2, null]),
+    tour([0, 1, 2, 3], {waypoints: undefined}),
+    answer(),
+  ])
+    assert.equal(await findTour([A, B, C, A], web(odd)), 'busy', JSON.stringify(odd.waypoints));
+  assert.equal(
+    await findTour(
+      [A, B, C],
+      web(() => new Response('', {status: 400})),
+    ),
+    'none',
+  );
+});
+test('both kinds of question wait for each other', async () => {
+  const {findRoad, findTour} = await roads();
+  const ask = web(answer());
+  await Promise.all([findRoad([A, B], ask), findTour([A, B, C], ask)]);
+  const [a, b] = ask.asked.map(x => x.at);
+  assert.ok(b - a >= 1000, `${b - a}`);
 });
 test('it gives up after a while', async () => {
   const ask = web(

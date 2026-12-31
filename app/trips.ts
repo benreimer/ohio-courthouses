@@ -1,5 +1,5 @@
-// The rules of a trip: finding one, the order of its stops, the stop to start from, and
-// whether a trip is one the app has.
+// The rules of a trip: finding one, the order of its stops, the stop to start from, whether a trip
+// is one the app has, and whether trips are on the screen at all.
 import {milesBetween} from './distance.ts';
 import {countyIn, isTripId, type CountyCode} from './ids.ts';
 import {amount, cleanWay, isLeg} from './routes.ts';
@@ -10,6 +10,7 @@ import type {
   OneWay,
   OpenTrip,
   SavedTrip,
+  Showing,
   Start,
   State,
   Trip,
@@ -89,6 +90,15 @@ export function readTrip(saved: unknown, by: Codes): Trip | null {
   }
   return isLeg(hours) ? {...trip, hours, ...(amount(days) ? {days} : {})} : null;
 }
+// whether one of the trip screens is on
+const TRIP_SCREENS: Record<Showing['what'], boolean> = {
+  ohio: false,
+  near: false,
+  trips: true,
+  route: true,
+  trip: true,
+};
+export const onTrips = ({what}: Showing) => TRIP_SCREENS[what];
 // open at the same stop
 export const sameTrip = (a: OpenTrip | null, b: OpenTrip | null) =>
   a?.id === b?.id && a?.from === b?.from;

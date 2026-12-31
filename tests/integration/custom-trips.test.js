@@ -7,8 +7,9 @@ import {AROUND} from '../../app/ohio.ts';
 import {it, loseSignal, pause, statehouse, tempFile, until} from './phone.js';
 import {readBackup} from '../../app/backup.ts';
 
-// In place of the route service: a straight road through the places it is asked for. It keeps what
-// it was asked, and a test can make it fail or wait.
+// In place of the route service: a straight road through the places it is asked for, in their order
+// or the best one. It keeps what
+// it was asked, and a test can make it fail or wait. roadGood: how many answers come before that
 const service = () => {
   self.asked = [];
   const real = self.fetch;
@@ -16,13 +17,38 @@ const service = () => {
     if (!String(url).includes('project-osrm')) return real(url, o);
     self.asked.push(String(url));
     if (self.roadWaits) await new Promise(ok => (self.roadGo = ok));
-    if (self.roadFails === 'offline') throw new TypeError('Load failed');
-    if (self.roadFails) return new Response('no', {status: self.roadFails});
-    const places = String(url)
+    const fails = self.roadGood-- > 0 ? '' : self.roadFails;
+    if (fails === 'offline') throw new TypeError('Load failed');
+    if (fails) return new Response('no', {status: fails});
+    const given = String(url)
       .match(/driving\/([^?]+)/)[1]
       .split(';')
       .map(p => p.split(',').map(Number));
     const miles = ([x1, y1], [x2, y2]) => Math.hypot((x2 - x1) * 53, (y2 - y1) * 69) * 1.1;
+    const best = String(url).includes('/trip/v1/');
+    // the best order: each place goes where it adds the least, the farthest ones first
+    const [first, last] = [given[0], given.at(-1)];
+    const order = best ? [0, given.length - 1] : given.map((_, i) => i);
+    const adds = (i, at) => {
+      const [a, b] = [given[order[at - 1]], given[order[at]]];
+      return miles(a, given[i]) + miles(given[i], b) - miles(a, b);
+    };
+    const left = best ? given.map((_, i) => i).slice(1, -1) : [];
+    left.sort(
+      (i, j) =>
+        miles(first, given[j]) +
+        miles(given[j], last) -
+        (miles(first, given[i]) + miles(given[i], last)),
+    );
+    for (const i of left) {
+      const spots = order.slice(1).map((_, k) => k + 1);
+      order.splice(
+        spots.reduce((a, b) => (adds(i, b) < adds(i, a) ? b : a)),
+        0,
+        i,
+      );
+    }
+    const places = order.map(i => given[i]);
     const legs = places.slice(1).map((p, i) => {
       const distance = miles(places[i], p) * 1609.344;
       return {distance, duration: distance / 20};
@@ -34,7 +60,8 @@ const service = () => {
     });
     return Response.json({
       code: 'Ok',
-      routes: [
+      waypoints: given.map((_, i) => ({waypoint_index: order.indexOf(i)})),
+      [best ? 'trips' : 'routes']: [
         {
           legs,
           distance: sum('distance'),
@@ -77,18 +104,16 @@ async function pick(app, side, town) {
   await app.$(`#${side}town`).fill(town);
   await app.tap(`#${side}townhits li >> nth=0`);
 }
-async function find(app, from = 'columbus', to = 'cleveland') {
+async function fillIn(app, from = 'columbus', to = 'cleveland') {
   await plan(app);
   await pick(app, 'from', from);
   await pick(app, 'to', to);
-  await app.tap('#look');
-  await app.see('#roadline', /without stopping\.$/);
 }
+const found = app => app.see('#tripsum', / stops? · /);
 async function make(app, ...a) {
-  await find(app, ...a);
-  await pause(1100); // the service allows one question a second
-  await app.tap('#make');
-  await app.see('#tripsum', / stops? · /);
+  await fillIn(app, ...a);
+  await app.tap('#look');
+  await found(app);
 }
 const visited = codes =>
   tempFile('visited.json', {visits: codes.map(fips => ({fips, visitedOn: '2026-01-05'}))});
@@ -102,7 +127,7 @@ const line = app => app.$('#tripline').getAttribute('d');
 const LAKE = ['Franklin', 'Knox', 'Richland', 'Ashland', 'Medina', 'Cuyahoga'];
 const names = async app => (await app.rows()).map(r => r.replace(/ (Mile|Start|\d).*$/, ''));
 
-it('from one town to another: the road, and the courthouses along it in the order you pass them', async ({
+it('one tap on Find courthouses goes straight to the trip on the map, not saved yet', async ({
   phone,
 }) => {
   const {app} = await start(phone);
@@ -110,96 +135,87 @@ it('from one town to another: the road, and the courthouses along it in the orde
   await app.see('#lack', "Choose where you start and where you're going.");
   assert.equal(await app.$('#look').isDisabled(), true);
   await app.$('#look').dispatchEvent('click');
-  assert.equal((await app.rows()).length, 88, 'nothing is left out yet');
+  for (const s of ['#map', '#rows'])
+    assert.equal(await app.$(s).count(), 0, `the form has the screen to itself, without ${s}`);
   await pick(app, 'from', 'columbus');
   await app.see('#lack', "Choose where you're going.");
-  assert.deepEqual(await marks(app), ['A']);
   await pick(app, 'to', 'cleveland');
-  assert.deepEqual(await marks(app), ['A', 'B']);
   assert.equal(await app.$('#lack').isVisible(), false);
   await app.see('#route', /Your start, your end and the stops are sent to a free route service/);
   await app.see('#route', /OpenStreetMap.*Report a map error/);
+  await app.see('#look', 'Find courthouses');
   assert.deepEqual(await asked(app), [], 'nothing has been sent');
+  await app.page.evaluate(() => scrollTo(0, 1e6));
   await app.tap('#look');
-  await app.see('#roadline', /^1\d\d miles, \d h \d+ min without stopping\.$/);
-  await app.see('#wayfound', '6 courthouses within 10 miles of this road, none visited yet.');
-  const through = ['Columbus', 'Cleveland'].map(town).map(([lat, lng]) => `${lng},${lat}`);
-  assert.deepEqual(await asked(app), [
-    `https://router.project-osrm.org/route/v1/driving/${through.join(';')}?overview=full&geometries=geojson&skip_waypoints=true`,
-  ]);
-  const rows = await app.rows();
-  assert.deepEqual(await names(app), LAKE);
-  assert.match(rows[0], /^Franklin Mile \d+ · 2 mi off$/);
-  assert.equal(await app.$('#q').isVisible(), false);
+  await app.see('#trip h2', 'Columbus to Cleveland');
+  await app.see('#unsaved', 'Not saved yet');
+  assert.equal(await app.page.evaluate(() => scrollY), 0, 'the map is in view');
+  assert.equal(await focus(app), 'trip');
   assert.ok(await line(app), 'the road is on the map');
-  assert.doesNotMatch(await line(app), /Z/, 'it does not lead back');
-  assert.equal(await app.$('#stops circle').count(), 0, 'they are no stops yet');
+  assert.deepEqual(await marks(app), ['A', 'B']);
+  const [first, second, ...more] = await asked(app);
+  const through = ['Columbus', 'Cleveland'].map(town).map(([lat, lng]) => `${lng},${lat}`);
   assert.equal(
-    await app.page.evaluate(
-      () => [...document.querySelectorAll('.dot')].filter(d => d.style.display !== 'none').length,
-    ),
-    6,
+    first,
+    `https://router.project-osrm.org/route/v1/driving/${through.join(';')}?overview=full&geometries=geojson&skip_waypoints=true`,
   );
-  assert.match(await app.color('39001'), /far/);
-  assert.doesNotMatch(await app.color('39083'), /far/);
-  await app.county('39083');
-  await app.see('#fact', /miles off the road, at mile \d+\.$/);
+  assert.equal(second.split(';').length, 8, 'from the start, through six, to the end');
+  assert.match(second, /\/trip\/v1\/driving\/.*&source=first&destination=last&roundtrip=false$/);
+  assert.deepEqual(more, []);
 });
 it('the distance and the switch change what is found, without asking again', async ({phone}) => {
   const {app} = await start(phone);
   await restore(app, ['39139', '39005']);
-  await find(app);
+  await make(app);
+  await app.tap('#reroute');
+  await app.see('#roadline', /^1\d\d miles, \d h \d+ min if you drive straight there\.$/);
   await app.see('#wayfound', '6 courthouses within 10 miles of this road, 4 not visited.');
   await app.tap('#unseen');
   await app.see(
     '#wayfound',
     '4 courthouses within 10 miles of this road that you have left to visit.',
   );
-  assert.deepEqual(await names(app), ['Franklin', 'Knox', 'Medina', 'Cuyahoga']);
-  await app.$('#miles').fill('1');
-  await app.$('#miles').blur();
-  await app.see('#wayfound', /^No courthouses within 1 mile of this road\. Try a longer distance/);
-  assert.equal(await app.$('#make').isDisabled(), true, 'there is no trip to make');
-  await app.see('#none', 'No courthouses to show along this road.');
   await app.$('#slide').fill('50');
-  await until(
-    async () => (await app.rows()).length,
-    n => n > 25,
-  );
+  await app.see('#wayfound', /^[2-4]\d courthouses within 50 miles/);
   await app.$('#miles').fill('400');
   await app.$('#miles').blur();
   assert.equal(await app.$('#miles').inputValue(), '50');
   await app.tap('#unseen');
-  assert.equal((await asked(app)).length, 1);
+  assert.equal((await asked(app)).length, 2, 'only what the trip took');
 });
-it('the ones that are left out are not on the trip that is made either', async ({phone}) => {
-  const {app} = await start(phone);
-  await restore(app, ['39139', '39005']);
-  await find(app);
-  await app.tap('#unseen');
-  await app.see('#wayfound', /^4 courthouses/);
-  await app.tap('#make');
-  await app.see('#tripsum', /^4 stops/);
-  assert.deepEqual(await app.stops(), ['1 Franklin', '2 Knox', '3 Medina', '4 Cuyahoga']);
-});
-it('Make this trip works out the drive through them, one way, and it is like any other trip', async ({
+it('without a courthouse close enough it says so, and a longer distance only needs the drive', async ({
   phone,
 }) => {
   const {app} = await start(phone);
+  await fillIn(app);
+  await app.$('#miles').fill('1');
+  await app.$('#miles').blur();
+  await app.tap('#look');
+  await app.see('#wayfound', /^No courthouses within 1 mile of this road\. Try a longer distance/);
+  await app.see('#trip h2', 'Custom trip');
+  assert.equal(await app.$('#look').isDisabled(), true, 'there is no trip to make');
+  assert.equal((await asked(app)).length, 1);
+  await app.$('#miles').fill('10');
+  await app.$('#miles').blur();
+  await app.see('#wayfound', /^6 courthouses/);
+  await app.tap('#look');
+  await found(app);
+  assert.equal((await asked(app)).length, 2);
+});
+it('the ones that are left out are not on the trip either', async ({phone}) => {
+  const {app} = await start(phone);
+  await restore(app, ['39139', '39005']);
+  await fillIn(app);
+  await app.tap('#unseen');
+  await app.tap('#look');
+  await app.see('#tripsum', /^4 stops/);
+  assert.deepEqual(await app.stops(), ['1 Franklin', '2 Knox', '3 Medina', '4 Cuyahoga']);
+});
+it('the trip runs one way, and is like any other trip', async ({phone}) => {
+  const {app} = await start(phone);
   await restore(app, ['39049']);
-  await find(app);
-  await app.see(
-    '#route',
-    /Works out the drive through all 6 and shows it on the map\. It isn't saved until you tap Save this trip\./,
-  );
-  const road = await line(app);
-  await pause(1100);
-  await app.tap('#make');
-  await app.see('#trip h2', 'Columbus to Cleveland');
+  await make(app);
   await app.see('#tripsum', /^6 stops · 1\d\d miles · about \d h( \d+ min)?$/);
-  await until(() => app.page.evaluate(() => scrollY), 0, 'up to the map');
-  const [, second] = await asked(app);
-  assert.equal(second.split(';').length, 8, 'from the start, through six, to the end');
   assert.deepEqual(
     await app.stops(),
     LAKE.map((n, i) => `${i + 1} ${n}`),
@@ -211,10 +227,10 @@ it('Make this trip works out the drive through them, one way, and it is like any
     '#nextopen',
     /Next stop, 2 of 6\s+Knox County, Mount Vernon\s+\d+ miles from Franklin/,
   );
-  assert.notEqual(await line(app), road, 'the road through the stops');
-  assert.doesNotMatch(await line(app), /Z/);
-  assert.deepEqual(await marks(app), ['A', 'B']);
+  assert.doesNotMatch(await line(app), /Z/, 'it does not lead back');
   assert.equal(await app.$('#stops circle').count(), 6);
+  assert.match(await app.color('39001'), /far/);
+  assert.doesNotMatch(await app.color('39083'), /far/);
   assert.equal(await app.$('#startat').count(), 0, 'it starts where it starts');
   await app.see('#trip', /Driving time only\./);
   await app.see('#trip', /Report a map error/);
@@ -225,6 +241,60 @@ it('Make this trip works out the drive through them, one way, and it is like any
   await app.see('#nextopen', /Next stop, 3 of 6/);
   await app.tap('#t-todo');
   assert.deepEqual(await app.stops(), ['3 Richland', '4 Ashland', '5 Medina', '6 Cuyahoga']);
+});
+it('the stops are in the best order, not the one along the road, and it says what they add', async ({
+  phone,
+}) => {
+  const {app} = await start(phone);
+  await fillIn(app, 'toledo', 'marion');
+  await app.$('#miles').fill('20');
+  await app.$('#miles').blur();
+  await app.tap('#look');
+  await found(app);
+  // along the road Hancock is before Seneca, and Marion before Morrow, which zigzags
+  const best = ['Lucas', 'Wood', 'Sandusky', 'Seneca', 'Hancock', 'Wyandot', 'Crawford'];
+  const stops = [...best, 'Morrow', 'Marion'].map((n, i) => `${i + 1} ${n}`);
+  assert.deepEqual(await app.stops(), stops);
+  const miles = async s => +(await app.text(s)).match(/(\d+) miles/)[1];
+  const all = await miles('#tripsum');
+  await app.see('#added', /^The stops add \d+ miles and about .* to driving straight there\.$/);
+  const added = await miles('#added');
+  await app.tap('#reroute');
+  assert.ok(Math.abs((await miles('#roadline')) + added - all) <= 1, 'the numbers add up');
+  await app.tap('#look');
+  await app.tap('#keep');
+  await app.tap('#ownok');
+  await app.see('#tripsaid', /^Saved\./);
+  assert.deepEqual(await app.stops(), stops);
+});
+it('back goes to the form as it was, and the same trip comes back without asking', async ({
+  phone,
+}) => {
+  const {app} = await start(phone);
+  await make(app);
+  const [stops, road] = [await app.stops(), await line(app)];
+  await app.tap('#goback');
+  await app.see('#trip h2', 'Custom trip');
+  assert.equal(await app.$('#totown').inputValue(), 'Cleveland');
+  await app.tap('#look');
+  await app.see('#trip h2', 'Columbus to Cleveland');
+  assert.deepEqual([await app.stops(), await line(app)], [stops, road]);
+  assert.equal((await asked(app)).length, 2);
+  await app.tap('#goback');
+  await app.$('#miles').fill('25');
+  await app.$('#miles').blur();
+  await app.tap('#look');
+  await until(
+    async () => (await app.stops()).length,
+    n => n > stops.length,
+  );
+  assert.equal((await asked(app)).length, 3, 'only the drive through the other stops');
+  await app.tap('#goback');
+  await app.tap('#goback');
+  await app.see('#trip h2', 'Trips');
+  await app.tap('#lastcustom');
+  await app.tap('#goback');
+  await app.see('#trip h2', 'Trips', 'where it was opened');
 });
 it('it is there after closing the app with no signal, until it is saved or another one is made', async ({
   phone,
@@ -240,8 +310,8 @@ it('it is there after closing the app with no signal, until it is saved or anoth
   app = await p.open();
   await app.see('#trip h2', 'Columbus to Cleveland');
   assert.deepEqual([await app.stops(), await line(app)], [stops, road]);
-  await app.tap('#others');
-  await app.see('#lastcustom', /^Columbus to Cleveland\s.*0 of 6 visited\s+Not saved yet\./s);
+  await app.tap('#goback');
+  await app.see('#lastcustom', /^Columbus to Cleveland\s.*0 of 6 visited\s+Not saved yet\s/s);
   await app.tap('#lastcustom');
   await app.tap('#keep');
   assert.match(await app.$('#ownname').inputValue(), /^Columbus to Cleveland, [A-Z][a-z]+ \d{4}$/);
@@ -251,7 +321,7 @@ it('it is there after closing the app with no signal, until it is saved or anoth
   assert.deepEqual([await app.stops(), await line(app)], [stops, road]);
   await app.see('#tripdone', '0 of 6 visited');
   assert.equal(await app.$('#reroute').count(), 0);
-  await app.tap('#others');
+  await app.tap('#goback');
   assert.equal(await app.$('#lastcustom').count(), 0, 'it has its own place now');
   await app.see('#mytrips', /To the lake\s+0 of 6 visited\s+Next stop: Franklin County, Columbus/);
   await app.close();
@@ -267,9 +337,7 @@ const isEmpty = async app => {
   assert.equal(await app.$('#miles').inputValue(), '10');
   assert.equal(await app.$('#unseen').isChecked(), false);
   await app.see('#lack', "Choose where you start and where you're going.");
-  assert.deepEqual(await marks(app), []);
-  assert.equal(await app.$('#tripline').count(), 0);
-  assert.equal((await app.rows()).length, 88);
+  assert.equal(await app.$('#wayfound').count(), 0);
 };
 it('a trip that is made says it is not saved yet, with Save in view, until it is', async ({
   phone,
@@ -295,7 +363,7 @@ it('Clear empties a custom trip and forgets it on the phone, with the trip that 
   let app = first;
   await plan(app);
   assert.equal(await app.$('#clear').getAttribute('aria-disabled'), 'true', 'nothing to clear yet');
-  await app.tap('#others');
+  await app.tap('#goback');
   await make(app);
   await app.tap('#reroute');
   await app.$('#miles').fill('25');
@@ -312,7 +380,7 @@ it('Clear empties a custom trip and forgets it on the phone, with the trip that 
   app = await p.open();
   await plan(app);
   await isEmpty(app);
-  await app.tap('#others');
+  await app.tap('#goback');
   assert.equal(await app.$('#lastcustom').count(), 0);
 });
 it('what was still being looked up when it was cleared does not fill it in again', async ({
@@ -340,10 +408,10 @@ it('what was still being looked up when it was cleared does not fill it in again
   await app.tap('#look');
   await app.see('#look', 'Looking for the road…');
   await app.tap('#clear');
+  await app.see('#look', 'Find courthouses');
   await go(app);
   await pause(200);
   await isEmpty(app);
-  await app.see('#look', 'Find courthouses');
 });
 it('after saving, the next custom trip starts empty', async ({phone}) => {
   const {app} = await start(phone);
@@ -351,7 +419,7 @@ it('after saving, the next custom trip starts empty', async ({phone}) => {
   await app.tap('#keep');
   await app.tap('#ownok');
   await app.see('#tripsaid', /^Saved\./);
-  await app.tap('#others');
+  await app.tap('#goback');
   await app.tap('#custom');
   await isEmpty(app);
   await until(() => onPhone(app, 'route'), EMPTY);
@@ -361,12 +429,13 @@ it('one that was never saved can be removed in the list too, and its route goes 
 }) => {
   const {app} = await start(phone);
   await make(app);
-  await app.tap('#others');
+  await app.tap('#goback');
+  await app.tap('#goback');
   const remove = () => app.$('button[aria-label="Remove Columbus to Cleveland"]').tap();
   await remove();
   await app.see('#ask h2', 'Remove Columbus to Cleveland?');
   await app.no();
-  await app.see('#lastcustom', /Not saved yet\./);
+  await app.see('#lastcustom', /Not saved yet/);
   await remove();
   await app.yes();
   await app.see('#tripsaid', 'Removed Columbus to Cleveland. Your visits are unchanged.');
@@ -376,13 +445,14 @@ it('one that was never saved can be removed in the list too, and its route goes 
   await app.tap('#custom');
   await isEmpty(app);
 });
-it('Change the route goes back to it with everything filled in, and nothing is asked again', async ({
+it('Change it goes back to the form with everything filled in, and nothing is asked again', async ({
   phone,
 }) => {
   const {p, app: first} = await start(phone);
   let app = first;
   await make(app);
   const n = (await asked(app)).length;
+  await app.see('#reroute', 'Change it');
   await app.tap('#reroute');
   await app.see('#trip h2', 'Custom trip');
   assert.equal(await app.$('#fromtown').inputValue(), 'Columbus');
@@ -400,22 +470,20 @@ it('Change the route goes back to it with everything filled in, and nothing is a
   await app.see('#wayfound', wide, 'and it is all still there');
   await pick(app, 'to', 'toledo');
   assert.equal(await app.$('#roadline').count(), 0, 'another end needs another road');
-  assert.equal(await app.$('#tripline').count(), 0);
-  await app.see('#look', 'Find courthouses');
 });
-it('Change the route starts from the trip that is open, also after another one was looked up', async ({
+it('Change it starts from the trip that is open, also after another one was looked up', async ({
   phone,
 }) => {
   const {app} = await start(phone);
   await make(app);
   await app.tap('#reroute');
   await pick(app, 'from', 'toledo');
-  await app.tap('#others');
+  await app.tap('#goback');
   await app.tap('#lastcustom');
   await app.see('#trip h2', 'Columbus to Cleveland');
   await app.tap('#reroute');
   await until(() => app.$('#fromtown').inputValue(), 'Columbus');
-  await app.see('#look', 'Find courthouses');
+  assert.equal(await app.$('#roadline').count(), 0);
 });
 it('when the visits cannot be read, a trip can still be made, but nobody knows which to leave out', async ({
   phone,
@@ -429,12 +497,16 @@ it('when the visits cannot be read, a trip can still be made, but nobody knows w
   });
   const app = await p.open(false);
   await app.see('#note', /./);
+  const why = await app.text('#note');
   await until(() => app.$('.co').count(), 88);
-  await find(app);
+  await fillIn(app);
+  await app.see('#note', why, 'it says so here too');
   assert.equal(await app.$('#unseen').isDisabled(), true);
-  await app.see('#wayfound', '6 courthouses within 10 miles of this road.');
-  await app.tap('#make');
+  await app.tap('#look');
   await app.see('#trip h2', 'Columbus to Cleveland');
+  assert.equal(await app.text('#tripdone'), '');
+  await app.tap('#reroute');
+  await app.see('#wayfound', '6 courthouses within 10 miles of this road.');
 });
 it('when the route service cannot be reached it says so, and trying again works', async ({
   phone,
@@ -461,24 +533,32 @@ it('when the route service cannot be reached it says so, and trying again works'
   await app.see('#roadwhy', /^The route service didn't find a road/);
   await pick(app, 'to', 'akron');
   assert.equal(await app.$('#roadwhy').isVisible(), false, 'it was about another place');
+  // the road comes, and the drive through the stops doesn't
+  await app.page.evaluate(() => {
+    self.roadGood = 1;
+    self.roadFails = 'offline';
+  });
+  await app.tap('#look');
+  await app.see('#roadwhy', /^Couldn't reach the route service/);
+  await app.see('#wayfound', /courthouses/);
+  await app.see('#trip h2', 'Custom trip');
+  const n = (await asked(app)).length;
   await fail('');
   await app.tap('#look');
-  await app.see('#wayfound', /courthouses/);
-  await fail('offline');
-  await app.tap('#make');
-  await app.see('#roadwhy', /^Couldn't reach the route service/);
-  await app.see('#trip h2', 'Custom trip');
-  await fail('');
-  await app.tap('#make');
   await app.see('#trip h2', 'Columbus to Akron');
+  assert.equal((await asked(app)).length, n + 1, 'only the drive');
 });
 it('an answer that comes after something else was chosen is not used, and the button says what is going on', async ({
   phone,
 }) => {
   const {app} = await start(phone);
-  await plan(app);
-  await pick(app, 'from', 'columbus');
-  await pick(app, 'to', 'cleveland');
+  const many = n => until(async () => (await asked(app)).length, n);
+  const nothing = async () => {
+    await go(app);
+    await pause(200);
+    await app.see('#trip h2', 'Custom trip');
+  };
+  await fillIn(app);
   await wait(app, true);
   await app.tap('#look');
   await app.see('#look', 'Looking for the road…');
@@ -487,33 +567,33 @@ it('an answer that comes after something else was chosen is not used, and the bu
   await pick(app, 'to', 'toledo');
   await app.see('#look', 'Find courthouses');
   assert.equal(await app.$('#look').isDisabled(), false, 'nobody is looking for this one');
-  await go(app);
-  await pause(200);
+  await nothing();
   assert.equal(await app.$('#roadline').count(), 0);
+  // another distance makes another trip, but the road is the same
   await app.tap('#look');
-  await until(async () => (await asked(app)).length, 2);
-  await go(app);
-  await app.see('#wayfound', /courthouses/);
-  // another distance makes another trip
-  await app.tap('#make');
-  await app.see('#make', 'Working out the drive…');
-  await until(async () => (await asked(app)).length, 3);
+  await many(2);
+  await app.$('#slide').fill('15');
+  await app.see('#look', 'Find courthouses');
+  await nothing();
+  await app.see('#wayfound', /within 15 miles/);
+  await pause(1200);
+  await many(2);
+  // so now only the drive is asked for
+  await app.tap('#look');
+  await app.see('#look', 'Working out the drive…');
+  await many(3);
   await app.$('#slide').fill('20');
-  await app.see('#make', 'Make this trip');
-  await go(app);
-  await pause(200);
-  await app.see('#trip h2', 'Custom trip');
+  await app.see('#look', 'Find courthouses');
+  await nothing();
   // and so does going somewhere else, also when you come back
-  await app.tap('#make');
-  await until(async () => (await asked(app)).length, 4);
-  await app.tap('#others');
+  await app.tap('#look');
+  await many(4);
+  await app.tap('#goback');
   await app.tap('#custom');
-  await app.see('#make', 'Make this trip');
-  await go(app);
-  await pause(200);
-  await app.see('#trip h2', 'Custom trip');
-  await app.tap('#make');
-  await until(async () => (await asked(app)).length, 5);
+  await app.see('#look', 'Find courthouses');
+  await nothing();
+  await app.tap('#look');
+  await many(5);
   await app.tap('#tripoff');
   await go(app);
   await pause(200);
@@ -528,6 +608,7 @@ it('closing it stops waiting for a tap, so the next one is for near me', async (
   await plan(app);
   await app.tap('#fromspot');
   await app.see('#note', /^Tap the map where you start\./);
+  assert.equal(await app.$('#map').isVisible(), true);
   await app.tap('#tripoff');
   await app.see('#note', /^Tap a county/);
   await app.tap('#nearon');
@@ -568,9 +649,7 @@ it('a road that comes after it is closed leaves the map alone, and is there next
   phone,
 }) => {
   const {app} = await start(phone);
-  await plan(app);
-  await pick(app, 'from', 'columbus');
-  await pick(app, 'to', 'cleveland');
+  await fillIn(app);
   await wait(app, true);
   await app.tap('#look');
   await until(async () => (await asked(app)).length, 1);
@@ -580,12 +659,13 @@ it('a road that comes after it is closed leaves the map alone, and is there next
   const view = () => app.$('#map > g').getAttribute('transform');
   const was = await view();
   await go(app);
-  await pause(300);
+  await pause(1300);
   assert.equal(await view(), was);
+  assert.equal((await asked(app)).length, 1, 'nobody needs the drive');
   await plan(app);
   await app.see('#wayfound', /^6 courthouses/);
 });
-it('the keyboard keeps its place, and what was found is read out', async ({phone}) => {
+it('the keyboard keeps its place, and what is going on is read out', async ({phone}) => {
   const {app} = await start(phone);
   await plan(app);
   const says = () => app.$('#go-on[role=status]').innerText();
@@ -599,14 +679,37 @@ it('the keyboard keeps its place, and what was found is read out', async ({phone
   assert.equal(await focus(app), 'look');
   await go(app);
   await app.see('#wayfound', /^6 courthouses/);
-  assert.match(await says(), /without stopping\.\s+6 courthouses/);
-  assert.equal(await focus(app), 'make');
-  await app.page.keyboard.press('Enter');
+  assert.match(await says(), /straight there\.\s+6 courthouses/);
+  await app.see('#look', 'Working out the drive…');
   await until(async () => (await asked(app)).length, 2);
-  assert.equal(await focus(app), 'make');
+  assert.equal(await focus(app), 'look');
   await go(app);
-  await app.see('#tripsum', /stops/);
+  await found(app);
   assert.equal(await focus(app), 'trip');
+});
+it('the form shows the map only while a spot is picked on it', async ({phone}) => {
+  const {app} = await start(phone);
+  await plan(app);
+  await pick(app, 'from', 'columbus');
+  assert.equal(await app.$('#map').count(), 0);
+  await app.page.evaluate(() => scrollTo(0, 1e6));
+  await app.tap('#tospot');
+  await until(() => app.page.evaluate(() => scrollY), 0, 'up to the map');
+  await app.see('#note', "Tap the map where you're going. Cancel");
+  assert.equal(await app.$('#map').isVisible(), true);
+  assert.equal(await app.$('#map > g').getAttribute('transform'), 'translate(0 0) scale(1)');
+  assert.deepEqual(await marks(app), ['A'], 'where the other end is');
+  await app.tap('#nopick');
+  assert.equal(await app.$('#map').count(), 0);
+  assert.equal(await app.text('#note'), '');
+  assert.equal(await app.$('#fromtown').inputValue(), 'Columbus');
+  // with both ends known it is still all of Ohio to pick from
+  await pick(app, 'to', 'delaware');
+  await app.tap('#fromspot');
+  assert.equal(await app.$('#map > g').getAttribute('transform'), 'translate(0 0) scale(1)');
+  await app.tap('#fromspot');
+  assert.equal(await app.$('#map').count(), 0, 'the same button puts it away');
+  assert.equal(await app.page.evaluate(() => scrollY), 0);
 });
 it('the ends can be where you are, or a tap on the map', async ({phone}) => {
   const {app} = await start(phone, here);
@@ -623,9 +726,11 @@ it('the ends can be where you are, or a tap on the map', async ({phone}) => {
   await app.page.touchscreen.tap(x + width / 2, y + height / 2);
   await until(() => app.$('#totown').inputValue(), /^Near /);
   assert.equal(await app.$('#card').isVisible(), false);
-  assert.deepEqual(await marks(app), ['A', 'B']);
+  assert.equal(await app.$('#map').count(), 0, 'back to the form');
   await app.tap('#look');
-  await app.see('#wayfound', /courthouses/);
+  await found(app);
+  assert.deepEqual(await marks(app), ['A', 'B']);
+  await app.tap('#reroute');
   await app.tap('#tome');
   await app.see('#lack', 'Those two places are the same. Choose another one.');
   assert.equal(await app.$('#look').isDisabled(), true);
@@ -645,8 +750,6 @@ it('a tap near a city outside Ohio is named after that city', async ({phone}) =>
   await until(() => app.$('#totown').inputValue(), 'Near Wheeling, WV');
   await pick(app, 'from', 'columbus');
   await app.tap('#look');
-  await app.see('#wayfound', /courthouses/);
-  await app.tap('#make');
   await app.see('#trip h2', 'Columbus to Wheeling, WV');
   await app.see('#tripback', /^Then on to where you're going: /);
 });
@@ -706,9 +809,7 @@ it('a backup never says where you start: only the closest town, and nothing of t
   const closest = near.replace('Near ', '');
   await pick(app, 'to', 'cleveland');
   await app.tap('#look');
-  await app.see('#wayfound', /courthouses/);
-  await app.tap('#make');
-  await app.see('#tripsum', /stops/);
+  await found(app);
   await app.tap('#keep');
   await app.tap('#ownok');
   await app.see('#tripsaid', /^Saved\./);
@@ -756,7 +857,7 @@ it('it fits a small phone, in dark mode too, with the longest names, and everyth
             '#trip button, #trip label:has(input), #trip input:not([type=checkbox])',
           ),
         ]
-          .filter(b => b.getBoundingClientRect().height < 43.5)
+          .filter(b => b.checkVisibility() && b.getBoundingClientRect().height < 43.5)
           .map(b => b.id || b.textContent),
       );
     await app.tap('#plan');
@@ -766,13 +867,16 @@ it('it fits a small phone, in dark mode too, with the longest names, and everyth
     await pick(app, 'from', 'washington court');
     await pick(app, 'to', 'oakwood (near cl');
     await app.tap('#look');
-    await app.see('#wayfound', /courthouses/);
-    assert.deepEqual([await wide(), await small()], [0, []]);
-    await app.tap('#make');
     await app.see('#trip h2', 'Washington Court House to Oakwood (near Cleveland)');
     assert.deepEqual([await wide(), await small()], [0, []]);
     await app.tap('#keep');
     assert.equal((await app.$('#ownname').inputValue()).length, 40);
+    await app.tap('#ownno');
+    await app.tap('#reroute');
+    await app.see('#wayfound', /courthouses/);
+    assert.deepEqual([await wide(), await small()], [0, []]);
+    await app.tap('#goback');
+    assert.deepEqual([await wide(), await small()], [0, []]);
     await app.close();
   }
 });

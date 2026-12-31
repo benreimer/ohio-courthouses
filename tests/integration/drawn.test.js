@@ -176,7 +176,9 @@ it('on a trip, a name makes no room for a number of friends that is not there', 
     });
   await app.trip('Central Ohio');
   const withFriends = await name();
+  await app.tap('#tripoff');
   await app.$('#whose').selectOption({label: 'Only mine'});
+  await app.trip('Central Ohio');
   assert.equal(await app.color('39007'), 'co far');
   assert.equal(withFriends, await name());
   await app.tap('#tripoff');
@@ -192,7 +194,8 @@ it('the ends of a custom trip are marked with a dark letter on yellow, beside th
   await app.tap('#custom');
   await app.$('#fromtown').fill('columbus');
   await app.tap('#fromtownhits li >> nth=0');
-  await app.page.evaluate(() => scrollTo(0, 0));
+  await app.tap('#tospot');
+  await until(() => app.page.evaluate(() => scrollY), 0);
   const seen = (await app.drawn(await app.$('#ends rect').boundingBox())).flat();
   const share = color => seen.filter(p => like(p, color, 30)).length / seen.length;
   const [yellow, letter] = [share(hex('#ffd76a')), share(NUMBER)];

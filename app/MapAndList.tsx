@@ -1,0 +1,45 @@
+// The map and the list of counties, for the main screen and an open trip alike. The search that
+// goes with what is showing decides what is on them.
+import {OhioMap} from './OhioMap.tsx';
+import {List, type ListProps} from './List.tsx';
+import {Safe} from './Safe.tsx';
+import {mapActions, openFromList} from './screenActions.ts';
+import {EVERYWHERE} from './search.ts';
+import {usePlaces, useSearch, useShared} from './useShared.ts';
+
+export function MapPart() {
+  const counties = useShared('counties');
+  const places = usePlaces();
+  const search = useSearch(places);
+  const open = useShared('open');
+  const picking = useShared('picking');
+  const fit = useShared('fit');
+  return (
+    <div className={picking ? 'map picking' : 'map'}>
+      <Safe part="The map">
+        {counties.length > 0 ? (
+          <OhioMap
+            {...{counties, places, open, fit}}
+            picking={!!picking}
+            search={picking === 'near' ? EVERYWHERE : search}
+            actions={mapActions}
+          />
+        ) : (
+          <svg id="map" />
+        )}
+      </Safe>
+    </div>
+  );
+}
+export function ListPart(look: Pick<ListProps, 'look' | 'onLook'>) {
+  const places = usePlaces();
+  const search = useSearch(places);
+  const ready = useShared('ready');
+  return (
+    <div id="list">
+      <Safe part="The list">
+        <List {...look} {...{places, search, ready}} onOpen={openFromList} />
+      </Safe>
+    </div>
+  );
+}

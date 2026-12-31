@@ -1,6 +1,7 @@
-// Making a custom trip: where it starts and ends, how far off the road is fine, and the
-// courthouses that are on the way. The map and the list show them as it changes.
-// Only the two buttons at the end ask the route service, so nothing is sent before that.
+// The form for a custom trip: where it starts and ends, and how far off the road a courthouse may
+// be. Find courthouses goes straight to the trip. Once the road is known, the form says how many
+// there are along it as the distance changes.
+// Only that button asks the route service, so nothing is sent before it is tapped.
 import {useState} from 'react';
 import {RoadCredit} from './Credits.tsx';
 import {HowFar} from './HowFar.tsx';
@@ -11,15 +12,14 @@ import {
   isFirstRoute,
   onTheWay,
   samePlace,
+  sameRoute,
   spotEnd,
-  stillAsked,
   townEnd,
 } from './routes.ts';
 import {
   endName,
   foundOnRoute,
   LOOKING,
-  makeHint,
   MAKING_TRIP,
   missing,
   noRoad,
@@ -46,8 +46,8 @@ export function CustomTrip({route, places, towns, picking, ready, actions}: Rout
   // says anything about what the route has been changed into since
   const [asked, setAsked] = useState<Route | null>(null);
   const [failed, setFailed] = useState<{why: NoRoad; at: Route} | null>(null);
-  const busy = !!asked && stillAsked(asked, route);
-  const why = failed && stillAsked(failed.at, route) && failed.why;
+  const busy = !!asked && sameRoute(asked, route);
+  const why = failed && sameRoute(failed.at, route) && failed.why;
   const lack = missing(route);
   const n = onTheWay(route, places).length;
   const off = busy || !!lack || (!!road && !n);
@@ -64,19 +64,13 @@ export function CustomTrip({route, places, towns, picking, ready, actions}: Rout
     if (off) return;
     setAsked(route);
     setFailed(null);
-    const answer = await (road ? actions.make() : actions.look());
+    const answer = await actions.find();
     setAsked(now => (now === route ? null : now)); // or else another one has been asked about
     if (answer) setFailed({why: answer, at: route});
   }
   const ends = {towns, picking, actions};
   return (
-    <div id="trip" role="group" aria-label="Custom trip" tabIndex={-1}>
-      <header>
-        <h2>Custom trip</h2>
-        <button id="tripoff" onClick={actions.close}>
-          Close
-        </button>
-      </header>
+    <div className="panel">
       <div id="route">
         <EndPick key={`A${round}`} {...ends} side="from" mark="A" label="From" end={route.from} />
         <EndPick key={`B${round}`} {...ends} side="to" mark="B" label="To" end={route.to} />
@@ -105,24 +99,17 @@ export function CustomTrip({route, places, towns, picking, ready, actions}: Rout
         </div>
         {/* not disabled, because then a keyboard would lose its place while it waits */}
         <div className="go-on">
-          <button id={road ? 'make' : 'look'} aria-disabled={off} onClick={go}>
-            {road ? (busy ? MAKING_TRIP : 'Make this trip') : busy ? LOOKING : 'Find courthouses'}
+          <button id="look" aria-disabled={off} onClick={go}>
+            {!busy ? 'Find courthouses' : road ? MAKING_TRIP : LOOKING}
           </button>
           <button id="clear" aria-disabled={empty} onClick={clear}>
             Clear
           </button>
         </div>
-        {road && n > 0 && <p className="small">{makeHint(n)}</p>}
         <p className="small">
           {SENT} <RoadCredit />
         </p>
       </div>
-      <footer>
-        <span />
-        <button id="others" onClick={actions.choose}>
-          Other trips
-        </button>
-      </footer>
     </div>
   );
 }

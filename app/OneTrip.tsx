@@ -1,0 +1,112 @@
+// The trip that is open: how far it has got, what it takes, which stop is next and where it starts.
+// The map above it and the list below it show the stops themselves.
+import {RoadCredit, TripCredit} from './Credits.tsx';
+import {KeepTrip, type KeepTripProps} from './SavedTrips.tsx';
+import {directionsLink} from './directions.ts';
+import {useLocate} from './useLocate.ts';
+import {progress} from './savedTripsView.ts';
+import {closestStop, sameTrip} from './trips.ts';
+import {
+  aboutLines,
+  addedLine,
+  daysLine,
+  doneLine,
+  DRIVING,
+  nextLine,
+  nextOf,
+  noStart,
+  stopsOn,
+  tripLine,
+} from './tripView.ts';
+import type {TripActions} from './actions.ts';
+import type {Place} from './places.ts';
+import type {County, MapsApp, OpenTrip, Road} from './types.ts';
+export type OneTripProps = Omit<KeepTripProps, 'done'> & {
+  from: OpenTrip['from'];
+  road: Road | null; // straight there, if the trip was just made from it
+  places: Place[];
+  counties: readonly County[];
+  mapsApp: MapsApp;
+  actions: Pick<TripActions, 'openNow' | 'startAt' | 'see'>;
+};
+
+export function OneTrip({trip, own, from, road, places, counties, mapsApp, ...rest}: OneTripProps) {
+  const {ready, actions} = rest;
+  const {finding, why, locate} = useLocate<OpenTrip | null>({
+    chosen: {id: trip.id, from},
+    now: actions.openNow,
+    same: sameTrip,
+    found: spot => actions.startAt(closestStop(trip, counties, spot)),
+  });
+  const stops = stopsOn(trip, places, from);
+  const next = nextOf(stops);
+  const line = nextLine(stops, trip.way);
+  const building = counties.find(c => c.fips === next?.id)?.main;
+  const days = daysLine(trip);
+  const added = addedLine(trip, road);
+  const done = own ? progress(stops, own) : doneLine(stops);
+  return (
+    <div className="panel">
+      <KeepTrip {...rest} {...{trip, own, done}}>
+        <p id="tripsum">{tripLine(trip)}</p>
+        {days && <p id="tripdays">{days}</p>}
+        {added && <p id="added">{added}</p>}
+        <p id="tripdone">{ready && done}</p>
+      </KeepTrip>
+      {ready && (
+        <div id="next">
+          {next && line && building ? (
+            <>
+              <button id="nextopen" onClick={() => actions.see(next.id)}>
+                <small>{line.title}</small>
+                <b>{line.name}</b>
+                <span>{line.drive}</span>
+              </button>
+              <a
+                className="go"
+                href={directionsLink(mapsApp, building)}
+                target="_blank"
+                rel="noopener"
+              >
+                Directions
+              </a>
+            </>
+          ) : (
+            <p>You've visited every stop on this trip.</p>
+          )}
+        </div>
+      )}
+      {!trip.way && (
+        <div className="start">
+          <label htmlFor="startat">Start at</label>
+          <select id="startat" value={from} onChange={e => actions.startAt(e.target.value)}>
+            {places
+              .filter(p => stops.some(s => s.id === p.id))
+              .map(p => (
+                <option key={p.id} value={p.id}>
+                  {p.county}, {p.seat}
+                </option>
+              ))}
+          </select>
+          <button id="closest" disabled={finding} onClick={() => locate()}>
+            {finding ? 'Finding you…' : 'Closest to me'}
+          </button>
+        </div>
+      )}
+      <p id="triphint" role="status" hidden={!why}>
+        {why && noStart(why)}
+      </p>
+      <p className="small">
+        {DRIVING} {trip.way ? <RoadCredit /> : <TripCredit />}
+      </p>
+      <details id="about">
+        <summary>About this trip</summary>
+        <ul>
+          {aboutLines(trip).map(a => (
+            <li key={a}>{a}</li>
+          ))}
+        </ul>
+      </details>
+    </div>
+  );
+}

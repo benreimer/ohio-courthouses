@@ -1,13 +1,13 @@
 // Saved trips: keeping one under a name, finding it again, what has been visited
 // since, renaming and removing it.
 import assert from 'node:assert/strict';
-import {it, loseSignal, site, until} from './phone.js';
+import {it, loseSignal, site, tempFile, until} from './phone.js';
 const focus = app => app.page.evaluate(() => document.activeElement.id);
 const tidy = t => t.replace(/\s+/g, ' ').trim();
 const month = new Date().toLocaleDateString('en-US', {month: 'long', year: 'numeric'});
 const list = async app => {
   await app.tap('#plan');
-  await app.see('#trip h2', 'Plan a trip');
+  await app.see('#trip h2', 'Trips');
   return (await app.$('#mytrips li > button').allInnerTexts()).map(tidy);
 };
 const reopen = (app, name) => app.$('#mytrips li > button').filter({hasText: name}).tap();
@@ -56,7 +56,7 @@ it('an open trip can be saved under a name, and is found again under Your trips'
   assert.equal(await app.$('#ownname').inputValue(), 'Spring loop', 'typing takes its place');
   await app.tap('#ownok');
   await app.see('#trip h2', 'Spring loop');
-  await app.see('#tripsaid', 'Saved. You can find it under Your trips, in Plan a trip.');
+  await app.see('#tripsaid', 'Saved. You can find it under Your trips.');
   await app.see('#tripdone', '1 of 14 visited, none since you saved it');
   assert.equal(await app.$('#keep').count(), 0, 'it is saved');
   assert.deepEqual(await app.stops(), stops, 'the same drive');
@@ -78,11 +78,11 @@ it('an open trip can be saved under a name, and is found again under Your trips'
   assert.equal(await app.$('#stops circle').count(), 14);
   assert.equal(await app.$('#tripsaid').isVisible(), false, 'said once');
 });
-it('with nothing saved, Plan a trip has no list of your own', async ({phone}) => {
+it('with nothing saved, the trips start with Plan a trip', async ({phone}) => {
   const app = await (await phone()).open();
   assert.deepEqual(await list(app), []);
   assert.equal(await app.$('#mytrips').count(), 0);
-  assert.deepEqual(await app.$('#trip h3').allInnerTexts(), ['Pre-built trips']);
+  assert.deepEqual(await app.$('#trip h3').allInnerTexts(), ['Plan a trip']);
   assert.doesNotMatch(await app.text('#trip'), /Your trips|backups/);
 });
 it('several trips can be saved, and changing one leaves the others alone', async ({phone}) => {
@@ -90,7 +90,7 @@ it('several trips can be saved, and changing one leaves the others alone', async
   let app = await p.open();
   await app.trip('Central Ohio');
   await save(app, 'Spring loop');
-  await app.tap('#others');
+  await app.tap('#goback');
   await app.$('#trips button').filter({hasText: 'Central Ohio'}).tap();
   await app.see('#trip h2', 'Central Ohio');
   await save(app, 'Fall loop');
@@ -105,7 +105,7 @@ it('several trips can be saved, and changing one leaves the others alone', async
   await app.close();
   app = await p.open();
   await app.see('#trip h2', 'Fall loop');
-  await app.tap('#others');
+  await app.tap('#goback');
   assert.deepEqual(
     await app.$('#mytrips b').allInnerTexts(),
     ['Fall loop', 'Spring loop'],
@@ -135,7 +135,7 @@ it('a saved trip is there after closing the app, with no signal', async ({phone}
   assert.equal((await list(app)).length, 1);
   await reopen(app, 'Hill country');
   assert.match((await app.stops())[0], /^1 Gallia/);
-  await app.tap('#others');
+  await app.tap('#goback');
   await app.$('#trips button').filter({hasText: 'Central Ohio'}).tap();
   await app.see('#trip h2', 'Central Ohio');
   await save(app, 'With no signal');
@@ -178,6 +178,25 @@ it('if the phone is full, the app says so and does not show the trip as saved', 
   await app.tap('#ownok');
   await app.see('#trip h2', 'Spring loop', 'and it can be tried again');
 });
+it('the trip screens say what cannot wait, and leave out what can', async ({phone}) => {
+  const app = await (await phone()).open();
+  const visits = ['39001', '39003', '39005', '39007', '39009', '39011'].map(fips => ({
+    fips,
+    visitedOn: '2026-01-05',
+  }));
+  await app.give('#old', tempFile('visited.json', {visits}));
+  await app.see('#told', /added/);
+  await app.tap('#menuoff');
+  await app.see('#note', /aren't backed up/);
+  await app.trip('Central Ohio');
+  await save(app, 'Spring loop');
+  assert.equal(await app.text('#note'), '');
+  await fill(app);
+  await app.$('#startat').selectOption('39141');
+  await app.see('#note', "That didn't save: the phone is out of storage.");
+  const [note, map] = [await app.$('#note').boundingBox(), await app.$('#map').boundingBox()];
+  assert.ok(note.y + note.height <= map.y, 'above the map');
+});
 it('removing a saved trip asks first, and leaves visits alone', async ({phone}) => {
   const app = await (await phone()).open();
   await app.mark('39049', 'Clock tower');
@@ -194,24 +213,23 @@ it('removing a saved trip asks first, and leaves visits alone', async ({phone}) 
   await app.see('#trip h2', 'Spring loop');
   await app.tap('#untrip');
   await app.yes();
-  await app.see('#trip h2', 'Plan a trip');
+  await app.see('#trip h2', 'Trips');
   await app.see('#tripsaid', 'Removed Spring loop. Your visits are unchanged.');
   assert.equal(await focus(app), 'trip');
   assert.equal(await app.$('#mytrips').count(), 0);
   assert.deepEqual(await kept(app), []);
-  await app.count(1);
   assert.equal((await app.visit('39049')).notes, 'Clock tower');
   await app.$('#trips button').first().tap();
   await app.see('#trip h2', 'All of Ohio');
-  await app.tap('#others');
-  await app.see('#trip h2', 'Plan a trip');
+  await app.tap('#goback');
+  await app.see('#trip h2', 'Trips');
   assert.equal(await app.$('#tripsaid').isVisible(), false, 'said once');
 });
 it('a saved trip can be renamed, but not to a name that is taken', async ({phone}) => {
   const app = await (await phone()).open();
   await app.trip('Central Ohio');
   await save(app, 'Spring loop');
-  await app.tap('#others');
+  await app.tap('#goback');
   await app.$('#trips button').filter({hasText: 'Northwest'}).tap();
   await save(app, 'Fall loop');
   await app.tap('#retitle');
@@ -238,10 +256,10 @@ it('a saved trip can be renamed right in the list', async ({phone}) => {
   const app = await (await phone()).open();
   await app.trip('Central Ohio');
   await save(app, 'Spring loop');
-  await app.tap('#others');
+  await app.tap('#goback');
   await app.$('#trips button').filter({hasText: 'Northwest'}).tap();
   await save(app, 'Fall loop');
-  await app.tap('#others');
+  await app.tap('#goback');
   const rename = name => app.$(`#mytrips button[aria-label="Rename ${name}"]`);
   const named = () => app.$('#mytrips li > button b').allInnerTexts();
   assert.deepEqual(await named(), ['Fall loop', 'Spring loop']);
@@ -263,17 +281,17 @@ it('a saved trip can be renamed right in the list', async ({phone}) => {
   await app.tap('#ownno');
   assert.equal(await at(), 'Rename Fall loop');
   assert.deepEqual((await kept(app)).map(t => t.name).sort(), ['Fall loop', 'Summer loop']);
-  await app.see('#trip h2', 'Plan a trip', 'and it never left the list');
+  await app.see('#trip h2', 'Trips', 'and it never left the list');
 });
 it('a saved trip can be removed right in the list, after a question', async ({phone}) => {
   const app = await (await phone()).open();
   await app.mark('39049');
   await app.trip('Central Ohio');
   await save(app, 'Spring loop');
-  await app.tap('#others');
+  await app.tap('#goback');
   await app.$('#trips button').filter({hasText: 'Northwest'}).tap();
   await save(app, 'Fall loop');
-  await app.tap('#others');
+  await app.tap('#goback');
   const remove = () => app.$('#mytrips button[aria-label="Remove Spring loop"]').tap();
   await remove();
   await app.see('#ask h2', 'Remove Spring loop?');
@@ -289,11 +307,24 @@ it('a saved trip can be removed right in the list, after a question', async ({ph
     (await kept(app)).map(t => t.name),
     ['Fall loop'],
   );
+  await app.tap('#tripoff');
   await app.count(1);
 });
-it('Save, Rename and Remove are right under the name of a trip, without scrolling', async ({
-  phone,
-}) => {
+it('your own trips come first, and the ones to plan are below', async ({phone}) => {
+  const app = await (await phone()).open();
+  await app.trip('Central Ohio');
+  await save(app, 'Spring loop');
+  await app.tap('#goback');
+  assert.deepEqual(await app.$('#trip h3').allInnerTexts(), ['Your trips', 'Plan a trip']);
+  const tops = [];
+  for (const s of ['#mytrips', '#custom', '#trips']) tops.push((await app.$(s).boundingBox()).y);
+  assert.deepEqual(
+    tops,
+    [...tops].sort((a, b) => a - b),
+  );
+  assert.ok(tops[0] < 200, `yours start at ${tops[0]}`);
+});
+it('Save, Rename and Remove are right under the map, without scrolling', async ({phone}) => {
   const app = await (await phone({viewport: {width: 402, height: 874}})).open();
   const inView = async (...all) => {
     await until(() => app.page.evaluate(() => scrollY), 0, 'the map is in view');
@@ -321,7 +352,7 @@ it('a name that is taken is not used twice when saving either, and the next one 
   await app.tap('#keep');
   await app.tap('#ownok');
   await app.see('#trip h2', `Central Ohio, ${month}`);
-  await app.tap('#others');
+  await app.tap('#goback');
   await central();
   await app.see('#trip h2', 'Central Ohio');
   await app.tap('#keep');
@@ -370,7 +401,7 @@ it('a damaged saved trip is skipped, and the rest are there', async ({phone}) =>
   await app.close();
   app = await p.open();
   await app.see('#trip h2', 'Spring loop');
-  await app.tap('#others');
+  await app.tap('#goback');
   assert.deepEqual(await app.$('#mytrips b').allInnerTexts(), ['Spring loop']);
 });
 it('a backup brings saved trips to a new phone, with their names and starting stops', async ({
@@ -410,7 +441,7 @@ it('a backup brings saved trips to a new phone, with their names and starting st
   await next.give('#old', file);
   await next.see('#told', '1 visit already here. 1 saved trip already here.');
   await next.tap('#menuoff');
-  await next.see('#trip h2', 'Fall loop');
+  assert.match((await list(next))[0], /^Fall loop /);
   assert.equal((await kept(next)).length, 1);
 });
 it('with a saved trip and no visits yet, there is something to back up', async ({phone}) => {
@@ -426,6 +457,8 @@ it('with a saved trip and no visits yet, there is something to back up', async (
   const file = await app.backup();
   await app.see('#kept', /Nothing has changed since\.$/);
   await app.tap('#menuoff');
+  await list(app);
+  await reopen(app, 'Spring loop');
   await app.tap('#retitle');
   await app.$('#ownname').fill('Fall loop');
   await app.tap('#ownok');
@@ -482,7 +515,7 @@ it('the Menu says where saved trips are, and they open even if the pre-built one
   const p = await phone({serviceWorkers: 'block'});
   let app = await p.open();
   await app.tap('#menuon');
-  await app.see('#trips-in', /Trips you save are here too\./);
+  await app.see('#trips-in', /^Trips\s+Your saved trips, and new ones: /);
   await app.trip('Central Ohio');
   await save(app, 'Spring loop');
   await app.tap('#tripoff');
@@ -520,7 +553,7 @@ it('it fits a small phone, in dark mode too, with a long name, and everything to
                 '#trip button, #trip select, #trip summary, #trip input, #trip a.go',
               ),
             ]
-              .filter(b => b.getBoundingClientRect().height < 43.5)
+              .filter(b => b.checkVisibility() && b.getBoundingClientRect().height < 43.5)
               .map(b => b.id || b.textContent),
           ),
           [],
@@ -549,7 +582,7 @@ it('it fits a small phone, in dark mode too, with a long name, and everything to
       await app.tap('#ownok');
       await app.see('#trip h2', name);
       await fits('saved');
-      await app.tap('#others');
+      await app.tap('#goback');
       await fits('the list');
       assert.equal(await app.$('#mytrips li > button').count(), 1);
     }

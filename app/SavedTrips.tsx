@@ -1,13 +1,13 @@
-// Saved trips: the list of them, the buttons that rename or remove one, and the one that saves the
+// Your trips: the list of them, the buttons that rename or remove one, and the one that saves the
 // trip that is open.
-import {useState} from 'react';
+import {useState, type ReactNode} from 'react';
 import {Ask} from './Ask.tsx';
 import {NameForm} from './NameForm.tsx';
 import {askRemoveTrip} from './askView.ts';
 import type {TripId} from './ids.ts';
 import {named} from './names.ts';
 import {CUSTOM} from './routes.ts';
-import {NOT_SAVED_YET} from './routeView.ts';
+import {NOT_KEPT, NOT_SAVED_YET} from './routeView.ts';
 import {
   IN_BACKUPS,
   nameTaken,
@@ -18,10 +18,10 @@ import {
   TRIP_SAVED,
   upNext,
 } from './savedTripsView.ts';
-import {stopsOn} from './tripView.ts';
+import {doneLine, stopsOn, tripLine} from './tripView.ts';
 import type {TripActions} from './actions.ts';
 import type {Place} from './places.ts';
-import type {SavedTrip, State, Trip} from './types.ts';
+import type {OneWay, SavedTrip, State, Trip} from './types.ts';
 
 /* ---------- one of them ---------- */
 type RemoveProps = {
@@ -113,18 +113,21 @@ function OwnTrip({trip, done, others, isOpen, naming, onNaming, say, actions}: O
 /* ---------- the list ---------- */
 export type YourTripsProps = {
   savedTrips: State['savedTrips'];
+  custom: OneWay | null; // the last custom one, until it is saved
   places: readonly Place[];
   ready: boolean;
   say: (text: string) => void;
-  actions: Pick<TripActions, 'open' | 'rename' | 'remove'>;
+  actions: Pick<TripActions, 'open' | 'rename' | 'remove' | 'forget'>;
 };
-export function YourTrips({savedTrips, places, ready, say, actions}: YourTripsProps) {
+export function YourTrips({savedTrips, custom, places, ready, say, actions}: YourTripsProps) {
   const [naming, setNaming] = useState<TripId | null>(null); // one at a time
   const all = newestFirst(savedTrips);
+  if (!custom && !all.length) return null;
   return (
     <section aria-labelledby="yours">
       <h3 id="yours">Your trips</h3>
       <ul id="mytrips" className="trips">
+        {custom && <Unsaved trip={custom} {...{places, ready, say, actions}} />}
         {all.map(t => {
           const stops = stopsOn(t, places);
           return (
@@ -150,10 +153,37 @@ export function YourTrips({savedTrips, places, ready, say, actions}: YourTripsPr
           );
         })}
       </ul>
-      <p id="tripsmall" className="small">
-        {IN_BACKUPS}
-      </p>
+      {all.length > 0 && (
+        <p id="tripsmall" className="small">
+          {IN_BACKUPS}
+        </p>
+      )}
     </section>
+  );
+}
+type UnsavedProps = Pick<YourTripsProps, 'places' | 'ready' | 'say' | 'actions'> & {trip: OneWay};
+function Unsaved({trip, places, ready, say, actions}: UnsavedProps) {
+  const done = doneLine(stopsOn(trip, places));
+  return (
+    <li className="own">
+      <button id="lastcustom" onClick={() => actions.open(trip.id)}>
+        <b>{trip.name}</b>
+        <span>{tripLine(trip)}</span>
+        {ready && <span>{done}</span>}
+        <em className="unsaved">{NOT_SAVED_YET}</em>
+        <span>{NOT_KEPT}</span>
+      </button>
+      <div className="owned">
+        <RemoveTrip
+          name={trip.name}
+          done={done}
+          onRemove={() => {
+            actions.forget();
+            say(removedTrip(trip.name));
+          }}
+        />
+      </div>
+    </li>
   );
 }
 
@@ -167,10 +197,21 @@ export type KeepTripProps = {
   say: (text: string) => void;
   actions: Pick<TripActions, 'save' | 'rename' | 'remove' | 'route'>;
 };
-export function KeepTrip({trip, own, done, savedTrips, ready, say, actions}: KeepTripProps) {
+// children: what the trip takes, between the word that it isn't saved and the buttons
+export function KeepTrip({
+  trip,
+  own,
+  done,
+  savedTrips,
+  ready,
+  say,
+  actions,
+  children,
+}: KeepTripProps & {children: ReactNode}) {
   const [naming, setNaming] = useState(false);
   const [back, setBack] = useState(false); // to the button that opened the form
   const others = [...savedTrips.values()];
+  const custom = trip.id === CUSTOM;
   async function save(n: string): Promise<string> {
     const other = named(others, n);
     if (other) return nameTaken(other.name);
@@ -180,50 +221,54 @@ export function KeepTrip({trip, own, done, savedTrips, ready, say, actions}: Kee
     setNaming(false);
     return '';
   }
-  if (own)
-    return (
-      <OwnTrip trip={own} isOpen onNaming={setNaming} {...{done, others, naming, say, actions}} />
-    );
-  if (naming)
-    return (
-      <NameForm
-        id="own"
-        ask="Name this trip"
-        hint={IN_BACKUPS}
-        go="Save"
-        placeholder="Trip name"
-        first={suggestName(trip, others)}
-        replace
-        onName={save}
-        onCancel={() => {
-          setBack(true);
-          setNaming(false);
-        }}
-      />
-    );
-  const custom = trip.id === CUSTOM;
   return (
     <>
-      {custom && <p id="unsaved">{NOT_SAVED_YET}</p>}
-      <div className="owned">
-        <button
-          id="keep"
-          className={custom ? 'main' : undefined}
-          autoFocus={back}
-          disabled={!ready}
-          onClick={() => {
-            say('');
-            setNaming(true);
-          }}
-        >
-          Save this trip
-        </button>
+      <div>
         {custom && (
-          <button id="reroute" onClick={() => actions.route(trip.way)}>
-            Change the route
-          </button>
+          <p id="unsaved" className="unsaved">
+            {NOT_SAVED_YET}
+          </p>
         )}
+        {children}
       </div>
+      {own ? (
+        <OwnTrip trip={own} isOpen onNaming={setNaming} {...{done, others, naming, say, actions}} />
+      ) : naming ? (
+        <NameForm
+          id="own"
+          ask="Name this trip"
+          hint={IN_BACKUPS}
+          go="Save"
+          placeholder="Trip name"
+          first={suggestName(trip, others)}
+          replace
+          onName={save}
+          onCancel={() => {
+            setBack(true);
+            setNaming(false);
+          }}
+        />
+      ) : (
+        <div className="owned">
+          <button
+            id="keep"
+            className={custom ? 'main' : undefined}
+            autoFocus={back}
+            disabled={!ready}
+            onClick={() => {
+              say('');
+              setNaming(true);
+            }}
+          >
+            Save this trip
+          </button>
+          {custom && (
+            <button id="reroute" onClick={() => actions.route(trip.way)}>
+              Change it
+            </button>
+          )}
+        </div>
+      )}
     </>
   );
 }

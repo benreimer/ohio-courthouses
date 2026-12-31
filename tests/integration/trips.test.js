@@ -1,7 +1,6 @@
-// Pre-built trips: "Plan a trip" in the menu, the panel, the list in driving
-// order and the line on the map.
+// The trip screens, and pre-built trips: the list in driving order and the line on the map.
 import assert from 'node:assert/strict';
-import {it, loseSignal, site, statehouse, tempFile, until} from './phone.js';
+import {it, loseSignal, pause, site, statehouse, tempFile, until} from './phone.js';
 import {readBackup} from '../../app/backup.ts';
 const CENTRAL = [
   'Franklin',
@@ -51,15 +50,18 @@ const restore = async (app, codes) => {
   await app.give('#old', visited(codes));
   await app.see('#told', /added/);
 };
-const top = (app, s) =>
-  app.page.evaluate(s => document.querySelector(s).getBoundingClientRect().top, s);
 const here = {permissions: ['geolocation'], geolocation: statehouse};
 
-it('Plan a trip shows the six trips, with what each one takes', async ({phone}) => {
+it('Trips in the menu opens a screen of its own, with the six trips and what each one takes', async ({
+  phone,
+}) => {
   const app = await (await phone()).open();
+  await app.tap('#menuon');
+  await app.see('#plan', 'Trips');
   await app.tap('#plan');
-  await until(() => app.$('#menubox').isVisible(), false, 'the menu makes way');
-  await app.see('#trip h2', 'Plan a trip');
+  await app.see('#trip h2', 'Trips');
+  for (const s of ['#menubox', '#menuon', '#map', '#rows', '#count', '#nearon', '#goback'])
+    assert.equal(await app.$(s).count(), 0, `${s} is on another screen`);
   const said = (await app.$('#trips button').allInnerTexts()).map(t =>
     t.replace(/\s+/g, ' ').trim(),
   );
@@ -80,16 +82,90 @@ it('Plan a trip shows the six trips, with what each one takes', async ({phone}) 
   await app.see('#trip', /Driving time only\. Traffic, stops and breaks aren't included\./);
   await app.see('#trip', /Route data from OpenStreetMap/);
   assert.equal(await focus(app), 'trip');
-  const y = await until(
-    () => top(app, '#trip'),
-    y => y >= 0 && y < 60,
-    'the trips are at the top of the screen',
-  );
-  assert.ok(y >= 0);
-  assert.equal((await app.rows()).length, 88, 'nothing else changes until one is chosen');
+  assert.equal(await app.page.evaluate(() => scrollY), 0);
   await app.tap('#tripoff');
   assert.equal(await app.$('#trip').count(), 0);
   assert.equal(await app.$('#nearon').isVisible(), true);
+  assert.equal((await app.rows()).length, 88);
+  assert.equal(await focus(app), 'menuon', 'the focus is not lost');
+});
+it('a trip opens on a screen of its own: the map at the top, and the way back always in reach', async ({
+  phone,
+}) => {
+  for (const [width, height] of [
+    [320, 568],
+    [402, 874],
+  ]) {
+    const app = await (await phone({viewport: {width, height}})).open();
+    await app.trip('Central Ohio');
+    const box = s => app.$(s).boundingBox();
+    const bar = await box('#trip .bar');
+    const map = await box('#map');
+    assert.equal(bar.y, 0);
+    assert.ok(map.y - bar.y - bar.height < 24, `the map is ${map.y - bar.y - bar.height} below`);
+    assert.ok(map.y + map.height < height * 0.8);
+    for (const s of ['#menuon', '#count', '#nearon', '#q'])
+      assert.equal(await app.$(s).isVisible(), false, `${s} is on another screen`);
+    // all the way down, the two buttons are where they were
+    await app.page.evaluate(() => scrollTo(0, 1e6));
+    await until(
+      () => app.page.evaluate(() => scrollY),
+      y => y > 300,
+    );
+    assert.equal((await box('#trip .bar')).y, 0);
+    await app.look('at the end of a trip');
+    await app.tap('#goback');
+    await app.see('#trip h2', 'Trips');
+    assert.equal(await focus(app), 'trip');
+    assert.equal(await app.page.evaluate(() => scrollY), 0, 'from the top');
+    await app.$('#trips button').first().tap();
+    await app.see('#trip h2', 'All of Ohio');
+    await app.page.evaluate(() => scrollTo(0, 1e6));
+    await app.tap('#tripoff');
+    assert.equal(await app.page.evaluate(() => scrollY), 0);
+    assert.equal(await app.$('#trip').count(), 0);
+    await app.close();
+  }
+});
+it('closing the trips brings back the map and the list as they were', async ({phone}) => {
+  const app = await (await phone(here)).open();
+  await app.$('#q').fill('lima');
+  await app.tap('#t-todo');
+  const was = await app.rows();
+  assert.deepEqual(was, ['Allen']);
+  await app.trip('Central Ohio');
+  assert.deepEqual(await app.stops(), numbered(CENTRAL), 'a trip has a list of its own');
+  await app.tap('#t-done');
+  await app.see('#none', 'No visits on this trip yet.');
+  await app.tap('#goback');
+  await app.$('#trips button').first().tap();
+  assert.equal((await app.stops()).length, 88, 'and so has the next one');
+  await app.tap('#tripoff');
+  assert.equal(await app.$('#q').inputValue(), 'lima');
+  assert.deepEqual(await app.rows(), was);
+});
+it('on a wide screen the map is beside the trip, and the lists have the page to themselves', async ({
+  phone,
+}) => {
+  const app = await (await phone({viewport: {width: 1180, height: 820}, isMobile: false})).open();
+  const box = s => app.$(s).boundingBox();
+  await app.tap('#plan');
+  assert.ok((await box('#custom')).width < 720, 'no wider than is easy to read');
+  await app.$('#trips button').filter({hasText: 'Central Ohio'}).tap();
+  await app.see('#trip h2', 'Central Ohio');
+  const [bar, map, next] = [await box('#trip .bar'), await box('#map'), await box('#next')];
+  assert.ok(map.y >= bar.y + bar.height && next.y >= bar.y + bar.height);
+  assert.ok(map.x + map.width <= next.x, 'side by side');
+  assert.ok(map.y + map.height <= 820, 'all of the map is in view');
+  await app.page.evaluate(() => scrollTo(0, 400));
+  await pause(100);
+  assert.equal((await box('#trip .bar')).y, 0);
+  assert.equal((await box('#map')).y, map.y, 'and stays there');
+  await app.tap('#goback');
+  await app.tap('#custom');
+  await app.tap('#fromspot');
+  const pick = await box('#map');
+  assert.ok(pick.y + pick.height <= 820, 'also below the line that says to tap it');
 });
 it('a trip puts the list in driving order, with numbers and the drive from the stop before', async ({
   phone,
@@ -184,7 +260,7 @@ it('every stop of every trip is in view, and none is behind the zoom buttons', a
         n => n > 0,
       );
       assert.equal(await hidden(), 0, `${name} at ${viewport.width}`);
-      await app.tap('#others');
+      await app.tap('#goback');
     }
   }
 });
@@ -341,16 +417,16 @@ it('a slow answer about where you are never undoes what was chosen in the meanti
   assert.equal(await start(), '39141', 'the stop that was picked stays');
   await app.see('#closest', 'Closest to me');
   await app.tap('#closest');
-  await app.tap('#others');
+  await app.tap('#goback');
   await app.$('#trips button').first().tap();
   await app.see('#trip h2', 'All of Ohio');
   await answer();
   assert.equal(await start(), '39049', 'it was asked for another trip');
-  await app.tap('#others');
+  await app.tap('#goback');
   await app.$('#trips button').filter({hasText: 'Central'}).tap();
   await app.see('#closest', 'Closest to me');
   await app.tap('#closest');
-  await app.tap('#others');
+  await app.tap('#goback');
   await app.$('#trips button').filter({hasText: 'Central'}).tap();
   await answer();
   assert.equal(await start(), '39049', 'the same trip, but opened again since');
@@ -364,9 +440,7 @@ it('a trip and near me take turns', async ({phone}) => {
   assert.equal(await app.$('#nearin').count(), 0);
   assert.equal(await app.$('#reachline').count(), 0);
   await app.tap('#tripoff');
-  assert.equal(await app.$('#nearon').isVisible(), true, 'near me stays off');
-  await app.tap('#nearon');
-  await app.see('#found', /^17/);
+  await app.see('#found', /^17/, 'near me is on again');
   assert.equal(await app.$('#tripline').count(), 0);
   assert.match((await app.rows())[0], /^Franklin Under 1 mi/);
 });
@@ -406,26 +480,6 @@ it('the trip is still there after closing the app, with no signal, and nothing s
   app = await p.open();
   assert.equal(await app.$('#trip').count(), 0);
 });
-it('choosing a trip shows it on the map, and the way back to the others is there', async ({
-  phone,
-}) => {
-  const app = await (await phone()).open();
-  await app.page.evaluate(() => scrollTo(0, 2500));
-  await app.tap('#plan');
-  await until(
-    () => top(app, '#trip'),
-    y => y >= 0 && y < 60,
-  );
-  await app.$('#trips button').filter({hasText: 'Central Ohio'}).tap();
-  await until(() => app.page.evaluate(() => scrollY), 0, 'up to the map');
-  assert.equal(await focus(app), 'trip');
-  await app.tap('#others');
-  await app.see('#trip h2', 'Plan a trip');
-  assert.equal(await app.$('#trips button').count(), 6);
-  assert.equal(await app.$('#tripline').count(), 0);
-  await app.tap('#tripoff');
-  assert.equal(await focus(app), 'nearon', 'the focus is not lost');
-});
 it('About this trip answers the questions people may have', async ({phone}) => {
   const app = await (await phone()).open();
   await app.trip('All of Ohio');
@@ -458,7 +512,6 @@ it('if the trips do not load, everything else still works, custom trips too', as
   await app.tap('#plan');
   await app.see('#custom', /^Custom trip/);
   assert.equal(await app.$('#trips').count(), 0);
-  assert.equal(await app.$('#trip h3').count(), 0);
   await app.tap('#custom');
   await app.see('#trip h2', 'Custom trip');
   await app.tap('#tripoff');

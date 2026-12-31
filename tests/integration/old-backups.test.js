@@ -166,8 +166,10 @@ it('everything the live version has saved is still there after the update', asyn
     return everything(app);
   });
   const app = await p.open();
-  await app.count(87);
   await app.see('#trip h2', 'Spring break');
+  assert.deepEqual(await everything(app), before);
+  await app.tap('#tripoff');
+  await app.count(87);
   await app.see('#whose option:checked', 'Sam');
   await app.see('#key', /Only Sam \d+$/);
   await app.tap('#menuon');
@@ -185,7 +187,6 @@ it('everything the live version has saved is still there after the update', asyn
     'the color each of them had',
   );
   assert.equal(await app.$('#app2').inputValue(), 'waze');
-  assert.deepEqual(await everything(app), before);
   // and the first backup after it has the trip that was saved before
   await app.see('#kept', 'No backup yet.');
   const file = await app.backup();

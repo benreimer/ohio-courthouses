@@ -1,7 +1,7 @@
 // The search box, the three tabs and the list of counties.
-// It keeps what was typed and which tab is on to itself. Everything else is handed to it.
-import {memo, useState} from 'react';
-import {listView, type Row} from './listView.ts';
+// What was typed and which tab is on are kept by whoever draws it, so they can outlast it.
+import {memo} from 'react';
+import {listView, type ListLook, type Row} from './listView.ts';
 import type {Search, Tab} from './search.ts';
 import type {CountyCode} from './ids.ts';
 import type {Place} from './places.ts';
@@ -15,12 +15,13 @@ export type ListProps = {
   places: Place[];
   search: Search;
   ready: boolean;
+  look: ListLook;
+  onLook: (look: ListLook) => void;
   onOpen: (id: CountyCode) => void;
 };
 
-export function List({places, search, ready, onOpen}: ListProps) {
-  const [tab, setTab] = useState<Tab>('all');
-  const [text, setText] = useState('');
+export function List({places, search, ready, look, onLook, onOpen}: ListProps) {
+  const {tab, text} = look;
   const {rows, counts, empty} = listView(places, search, {tab, text, ready});
   return (
     <>
@@ -33,11 +34,16 @@ export function List({places, search, ready, onOpen}: ListProps) {
           autoComplete="off"
           hidden={!search.byName}
           value={text}
-          onChange={e => setText(e.target.value)}
+          onChange={e => onLook({tab, text: e.target.value})}
         />
         <div className="tabs" id="tabs" role="group" aria-label="Show">
           {TABS.map(([id, label]) => (
-            <button key={id} id={'t-' + id} aria-pressed={tab === id} onClick={() => setTab(id)}>
+            <button
+              key={id}
+              id={'t-' + id}
+              aria-pressed={tab === id}
+              onClick={() => onLook({tab: id, text})}
+            >
               {label}
               {counts && (
                 <>

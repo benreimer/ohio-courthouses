@@ -42,6 +42,23 @@ it('these tests load nothing from the internet', async ({phone, url}) => {
     [],
   );
 });
+it('with a trip open, a new version is offered on the trip screen', async ({phone}) => {
+  const p = await phone();
+  let app = await p.open();
+  await kept(app, VERSION);
+  await app.trip('Central Ohio');
+  await app.close();
+  site.edit = release('9.9.9');
+  app = await p.open();
+  await app.see('#trip h2', 'Central Ohio');
+  await app.see('#note', 'A new version is ready. Reload');
+  await app.tap('#fresh');
+  await until(
+    () => app.page.evaluate(() => document.querySelector('meta[name=app-version]').content),
+    '9.9.9',
+  );
+  await app.see('#trip h2', 'Central Ohio');
+});
 it('opens and saves with no signal', async ({phone, url}) => {
   const p = await phone();
   let app = await p.open();

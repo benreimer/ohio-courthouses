@@ -46,8 +46,7 @@ const KINDS = {
   'near me, with no starting point yet': {showing: {what: 'near'}, near: {miles: 50}},
   'the list of trips': {showing: {what: 'trips'}},
   'a trip': {showing: {what: 'trip', id: loop.id, from: '39161'}},
-  'a custom trip, with no road yet': {showing: {what: 'route'}},
-  'a custom trip': {showing: {what: 'route'}, route: {...route, road}},
+  'the form for a custom trip': {showing: {what: 'route'}, route: {...route, road}},
   'a trip the app does not have': {showing: {what: 'trip', id: 'gone', from: '39161'}},
 };
 const search = async (o, places) =>
@@ -71,8 +70,7 @@ test('what is showing decides which places there are, and in what order', async 
     'near me, with no starting point yet': ['Adams', 'Delaware', 'Van Wert'],
     'the list of trips': ['Adams', 'Delaware', 'Van Wert'],
     'a trip': ['Van Wert', 'Delaware'],
-    'a custom trip, with no road yet': ['Adams', 'Delaware', 'Van Wert'],
-    'a custom trip': ['Delaware', 'Adams'],
+    'the form for a custom trip': ['Adams', 'Delaware', 'Van Wert'],
     'a trip the app does not have': ['Adams', 'Delaware', 'Van Wert'],
   });
 });
@@ -90,7 +88,7 @@ test('all of Ohio leaves nothing out, says nothing extra and draws nothing, and 
   const places = await placed();
   for (const [name, o] of Object.entries(KINDS)) {
     const s = await search(o, places);
-    const some = ['near me', 'a trip', 'a custom trip'].includes(name);
+    const some = ['near me', 'a trip'].includes(name);
     assert.equal(s.byName, !some, name);
     assert.equal(names(s, places).length === places.length, !some, name);
     // the ends of a road are marked as soon as they are chosen

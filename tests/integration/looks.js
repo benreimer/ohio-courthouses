@@ -28,8 +28,11 @@ function problems(safe) {
     wrong.push('the page is wider than the screen');
 
   // where on the screen it can be seen: inside whatever scrolls it, and below a bar that stays
+  const page = document.querySelector('main > .bar');
   const inView = e => {
     const seen = {top: safe.top, right: wide, bottom: innerHeight, left: 0};
+    if (page && root === document.body && !page.contains(e) && !card?.contains(e))
+      seen.top = Math.max(seen.top, box(page).bottom);
     for (let p = e.parentElement; p && p !== document.body; p = p.parentElement) {
       if (style(p).overflowY === 'visible') continue;
       const bar = [...p.querySelectorAll('header')].find(

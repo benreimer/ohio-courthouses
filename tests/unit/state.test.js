@@ -771,6 +771,48 @@ test('planning a trip, opening one, starting it somewhere else and closing it', 
   s.planTrip();
   assert.deepEqual([now(s), kept.at(-1)], [TRIPS, ['trip', null]], 'back to all the trips');
 });
+test('closing the trips goes back to what they were opened from, near me too', async () => {
+  const s = await onTrips({near: here});
+  s.planTrip();
+  s.openTrip(loop.id);
+  s.back();
+  const {fit} = s.get();
+  s.closeTrip();
+  assert.deepEqual([now(s), s.get().near], [NEAR, lima]);
+  assert.equal(s.get().fit, fit + 1, 'the map goes to it');
+  assert.deepEqual(settingsOf('near').at(-1), here, 'also when the app is opened again');
+  s.moveNear({on: false});
+  s.planTrip();
+  s.closeTrip();
+  assert.deepEqual(now(s), OHIO, 'not to what it was the time before');
+  // the app was closed with a trip open
+  const later = await onTrips({trip: {id: loop.id, from: '39161'}, near: {...here, on: false}});
+  later.closeTrip();
+  assert.deepEqual(now(later), OHIO);
+});
+test('back goes to all the trips, or to the form a trip was just made with', async () => {
+  const s = await onTrips();
+  s.openTrip(loop.id);
+  s.back();
+  assert.deepEqual(now(s), TRIPS);
+  s.planRoute();
+  s.back();
+  assert.deepEqual(now(s), TRIPS);
+  s.planRoute();
+  s.moveRoute({...ends, miles: 25});
+  s.makeTrip(custom);
+  s.back();
+  assert.deepEqual([now(s), s.get().route.miles], [{what: 'route'}, 25], 'as it was filled in');
+  s.back();
+  assert.deepEqual(now(s), TRIPS);
+  s.openTrip('custom');
+  s.back();
+  assert.deepEqual(now(s), TRIPS, 'it was opened from the list');
+  s.makeTrip(custom);
+  assert.equal(await s.saveTrip('To Marion'), '');
+  s.back();
+  assert.deepEqual(now(s), TRIPS, 'once it is saved the form is empty');
+});
 test('one thing is showing at a time, whichever comes second', async () => {
   const s = await onTrips({near: here});
   assert.deepEqual(now(s), NEAR);
@@ -854,10 +896,8 @@ test('making a custom trip: another start or end needs another road, and the dis
   s.moveRoute({from: columbus});
   assert.equal(s.get().picking, '', 'the tap that was waited for');
   s.moveRoute({to: marion});
-  const fit = s.get().fit;
   s.foundRoad(ends, road);
   assert.deepEqual(s.get().route, {...ends, miles: 10, unseen: false, road});
-  assert.equal(s.get().fit, fit + 1, 'the map goes to it');
   assert.deepEqual(
     settingsOf('route').at(-1).road,
     road,
@@ -866,7 +906,6 @@ test('making a custom trip: another start or end needs another road, and the dis
   s.moveRoute({miles: 25});
   s.moveRoute({unseen: true});
   assert.deepEqual(s.get().route, {...ends, miles: 25, unseen: true, road});
-  assert.equal(s.get().fit, fit + 1, 'the map stays where it is');
   await wait(500);
   assert.equal(settingsOf('route').at(-1).miles, 25, 'written once the slider stops');
   s.moveRoute({to: {...marion, lat: 40.7}});
@@ -884,8 +923,9 @@ test('one end that arrives leaves the tap for the other one waiting', async () =
   const s = await onTrips();
   s.planRoute();
   s.aim('to');
+  const {fit} = s.get();
   s.moveRoute({from: columbus});
-  assert.equal(s.get().picking, 'to');
+  assert.deepEqual([s.get().picking, s.get().fit], ['to', fit], 'and the map where it is');
   s.moveRoute({to: marion});
   assert.equal(s.get().picking, '');
 });
@@ -920,11 +960,9 @@ test('starting over empties the route and forgets the trip made from it, on the 
   s.makeTrip(custom);
   s.planRoute(custom.way);
   s.aim('from');
-  const {fit} = s.get();
   s.startOver();
   const {route, custom: left, picking, showing} = s.get();
   assert.deepEqual([route, left, picking, showing.what], [EMPTY, null, '', 'route']);
-  assert.ok(s.get().fit > fit, 'the map goes back to all of Ohio');
   s.foundRoad(ends, road);
   assert.deepEqual(s.get().route, EMPTY, 'an answer about the old one is of no use');
   await wait(15);
@@ -984,11 +1022,12 @@ test('the trip that is made opens, is there after closing the app, and makes way
   const s = await onTrips();
   s.planRoute();
   s.makeTrip(custom);
-  assert.deepEqual(now(s), {what: 'trip', id: 'custom', from: '39041'});
+  assert.deepEqual(now(s), {what: 'trip', id: 'custom', from: '39041', made: true});
   assert.equal(s.get().custom, custom);
   await wait(15);
   const later = await again();
-  assert.deepEqual([now(later), later.get().custom], [now(s), custom]);
+  const {made, ...kept} = now(s);
+  assert.deepEqual([now(later), later.get().custom, made], [kept, custom, true]);
   const next = {...custom, name: 'Marion to Columbus'};
   s.makeTrip(next);
   assert.equal(s.get().custom, next);
@@ -1284,6 +1323,7 @@ const ACTIONS = {
   'a trip opened': s => s.openTrip(loop.id),
   'a trip started somewhere else': s => s.startTripAt('39161'),
   'a trip closed': s => s.closeTrip(),
+  'a step back': s => s.back(),
   'a trip saved': s => s.saveTrip('Mine'),
   'a saved trip renamed': s => s.renameTrip(spring.id, 'Summer loop'),
   'a saved trip removed': s => s.removeTrip(spring.id),

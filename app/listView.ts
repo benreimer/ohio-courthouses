@@ -16,8 +16,11 @@ export type Row = {
   look: string;
   number: string;
 };
-// text: what is in the search box. ready: the visits have loaded
-export type Look = {tab: Tab; text: string; ready: boolean};
+// text: what is in the search box
+export type ListLook = {tab: Tab; text: string};
+export const WHOLE_LIST: ListLook = {tab: 'all', text: ''};
+// ready: the visits have loaded
+export type Look = ListLook & {ready: boolean};
 
 export function rowOf(place: Place, search: Search): Row {
   const {id, county, seat, visit, friends} = place;

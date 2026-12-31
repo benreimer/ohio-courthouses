@@ -67,7 +67,7 @@ it("the menu's × never covers a button, wherever the menu is scrolled", async (
     await app.page.evaluate(() => document.querySelector('#plan').scrollIntoView());
     const plan = await app.box('#plan');
     await app.page.touchscreen.tap(plan.x + plan.width - 12, plan.y + plan.height / 2);
-    await app.see('#trip h2', 'Plan a trip', 'the end of the button is still the button');
+    await app.see('#trip h2', 'Trips', 'the end of the button is still the button');
     await app.close();
   }
 });
@@ -112,7 +112,7 @@ it(
       await app.addPhotos('pic1.jpg');
       await app.fine('a card');
       if (width > 860)
-        for (const b of ['#count', '#zin', '#zout']) {
+        for (const b of ['#zin', '#zout']) {
           const {x, width: wide} = await app.box(b);
           assert.ok(x + wide <= (await app.box('#card')).x, `the card beside the map covers ${b}`);
         }
@@ -160,9 +160,11 @@ it('a long trip name keeps its distance, as a short one does', async ({phone}) =
     const app = await open(phone, width, height);
     await app.trip('Central Ohio');
     const space = async () => {
-      const [name, next] = [await app.box('#trip h2'), await app.box('#tripsum')];
-      const panel = await app.box('#trip');
-      return {above: name.y - panel.y, below: next.y - name.y - name.height};
+      await app.page.evaluate(() => scrollTo(0, 0));
+      const [name, bar] = [await app.box('#trip h2'), await app.box('#trip .bar')];
+      const map = await app.box('#map');
+      assert.ok(bar.height < height * 0.2, `the bar is ${bar.height} of ${height}`);
+      return {above: name.y - bar.y, below: map.y - name.y - name.height};
     };
     const short = await space();
     await app.tap('#keep');
@@ -173,8 +175,6 @@ it('a long trip name keeps its distance, as a short one does', async ({phone}) =
     assert.ok(short.below >= 8, `a short one: ${short.below}`);
     assert.ok(long.below >= 8, `${width} by ${height}: ${long.below} below it`);
     assert.ok(long.above >= -0.5, `${width} by ${height}: it starts ${long.above} from the top`);
-    const [rename, sum] = [await app.box('#retitle'), await app.box('#tripsum')];
-    assert.ok(rename.y + rename.height <= sum.y + 0.5, 'the buttons below it do not overlap');
     await app.close();
   }
 });
@@ -336,7 +336,7 @@ it('a long name of one word never runs off the screen or into a county', async (
     await app.tap('#ownok');
     await app.see('#trip h2', ONE_WORD);
     await app.fine('a saved trip');
-    await app.tap('#others');
+    await app.tap('#goback');
     await app.fine('your trips');
     await app.close();
   }

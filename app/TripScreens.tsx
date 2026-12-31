@@ -1,0 +1,116 @@
+// The trip screens: all the trips, the form for a custom one, and the trip that is open. Each has a
+// bar at the top that stays, with its name, an arrow to go back and an × that closes them all.
+// The map is on an open trip, and on the form while a spot is picked on it.
+import {useEffect, useMemo, useState} from 'react';
+import {Bar} from './Bar.tsx';
+import {CustomTrip} from './CustomTrip.tsx';
+import {Note} from './Header.tsx';
+import {pressing} from './headerView.ts';
+import {WHOLE_LIST} from './listView.ts';
+import {ListPart, MapPart} from './MapAndList.tsx';
+import {OneTrip} from './OneTrip.tsx';
+import {withCities} from './ohio.ts';
+import {Safe} from './Safe.tsx';
+import {noteActions, routeActions, tripActions} from './screenActions.ts';
+import {TripList} from './TripList.tsx';
+import {CUSTOM, sameEnds} from './routes.ts';
+import {savedTripOf, tripOf} from './trips.ts';
+import {usePlaces, useShared} from './useShared.ts';
+import type {Showing} from './types.ts';
+
+function NotePart() {
+  const line = pressing({
+    picking: useShared('picking'),
+    trouble: useShared('trouble')?.text ?? '',
+    ready: useShared('ready'),
+    update: useShared('update'),
+  });
+  return <Note line={line} actions={noteActions} />;
+}
+function FormPart() {
+  const towns = useShared('towns');
+  const picking = useShared('picking');
+  // the map comes and goes above it, so it starts from the top each time
+  useEffect(() => {
+    scrollTo(0, 0);
+  }, [picking]);
+  return (
+    <CustomTrip
+      route={useShared('route')}
+      places={usePlaces()}
+      towns={useMemo(() => withCities(towns), [towns])}
+      picking={picking}
+      ready={useShared('ready')}
+      actions={routeActions}
+    />
+  );
+}
+// each trip that is opened starts with the whole list
+function StopsPart() {
+  const [look, setLook] = useState(WHOLE_LIST);
+  return <ListPart look={look} onLook={setLook} />;
+}
+
+export function TripScreens() {
+  const showing = useShared('showing');
+  const picking = useShared('picking');
+  const all = {
+    trips: useShared('trips'),
+    savedTrips: useShared('savedTrips'),
+    custom: useShared('custom'),
+  };
+  const counties = useShared('counties');
+  const mapsApp = useShared('mapsApp');
+  const ready = useShared('ready');
+  const places = usePlaces();
+  const open = showing.what === 'trip' ? showing : null;
+  const trip = open && tripOf(all, open.id);
+  const form = showing.what === 'route';
+  const route = useShared('route');
+  const madeFrom = trip?.id === CUSTOM && !!trip.way && sameEnds(route, trip.way);
+  // at: what was on the screen when it was said. Moving on clears it
+  const [said, setSaid] = useState<{text: string; at: Showing | null}>({text: '', at: null});
+  const say = (text: string) => setSaid({text, at: tripActions.showingNow()});
+  const common = {places, ready, say, actions: tripActions, savedTrips: all.savedTrips};
+  const mapped = !!trip || (form && !!picking);
+  return (
+    <main id="trip" className={mapped ? 'mapped' : undefined} aria-label="Trips" tabIndex={-1}>
+      <Bar
+        title={trip ? trip.name : form ? 'Custom trip' : 'Trips'}
+        closeId="tripoff"
+        onClose={tripActions.close}
+        onBack={trip || form ? tripActions.back : undefined}
+      />
+      <NotePart />
+      {mapped && (
+        <section className="top" aria-label="Map">
+          <MapPart />
+        </section>
+      )}
+      <section className="list" aria-label={trip ? 'Stops' : undefined}>
+        <Safe part="Trips">
+          <p id="tripsaid" role="status">
+            {said.at === showing && said.text}
+          </p>
+          {trip ? (
+            <OneTrip
+              key={trip.id}
+              {...common}
+              trip={trip}
+              own={savedTripOf(all, trip.id)}
+              from={open.from}
+              road={madeFrom ? route.road : null}
+              counties={counties}
+              mapsApp={mapsApp}
+            />
+          ) : form ? (
+            <FormPart />
+          ) : (
+            <TripList {...common} trips={all.trips} custom={all.custom} />
+          )}
+        </Safe>
+        {trip && <StopsPart />}
+      </section>
+    </main>
+  );
+}

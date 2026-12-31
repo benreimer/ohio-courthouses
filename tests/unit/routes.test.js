@@ -146,43 +146,17 @@ test('what the phone kept comes back only where it makes sense', async () => {
   for (const bad of [null, {...way, first: [1]}, {...way, to: null}, {...way, line: [START]}])
     assert.equal(cleanWay(bad), null);
 });
-test('the search for it: what the list says, and what the map draws', async () => {
-  const {routeSearch} = await view();
-  const all = await placed(['39001']);
-  const s = routeSearch(route, all);
-  const [adams, delaware, vanWert] = ['Adams', 'Delaware', 'Van Wert'].map(n =>
-    all.find(p => p.county === n),
-  );
-  assert.deepEqual([adams, delaware, vanWert].map(s.includes), [true, true, false]);
-  assert.ok(s.order(adams, delaware) < 0);
-  assert.equal(s.label(adams), 'Mile 36 · 2 mi off');
-  assert.equal(s.fact(adams), '2 miles off the road, at mile 36.');
-  assert.deepEqual([s.label(vanWert), s.fact(vanWert), s.number(adams)], ['', '', '']);
-  assert.deepEqual(s.map, {
-    circle: null,
-    stops: [],
-    dots: true,
-    road: road.line,
-    marks: [
-      {mark: 'A', at: START},
-      {mark: 'B', at: up(100)},
-    ],
-    next: null,
-  });
-  assert.equal(s.byName, false);
-  const at = up(30);
-  const close = routeSearch(route, [{...adams, at}]);
-  assert.equal(close.label(adams), 'Mile 36 · on the way');
-  assert.equal(close.fact(adams), 'On the way, at mile 36.');
-});
-test('until there is a road, nothing is left out, and the ends are marked', async () => {
+test('while a spot is picked on the map, nothing is left out, and the ends so far are marked', async () => {
   const {routeSearch} = await view();
   const all = await placed();
-  const s = routeSearch({...route, from: null, road: null}, all);
+  const s = routeSearch({...route, from: null});
   assert.deepEqual(all.map(s.includes), [true, true, true]);
-  assert.equal(s.byName, true);
   assert.deepEqual(s.map.marks, [{mark: 'B', at: up(100)}]);
-  assert.deepEqual(s.map.road, []);
+  assert.deepEqual([s.map.road, s.map.stops, s.map.dots], [[], [], false], 'no road yet');
+  assert.deepEqual(routeSearch(route).map.marks, [
+    {mark: 'A', at: START},
+    {mark: 'B', at: up(100)},
+  ]);
 });
 test('what is found, in words', async () => {
   const {foundOnRoute, roadLine} = await view();
@@ -215,8 +189,11 @@ test('what is found, in words', async () => {
     'No courthouses within 1 mile of this road. Try a longer distance.',
   );
   assert.equal(await say({road: null}), '');
-  assert.equal(roadLine(road), '120 miles, 2 h 30 min without stopping.');
-  assert.equal(roadLine({...road, miles: 0.6, minutes: 3}), '1 mile, 3 min without stopping.');
+  assert.equal(roadLine(road), '120 miles, 2 h 30 min if you drive straight there.');
+  assert.equal(
+    roadLine({...road, miles: 0.6, minutes: 3}),
+    '1 mile, 3 min if you drive straight there.',
+  );
 });
 test('why there is no road, and what to do', async () => {
   const {noRoad} = await view();
@@ -292,7 +269,22 @@ test('a trip that runs one way says so everywhere', async () => {
   assert.doesNotMatch(about, /loop|two route services|December 2026|ServeOhio/);
   assert.match(about, /main courthouse/);
   assert.match(about, /follows the roads/);
+  assert.match(about, /order that keeps the driving time short/);
   assert.deepEqual(aboutLines({...t, way: undefined}), ABOUT);
+});
+test('what the stops add to driving straight there', async () => {
+  const {addedLine, tripLine} = await trip();
+  const t = await oneWay();
+  assert.equal(tripLine(t), '2 stops · 140 miles · about 3 h 20 min');
+  const say = (miles, minutes) => addedLine(t, {...road, miles, minutes});
+  assert.equal(say(120, 150), 'The stops add 20 miles and about 50 min to driving straight there.');
+  assert.equal(say(139, 199), 'The stops add 1 mile and about 1 min to driving straight there.');
+  assert.equal(
+    say(139.8, 140),
+    'The stops add less than a mile and about 1 h to driving straight there.',
+  );
+  assert.equal(say(145, 199.6), '', 'all of them are on the way');
+  assert.equal(addedLine(t, null), '', 'the road is not known any more');
 });
 test('a start or an end that is only a spot is never taken for the town beside it', async () => {
   const {backLine, nextLine, stopsOn} = await trip();
@@ -312,14 +304,14 @@ test('a start or an end that is only a spot is never taken for the town beside i
   const kentucky = {...cleveland, town: 'Ashland, KY'};
   assert.equal(tripName({from: columbus, to: kentucky}), 'Columbus to Ashland, KY', 'not Ohio');
 });
-test('what a question was about: the road goes by the two ends, and the trip by everything', async () => {
-  const {stillAsked} = await load();
+test('an answer is still wanted if nothing it depends on has changed', async () => {
+  const {sameRoute} = await load();
   const before = {...route, road: null};
-  assert.equal(stillAsked(before, {...before, miles: 20}), true);
-  assert.equal(stillAsked(before, {...before, to: columbus}), false);
-  assert.equal(stillAsked(before, route), false, 'it has been answered');
-  assert.equal(stillAsked(route, route), true);
-  assert.equal(stillAsked(route, {...route, miles: 20}), false);
+  assert.equal(sameRoute(before, {...before}), true);
+  assert.equal(sameRoute(before, route), true, 'the road is an answer, not a change');
+  assert.equal(sameRoute(before, {...before, miles: 20}), false);
+  assert.equal(sameRoute(before, {...before, unseen: true}), false);
+  assert.equal(sameRoute(before, {...before, to: columbus}), false);
 });
 test('on the map it follows the road, with its ends marked, and does not lead back', async () => {
   const {tripSearch, stopsOn} = await trip();

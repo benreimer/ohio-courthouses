@@ -2,27 +2,38 @@
 // colors, and the reminder to add the app to the home screen.
 import {useState} from 'react';
 import {OHIO} from './ohio.ts';
-import {keyOf, topLine, type Top} from './headerView.ts';
+import {keyOf, topLine, type Top, type TopLine} from './headerView.ts';
 import {shortName} from './names.ts';
-import type {HeaderActions} from './actions.ts';
+import type {HeaderActions, NoteActions} from './actions.ts';
 import type {Friend, State} from './types.ts';
 
-export function Tally({actions, ...top}: Omit<Top, 'all'> & {actions: HeaderActions}) {
-  const {text, button} = topLine({...top, all: OHIO.counties});
+// line: null when there is nothing to say. It is always there, so a screen reader says what appears
+export function Note({
+  line,
+  actions,
+}: {
+  line: TopLine | null;
+  actions: NoteActions & Partial<HeaderActions>;
+}) {
   const press = {nopick: actions.stopPicking, fresh: actions.reload, backup: actions.openBackup};
   return (
+    <p id="note" role="status">
+      {line?.text}
+      {line?.button && (
+        <>
+          {' '}
+          <button id={line.button[0]} onClick={press[line.button[0]]}>
+            {line.button[1]}
+          </button>
+        </>
+      )}
+    </p>
+  );
+}
+export function Tally({actions, ...top}: Omit<Top, 'all'> & {actions: HeaderActions}) {
+  return (
     <div className="tally">
-      <p id="note" role="status">
-        {text}
-        {button && (
-          <>
-            {' '}
-            <button id={button[0]} onClick={press[button[0]]}>
-              {button[1]}
-            </button>
-          </>
-        )}
-      </p>
+      <Note line={topLine({...top, all: OHIO.counties})} actions={actions} />
       <p id="count" aria-live="polite">
         {top.ready ? top.seen : '–'} <small>of {OHIO.counties}</small>
       </p>

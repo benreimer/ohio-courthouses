@@ -8,7 +8,7 @@ import {marksOf} from './routeView.ts';
 import {stopsOf, sumOf, type Stop} from './trips.ts';
 import type {Place} from './places.ts';
 import type {Search} from './search.ts';
-import type {Trip, Way} from './types.ts';
+import type {Road, Trip, Way} from './types.ts';
 import type {NoSpot} from './location.ts';
 import {noSpot} from './locationView.ts';
 export type OnTrip = Place & {stop: Stop};
@@ -71,6 +71,15 @@ export function tripLine(trip: Trip): string {
     way ? `about ${inHours(minutes)}` : `${trip.hours[0]} to ${trip.hours[1]} hours`,
   ].join(' · ');
 }
+// road: straight there, without the stops. It is only known until the trip is saved
+export function addedLine(trip: Trip, road: Road | null): string {
+  if (!road) return '';
+  const [miles, minutes] = sumOf(trip);
+  const more = Math.round(minutes) - Math.round(road.minutes);
+  return more < 1
+    ? ''
+    : `The stops add ${milesInWords(miles - road.miles).toLowerCase()} and about ${inHours(more)} to driving straight there.`;
+}
 export const daysLine = (trip: Trip) =>
   !trip.way && trip.days
     ? `About ${trip.days} days, at 8 hours a day with 10 minutes at each stop.`
@@ -126,7 +135,7 @@ const ONE_WAY = [
   "Roadwork, closures and tolls aren't included, so follow your maps app on the day.",
   WHICH,
   'The line on the map follows the roads.',
-  "The stops are in the order you pass them. That isn't always the shortest drive.",
+  'The stops are in the order that keeps the driving time short. A trip made before version 1.7.0 has them in the order they lie along the road.',
 ];
 // its own start or end isn't in a backup, so neither is the drive there
 const AFTER_RESTORE =

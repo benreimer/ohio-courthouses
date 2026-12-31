@@ -247,7 +247,7 @@ test('what is said about saved trips', async () => {
   const w = await words();
   assert.equal(w.nameTaken('Spring loop'), 'You already have a trip called Spring loop.');
   assert.equal(w.removedTrip('Spring loop'), 'Removed Spring loop. Your visits are unchanged.');
-  assert.equal(w.TRIP_SAVED, 'Saved. You can find it under Your trips, in Plan a trip.');
+  assert.equal(w.TRIP_SAVED, 'Saved. You can find it under Your trips.');
   assert.equal(
     w.IN_BACKUPS,
     'Saved trips go in your backups. If one starts or ends at your location or a spot on the map, the backup only names the closest town.',

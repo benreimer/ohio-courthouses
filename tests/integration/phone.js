@@ -179,12 +179,16 @@ class App {
     return until(async () => parseInt(await this.text('#count')), n, 'courthouses counted');
   }
   async reach(s) {
-    // opens the menu for the things that are in it, and closes it for the things that aren't
+    // opens the menu for the things that are in it, and closes it for the things that aren't.
+    // The trip screens have no menu, so they are closed first
     const inside =
       /^#(plan|zip|csv|old|ismine|istheirs|pal|palname|palok|palno|pallist|app2|news|newsoff|check|checked|fresh2|menuoff)\b/.test(
         s,
       );
-    const open = await this.page.evaluate(() => !!document.querySelector('#menubox[open]'));
+    const [open, menu] = await this.page.evaluate(() =>
+      ['#menubox[open]', '#menuon'].map(s => !!document.querySelector(s)),
+    );
+    if ((inside || s === '#menuon') && !menu) await this.$('#tripoff').tap();
     if (inside !== open) await this.$(inside ? '#menuon' : '#menuoff').tap();
   }
   async tap(s) {
@@ -391,7 +395,13 @@ export function it(name, options, fn = options) {
         );
         await page.goto(url);
         const a = new App(page, wrong);
-        if (ready) await a.see('#count', /^\d/, 'visits loaded');
+        if (ready) {
+          // the count, or how far the trip has got if it opens on one
+          const count = () =>
+            page.evaluate(() => document.querySelector('#count,#tripdone')?.innerText);
+          await until(count, /^\d/, 'visits loaded');
+          await a.look('once it has opened');
+        }
         return a;
       };
       return c;

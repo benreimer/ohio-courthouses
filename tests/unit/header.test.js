@@ -34,6 +34,16 @@ test('the line at the top, the most pressing first', async () => {
   assert.equal(say({picking: 'from'}), 'Tap the map where you start. | nopick:Cancel');
   assert.equal(say({picking: 'to'}), "Tap the map where you're going. | nopick:Cancel");
 });
+test('the trip screens only say what cannot wait', async () => {
+  const {pressing} = await load();
+  const say = o =>
+    pressing({picking: '', trouble: '', ready: true, update: false, ...o}) ?? {text: ''};
+  assert.deepEqual(say({}), {text: ''});
+  assert.equal(say({ready: false}).text, 'Loading your visits…');
+  assert.equal(say({trouble: 'No.', update: true}).text, 'No.');
+  assert.deepEqual(say({update: true}).button, ['fresh', 'Reload']);
+  assert.deepEqual(say({picking: 'to', trouble: 'No.'}).button, ['nopick', 'Cancel']);
+});
 const seen = {visitedOn: '2026-01-02'};
 const [sam, kit] = [
   {name: 'Sam', color: 'gold'},

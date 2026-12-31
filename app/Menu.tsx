@@ -1,4 +1,4 @@
-// The menu button at the top, and the sheet it opens: Plan a trip, Backup, Friends and Settings.
+// The menu button at the top, and the sheet it opens: Trips, Backup, Friends and Settings.
 import {useState, type MouseEvent} from 'react';
 import {Backup, type BackupProps} from './Backup.tsx';
 import {Bar} from './Bar.tsx';
@@ -47,8 +47,8 @@ export function Menu(props: MenuProps) {
           <div id="trips-in">
             <h2>Trips</h2>
             <p>
-              Courthouses in driving order: along a drive of your own, all of Ohio, or one region at
-              a time. Trips you save are here too.
+              Your saved trips, and new ones: along a drive of your own, all of Ohio, or one region
+              at a time.
             </p>
             <button
               id="plan"
@@ -58,7 +58,7 @@ export function Menu(props: MenuProps) {
                 props.actions.plan();
               }}
             >
-              Plan a trip
+              Trips
             </button>
           </div>
           <Safe part="Backup">

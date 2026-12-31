@@ -39,6 +39,7 @@ const RULES = {
   'savedTrips.ts': ['dates', 'ids', 'names', 'places', 'trips', 'types'],
   'savedSettings.ts': ['dates', 'directions', 'distance', 'ids', 'routes', 'trips', 'types'],
 };
+const lineOf = (f, from) => code[f].match(new RegExp(`^import .*'\\./${from}\\.tsx?'.*$`, 'm'))[0];
 const using = pattern => Object.keys(code).filter(f => pattern.test(code[f]));
 
 test('these rules read an import the same way, on one line or on several', () => {
@@ -89,6 +90,7 @@ test('the rules and the shared data know nothing about the screen', () => {
     'headerView.ts',
     'location.ts',
     'roads.ts',
+    'findTrip.ts',
     'note.ts',
     'state.ts',
     'store.ts',
@@ -120,14 +122,25 @@ test('main.js only starts things', () => {
 test('only location.ts asks the phone where it is', () => {
   assert.deepEqual(using(/geolocation/), ['location.ts']);
 });
-test('only roads.ts asks the route service, and only when one of two buttons is tapped', () => {
-  assert.deepEqual(using(/geometries=geojson/), ['roads.ts']);
+test('only roads.ts asks the route service, and only when Find courthouses is tapped', () => {
+  assert.deepEqual(using(/geometries=geojson|router\.project-osrm/), ['roads.ts']);
   assert.deepEqual(
-    using(/\bfindRoad\(/).filter(f => f !== 'roads.ts'),
-    ['screens.tsx'],
+    using(/from '\.\/roads\.ts'/).filter(f => !/import type/.test(lineOf(f, 'roads'))),
+    ['findTrip.ts'],
   );
-  assert.equal(code['CustomTrip.tsx'].match(/actions\.(look|make)\(/g).length, 2);
+  assert.deepEqual(
+    using(/\bfindTrip\(/).filter(f => f !== 'findTrip.ts'),
+    ['screenActions.ts'],
+  );
+  assert.equal(code['CustomTrip.tsx'].match(/actions\.find\(/g).length, 1);
   assert.doesNotMatch(code['CustomTrip.tsx'], /useEffect/, 'nothing is asked by itself');
+});
+test('the screens are wired up in one file, and each one is laid out in a file of its own', () => {
+  // screens.tsx has the parts that are on every screen, and picks which one is on
+  assert.deepEqual(using(/<(MainScreen|TripScreens)\b/), ['screens.tsx']);
+  assert.deepEqual(using(/<(Menu|Tally|Goal)\b/), ['MainScreen.tsx']);
+  assert.deepEqual(using(/\bflushSync\(/).sort(), ['screenActions.ts', 'screens.tsx']);
+  assert.deepEqual(using(/\buseSyncExternalStore\b/), ['useShared.ts']);
 });
 test('one box to type a town in, and one slider for how far', () => {
   assert.deepEqual(using(/<TownBox\b/).sort(), ['CustomTrip.tsx', 'NearMe.tsx']);
@@ -182,7 +195,8 @@ test('each kind of search is chosen in one place, and has its panel in one place
     'showing.ts',
     'tripView.ts',
   ]);
-  assert.deepEqual(using(/<(NearMe|CustomTrip|Trips)\b/), ['screens.tsx']);
+  assert.deepEqual(using(/<NearMe\b/), ['MainScreen.tsx']);
+  assert.deepEqual(using(/<(CustomTrip|TripList|OneTrip)\b/), ['TripScreens.tsx']);
   assert.doesNotMatch(
     code['showing.ts'],
     /default:/,
@@ -206,6 +220,7 @@ test('what people are told is worded in the View files, not where things are kep
     'store.ts',
     'location.ts',
     'roads.ts',
+    'findTrip.ts',
     'updates.ts',
     ...Object.keys(RULES),
   ])
@@ -288,7 +303,12 @@ test('whatever covers the page is a box the keyboard cannot leave, made in one p
   assert.deepEqual(using(/\.showModal\(/).sort(), ['Box.tsx', 'Menu.tsx']);
   assert.deepEqual(using(/<Box\b/).sort(), ['Ask.tsx', 'PhotoViews.tsx', 'WhatsNew.tsx']);
   // and each row with an × at the top is the same one
-  assert.deepEqual(using(/<Bar\b/).sort(), ['Card.tsx', 'Menu.tsx', 'WhatsNew.tsx']);
+  assert.deepEqual(using(/<Bar\b/).sort(), [
+    'Card.tsx',
+    'Menu.tsx',
+    'TripScreens.tsx',
+    'WhatsNew.tsx',
+  ]);
   assert.deepEqual(using(/className="bar"/), ['Bar.tsx']);
 });
 test('the card shows photos, but how they are shown and opened has a file of its own', () => {
@@ -304,7 +324,7 @@ test('one place waits for the phone to say where it is, for near me and trips al
     using(/\buseLocate[<(]/)
       .filter(f => f !== 'useLocate.ts')
       .sort(),
-    ['CustomTrip.tsx', 'NearMe.tsx', 'Trips.tsx'],
+    ['CustomTrip.tsx', 'NearMe.tsx', 'OneTrip.tsx'],
   );
   assert.deepEqual(using(/didn't allow it|long way from Ohio/), ['locationView.ts']);
 });

@@ -29,7 +29,7 @@ export function upNext(stops: readonly OnTrip[]): string {
 
 export const IN_BACKUPS =
   'Saved trips go in your backups. If one starts or ends at your location or a spot on the map, the backup only names the closest town.';
-export const TRIP_SAVED = 'Saved. You can find it under Your trips, in Plan a trip.';
+export const TRIP_SAVED = 'Saved. You can find it under Your trips.';
 export const NO_TRIP = "That trip isn't on this phone any more.";
 export const nameTaken = (name: string) => `You already have a trip called ${name}.`;
 export const removedTrip = (name: string) => `Removed ${name}. Your visits are unchanged.`;

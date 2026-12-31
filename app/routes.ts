@@ -26,10 +26,9 @@ export function spotEnd(towns: readonly Town[], {lat, lng}: {lat: number; lng: n
 export const samePlace = (a: End | null, b: End | null) => a?.lat === b?.lat && a?.lng === b?.lng;
 export type Ends = Pick<Route, 'from' | 'to'>;
 export const sameEnds = (a: Ends, b: Ends) => samePlace(a.from, b.from) && samePlace(a.to, b.to);
-// Whether an answer about one route is still wanted for what it is now. The road only depends on
-// the two ends, and the trip through the stops on everything
-export const stillAsked = (asked: Route, now: Route) =>
-  asked.road ? asked === now : !now.road && sameEnds(asked, now);
+// Whether they lead to the same trip. The road between the ends follows from the rest
+export const sameRoute = (a: Route, b: Route) =>
+  sameEnds(a, b) && a.miles === b.miles && a.unseen === b.unseen;
 export const tooClose = (a: End, b: End) => milesBetween(a.lat, a.lng, b.lat, b.lng) < 1;
 
 /* ---------- along the road ---------- */

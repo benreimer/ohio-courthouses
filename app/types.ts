@@ -111,10 +111,16 @@ export type SavedSettings = {
   restored: Readonly<Record<PlaceId, string>>;
 };
 
-/* ---------- what the list and the map are showing ---------- */
-// one at a time. trips: they are listed, and none is chosen yet. route: a custom one is being made
+/* ---------- what is on the screen ---------- */
+// One at a time. The first two are the whole map and the list below it. The others are the trip
+// screens. trips: they are listed, and none is chosen yet. route: the form for a custom one.
+// made: it was just made with that form, so that is where back goes
 export type Showing =
-  {what: 'ohio'} | {what: 'near'} | {what: 'trips'} | {what: 'route'} | ({what: 'trip'} & OpenTrip);
+  | {what: 'ohio'}
+  | {what: 'near'}
+  | {what: 'trips'}
+  | {what: 'route'}
+  | ({what: 'trip'; made?: true} & OpenTrip);
 // what the next tap on the map is for: where near me starts, or an end of a route
 export type Picking = '' | 'near' | 'from' | 'to';
 
@@ -149,7 +155,7 @@ export type State = Readonly<
     trouble: Trouble | null; // why the last save didn't work
     open: Open | null; // the county whose card is open
     adding: ReadonlyMap<PlaceId, number>; // photos on their way in
-    // all of Ohio, near me, a trip, or making one. One value, so two can't be on together
+    // all of Ohio, near me, or one of the trip screens. One value, so two can't be on together
     showing: Showing;
     near: Reach; // near me's distance and starting point, also while it is off
     picking: Picking; // waiting for a tap on the map

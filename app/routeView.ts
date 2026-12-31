@@ -1,6 +1,5 @@
-// Making a custom trip: what its panel says, and its answers for the list, the map and the card.
+// Making a custom trip: what its form says, and what the map draws while a spot is picked on it.
 // No screen in here, so tests/unit can check it directly.
-import {milesInWords} from './distance.ts';
 import {inHours} from './dates.ts';
 import {visitedPart} from './nearView.ts';
 import {onTheWay, tooClose} from './routes.ts';
@@ -17,46 +16,12 @@ export const marksOf = ({from, to}: Pick<Route, 'from' | 'to'>): Mark[] => [
   ...(from ? [{mark: 'A', at: [from.lat, from.lng]} as const] : []),
   ...(to ? [{mark: 'B', at: [to.lat, to.lng]} as const] : []),
 ];
-export function routeSearch(route: Route, places: readonly Place[]): Search {
-  const {road} = route;
-  const marks = marksOf(route);
-  // nothing is left out until there is a road
-  if (!road) return {...EVERYWHERE, map: {...EVERYWHERE.map, marks}};
-  const found = new Map(onTheWay(route, places).map(p => [p.id, p]));
-  const mile = (p: Place) => found.get(p.id)?.mile ?? Infinity;
-  const said = (p: Place, words: (mile: number, off: number) => string) => {
-    const on = found.get(p.id);
-    return on ? words(Math.round(on.mile), on.off) : '';
-  };
-  return {
-    byName: false,
-    after: '',
-    number: () => '',
-    includes: p => found.has(p.id),
-    order: (a, b) => mile(a) - mile(b),
-    label: p =>
-      said(p, (at, off) => `Mile ${at} · ${off < 1 ? 'on the way' : `${Math.round(off)} mi off`}`),
-    fact: p =>
-      said(p, (at, off) =>
-        off < 1
-          ? `On the way, at mile ${at}.`
-          : `${milesInWords(off)} off the road, at mile ${at}.`,
-      ),
-    empty: (tab, ready) =>
-      !ready
-        ? ''
-        : tab === 'done'
-          ? route.unseen
-            ? 'The ones you have visited are left out.'
-            : 'No visits along this road yet.'
-          : tab === 'todo' && found.size
-            ? 'Every courthouse along this road is visited.'
-            : 'No courthouses to show along this road.',
-    map: {circle: null, dots: true, stops: [], road: road.line, marks, next: null},
-  };
+// The form has no list, and has the map only while a spot is picked on it. So nothing is left out
+export function routeSearch(route: Pick<Route, 'from' | 'to'>): Search {
+  return {...EVERYWHERE, map: {...EVERYWHERE.map, marks: marksOf(route)}};
 }
 
-/* ---------- the panel ---------- */
+/* ---------- the form ---------- */
 export function missing({from, to}: Pick<Route, 'from' | 'to'>): string {
   // what it still needs before it can look, or ''
   if (!from && !to) return "Choose where you start and where you're going.";
@@ -66,7 +31,7 @@ export function missing({from, to}: Pick<Route, 'from' | 'to'>): string {
 }
 export const roadLine = ({miles, minutes}: Road) => {
   const n = Math.max(1, Math.round(miles));
-  return `${n === 1 ? '1 mile' : `${n} miles`}, ${inHours(minutes)} without stopping.`;
+  return `${n === 1 ? '1 mile' : `${n} miles`}, ${inHours(minutes)} if you drive straight there.`;
 };
 export function foundOnRoute(route: Route, places: readonly Place[], ready: boolean): string {
   // ready: the visits have loaded, so it is known what is left
@@ -90,11 +55,9 @@ export const noRoad = (why: NoRoad) =>
     busy: 'The route service is busy or has a problem. Try again in a minute.',
     none: "The route service didn't find a road between those places. Try others close by.",
   })[why];
-export const makeHint = (n: number) =>
-  `Works out the drive ${n === 1 ? 'with that stop' : `through all ${n}`} and shows it on the map. It isn't saved until you tap Save this trip.`;
 export const LOOKING = 'Looking for the road…';
 export const MAKING_TRIP = 'Working out the drive…';
 export const SENT =
   'Your start, your end and the stops are sent to a free route service, which keeps a log. Nothing else leaves this phone.';
 export const NOT_SAVED_YET = 'Not saved yet';
-export const NOT_KEPT = `${NOT_SAVED_YET}. The next custom trip takes its place.`;
+export const NOT_KEPT = 'The next custom trip takes its place.';

@@ -19,20 +19,20 @@ const TAP = {
   from: 'Tap the map where you start.',
   to: "Tap the map where you're going.",
 };
-export function topLine({
+// What can't wait, whichever screen is on, or null. The most pressing first
+export function pressing({
   picking,
   trouble,
   ready,
   update,
-  loose,
-  seen,
-  all,
-  together,
-}: Top): TopLine {
-  // the most pressing first
+}: Pick<Top, 'picking' | 'trouble' | 'ready' | 'update'>): TopLine | null {
   if (picking) return {text: TAP[picking], button: ['nopick', 'Cancel']};
   if (trouble || !ready) return {text: trouble || 'Loading your visits…'};
-  if (update) return {text: UPDATE_READY, button: ['fresh', 'Reload']};
+  return update ? {text: UPDATE_READY, button: ['fresh', 'Reload']} : null;
+}
+export function topLine({loose, seen, all, together, ...top}: Top): TopLine {
+  const first = pressing(top);
+  if (first) return first;
   if (loose >= 5) return {text: `${loose} visits aren't backed up.`, button: ['backup', 'Back up']};
   if (seen === all)
     return {

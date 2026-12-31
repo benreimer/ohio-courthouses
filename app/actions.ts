@@ -5,7 +5,7 @@ import type {BackupFile} from './backup.ts';
 import type {Found} from './updates.ts';
 import type {NoRoad} from './roads.ts';
 import type {Ends} from './routes.ts';
-import type {Color, Friend, Near, OpenTrip, Route, Start, Visit} from './types.ts';
+import type {Color, Friend, Near, OpenTrip, Route, Showing, Start, Visit} from './types.ts';
 // photos that a visit lists and the phone no longer has, by county
 export type Lost = {county: string; photos: number};
 // a backup that has been made, the moment it is from, and what couldn't go in it
@@ -53,31 +53,29 @@ export type RouteActions = {
   routeNow(): Route; // as it is this moment
   move(part: Partial<Omit<Route, 'road'>>): void;
   aim(end: 'from' | 'to' | ''): void; // wait for a tap on the map, or stop waiting
-  // These two ask the route service, and answer '' or why there is no road
-  look(): Promise<NoRoad | ''>;
-  make(): Promise<NoRoad | ''>; // the trip through the courthouses that were found
+  // Goes to the trip through the courthouses along the road. Asks the route service, and answers
+  // with why it had no road, or ''
+  find(): Promise<NoRoad | ''>;
   clear(): void; // empties it, and forgets the trip that was made from it and not saved
-  choose(): void; // back to all the trips
-  close(): void;
 };
 export type TripActions = {
+  showingNow(): Showing; // what is on the screen this moment
   openNow(): OpenTrip | null; // the trip that is open this moment, and the stop it starts at
   open(id: string): void; // any trip, pre-built, saved or custom
   startAt(stop: string): void;
   see(id: CountyCode): void; // that county's card
-  choose(): void; // back to all the trips
+  choose(): void; // from all the trips
+  back(): void; // to the screen before this one
   route(ends?: Ends): void; // make a custom one. ends: of the trip whose route is changed
   forget(): void; // the custom one that was never saved, with its route
   // save is for the open one. These three answer '' once the phone has it, or else why it doesn't
   save(name: string): Promise<string>;
   rename(id: TripId, name: string): Promise<string>;
   remove(id: TripId): Promise<string>;
-  close(): void;
+  close(): void; // back to the whole map
 };
-export type HeaderActions = Pick<UpdateActions, 'reload'> & {
-  stopPicking(): void;
-  openBackup(): void;
-};
+export type NoteActions = Pick<UpdateActions, 'reload'> & {stopPicking(): void};
+export type HeaderActions = NoteActions & {openBackup(): void};
 export type MapActions = {
   open(id: CountyCode): void;
   startAt(spot: Pick<Start, 'lat' | 'lng'>): void; // the tap that was waited for

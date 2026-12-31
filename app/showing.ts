@@ -1,5 +1,5 @@
 // Which search goes with what is showing. A new kind is added to Showing in types.ts, and
-// TypeScript then asks for it here and in screens.tsx.
+// TypeScript then asks for it here and in trips.ts.
 import {EVERYWHERE, type Search} from './search.ts';
 import {routeSearch} from './routeView.ts';
 import {nearing, nearOf, nearSearch} from './nearView.ts';
@@ -28,7 +28,7 @@ export function searchOf(
       return trip ? tripSearch(stopsOn(trip, places, showing.from), trip) : EVERYWHERE;
     }
     case 'route':
-      return routeSearch(route, places);
+      return routeSearch(route);
     case 'ohio':
     case 'trips':
       return EVERYWHERE;

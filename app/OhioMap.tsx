@@ -64,16 +64,21 @@ export function OhioMap({counties, places, search, open, picking, fit, actions}:
   );
   const track = useMemo(() => (along.length ? openPath(along) : path(loop)), [along, loop]);
   useLayoutEffect(() => {
+    // as it is now, because the map may have only just been drawn
+    const scale = onMap(svg.current!, H, 0, 0).u;
     // the zoom buttons are in that corner, and would hide a number
     const room = 30 / scale; // for the letter beside each end
     const sides = ends.flatMap(({spot: [x, y]}): XY[] => [
       [x - room, y],
       [x + room, y],
     ]);
-    // with one end so far, there is nothing to bring into view yet
-    const all = ends.length === 1 ? [] : [...loop, ...along.map(p => onEdge(p, H)), ...sides];
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- fingers move the view too
-    setView(all.length > 1 ? fitted(all, H, [53 / scale, 103 / scale]) : fitted(ring, H));
+    const drawn = [...loop, ...along.map(p => onEdge(p, H))];
+    // the ends alone are only there while another one is picked, from anywhere on the map
+    setView(
+      drawn.length > 1
+        ? fitted([...drawn, ...sides], H, [53 / scale, 103 / scale])
+        : fitted(ring, H),
+    );
     // eslint-disable-next-line react-hooks/exhaustive-deps -- turning the phone keeps your zoom
   }, [fit]);
   useEffect(() => {
