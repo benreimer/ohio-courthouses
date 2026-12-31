@@ -49,3 +49,7 @@ export function wanted(sample) {
     })),
   };
 }
+// Visits as the version that saved them would have said it. A later one may know more about a
+// visit, and that is fine, as long as nothing that was saved is lost or different.
+export const asSaved = (visits, {visits: [first]}) =>
+  visits.map(v => Object.fromEntries(Object.keys(first).map(k => [k, v[k]])));

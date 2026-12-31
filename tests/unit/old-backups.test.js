@@ -5,7 +5,15 @@ import fs from 'node:fs';
 import {readBackup} from '../../app/backup.ts';
 import {planRestore} from '../../app/restore.ts';
 import {planMerge} from '../../app/friends.ts';
-import {bytesOf, fingerprint, folder, SAMPLES, savedFile, wanted} from '../backups/samples.js';
+import {
+  asSaved,
+  bytesOf,
+  fingerprint,
+  folder,
+  SAMPLES,
+  savedFile,
+  wanted,
+} from '../backups/samples.js';
 
 const json = f => JSON.parse(fs.readFileSync(new URL(`../../app/${f}`, import.meta.url), 'utf8'));
 const by = new Map(json('courthouses.json').map(c => [c.fips, c]));
@@ -19,7 +27,8 @@ for (const sample of SAMPLES) {
     const want = wanted(sample);
     const plan = planRestore(read(sample), by, new Map());
     assert.equal(read(sample).owner, want.owner);
-    assert.deepEqual(inOrder(plan.take.map(([id, visit]) => ({id, ...visit}))), want.visits);
+    const restored = inOrder(plan.take.map(([id, visit]) => ({id, ...visit})));
+    assert.deepEqual(asSaved(restored, want), want.visits);
     assert.deepEqual(prints(plan.photos), want.photos);
     assert.equal(plan.missing, sample.missing);
     assert.equal(plan.added, want.visits.filter(v => !v.id.endsWith('-2')).length);
@@ -28,11 +37,11 @@ for (const sample of SAMPLES) {
     const want = wanted(sample);
     const plan = planMerge(read(sample), by, 'f-0a1b2c3d');
     const theirs = id => 'f-0a1b2c3d-' + id;
+    const merged = Object.entries(plan.visits).map(([id, v]) => ({id, ...v}));
     assert.deepEqual(
-      plan.visits,
-      Object.fromEntries(
-        want.visits.map(({id, updatedAt, ...v}) => [id, {...v, photoIds: v.photoIds.map(theirs)}]),
-      ),
+      asSaved(inOrder(merged), want),
+      // when a friend changed something is theirs to know
+      want.visits.map(v => ({...v, photoIds: v.photoIds.map(theirs), updatedAt: undefined})),
     );
     assert.deepEqual(
       prints(plan.photos),

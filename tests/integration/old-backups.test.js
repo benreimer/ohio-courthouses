@@ -4,10 +4,14 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import {it, site, tempFile, until} from './phone.js';
-import {bytesOf, SAMPLES, wanted} from '../backups/samples.js';
+import {asSaved, bytesOf, SAMPLES, wanted} from '../backups/samples.js';
 
 const LIVE = fileURLToPath(new URL('../../live/', import.meta.url));
-const NORMAL = SAMPLES.findLast(s => s.file.includes('normal'));
+const NEWEST = SAMPLES.findLast(s => s.file.includes('normal'));
+// for the live version, which may not know the newest format yet
+const [NORMAL, LOST] = ['2-normal.zip', '2-lost-photo.zip'].map(f =>
+  SAMPLES.find(s => s.file === f),
+);
 const fileOf = sample => tempFile(sample.file, bytesOf(sample));
 const counted = visits => visits.filter(v => !v.id.endsWith('-2')).length;
 
@@ -43,7 +47,7 @@ for (const sample of SAMPLES)
     else assert.doesNotMatch(said, /photo/);
     await app.count(counted(want.visits));
     const got = await kept(app);
-    assert.deepEqual(got.visits, want.visits);
+    assert.deepEqual(asSaved(got.visits, want), want.visits);
     assert.deepEqual(got.photos.map(p => p.id).sort(), Object.keys(want.photos).sort());
     for (const p of got.photos) assert.deepEqual(p.start, [0xff, 0xd8]);
   });
@@ -81,7 +85,8 @@ it('a backup from the live version comes back in full in this one, for you and f
   const {file, had} = result;
   const app = await (await phone()).open();
   await restore(app, file);
-  assert.deepEqual(await kept(app), had);
+  const got = await kept(app);
+  assert.deepEqual({...got, visits: asSaved(got.visits, had)}, had);
   const friend = await (await phone()).open();
   assert.match(await friend.merge(file, 'Sam'), /^Merged Sam's file: 87 visits\./);
   assert.equal((await friend.stored('photos')).length, had.photos.length);
@@ -90,7 +95,7 @@ it('a backup from this version comes back in full in the live one, or is refused
   phone,
 }) => {
   const app = await (await phone()).open();
-  await restore(app, fileOf(NORMAL));
+  await restore(app, fileOf(NEWEST));
   await app.county('39049');
   await app.addPhotos('pic2.jpg');
   await app.tap('#x');
@@ -102,6 +107,7 @@ it('a backup from this version comes back in full in the live one, or is refused
     // a new format on purpose: friends have to update before they can open it
     if (/was made by a newer version/.test(said))
       return assert.deepEqual(await live.stored('visits'), []);
+    // anything the live version doesn't keep means this needs a new format
     assert.deepEqual(await kept(live), had);
   });
 });
@@ -114,7 +120,7 @@ it('everything the live version has saved is still there after the update', asyn
     );
   const {p, result: before} = await inLive(phone, async app => {
     await restore(app, fileOf(NORMAL));
-    await app.merge(fileOf(SAMPLES.find(s => s.file.includes('lost'))), 'Sam');
+    await app.merge(fileOf(LOST), 'Sam');
     await app.$('#app2').selectOption('waze');
     await app.trip('Central Ohio');
     await app.tap('#keep');
