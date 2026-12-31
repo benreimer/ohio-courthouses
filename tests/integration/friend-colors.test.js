@@ -272,5 +272,6 @@ it('the stripes are really drawn, and stay sharp when the map is zoomed in', asy
       document.querySelector('#zin').click();
     });
     await app.tap('#x');
+    await app.page.evaluate(() => scrollTo(0, 0)); // it was opened from the list, further down
   }
 });
