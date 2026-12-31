@@ -101,7 +101,7 @@ test('GitHub publishes the files it tested, and only if every test passed', () =
   );
   assert.doesNotMatch(jobs.publish, /checkout|npm|always\(\)/);
 });
-// 114 KB in 1.3.10. The rest is room for the next React, about 8 KB more, and a few features
+// 114 KB in 1.3.10. The rest is room for the next React, about 8 KB more, and one or two features
 test('the download stays small, so the app keeps opening quickly', () => {
   const kb =
     kept
