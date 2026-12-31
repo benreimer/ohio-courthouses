@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {ANDROID, day, engine, it, until} from './phone.js';
+import {ANDROID, engine, it, named, until} from './phone.js';
 
 it('search finds counties and county seats', async ({phone}) => {
   const app = await (await phone()).open();
@@ -129,7 +129,7 @@ it('works on a computer, where a backup downloads', async ({phone}) => {
       await app.$('#zip').click();
     })(),
   ]);
-  assert.equal(d.suggestedFilename(), `ohio-courthouse-backup-${day}.zip`);
+  assert.match(d.suggestedFilename(), named('backup', 'zip'));
 });
 it('the tab in use is marked, and closing the card goes back to the row it came from', async ({
   phone,

@@ -6,6 +6,15 @@ export const SHOWN = 5;
 export type Change = {version: string; date: string; notes: string[]};
 export const CHANGES: Change[] = [
   {
+    version: '1.3.11',
+    date: '2026-12-30',
+    notes: [
+      'After a backup, the app no longer names the file as if it knew. You may have renamed it.',
+      'File names have the time in them, so two backups on one day have different names.',
+      'Buttons that are off look off, such as Back up before your first visit.',
+    ],
+  },
+  {
     version: '1.3.10',
     date: '2026-12-30',
     notes: [

@@ -1,11 +1,14 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {day, fixture, it, pause, statehouse, tempFile, until} from './phone.js';
+import {day, fixture, it, named, pause, statehouse, tempFile, until} from './phone.js';
 import {readBackup} from '../../app/backup.ts';
 const open = f => {
   const b = fs.readFileSync(f);
   return readBackup(b.buffer.slice(b.byteOffset, b.byteOffset + b.length));
 };
+// what it says once a file is made
+const told = (first, kind, ending) =>
+  new RegExp(`^${first} Suggested name: ${named(kind, ending).source.slice(1, -1)}\\.$`);
 async function filled(app) {
   // two visits, one with a note and two photos, and a second building
   await app.mark('39049');
@@ -40,7 +43,7 @@ it('a backup holds visits, notes, second buildings and photos, but no location',
   assert.equal(zip.size, 3);
   for (const p of v('39097').photos) assert.ok(zip.get(p.file).length > 1000);
   assert.doesNotMatch(JSON.stringify(data), /lat|lng|near|39\.96/);
-  await app.see('#told', `Made ohio-courthouse-backup-${day}.zip.`);
+  await app.see('#told', told('Backup made.', 'backup', 'zip'));
   await app.see('#kept', /^Last backup today at .+ Nothing has changed since\.$/);
   await app.mark('39001');
   await app.see('#kept', /1 visit has changed since\.$/);
@@ -62,7 +65,7 @@ it('closing the share sheet is not a backup, and a slow one asks for another tap
   await app.tap('#zip');
   await app.see('#zip', 'Save backup file');
   await app.tap('#zip');
-  await app.see('#told', /^Made /);
+  await app.see('#told', /^Backup made\./);
   await app.see('#zip', 'Back up');
 });
 it('the second tap saves the file that was already made, and the app knows what came after it', async ({
@@ -77,7 +80,7 @@ it('the second tap saves the file that was already made, and the app knows what 
   await app.see('#zip', 'Save backup file');
   await app.mark('39097');
   await app.tap('#zip');
-  await app.see('#told', /^Made /);
+  await app.see('#told', /^Backup made\./);
   assert.deepEqual(
     open(tempFile('second.zip', await app.shared())).data.visits.map(v => v.fips),
     ['39049'],
@@ -136,7 +139,10 @@ const oneSheet = app =>
     };
   });
 const files = app =>
-  app.page.evaluate(() => ({sheets: self.sheets.map(s => s.name), downloads: self.downloads}));
+  app.page.evaluate(() => ({
+    sheets: self.sheets.map(s => s.name.split('.').at(-1)),
+    downloads: self.downloads,
+  }));
 const press = (app, ...ids) =>
   app.page.evaluate(ids => {
     for (const id of ids) document.getElementById(id).click();
@@ -149,14 +155,13 @@ it('while one file is on its way out, the other button waits, so nothing counts 
   await app.mark('39049');
   await oneSheet(app);
   await app.reach('#zip');
-  const zip = `ohio-courthouse-backup-${day}.zip`;
-  const csv = `ohio-courthouse-visits-${day}.csv`;
+  const [zip, csv] = ['zip', 'csv'];
   await press(app, 'zip', 'csv');
   await until(async () => (await files(app)).sheets, [zip], 'only the backup is shared');
   await press(app, 'csv', 'zip');
   await pause(100);
   assert.deepEqual(await files(app), {sheets: [zip], downloads: []});
-  assert.doesNotMatch(await app.text('#told'), /^Made/);
+  assert.doesNotMatch(await app.text('#told'), /made\./);
   await shut(app, false);
   await app.see('#told', 'Nothing was saved.');
   await app.see('#kept', 'No backup yet.');
@@ -165,12 +170,12 @@ it('while one file is on its way out, the other button waits, so nothing counts 
   await pause(100);
   assert.deepEqual(await files(app), {sheets: [zip, csv], downloads: []});
   await shut(app, true);
-  await app.see('#told', `Made ${csv}.`);
+  await app.see('#told', /^Spreadsheet made\./);
   await app.see('#kept', 'No backup yet.');
   await press(app, 'zip');
   await until(async () => (await files(app)).sheets, [zip, csv, zip]);
   await shut(app, true);
-  await app.see('#told', `Made ${zip}.`);
+  await app.see('#told', /^Backup made\./);
   await app.see('#kept', /^Last backup today/);
 });
 it('a spreadsheet the phone turns down is asked for again, and only then downloaded', async ({
@@ -188,8 +193,8 @@ it('a spreadsheet the phone turns down is asked for again, and only then downloa
   await refuse();
   const download = app.page.waitForEvent('download');
   await app.tap('#csv');
-  assert.equal((await download).suggestedFilename(), `ohio-courthouse-visits-${day}.csv`);
-  await app.see('#told', /^Made /);
+  assert.match((await download).suggestedFilename(), named('visits', 'csv'));
+  await app.see('#told', /^Spreadsheet made\./);
 });
 it('five visits without a backup brings a reminder', async ({phone}) => {
   const app = await (await phone()).open();
@@ -214,7 +219,7 @@ it('the spreadsheet', async ({phone}) => {
   const app = await (await phone()).open();
   await app.mark('39097', 'Clock tower, "Lady Justice"\n=great');
   await app.tap('#csv');
-  await app.see('#told', `Made ohio-courthouse-visits-${day}.csv.`);
+  await app.see('#told', told('Spreadsheet made.', 'visits', 'csv'));
   const t = (await app.shared()).toString();
   assert.match(t, /^\ufeffCounty,Courthouse,/);
   assert.ok(
@@ -223,6 +228,41 @@ it('the spreadsheet', async ({phone}) => {
     ),
     t,
   );
+});
+it('a backup saved under another name restores and merges just the same', async ({phone}) => {
+  const a = await (await phone()).open();
+  await a.mark('39049');
+  const file = await a.backup("Grandma's trips (copy 2).zip");
+  assert.doesNotMatch(await a.text('#told'), /Grandma/);
+  const b = await (await phone()).open();
+  await b.give('#old', file);
+  await b.tap('#ismine');
+  await b.see('#told', '1 visit added.');
+  const c = await (await phone()).open();
+  assert.match(await c.merge(file, 'Sam'), /^Merged Sam's file: 1 visit\./);
+});
+it('the buttons that make a file look turned off until there is a visit to put in it', async ({
+  phone,
+}) => {
+  const app = await (await phone()).open();
+  const looks = () =>
+    app.page.evaluate(() =>
+      ['zip', 'csv'].map(id => {
+        const b = document.getElementById(id);
+        return [b.disabled, getComputedStyle(b).opacity < 0.75];
+      }),
+    );
+  await app.tap('#menuon');
+  assert.deepEqual(await looks(), [
+    [true, true],
+    [true, true],
+  ]);
+  await app.mark('39049');
+  await app.tap('#menuon');
+  assert.deepEqual(await looks(), [
+    [false, false],
+    [false, false],
+  ]);
 });
 it('a new phone gets everything back', async ({phone}) => {
   const a = await (await phone()).open();
@@ -444,7 +484,11 @@ it('a backup says so when the phone has lost a photo, and stops when it is dealt
   assert.equal(zip.size, 2);
   await app.see(
     '#told',
-    `Made ohio-courthouse-backup-${day}.zip. 1 photo isn't in it, because this phone no longer has it. Look for “Photo not available” in Madison County.`,
+    told(
+      "Backup made. 1 photo isn't in it, because this phone no longer has it. Look for “Photo not available” in Madison County.",
+      'backup',
+      'zip',
+    ),
   );
   await app.see('#kept', /Nothing has changed since\.$/, 'it is a backup all the same');
   const end = async () => {
@@ -459,5 +503,5 @@ it('a backup says so when the phone has lost a photo, and stops when it is dealt
   await until(async () => (await app.visit('39097')).photoIds.includes(lose), false);
   await app.tap('#x');
   await app.backup();
-  await app.see('#told', `Made ohio-courthouse-backup-${day}.zip.`);
+  await app.see('#told', told('Backup made.', 'backup', 'zip'));
 });

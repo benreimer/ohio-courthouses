@@ -48,6 +48,10 @@ export const day = (() => {
     .join('-');
 })();
 
+// the name the app suggests for a file, with the day and the time it was made
+export const named = (kind, ending) =>
+  new RegExp(`^ohio-courthouse-${kind}-${day}-\\d{4}\\.${ending}$`);
+
 // Reads something again and again until it is what we want, so tests don't
 // depend on how fast the computer is.
 export async function until(read, want, message, ms = 8000) {
@@ -313,7 +317,7 @@ class App {
     const n = await this.page.evaluate(() => self.shared.length);
     await this.tap('#zip');
     await until(() => this.page.evaluate(() => self.shared.length), n + 1, 'backup shared');
-    await this.see('#told', /^Made /);
+    await this.see('#told', /^(Backup made\.|Made )/); // up to 1.3.10 it said “Made”
     return tempFile(name, await this.shared());
   }
   async merge(file, name) {

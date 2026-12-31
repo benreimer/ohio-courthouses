@@ -341,7 +341,7 @@ it('a long name of one word never runs off the screen or into a county', async (
 });
 
 /* ---------- the check itself ---------- */
-it('every test notices what is covered, cut off, past the side or out of reach', async ({
+it('every test notices what is covered, cut off, past the side, out of reach or quietly off', async ({
   phone,
 }) => {
   const app = await open(phone, 390, 760);
@@ -366,6 +366,10 @@ it('every test notices what is covered, cut off, past the side or out of reach',
   await app.trip('All of Ohio');
   assert.match(await broken('#startat{flex:0 0 120px}', now), /#startat cuts off \d+, such as/);
   await app.tap('#menuon');
+  assert.match(
+    await broken('#export button{opacity:1 !important}', now),
+    /#zip “Back up” is off, but looks as if it works/,
+  );
   assert.match(
     await broken('.bar{position:relative}', () => lookAround(app.page, false)),
     /320 by 568: #menuoff “” is out of reach/,

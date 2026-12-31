@@ -3,6 +3,8 @@
 const pad = (n: number) => String(n).padStart(2, '0');
 export const today = (d = new Date()) =>
   `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+// fits in the name of a file, so two made on one day don't get the same one
+export const dayAndTime = (d: Date) => `${today(d)}-${pad(d.getHours())}${pad(d.getMinutes())}`;
 const parts = (s: string) => s.split('-').map(Number) as [number, number, number];
 export const shortDate = (s: string) => {
   const [y, m, d] = parts(s);

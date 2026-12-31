@@ -37,8 +37,12 @@ function lostText(lost: Lost[]): string {
     ` Look for “Photo not available” in ${where}.`
   );
 }
-export const madeText = (name: string, lost: Lost[] = []) =>
-  `Made ${name}.` + (lost.length ? ' ' + lostText(lost) : '');
+// A phone never tells a web app under which name a file was saved, or where. So these only say
+// which name was suggested
+const suggested = (name: string) => `Suggested name: ${name}.`;
+export const backupMade = (name: string, lost: Lost[] = []) =>
+  ['Backup made.', lost.length ? lostText(lost) : '', suggested(name)].filter(Boolean).join(' ');
+export const sheetMade = (name: string) => `Spreadsheet made. ${suggested(name)}`;
 
 /* ---------- reading one ---------- */
 export const WHOSE = 'That backup was made on another phone. Whose is it?';

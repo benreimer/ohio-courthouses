@@ -1,10 +1,22 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {isDate, isStamp, okDate, shortDate, timeInWords, today} from '../../app/dates.ts';
+import {
+  dayAndTime,
+  isDate,
+  isStamp,
+  okDate,
+  shortDate,
+  timeInWords,
+  today,
+} from '../../app/dates.ts';
 
 test('today is the date on the phone, not in London', () => {
   assert.equal(today(new Date(2026, 0, 5, 23, 59)), '2026-01-05');
   assert.equal(today(new Date(2026, 11, 31, 0, 0)), '2026-12-31');
+});
+test('a day and time that fit in the name of a file, by the clock on the phone', () => {
+  assert.equal(dayAndTime(new Date(2026, 11, 29, 15, 52, 59)), '2026-12-29-1552');
+  assert.equal(dayAndTime(new Date(2026, 0, 5, 0, 7)), '2026-01-05-0007');
 });
 test('dates read the way people write them', () => {
   assert.equal(shortDate('2026-01-05'), 'Jan 5, 2026');

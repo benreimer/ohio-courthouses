@@ -3,7 +3,7 @@ import {pictureIn} from './backup.ts';
 import {writeBackup} from './backupKinds.ts';
 import {csv} from './spreadsheet.ts';
 import {countiesWithVisits} from './visits.ts';
-import {today} from './dates.ts';
+import {dayAndTime} from './dates.ts';
 import {courthouse} from './ids.ts';
 import {makeZip} from './zip.ts';
 import {photo} from './store.ts';
@@ -14,7 +14,8 @@ export async function backupFile(now: () => State): Promise<Finished> {
   const {counties, visits, me} = now();
   // before anything is read. Whatever is saved while the file is being made isn't in it, so
   // it has to count as changed since
-  const at = new Date().toISOString();
+  const start = new Date();
+  const at = start.toISOString();
   const entries: ToBackUp[] = [];
   const lost: Lost[] = [];
   for (const x of countiesWithVisits(counties, visits)) {
@@ -32,12 +33,18 @@ export async function backupFile(now: () => State): Promise<Finished> {
   }
   const zip = makeZip(writeBackup(me, at, entries));
   return {
-    file: new File([zip], `ohio-courthouse-backup-${today()}.zip`, {type: 'application/zip'}),
+    file: new File([zip], `ohio-courthouse-backup-${dayAndTime(start)}.zip`, {
+      type: 'application/zip',
+    }),
     at,
     lost,
   };
 }
 export const spreadsheetFile = ({counties, visits}: State) =>
-  new File([csv(countiesWithVisits(counties, visits))], `ohio-courthouse-visits-${today()}.csv`, {
-    type: 'text/csv',
-  });
+  new File(
+    [csv(countiesWithVisits(counties, visits))],
+    `ohio-courthouse-visits-${dayAndTime(new Date())}.csv`,
+    {
+      type: 'text/csv',
+    },
+  );

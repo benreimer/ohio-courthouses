@@ -26,11 +26,28 @@ test('a backup holds every visit and its photos, and then nothing is left to bac
     [data.visits.map(v => v.fips), data.visits[0].photos.length, zip.size],
     [['39001'], 1, 2],
   );
-  assert.match(file.name, /^ohio-courthouse-backup-\d{4}-\d\d-\d\d\.zip$/);
+  assert.match(file.name, /^ohio-courthouse-backup-\d{4}-\d\d-\d\d-\d{4}\.zip$/);
   assert.equal(left(), 1);
   shared.backedUp(at);
   assert.equal(left(), 0);
   assert.equal(data.madeAt, at, 'the file says the same moment');
+});
+test('files made a minute apart have different names, so the second one needs no new name', async t => {
+  const start = new Date(2026, 11, 29, 15, 52);
+  t.mock.timers.enable({apis: ['Date'], now: start});
+  const names = async () => [
+    (await backupFile(shared.get)).file.name,
+    spreadsheetFile(shared.get()).name,
+  ];
+  assert.deepEqual(await names(), [
+    'ohio-courthouse-backup-2026-12-29-1552.zip',
+    'ohio-courthouse-visits-2026-12-29-1552.csv',
+  ]);
+  t.mock.timers.setTime(+start + 60_000);
+  assert.deepEqual(await names(), [
+    'ohio-courthouse-backup-2026-12-29-1553.zip',
+    'ohio-courthouse-visits-2026-12-29-1553.csv',
+  ]);
 });
 test('what is saved while the file is being made is not in it, so it still has to be backed up', async t => {
   const start = Date.now() + 1000;

@@ -4,7 +4,7 @@ import {askHint, friendLines, nameTakenBy, OWN_FILE, READING} from '../../app/fr
 import {replacedBy, whose} from '../../app/friends.ts';
 import {named} from '../../app/names.ts';
 import * as backupSays from '../../app/backupView.ts';
-const {keptText, madeText} = backupSays;
+const {backupMade, keptText, sheetMade} = backupSays;
 import {hand} from '../../app/share.ts';
 const sam = {
   id: 'f-1',
@@ -160,32 +160,35 @@ test('the answers while a backup is made, and after', () => {
       'That backup was made on another phone. Whose is it?',
     ],
   );
-  assert.equal(madeText('backup.zip'), 'Made backup.zip.');
-  assert.equal(madeText('backup.zip', []), 'Made backup.zip.');
+});
+test('it only says which name it suggested, because a phone never says which one was used', () => {
+  assert.equal(backupMade('a.zip'), 'Backup made. Suggested name: a.zip.');
+  assert.equal(backupMade('a.zip', []), 'Backup made. Suggested name: a.zip.');
+  assert.equal(sheetMade('a.csv'), 'Spreadsheet made. Suggested name: a.csv.');
 });
 test('a backup says which photos the phone no longer has, and where to look', () => {
   const said = (...lost) =>
-    madeText(
+    backupMade(
       'a.zip',
       lost.map(([county, photos]) => ({county, photos})),
     );
   assert.equal(
     said(['Adams', 1]),
-    "Made a.zip. 1 photo isn't in it, because this phone no longer has it. Look for “Photo not available” in Adams County.",
+    "Backup made. 1 photo isn't in it, because this phone no longer has it. Look for “Photo not available” in Adams County. Suggested name: a.zip.",
   );
   assert.equal(
     said(['Adams', 3]),
-    "Made a.zip. 3 photos aren't in it, because this phone no longer has them. Look for “Photo not available” in Adams County.",
+    "Backup made. 3 photos aren't in it, because this phone no longer has them. Look for “Photo not available” in Adams County. Suggested name: a.zip.",
   );
   assert.match(
     said(['Adams', 1], ['Van Wert', 2]),
-    /^Made a\.zip\. 3 photos aren't in it.* in Adams and Van Wert counties\.$/,
+    /^Backup made\. 3 photos aren't in it.* in Adams and Van Wert counties\. S/,
   );
   assert.match(
     said(['Adams', 1], ['Allen', 1], ['Van Wert', 1]),
-    / in Adams County and 2 others\.$/,
+    / in Adams County and 2 others\. S/,
   );
-  assert.match(said(['A', 1], ['B', 1], ['C', 1], ['D', 1]), / in A County and 3 others\.$/);
+  assert.match(said(['A', 1], ['B', 1], ['C', 1], ['D', 1]), / in A County and 3 others\. S/);
 });
 test("the answers about a friend's file and name", () => {
   assert.equal(OWN_FILE, "That's your own backup. Use Restore for that one.");

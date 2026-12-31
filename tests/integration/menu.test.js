@@ -151,6 +151,6 @@ it('if one section of the menu fails, the others keep working', async ({phone}) 
   await app.see('.failed', /^Friends stopped working\./);
   assert.equal(await app.$('#zip').isEnabled(), true);
   await app.tap('#csv');
-  await app.see('#told', /^Made /);
+  await app.see('#told', /^(Backup|Spreadsheet) made\./);
   assert.equal((await app.rows()).length, 88);
 });

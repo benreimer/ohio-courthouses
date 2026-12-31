@@ -2,13 +2,14 @@
 import {useEffect, useRef, useState} from 'react';
 import {PickBackup} from './PickBackup.tsx';
 import {
+  backupMade,
   keptText,
-  madeText,
   MAKING,
   NOT_MADE,
   NOT_SAVED,
   RESTORING,
   SHEET_AGAIN,
+  sheetMade,
   TAP_AGAIN,
   WHOSE,
 } from './backupView.ts';
@@ -65,7 +66,7 @@ export function Backup({
       if (result === 'made') {
         actions.backedUp(made.at);
         setWaiting(null);
-        tell(madeText(made.file.name, made.lost));
+        tell(backupMade(made.file.name, made.lost));
       } else if (result === 'cancelled') tell(NOT_SAVED);
       else {
         setWaiting(made);
@@ -81,7 +82,7 @@ export function Backup({
     const file = actions.spreadsheet();
     const result = await hand(file, sheetAgain.current);
     sheetAgain.current = result === 'tap again';
-    tell({made: madeText(file.name), cancelled: NOT_SAVED, 'tap again': SHEET_AGAIN}[result]);
+    tell({made: sheetMade(file.name), cancelled: NOT_SAVED, 'tap again': SHEET_AGAIN}[result]);
   }
   async function restore(b: BackupFile) {
     setAsked(null);

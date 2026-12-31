@@ -15,7 +15,7 @@ Open the address on a phone, add it to the home screen, and use it from the icon
 - `src/` holds the courthouse, county, town and trip lists, and the scripts that check them and write the JSON files in `app/`
 - `tests/types/` holds mix-ups that TypeScript has to refuse. `npm run types` checks them
 - `tests/unit/` checks the rules, storage, the data and the release files, in a few seconds
-- `tests/integration/` runs the whole app at phone size in a browser, in a few minutes. Every one of them also looks for anything covered, cut off, or past the side of the screen (`looks.js`), so a new screen is checked as soon as a test opens it. `layout.test.js` is for what that can't see, such as spacing
+- `tests/integration/` runs the whole app at phone size in a browser, in a few minutes. Every one of them also looks for anything covered, cut off, past the side of the screen, or turned off without looking it (`looks.js`), so a new screen is checked as soon as a test opens it. `layout.test.js` is for what that can't see, such as spacing
 
 In the styles, `--l` and `--r` are the space at the sides of the screen, which is wider where a phone keeps some for itself. Use them for anything that reaches an edge. `.bar` is the row with the × that stays at the top of the Menu and the card.
 
@@ -66,7 +66,7 @@ npm run test:integration  # BROWSER=webkit for Safari's engine
 
 GitHub also runs them after every push (the Actions tab), in Chrome's engine and Safari's. A push to `main` is published only if they all pass, and the style and ESLint's checks too.
 
-Lines are at most 100 characters, except sentences that people read, which stay whole so they can be searched for. The styles in `index.html` go to phones just as they are, so the tools leave that file alone. To let ESLint skip a line, say why after `--`.
+Lines are at most 100 characters, except sentences that people read, which stay whole so they can be searched for. The styles in `index.html` go to phones just as they are, so the tools leave that file alone. Any button that is off is faded there by one rule, so a new one needs no style of its own. To let ESLint skip a line, say why after `--`.
 
 ## When a backup has to change
 

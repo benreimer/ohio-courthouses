@@ -96,6 +96,32 @@ it('no numbers are shown when the visits could not be read', async ({phone}) => 
   assert.equal((await app.rows()).length, 88);
   assert.deepEqual(await read(app), ['All', 'Not visited', 'Visited'], '0 visited would be untrue');
 });
+it('when the visits could not be read, whatever needs them is off and looks it', async ({
+  phone,
+}) => {
+  const p = await phone();
+  await p.addInitScript(() => {
+    IDBFactory.prototype.open = () => {
+      throw new Error('made up');
+    };
+  });
+  const app = await p.open(false);
+  await app.see('#note', /won't let the app save visits/);
+  const off = ids =>
+    app.page.evaluate(
+      ids =>
+        ids.filter(id => {
+          const e = document.getElementById(id);
+          const seen = e.closest('label') ?? e;
+          return !e.disabled || getComputedStyle(seen).opacity > 0.75;
+        }),
+      ids,
+    );
+  await app.tap('#menuon');
+  assert.deepEqual(await off(['zip', 'csv', 'old', 'pal']), []);
+  await app.county('39041'); // a county with a second building
+  assert.deepEqual(await off(['mark', 'date', 'seen']), []);
+});
 it('the numbers fit small phones, and are read out with the tab', async ({phone}) => {
   for (const width of [320, 360, 390]) {
     const app = await (await phone({viewport: {width, height: 640}})).open();

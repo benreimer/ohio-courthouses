@@ -43,6 +43,11 @@ function problems(safe) {
     return seen;
   };
   const controls = all('button,a[href],input:not([type=file]),select,textarea,summary,label.pick');
+  // how solid it looks, with whatever fades the parts around it
+  const solid = e => (e ? style(e).opacity * solid(e.parentElement) : 1);
+  for (const e of controls)
+    if ((e.matches(':disabled') || e.querySelector(':disabled')) && solid(e) > 0.75)
+      wrong.push(`${name(e)} is off, but looks as if it works`);
   for (const e of controls) {
     // the list goes on behind the card, and the towns to choose from come up over what is below
     if ((card && !card.contains(e)) || (towns && !towns.contains(e))) continue;
