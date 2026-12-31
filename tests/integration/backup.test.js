@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {day, fixture, it, named, pause, statehouse, tempFile, until} from './phone.js';
 import {readBackup} from '../../app/backup.ts';
+import {FORMAT} from '../../app/backupKinds.ts';
 const open = f => {
   const b = fs.readFileSync(f);
   return readBackup(b.buffer.slice(b.byteOffset, b.byteOffset + b.length));
@@ -429,7 +430,7 @@ it('a file from a newer version of the app changes nothing, and says what to do'
   await app.mark('39049', 'Mine');
   const all = await app.stored('visits');
   const newer = tempFile('newer.json', {
-    format: 3,
+    format: FORMAT + 1,
     visits: [{fips: '39001', visitedOn: '2026-01-02'}],
   });
   await app.give('#old', newer);

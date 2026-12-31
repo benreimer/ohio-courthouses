@@ -55,7 +55,8 @@ export function alongRoad({line, miles}: Pick<Road, 'line' | 'miles'>, at: Point
   }
   return {off: best.off, mile: gone ? (best.gone / gone) * miles : 0};
 }
-// The rest of a road from where it passes a place. If it goes there and back, from the way back.
+// The rest of a road from where it is closest to a place, once it is a mile away. Closer than that
+// it can still go around the block before it gets there.
 export function roadFrom(line: readonly Point[], at: Point): Point[] {
   const place = flat(at);
   let [closest, next] = [Infinity, line.length];
@@ -63,6 +64,7 @@ export function roadFrom(line: readonly Point[], at: Point): Point[] {
     const {off} = toPart(place(line[i - 1]!), place(line[i]!));
     if (off <= closest) [closest, next] = [off, i];
   }
+  while (next < line.length && Math.hypot(...place(line[next]!)) < 1) next++;
   return [at, ...line.slice(next)];
 }
 export const onTheWay = (

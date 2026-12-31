@@ -114,41 +114,41 @@ test('a trip that came from a backup goes into the next one the same', async () 
   const once = await toBackup(oneWay(home, lake));
   assert.deepEqual(await toBackup({...once, updatedAt: once.savedAt}), once);
 });
-test('the road from where it passes a place: the last time, if it goes there and back', async () => {
+test('a start next to a courthouse, where the way there goes around the block', async () => {
+  // it passes the courthouse at once, and only gets there after a detour past its own door
+  const [lat, lng] = DELAWARE;
+  const door = [lat + 0.002, lng];
+  const block = [door, [lat - 0.002, lng], [lat - 0.008, lng + 0.01], door, [lat, lng + 0.001]];
+  const trip = oneWay(end(door, 'Bexley', true), town(1));
+  const {way} = await toBackup({...trip, way: {...trip.way, line: [...block, ...line.slice(3)]}});
+  assert.deepEqual(way.line, [towns[2].slice(1), DELAWARE, ...line.slice(3)]);
+});
+test('the road from where it passes a place, once it is a mile away', async () => {
   const {roadFrom} = await roads();
   const at = [40.3, -83];
+  const north = [
+    [40.6, -83],
+    [41, -83],
+  ];
+  assert.deepEqual(roadFrom([[40, -83], ...north], at), [at, ...north]);
+  const back = [
+    [40.2, -83],
+    [40.2, -84],
+  ];
+  assert.deepEqual(roadFrom([[40, -83], at, ...back], at), [at, ...back], 'there and back');
+  assert.deepEqual(roadFrom([[40, -83], [at[0] + 0.005, -83], [at[0] + 0.01, -83], ...north], at), [
+    at,
+    ...north,
+  ]);
   assert.deepEqual(
     roadFrom(
       [
         [40, -83],
-        [40.6, -83],
-        [41, -83],
+        [at[0] - 0.01, -83],
       ],
       at,
     ),
-    [at, [40.6, -83], [41, -83]],
-  );
-  assert.deepEqual(
-    roadFrom(
-      [
-        [40, -83],
-        [40.3, -83],
-        [40.2, -83],
-        [40.2, -84],
-      ],
-      at,
-    ),
-    [at, [40.2, -83], [40.2, -84]],
-    'in and out by the same road',
-  );
-  assert.deepEqual(
-    roadFrom(
-      [
-        [40, -83],
-        [40.29, -83],
-      ],
-      at,
-    ),
-    [at, [40.29, -83]],
+    [at],
+    'it ends there',
   );
 });
