@@ -13,6 +13,7 @@ import {
   onEdge,
   openPath,
   path,
+  roadEnd,
   tenth,
   W,
   zoomed,
@@ -54,8 +55,12 @@ export function OhioMap({counties, places, search, open, picking, fit, actions}:
   }, [shapes, stops]);
   const along = useMemo(() => road.map(p => ohio.toMap(...p)), [ohio, road]);
   const ends = useMemo(
-    () => marks.map(m => ({...m, spot: onEdge(ohio.toMap(...m.at), H)})),
-    [ohio, marks, H],
+    () =>
+      marks.map(({mark, at}) => {
+        const from = mark === 'A' ? along : along.toReversed();
+        return {mark, spot: roadEnd(ohio.toMap(...at), from, H)};
+      }),
+    [ohio, marks, along, H],
   );
   const track = useMemo(() => (along.length ? openPath(along) : path(loop)), [along, loop]);
   useLayoutEffect(() => {

@@ -181,6 +181,13 @@ export const onEdge = ([x, y]: XY, H: number): XY => [
   Math.min(W, Math.max(0, x)),
   Math.min(H, Math.max(0, y)),
 ];
+// where a road ends on the map: at the place itself, or else where the road runs off the map
+export function roadEnd(place: XY, road: readonly XY[], H: number): XY {
+  // road: from that end on
+  const on = (p: XY) => onEdge(p, H).every((n, i) => n === p[i]);
+  const first = road.findIndex(on);
+  return onEdge(on(place) || first < 1 ? place : road[first - 1]!, H);
+}
 // Where the letter goes that marks an end of a road: beside it, because the courthouse there has a
 // number or a name of its own. Near the right edge there is only room on the other side.
 export const markSpot = ([x, y]: XY, u: number): XY => [x + (x > W - 40 / u ? -20 : 20) / u, y];

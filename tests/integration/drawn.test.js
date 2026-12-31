@@ -184,3 +184,23 @@ it('on a trip, a name makes no room for a number of friends that is not there', 
   await app.$('#whose').selectOption({label: 'Everyone'});
   assert.ok((await name()) < alone, 'without a trip it is above the number');
 });
+it('the ends of a custom trip are marked with a dark letter on yellow, beside the place', async ({
+  phone,
+}) => {
+  const app = await open(phone, []);
+  await app.tap('#plan');
+  await app.tap('#custom');
+  await app.$('#fromtown').fill('columbus');
+  await app.tap('#fromtownhits li >> nth=0');
+  await app.page.evaluate(() => scrollTo(0, 0));
+  const seen = (await app.drawn(await app.$('#ends rect').boundingBox())).flat();
+  const share = color => seen.filter(p => like(p, color, 30)).length / seen.length;
+  const [yellow, letter] = [share(hex('#ffd76a')), share(NUMBER)];
+  assert.ok(yellow > 0.4, `yellow is ${yellow.toFixed(2)} of it`);
+  assert.ok(letter > 0.1, `the letter and the edge are ${letter.toFixed(2)} of it`);
+  const across = async s => {
+    const {x, width} = await app.$(s).boundingBox();
+    return [x, x + width];
+  };
+  assert.ok((await across('#ends rect'))[0] >= (await across('#ends circle'))[1], 'side by side');
+});

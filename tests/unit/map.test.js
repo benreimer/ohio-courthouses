@@ -218,3 +218,28 @@ test("the number of friends takes the dot's place, or sits below the name, or al
     assert.ok(nameY < 200 && y > 200, 'the two are in the middle together');
   }
 });
+test('the letter at an end of a road is beside it, on the side where there is room', async () => {
+  const {markSpot, onEdge, W} = await load();
+  assert.deepEqual(markSpot([500, 300], 1), [520, 300]);
+  assert.deepEqual(markSpot([500, 300], 4), [505, 300], 'as far on the screen when zoomed in');
+  assert.deepEqual(markSpot([W - 10, 300], 1), [W - 30, 300]);
+  assert.deepEqual(markSpot([W - 30, 300], 4), [W - 25, 300], 'zoomed in, there is room again');
+  // for a place that is off the map
+  assert.deepEqual(onEdge([-200, 300], H), [0, 300]);
+  assert.deepEqual(onEdge([W + 50, H + 50], H), [W, H]);
+  assert.deepEqual(onEdge([10, 20], H), [10, 20]);
+});
+test('an end that is off the map is marked where the road leaves it', async () => {
+  const {roadEnd} = await load();
+  const road = [
+    [-300, 500],
+    [-20, 410],
+    [30, 400],
+    [300, 300],
+  ];
+  assert.deepEqual(roadEnd([-300, 500], road, H), [0, 410]);
+  assert.deepEqual(roadEnd([300, 300], road.toReversed(), H), [300, 300], 'the other end is on it');
+  assert.deepEqual(roadEnd([-300, 500], [], H), [0, 500], 'no road yet');
+  const outside = road.slice(0, 2);
+  assert.deepEqual(roadEnd([-300, 500], outside, H), [0, 500], 'a road that never comes near');
+});
