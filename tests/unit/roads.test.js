@@ -80,7 +80,13 @@ test('it never asks more than once a second, also when the first one failed', as
   const [a, b, c] = ask.asked.map(x => x.at);
   assert.ok(b - a >= 1000 && c - b >= 1000, `${b - a} and ${c - b}`);
 });
+test('the road is thinned before anyone gets it', async () => {
+  const coordinates = Array.from({length: 500}, (_, i) => [-83 + i / 500, 40 + i / 500]);
+  const {line} = await (await load())([A, B], web(answer({geometry: {coordinates}})));
+  assert.equal(line.length, 2, 'straight, so its ends are enough');
+});
 test('when there is no road, it says why', async () => {
+  const ask = async reply => (await load())([A, B], web(reply));
   const cases = {
     offline: () => {
       throw new TypeError('Load failed');
@@ -91,35 +97,22 @@ test('when there is no road, it says why', async () => {
     busy: () => new Response('slow down', {status: 429}),
     none: () => Response.json({code: 'NoRoute'}, {status: 400}),
   };
-  for (const [why, reply] of Object.entries(cases))
-    assert.equal(await (await load())([A, B], web(reply)), why);
-  assert.equal(
-    await (
-      await load()
-    )(
-      [A, B],
-      web(() => new Response('', {status: 503})),
-    ),
-    'busy',
-  );
+  for (const [why, reply] of Object.entries(cases)) assert.equal(await ask(reply), why);
+  // only the service itself can say that there is no road
+  for (const status of [403, 404, 503])
+    assert.equal(await ask(() => new Response('', {status})), 'busy', String(status));
   for (const odd of [
     '<html>',
     {},
     {routes: []},
     answer({legs: []}),
     answer({distance: null}),
+    answer({duration: undefined}),
     answer({geometry: {coordinates: [[-83, 40]]}}),
-  ])
-    assert.equal(
-      await (
-        await load()
-      )(
-        [A, B],
-        web(() => new Response(typeof odd === 'string' ? odd : JSON.stringify(odd))),
-      ),
-      'none',
-      JSON.stringify(odd),
-    );
+  ]) {
+    const text = typeof odd === 'string' ? odd : JSON.stringify(odd);
+    assert.equal(await ask(() => new Response(text)), 'busy', text);
+  }
 });
 test('it gives up after a while', async () => {
   const ask = web(

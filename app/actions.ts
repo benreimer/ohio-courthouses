@@ -4,6 +4,7 @@ import type {CountyCode, FriendId, PlaceId, TripId} from './ids.ts';
 import type {BackupFile} from './backup.ts';
 import type {Found} from './updates.ts';
 import type {NoRoad} from './roads.ts';
+import type {Ends} from './routes.ts';
 import type {Color, Friend, Near, OpenTrip, Route, Start, Visit} from './types.ts';
 // photos that a visit lists and the phone no longer has, by county
 export type Lost = {county: string; photos: number};
@@ -60,11 +61,11 @@ export type RouteActions = {
 };
 export type TripActions = {
   openNow(): OpenTrip | null; // the trip that is open this moment, and the stop it starts at
-  open(id: string): void; // one of the trips, pre-built or saved
+  open(id: string): void; // any trip, pre-built, saved or custom
   startAt(stop: string): void;
   see(id: CountyCode): void; // that county's card
   choose(): void; // back to all the trips
-  route(): void; // make a custom one
+  route(ends?: Ends): void; // make a custom one. ends: of the trip whose route is changed
   // the open one. These three answer '' once the phone has it, or else why it doesn't
   save(name: string): Promise<string>;
   rename(id: TripId, name: string): Promise<string>;

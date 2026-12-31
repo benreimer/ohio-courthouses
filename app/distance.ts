@@ -34,14 +34,16 @@ export function milesBetween(a: number, b: number, c: number, d: number): number
 export const milesInWords = (n: number) =>
   n < 1 ? 'Less than a mile' : Math.round(n) === 1 ? '1 mile' : Math.round(n) + ' miles';
 export const shortMiles = (n: number) => (n < 1 ? 'Under 1 mi' : Math.round(n) + ' mi');
-export const nearestTown = (towns: readonly Town[], lat: number, lng: number) =>
+export const closestTown = (towns: readonly Town[], lat: number, lng: number) =>
   towns.reduce<[name: string, away: number]>(
     (b, t) => {
       const d = milesBetween(lat, lng, t[1], t[2]);
       return d < b[1] ? [t[0], d] : b;
     },
     ['', 1e9],
-  )[0];
+  );
+export const nearestTown = (towns: readonly Town[], lat: number, lng: number) =>
+  closestTown(towns, lat, lng)[0];
 const plain = (s: string) =>
   s
     .toLowerCase()

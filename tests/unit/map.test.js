@@ -237,7 +237,7 @@ test('an end that is off the map is marked where the road leaves it', async () =
     [30, 400],
     [300, 300],
   ];
-  assert.deepEqual(roadEnd([-300, 500], road, H), [0, 410]);
+  assert.deepEqual(roadEnd([-300, 500], road, H), [0, 406], 'between two of its points');
   assert.deepEqual(roadEnd([300, 300], road.toReversed(), H), [300, 300], 'the other end is on it');
   assert.deepEqual(roadEnd([-300, 500], [], H), [0, 500], 'no road yet');
   const outside = road.slice(0, 2);

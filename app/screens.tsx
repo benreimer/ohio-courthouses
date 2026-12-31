@@ -21,6 +21,7 @@ import {nearOf, spotLabel} from './nearView.ts';
 import {placesOf, shownFriends, together, totals, type Place} from './places.ts';
 import {findRoad} from './roads.ts';
 import {customTrip, onTheWay, spotEnd} from './routes.ts';
+import {tripName} from './routeView.ts';
 import {EVERYWHERE} from './search.ts';
 import {searchOf} from './showing.ts';
 import {shrink} from './photos.ts';
@@ -112,12 +113,14 @@ function TallyPart() {
     </>
   );
 }
+// a custom trip can start or end outside Ohio
+const withCities = (towns: State['towns']) => [...towns, ...AROUND];
 const mapActions: MapActions = {
   open: id => shared.openCounty(id, 'map'),
   startAt(spot) {
     const {picking, towns} = shared.get();
     if (picking === 'from' || picking === 'to')
-      shared.moveRoute({[picking]: spotEnd([...towns, ...AROUND], spot)});
+      shared.moveRoute({[picking]: spotEnd(withCities(towns), spot)});
     else
       shared.moveNear({
         on: true,
@@ -281,8 +284,8 @@ const tripActions: TripActions = {
     flushSync(() => shared.openTrip(id));
     showTripOnMap();
   },
-  route() {
-    flushSync(shared.planRoute);
+  route(ends) {
+    flushSync(() => shared.planRoute(ends));
     showTripPanel();
   },
   // the button that was tapped is gone
@@ -335,7 +338,7 @@ const routeActions: RouteActions = {
     return '';
   },
   async make() {
-    const {route} = shared.get();
+    const {route, showing} = shared.get();
     const {from, to} = route;
     if (!from || !to) return '';
     const stops = onTheWay(route, placesOf(shared.get()));
@@ -344,8 +347,9 @@ const routeActions: RouteActions = {
     if (typeof drive === 'string') return drive;
     // whoever changed the route or went elsewhere in the meantime no longer wants this one
     const now = shared.get();
-    if (now.route !== route || now.showing.what !== 'route') return '';
-    flushSync(() => shared.makeTrip(customTrip({from, to}, stops, drive)));
+    if (now.route !== route || now.showing !== showing) return '';
+    const ends = {from, to};
+    flushSync(() => shared.makeTrip(customTrip(ends, stops, drive, tripName(ends))));
     showTripOnMap();
     return '';
   },
@@ -358,7 +362,7 @@ function RoutePart() {
     <CustomTrip
       route={useShared('route')}
       places={usePlaces()}
-      towns={useMemo(() => [...towns, ...AROUND], [towns])}
+      towns={useMemo(() => withCities(towns), [towns])}
       picking={useShared('picking')}
       ready={useShared('ready')}
       actions={routeActions}

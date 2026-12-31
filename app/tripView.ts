@@ -22,7 +22,7 @@ export function stopsOn(trip: Trip, places: readonly Place[], from?: string): On
   });
 }
 export const nextOf = (stops: readonly OnTrip[]) => stops.find(p => !p.been);
-export function tripSearch(stops: readonly OnTrip[], trip: Partial<Trip> = {}): Search {
+export function tripSearch(stops: readonly OnTrip[], trip: Trip): Search {
   const {way} = trip;
   const at = new Map(stops.map(p => [p.id, p.stop]));
   const n = (p: Place) => at.get(p.id)?.n ?? Infinity;
@@ -49,6 +49,7 @@ export function tripSearch(stops: readonly OnTrip[], trip: Partial<Trip> = {}): 
           : 'Every stop on this trip is visited.',
     map: {
       circle: null,
+      dots: false,
       stops: stops.map(p => p.id),
       road: way ? way.line : [],
       marks: way ? marksOf(way) : [],
@@ -62,18 +63,23 @@ const drive = ({miles}: Pick<Stop, 'miles'>) => milesInWords(miles).toLowerCase(
 const about = ({minutes}: Pick<Stop, 'minutes'>) =>
   minutes === 1 ? 'about 1 minute' : `about ${minutes} minutes`;
 export function tripLine(trip: Trip): string {
-  const {stops, hours, way} = trip;
+  const {stops, way} = trip;
   const [miles, minutes] = sumOf(trip);
   return [
     stops.length === 1 ? '1 stop' : `${stops.length} stops`,
     `${Math.round(miles).toLocaleString('en-US')} miles`,
-    way ? `about ${inHours(minutes)}` : `${hours[0]} to ${hours[1]} hours`,
+    way ? `about ${inHours(minutes)}` : `${trip.hours[0]} to ${trip.hours[1]} hours`,
   ].join(' · ');
 }
-export const daysLine = ({days}: Trip) =>
-  days ? `About ${days} days, at 8 hours a day with 10 minutes at each stop.` : '';
+export const daysLine = (trip: Trip) =>
+  !trip.way && trip.days
+    ? `About ${trip.days} days, at 8 hours a day with 10 minutes at each stop.`
+    : '';
 export const doneLine = (stops: readonly OnTrip[]) =>
   `${stops.filter(p => p.been).length} of ${stops.length} visited`;
+// The miles are from the spot itself, so it isn't called by the town that is close to it
+const startOf = ({from}: Way) => (from.spot ? 'your start' : from.town);
+const endOf = ({to}: Way) => (to.spot ? "where you're going" : to.town);
 export function nextLine(stops: readonly OnTrip[], way?: Way) {
   // null when every stop is visited
   const next = nextOf(stops);
@@ -86,18 +92,17 @@ export function nextLine(stops: readonly OnTrip[], way?: Way) {
     name: `${next.county} County, ${next.seat}`,
     drive:
       before || way
-        ? `${milesInWords(stop.miles)} from ${before?.county ?? way!.from.town}, ${about(stop)}`
+        ? `${milesInWords(stop.miles)} from ${before?.county ?? startOf(way!)}, ${about(stop)}`
         : 'Your first stop',
   };
 }
-export function backLine([first]: readonly OnTrip[], trip: Partial<Trip> = {}): string {
+export function backLine([first]: readonly OnTrip[], {way, stops}: Trip): string {
   // what comes after the last stop
   if (!first) return '';
-  const {way, stops = []} = trip;
-  const [, miles, minutes] = stops.at(-1) ?? [];
-  return way
-    ? `Then on to ${way.to.town}: ${drive({miles: miles!})}, ${about({minutes: minutes!})}.`
-    : `Then back to ${first.county} County: ${drive(first.stop)}, ${about(first.stop)}.`;
+  if (!way)
+    return `Then back to ${first.county} County: ${drive(first.stop)}, ${about(first.stop)}.`;
+  const [, miles, minutes] = stops.at(-1)!;
+  return `Then on to ${endOf(way)}: ${drive({miles})}, ${about({minutes})}.`;
 }
 
 export const DRIVING = "Driving time only. Traffic, stops and breaks aren't included.";

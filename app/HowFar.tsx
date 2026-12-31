@@ -1,18 +1,16 @@
 // How many miles away a courthouse may be: a slider, and a box to type it in.
-import {useRef, useState, type ReactNode} from 'react';
+import {useRef, useState} from 'react';
 
 export function HowFar({
   miles,
   most,
   slide,
   onMiles,
-  children,
 }: {
   miles: number;
   most: number;
   slide: number; // as far as the slider goes. Any distance up to the most can be typed
   onMiles: (miles: number) => void;
-  children: ReactNode;
 }) {
   const [typed, setTyped] = useState<string | null>(null);
   const box = useRef<HTMLInputElement>(null);
@@ -54,7 +52,7 @@ export function HowFar({
           if (e.key === 'Enter') box.current!.blur();
         }}
       />
-      <span>{children}</span>
+      <span>miles</span>
     </div>
   );
 }

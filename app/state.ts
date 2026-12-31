@@ -29,13 +29,14 @@ import {nearOf} from './nearView.ts';
 import {placesOf} from './places.ts';
 import {cleanSavedTrips, newSavedTrip} from './savedTrips.ts';
 import {NO_TRIP} from './savedTripsView.ts';
-import {cleanRoute, CUSTOM, sameEnds} from './routes.ts';
+import {CUSTOM, sameEnds, type Ends} from './routes.ts';
 import {cleanTrip, everyTrip, tripOf} from './trips.ts';
 import type {
   Color,
   County,
   Friend,
   Near,
+  OneWay,
   Open,
   Picking,
   Reach,
@@ -53,7 +54,6 @@ const NONE: State['adding'] = new Map();
 const OHIO: Showing = {what: 'ohio'};
 const NEAR: Showing = {what: 'near'};
 const TRIPS: Showing = {what: 'trips'};
-const ROUTE: Showing = {what: 'route'};
 // where from and how far, without whether it is on
 const reachOf = ({on, ...reach}: Near): Reach => reach;
 
@@ -143,7 +143,7 @@ export function makeShared(store: typeof phone) {
     clearTimeout(slow[what]);
     slow[what] = setTimeout(KEEP[what], 400);
   };
-  const keepCustom = (custom: Trip | null) => store.setSetting('custom', custom);
+  const keepCustom = (custom: OneWay | null) => store.setSetting('custom', custom);
   function show(showing: Showing, also: Partial<State>) {
     // the only way to change what is showing, so the phone always has
     // the trip that is open, or none
@@ -444,25 +444,38 @@ export function makeShared(store: typeof phone) {
     },
 
     /* ---------- a custom trip ---------- */
-    planRoute() {
-      showTrips(ROUTE);
+    planRoute(ends: Ends = now.route) {
+      // ends: of the trip whose route is changed, or left out to go on from the last one.
+      // what is showing is new each time, so an answer for the time before can be told apart
+      if (sameEnds(now.route, ends)) return showTrips({what: 'route'});
+      const {from, to} = ends;
+      showTrips({what: 'route'}, {route: {...now.route, from, to, road: null}});
+      keepSoon('route');
     },
     moveRoute(part: Partial<Omit<Route, 'road'>>) {
       // another start or end needs another road
-      const moved = part.from !== undefined || part.to !== undefined;
-      const route = cleanRoute({...now.route, ...(moved ? {road: null} : {}), ...part});
-      if (!route) return;
-      set({route, ...(moved ? {picking: '', fit: now.fit + 1} : {})});
+      const moved = !!(part.from || part.to);
+      const {picking} = now;
+      const tapped = (picking === 'from' || picking === 'to') && !!part[picking];
+      set({
+        route: {...now.route, ...part, road: moved ? null : now.route.road},
+        picking: tapped ? '' : picking,
+        fit: now.fit + (moved ? 1 : 0),
+      });
       keepSoon('route');
     },
     // ends: the ones it was looked up for. If they have changed since, it is of no use
-    foundRoad(ends: Pick<Route, 'from' | 'to'>, {line, miles, minutes}: Road) {
-      const {route} = now;
+    foundRoad(ends: Ends, {line, miles, minutes}: Road) {
+      const {route, showing, fit} = now;
       if (!sameEnds(route, ends)) return;
-      set({route: {...route, road: {line, miles, minutes}}, fit: now.fit + 1});
+      // the map goes to it, unless something else is on it by now
+      set({
+        route: {...route, road: {line, miles, minutes}},
+        fit: fit + (showing.what === 'route' ? 1 : 0),
+      });
       keep('route');
     },
-    makeTrip(custom: Trip) {
+    makeTrip(custom: OneWay) {
       // opened at once, in place of the last one that wasn't saved
       keepCustom(custom);
       showTrips({what: 'trip', id: custom.id, from: custom.stops[0]![0]}, {custom});
@@ -483,7 +496,7 @@ export function makeShared(store: typeof phone) {
         });
     },
     closeTrip() {
-      show(OHIO, {fit: now.fit + 1});
+      show(OHIO, {picking: '', fit: now.fit + 1});
     },
     openCounty(id: CountyCode, from: Open['from']) {
       set({open: {id, from, n: ++opened}});

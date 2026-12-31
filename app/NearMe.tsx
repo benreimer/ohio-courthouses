@@ -98,9 +98,7 @@ export function NearMe({near, places, towns, picking, ready, actions}: NearProps
       <p id="townhint" className="hint" role="status" hidden={!hint}>
         {hint}
       </p>
-      <HowFar miles={near.miles} most={300} slide={200} onMiles={miles => actions.move({miles})}>
-        miles
-      </HowFar>
+      <HowFar miles={near.miles} most={300} slide={200} onMiles={miles => actions.move({miles})} />
       <div>
         <p id="found" role="status">
           {foundLine(near, places, ready)}

@@ -2,6 +2,8 @@
 // through those.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import {chart} from '../../app/mapView.ts';
+import {AROUND} from '../../app/ohio.ts';
 import {it, loseSignal, pause, statehouse, tempFile, until} from './phone.js';
 import {readBackup} from '../../app/backup.ts';
 
@@ -44,6 +46,18 @@ const service = () => {
   };
 };
 const towns = JSON.parse(fs.readFileSync(new URL('../../app/towns.json', import.meta.url)));
+const ohio = chart(
+  JSON.parse(fs.readFileSync(new URL('../../app/counties.json', import.meta.url))).map(c => ({
+    ...c,
+    main: {at: [0, 0]},
+  })),
+);
+const focus = app => app.page.evaluate(() => document.activeElement.id);
+const wait = (app, on) =>
+  app.page.evaluate(on => {
+    self.roadWaits = on;
+  }, on);
+const go = app => app.page.evaluate(() => self.roadGo());
 const town = name => towns.find(t => t[0] === name).slice(1);
 const here = {permissions: ['geolocation'], geolocation: statehouse};
 async function start(phone, options) {
@@ -93,6 +107,7 @@ it('from one town to another: the road, and the courthouses along it in the orde
   await plan(app);
   await app.see('#lack', "Choose where you start and where you're going.");
   assert.equal(await app.$('#look').isDisabled(), true);
+  await app.$('#look').dispatchEvent('click');
   assert.equal((await app.rows()).length, 88, 'nothing is left out yet');
   await pick(app, 'from', 'columbus');
   await app.see('#lack', "Choose where you're going.");
@@ -142,7 +157,7 @@ it('the distance and the switch change what is found, without asking again', asy
   await app.$('#miles').fill('1');
   await app.$('#miles').blur();
   await app.see('#wayfound', /^No courthouses within 1 mile of this road\. Try a longer distance/);
-  assert.equal(await app.$('#make').count(), 0, 'there is no trip to make');
+  assert.equal(await app.$('#make').isDisabled(), true, 'there is no trip to make');
   await app.see('#none', 'No courthouses to show along this road.');
   await app.$('#slide').fill('50');
   await until(
@@ -154,6 +169,16 @@ it('the distance and the switch change what is found, without asking again', asy
   assert.equal(await app.$('#miles').inputValue(), '50');
   await app.tap('#unseen');
   assert.equal((await asked(app)).length, 1);
+});
+it('the ones that are left out are not on the trip that is made either', async ({phone}) => {
+  const {app} = await start(phone);
+  await restore(app, ['39139', '39005']);
+  await find(app);
+  await app.tap('#unseen');
+  await app.see('#wayfound', /^4 courthouses/);
+  await app.tap('#make');
+  await app.see('#tripsum', /^4 stops/);
+  assert.deepEqual(await app.stops(), ['1 Franklin', '2 Knox', '3 Medina', '4 Cuyahoga']);
 });
 it('Make this trip works out the drive through them, one way, and it is like any other trip', async ({
   phone,
@@ -257,6 +282,39 @@ it('Change the route goes back to it with everything filled in, and nothing is a
   assert.equal(await app.$('#tripline').count(), 0);
   await app.see('#look', 'Find courthouses');
 });
+it('Change the route starts from the trip that is open, also after another one was looked up', async ({
+  phone,
+}) => {
+  const {app} = await start(phone);
+  await make(app);
+  await app.tap('#reroute');
+  await pick(app, 'from', 'toledo');
+  await app.tap('#others');
+  await app.tap('#lastcustom');
+  await app.see('#trip h2', 'Columbus to Cleveland');
+  await app.tap('#reroute');
+  await until(() => app.$('#fromtown').inputValue(), 'Columbus');
+  await app.see('#look', 'Find courthouses');
+});
+it('when the visits cannot be read, a trip can still be made, but nobody knows which to leave out', async ({
+  phone,
+}) => {
+  const p = await phone();
+  await p.addInitScript(service);
+  await p.addInitScript(() => {
+    IDBFactory.prototype.open = () => {
+      throw new DOMException('x', 'UnknownError');
+    };
+  });
+  const app = await p.open(false);
+  await app.see('#note', /./);
+  await until(() => app.$('.co').count(), 88);
+  await find(app);
+  assert.equal(await app.$('#unseen').isDisabled(), true);
+  await app.see('#wayfound', '6 courthouses within 10 miles of this road.');
+  await app.tap('#make');
+  await app.see('#trip h2', 'Columbus to Cleveland');
+});
 it('when the route service cannot be reached it says so, and trying again works', async ({
   phone,
 }) => {
@@ -276,7 +334,7 @@ it('when the route service cannot be reached it says so, and trying again works'
   );
   await fail(429);
   await app.tap('#look');
-  await app.see('#roadwhy', 'The route service is busy. Try again in a minute.');
+  await app.see('#roadwhy', 'The route service is busy or has a problem. Try again in a minute.');
   await fail(400);
   await app.tap('#look');
   await app.see('#roadwhy', /^The route service didn't find a road/);
@@ -293,32 +351,141 @@ it('when the route service cannot be reached it says so, and trying again works'
   await app.tap('#make');
   await app.see('#trip h2', 'Columbus to Akron');
 });
-it('an answer that comes after something else was chosen is not used', async ({phone}) => {
+it('an answer that comes after something else was chosen is not used, and the button says what is going on', async ({
+  phone,
+}) => {
   const {app} = await start(phone);
   await plan(app);
   await pick(app, 'from', 'columbus');
   await pick(app, 'to', 'cleveland');
-  await app.page.evaluate(() => {
-    self.roadWaits = true;
-  });
+  await wait(app, true);
   await app.tap('#look');
   await app.see('#look', 'Looking for the road…');
   assert.equal(await app.$('#look').isDisabled(), true);
+  await app.$('#look').dispatchEvent('click');
   await pick(app, 'to', 'toledo');
-  await app.page.evaluate(() => self.roadGo());
   await app.see('#look', 'Find courthouses');
+  assert.equal(await app.$('#look').isDisabled(), false, 'nobody is looking for this one');
+  await go(app);
+  await pause(200);
   assert.equal(await app.$('#roadline').count(), 0);
   await app.tap('#look');
-  await until(() => app.page.evaluate(() => self.asked.length), 2);
-  await app.page.evaluate(() => self.roadGo());
+  await until(async () => (await asked(app)).length, 2);
+  await go(app);
   await app.see('#wayfound', /courthouses/);
+  // another distance makes another trip
   await app.tap('#make');
   await app.see('#make', 'Working out the drive…');
-  await until(() => app.page.evaluate(() => self.asked.length), 3);
+  await until(async () => (await asked(app)).length, 3);
+  await app.$('#slide').fill('20');
+  await app.see('#make', 'Make this trip');
+  await go(app);
+  await pause(200);
+  await app.see('#trip h2', 'Custom trip');
+  // and so does going somewhere else, also when you come back
+  await app.tap('#make');
+  await until(async () => (await asked(app)).length, 4);
+  await app.tap('#others');
+  await app.tap('#custom');
+  await app.see('#make', 'Make this trip');
+  await go(app);
+  await pause(200);
+  await app.see('#trip h2', 'Custom trip');
+  await app.tap('#make');
+  await until(async () => (await asked(app)).length, 5);
   await app.tap('#tripoff');
-  await app.page.evaluate(() => self.roadGo());
-  await pause(300);
+  await go(app);
+  await pause(200);
   assert.equal(await app.$('#trip').count(), 0, 'closed is closed');
+});
+it('closing it stops waiting for a tap, so the next one is for near me', async ({phone}) => {
+  const p = await phone({}, () => {
+    Object.defineProperty(navigator, 'standalone', {value: true});
+    navigator.geolocation.getCurrentPosition = (a, b) => setTimeout(() => b({code: 1}), 50);
+  });
+  const app = await p.open();
+  await plan(app);
+  await app.tap('#fromspot');
+  await app.see('#note', /^Tap the map where you start\./);
+  await app.tap('#tripoff');
+  await app.see('#note', /^Tap a county/);
+  await app.tap('#nearon');
+  await app.tap('#spot');
+  await until(() => app.page.evaluate(() => scrollY), 0);
+  const {x, y, width, height} = await app.$('path[data-f="39173"]').boundingBox();
+  await app.page.touchscreen.tap(x + width / 2, y + height / 2);
+  await app.see('#found', /your spot near /);
+  await plan(app);
+  assert.equal(await app.$('#fromtown').inputValue(), '');
+});
+it('your location for one end and a tap on the map for the other, whichever is first', async ({
+  phone,
+}) => {
+  const p = await phone({}, () => {
+    Object.defineProperty(navigator, 'standalone', {value: true});
+    navigator.geolocation.getCurrentPosition = ok => {
+      self.answer = (latitude, longitude) => ok({coords: {latitude, longitude}});
+    };
+  });
+  const app = await p.open();
+  await plan(app);
+  await app.tap('#fromme');
+  await app.tap('#tospot');
+  await app.page.evaluate(
+    ([lat, lng]) => self.answer(lat, lng),
+    [statehouse.latitude, statehouse.longitude],
+  );
+  await until(() => app.$('#fromtown').inputValue(), 'Near Columbus');
+  await app.see('#note', /^Tap the map where you're going\./, 'still waiting');
+  await until(() => app.page.evaluate(() => scrollY), 0);
+  const {x, y, width, height} = await app.$('path[data-f="39173"]').boundingBox();
+  await app.page.touchscreen.tap(x + width / 2, y + height / 2);
+  await until(() => app.$('#totown').inputValue(), /^Near /);
+  assert.equal(await app.$('#card').count(), 0);
+});
+it('a road that comes after it is closed leaves the map alone, and is there next time', async ({
+  phone,
+}) => {
+  const {app} = await start(phone);
+  await plan(app);
+  await pick(app, 'from', 'columbus');
+  await pick(app, 'to', 'cleveland');
+  await wait(app, true);
+  await app.tap('#look');
+  await until(async () => (await asked(app)).length, 1);
+  await app.tap('#tripoff');
+  await app.tap('#zin');
+  await app.tap('#zin');
+  const view = () => app.$('#map > g').getAttribute('transform');
+  const was = await view();
+  await go(app);
+  await pause(300);
+  assert.equal(await view(), was);
+  await plan(app);
+  await app.see('#wayfound', /^6 courthouses/);
+});
+it('the keyboard keeps its place, and what was found is read out', async ({phone}) => {
+  const {app} = await start(phone);
+  await plan(app);
+  const says = () => app.$('#go-on[role=status]').innerText();
+  assert.match(await says(), /^Choose where you start/, 'it is there from the start');
+  await pick(app, 'from', 'columbus');
+  await pick(app, 'to', 'cleveland');
+  await wait(app, true);
+  await app.$('#look').focus();
+  await app.page.keyboard.press('Enter');
+  await app.see('#look', 'Looking for the road…');
+  assert.equal(await focus(app), 'look');
+  await go(app);
+  await app.see('#wayfound', /^6 courthouses/);
+  assert.match(await says(), /without stopping\.\s+6 courthouses/);
+  assert.equal(await focus(app), 'make');
+  await app.page.keyboard.press('Enter');
+  await until(async () => (await asked(app)).length, 2);
+  assert.equal(await focus(app), 'make');
+  await go(app);
+  await app.see('#tripsum', /stops/);
+  assert.equal(await focus(app), 'trip');
 });
 it('the ends can be where you are, or a tap on the map', async ({phone}) => {
   const {app} = await start(phone, here);
@@ -345,6 +512,23 @@ it('the ends can be where you are, or a tap on the map', async ({phone}) => {
   await app.tap('#nearon');
   await app.see('#found', /where you are/, 'near me has a place of its own');
 });
+it('a tap near a city outside Ohio is named after that city', async ({phone}) => {
+  const {app} = await start(phone);
+  await plan(app);
+  await app.tap('#tospot');
+  await until(() => app.page.evaluate(() => scrollY), 0);
+  const map = await app.$('#map').boundingBox();
+  const [, ...wheeling] = AROUND.find(([name]) => name === 'Wheeling, WV');
+  const [x, y] = ohio.toMap(...wheeling).map(n => (n * map.width) / 1000);
+  await app.page.touchscreen.tap(map.x + x, map.y + y);
+  await until(() => app.$('#totown').inputValue(), 'Near Wheeling, WV');
+  await pick(app, 'from', 'columbus');
+  await app.tap('#look');
+  await app.see('#wayfound', /courthouses/);
+  await app.tap('#make');
+  await app.see('#trip h2', 'Columbus to Wheeling, WV');
+  await app.see('#tripback', /^Then on to where you're going: /);
+});
 it('without permission it says so for that end, and a town still works', async ({phone}) => {
   const p = await phone({}, () => {
     Object.defineProperty(navigator, 'standalone', {value: true});
@@ -361,19 +545,30 @@ it('without permission it says so for that end, and a town still works', async (
 it('it can lead out of Ohio, and the map marks the end where it leaves', async ({phone}) => {
   const {app} = await start(phone);
   await make(app, 'columbus', 'indianapolis');
-  await app.see('#trip h2', 'Columbus to Indianapolis');
+  await app.see('#trip h2', 'Columbus to Indianapolis, IN');
   await app.see('#tripback', /^Then on to Indianapolis, IN: /);
   assert.deepEqual((await names(app)).slice(0, 3), ['Franklin', 'Madison', 'Clark']);
+  // the letters are inside the map, and B is where the line crosses its edge
   const seen = await app.page.evaluate(() => {
-    const map = document.querySelector('#map').getBoundingClientRect();
-    return [...document.querySelectorAll('#ends rect')].map(r => {
-      const b = r.getBoundingClientRect();
-      return (
-        b.left >= map.left && b.right <= map.right && b.top >= map.top && b.bottom <= map.bottom
-      );
-    });
+    const box = e => e.getBoundingClientRect();
+    const map = box(document.querySelector('#map'));
+    const line = document.querySelector('#tripline');
+    const all = line.getTotalLength();
+    const {a, d, e, f} = line.getScreenCTM();
+    let at = all;
+    const x = () => line.getPointAtLength(at).x;
+    while (at > 0 && x() < 0) at--;
+    const p = line.getPointAtLength(at);
+    const b = box(document.querySelectorAll('#ends circle')[1]);
+    return {
+      inside: [...document.querySelectorAll('#ends rect')].map(
+        r => box(r).left >= map.left && box(r).right <= map.right,
+      ),
+      away: Math.hypot(b.x + b.width / 2 - (p.x * a + e), b.y + b.height / 2 - (p.y * d + f)),
+    };
   });
-  assert.deepEqual(seen, [true, true]);
+  assert.deepEqual(seen.inside, [true, true]);
+  assert.ok(seen.away < 1.5, `B is ${seen.away} pixels from where the road leaves`);
 });
 it('a backup never says where a trip starts or ends', async ({phone}) => {
   const {app} = await start(phone, here);

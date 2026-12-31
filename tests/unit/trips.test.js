@@ -43,7 +43,7 @@ const listed = async (visits, look = {}) => {
   const stops = await seen(visits);
   const {tripSearch} = await load();
   const {listView} = await list();
-  return listView(await every(visits), tripSearch(stops), {
+  return listView(await every(visits), tripSearch(stops, loop), {
     tab: 'all',
     text: '',
     ready: true,
@@ -154,12 +154,15 @@ test('the next stop, in words', async () => {
 });
 test('the way back is counted, so it is said', async () => {
   const {backLine} = await load();
-  assert.equal(backLine(await seen()), 'Then back to Adams County: 25 miles, about 42 minutes.');
   assert.equal(
-    backLine(await seen([], '39161')),
+    backLine(await seen(), loop),
+    'Then back to Adams County: 25 miles, about 42 minutes.',
+  );
+  assert.equal(
+    backLine(await seen([], '39161'), loop),
     'Then back to Van Wert County: 60 miles, about 70 minutes.',
   );
-  assert.equal(backLine([]), '');
+  assert.equal(backLine([], loop), '');
 });
 test('the list is in driving order, with numbers and the drive from the stop before', async () => {
   const {rows, counts, empty} = await listed(['39161']);
@@ -197,7 +200,7 @@ test('a trip leaves out and leaves alone every other county, draws its loop with
   const {tripSearch, stopsOn} = await load();
   const all = await every(['39001']);
   const stops = stopsOn({...loop, stops: loop.stops.slice(0, 2)}, all, '39161');
-  const s = tripSearch(stops);
+  const s = tripSearch(stops, loop);
   const delaware = all.find(p => p.county === 'Delaware');
   assert.deepEqual(all.map(s.includes), [true, false, true]);
   assert.deepEqual(
@@ -206,6 +209,7 @@ test('a trip leaves out and leaves alone every other county, draws its loop with
   );
   assert.deepEqual(s.map, {
     circle: null,
+    dots: false,
     stops: ['39161', '39001'],
     road: [],
     marks: [],
@@ -213,7 +217,11 @@ test('a trip leaves out and leaves alone every other county, draws its loop with
   });
   assert.equal(s.byName, false);
   assert.equal(s.after, 'Then back to Van Wert County: 60 miles, about 70 minutes.');
-  assert.equal(tripSearch(await seen(['39001', '39161', '39041'])).map.next, null, 'none left');
+  assert.equal(
+    tripSearch(await seen(['39001', '39161', '39041']), loop).map.next,
+    null,
+    'none left',
+  );
 });
 test('a saved trip comes back only if it still makes sense', async () => {
   const {cleanTrip} = await rules();

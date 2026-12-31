@@ -2,8 +2,19 @@
 // whether a trip is one the app has.
 import {milesBetween} from './distance.ts';
 import {countyIn, isTripId, type CountyCode} from './ids.ts';
-import {cleanWay} from './routes.ts';
-import type {Codes, County, OpenTrip, SavedTrip, Start, State, Trip, Unchecked} from './types.ts';
+import {amount, cleanWay, isLeg} from './routes.ts';
+import type {
+  Codes,
+  County,
+  Loop,
+  OneWay,
+  OpenTrip,
+  SavedTrip,
+  Start,
+  State,
+  Trip,
+  Unchecked,
+} from './types.ts';
 
 type AllTrips = Pick<State, 'trips' | 'savedTrips' | 'custom'>;
 export const everyTrip = ({trips, savedTrips, custom}: AllTrips): Trip[] => [
@@ -16,7 +27,7 @@ export const savedTripOf = (
   id: string,
 ): SavedTrip | undefined => (isTripId(id) ? savedTrips.get(id) : undefined);
 export const tripOf = (all: AllTrips, id: string): Trip | undefined =>
-  savedTripOf(all, id) ?? [...all.trips, all.custom].find(t => t?.id === id) ?? undefined;
+  everyTrip(all).find(t => t.id === id);
 
 // The drive is the one from the stop before. For stop 1 that is the way back, or the way there on
 // a trip that runs one way
@@ -63,24 +74,20 @@ export function cleanTrip(v: unknown, trips: readonly Trip[]): OpenTrip | null {
     : null;
 }
 // a trip the phone has kept, if it all makes sense
-const amount = (n: unknown): n is number => Number.isFinite(n) && (n as number) >= 0;
-const isPair = (x: unknown): x is [number, number] =>
-  Array.isArray(x) && x.length === 2 && x.every(amount);
 export function readTrip(saved: unknown, by: Codes): Trip | null {
-  const {id, name, hours, days, stops, way} = (saved ?? {}) as Unchecked<Trip>;
+  const {id, name, stops, way, hours, days} = (saved ?? {}) as Unchecked<
+    Omit<Loop, 'way'> & OneWay
+  >;
   const isStop = (s: unknown): s is Trip['stops'][number] =>
-    Array.isArray(s) && !!countyIn(s[0], by) && isPair(s.slice(1));
-  const road = cleanWay(way);
-  return typeof id === 'string' &&
-    typeof name === 'string' &&
-    name.trim() &&
-    isPair(hours) &&
-    Array.isArray(stops) &&
-    stops.length &&
-    stops.every(isStop) &&
-    (road || way === undefined)
-    ? {id, name, hours, ...(amount(days) ? {days} : {}), stops, ...(road ? {way: road} : {})}
-    : null;
+    Array.isArray(s) && !!countyIn(s[0], by) && isLeg(s.slice(1));
+  if (typeof id !== 'string' || typeof name !== 'string' || !name.trim()) return null;
+  if (!Array.isArray(stops) || !stops.length || !stops.every(isStop)) return null;
+  const trip = {id, name, stops};
+  if (way !== undefined) {
+    const road = cleanWay(way);
+    return road && {...trip, way: road};
+  }
+  return isLeg(hours) ? {...trip, hours, ...(amount(days) ? {days} : {})} : null;
 }
 // open at the same stop
 export const sameTrip = (a: OpenTrip | null, b: OpenTrip | null) =>

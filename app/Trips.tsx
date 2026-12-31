@@ -2,7 +2,7 @@
 // takes, which stop is next, and where it starts.
 // It takes near me's place on the screen. The list and the map show the stops themselves.
 import {useEffect, useState} from 'react';
-import {RoadCredit} from './CustomTrip.tsx';
+import {RoadCredit, TripCredit} from './Credits.tsx';
 import {KeepTrip, YourTrips} from './SavedTrips.tsx';
 import {directionsLink} from './directions.ts';
 import {useLocate} from './useLocate.ts';
@@ -23,12 +23,12 @@ import {
 } from './tripView.ts';
 import type {TripActions} from './actions.ts';
 import type {Place} from './places.ts';
-import type {County, MapsApp, OpenTrip, SavedTrip, State, Trip} from './types.ts';
+import type {County, MapsApp, OneWay, OpenTrip, SavedTrip, State, Trip} from './types.ts';
 // open: null while they are being chosen from
 export type TripsProps = {
   trips: readonly Trip[];
   savedTrips: State['savedTrips'];
-  custom: Trip | null; // the last custom one, until it is saved
+  custom: OneWay | null; // the last custom one, until it is saved
   open: OpenTrip | null;
   places: Place[];
   counties: readonly County[];
@@ -61,7 +61,7 @@ export function Trips(props: TripsProps) {
         <>
           <ul className="trips">
             <li>
-              <button id="custom" onClick={actions.route}>
+              <button id="custom" onClick={() => actions.route()}>
                 <b>Custom trip</b>
                 <span>Courthouses along a drive of your own, from A to B</span>
               </button>
@@ -106,21 +106,9 @@ export function Trips(props: TripsProps) {
     </div>
   );
 }
-// the credit has to be readable without a tap
 const Small = ({custom = false}) => (
   <p className="small">
-    {DRIVING}{' '}
-    {custom ? (
-      <RoadCredit />
-    ) : (
-      <>
-        Route data from{' '}
-        <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">
-          OpenStreetMap
-        </a>
-        .
-      </>
-    )}
+    {DRIVING} {custom ? <RoadCredit /> : <TripCredit />}
   </p>
 );
 
@@ -221,7 +209,7 @@ function OneTrip({
       </footer>
       <KeepTrip {...{trip, own, done, savedTrips, ready, say, actions}} />
       {trip.id === CUSTOM && (
-        <button id="reroute" onClick={actions.route}>
+        <button id="reroute" onClick={() => actions.route(trip.way)}>
           Change the route
         </button>
       )}

@@ -14,7 +14,7 @@ import type {Codes, SavedSettings, Trip} from './types.ts';
 export type Known = {trips: readonly Trip[]; by: Codes};
 // read: null when it makes no sense
 type Setting<T> = {first: () => T; read: (saved: unknown, known: Known) => T | null};
-const customOnly = (trip: Trip | null) => (trip?.id === CUSTOM && trip.way ? trip : null);
+const customOnly = (trip: Trip | null) => (trip?.way && trip.id === CUSTOM ? trip : null);
 const isApple = () => /iPhone|iPad|iPod|Macintosh/.test(globalThis.navigator?.userAgent ?? '');
 const only =
   <T>(ok: (x: unknown) => x is T) =>

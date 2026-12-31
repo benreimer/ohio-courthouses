@@ -17,7 +17,7 @@ function problems(safe) {
   const style = e => getComputedStyle(e);
   const root = [...document.querySelectorAll('dialog[open]')].at(-1) ?? document.body;
   const card = root === document.body ? document.querySelector('#card') : null;
-  const towns = document.querySelector('#townhits:not([hidden])');
+  const towns = document.querySelector('.hits:not([hidden])');
   const all = s => [...root.querySelectorAll(s)].filter(e => box(e).width && box(e).height);
   const short = text => text.trim().replace(/\s+/g, ' ').slice(0, 30);
   const name = e =>
@@ -45,8 +45,9 @@ function problems(safe) {
   const controls = all('button,a[href],input:not([type=file]),select,textarea,summary,label.pick');
   // how solid it looks, with whatever fades the parts around it
   const solid = e => (e ? style(e).opacity * solid(e.parentElement) : 1);
+  const off = ':disabled,[aria-disabled=true]';
   for (const e of controls)
-    if ((e.matches(':disabled') || e.querySelector(':disabled')) && solid(e) > 0.75)
+    if ((e.matches(off) || e.querySelector(off)) && solid(e) > 0.75)
       wrong.push(`${name(e)} is off, but looks as if it works`);
   for (const e of controls) {
     // the list goes on behind the card, and the towns to choose from come up over what is below

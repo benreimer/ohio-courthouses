@@ -3,16 +3,17 @@
 // It answers with a road, or with the reason there is none, and routeView.ts has the words for it.
 import {thinned, type Drive, type Leg} from './routes.ts';
 import type {Point} from './types.ts';
-// no signal, no answer in time, too many questions, no road
+// no signal, no answer in time, too many questions or an answer that makes no sense, no road
 export type NoRoad = 'offline' | 'slow' | 'busy' | 'none';
 const SERVICE = 'https://router.project-osrm.org/route/v1/driving/';
 const APART = 1100; // one question a second is what it allows
 const short = (n: number) => +n.toFixed(4); // about 30 feet, which is all a road needs
 
 type Part = {distance: number; duration: number};
+// ?? NaN: null would count as 0
 const leg = ({distance, duration}: Part): Leg => [
-  +(distance / 1609.344).toFixed(1),
-  Math.round(duration / 60),
+  +((distance ?? NaN) / 1609.344).toFixed(1),
+  Math.round((duration ?? NaN) / 60),
 ];
 function read(text: string, parts: number): Drive | null {
   // anything odd makes this fail, or leaves out a number
@@ -23,10 +24,10 @@ function read(text: string, parts: number): Drive | null {
     })[];
     const line = route!.geometry.coordinates.map(([lng, lat]): Point => [lat, lng]);
     const legs = route!.legs.map(leg);
-    const [miles, minutes] = leg({...route!, distance: route!.distance ?? NaN});
+    const [miles, minutes] = leg(route!);
     return line.length > 1 &&
       legs.length === parts &&
-      [miles, ...legs.flat()].every(Number.isFinite)
+      [miles, minutes, ...legs.flat()].every(Number.isFinite)
       ? {line: thinned(line), miles, minutes, legs}
       : null;
   } catch {
@@ -46,8 +47,8 @@ export function findRoad(
         `${SERVICE}${through}?overview=full&geometries=geojson&skip_waypoints=true`,
         {signal: AbortSignal.timeout(patience)},
       );
-      if (reply.status === 429 || reply.status >= 500) return 'busy';
-      return (reply.ok && read(await reply.text(), places.length - 1)) || 'none';
+      if (reply.status === 400) return 'none'; // it looked, and there is no road
+      return (reply.ok && read(await reply.text(), places.length - 1)) || 'busy';
     } catch (e) {
       return (e as Error)?.name === 'TimeoutError' ? 'slow' : 'offline';
     }

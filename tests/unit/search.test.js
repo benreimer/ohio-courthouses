@@ -108,7 +108,7 @@ test('all of Ohio leaves nothing out, says nothing extra and draws nothing, and 
       EVERYWHERE.empty('done', false),
       EVERYWHERE.map,
     ],
-    ['', '', '', {circle: null, stops: [], road: [], marks: [], next: null}],
+    ['', '', '', {circle: null, dots: false, stops: [], road: [], marks: [], next: null}],
   );
 });
 for (const [name, o] of Object.entries(KINDS))

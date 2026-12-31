@@ -10,6 +10,9 @@ import type {Place} from './places.ts';
 import type {End, Road, Route} from './types.ts';
 
 export const endName = ({town, spot}: End) => (spot ? (town ? `Near ${town}` : 'Your spot') : town);
+// for a custom trip. A spot that is close to no town is only yours
+export const tripName = ({from, to}: {from: End; to: End}) =>
+  `${from.town || 'Your spot'} to ${to.town || 'your spot'}`;
 export const marksOf = ({from, to}: Pick<Route, 'from' | 'to'>): Mark[] => [
   ...(from ? [{mark: 'A', at: [from.lat, from.lng]} as const] : []),
   ...(to ? [{mark: 'B', at: [to.lat, to.lng]} as const] : []),
@@ -49,7 +52,7 @@ export function routeSearch(route: Route, places: readonly Place[]): Search {
           : tab === 'todo' && found.size
             ? 'Every courthouse along this road is visited.'
             : 'No courthouses to show along this road.',
-    map: {circle: null, stops: [], road: road.line, marks, next: null},
+    map: {circle: null, dots: true, stops: [], road: road.line, marks, next: null},
   };
 }
 
@@ -84,7 +87,7 @@ export const noRoad = (why: NoRoad) =>
   ({
     offline: "Couldn't reach the route service. Make sure you have a signal, then try again.",
     slow: "The route service didn't answer. Try again in a minute.",
-    busy: 'The route service is busy. Try again in a minute.',
+    busy: 'The route service is busy or has a problem. Try again in a minute.',
     none: "The route service didn't find a road between those places. Try others close by.",
   })[why];
 export const makeHint = (n: number) =>

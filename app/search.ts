@@ -1,4 +1,5 @@
-// A search: which courthouses you are looking at. Near me and trips are two kinds, and each answers
+// A search: which courthouses you are looking at. Near me, a trip and a custom one that is
+// being made are three kinds, and each answers
 // these questions in a file of its own.
 // The list, the map and the card only ask, so none of them knows which kind it is. A new kind
 // changes the map only if it draws something new. showing.ts picks the one to ask.
@@ -11,7 +12,8 @@ export type Mark = {mark: 'A' | 'B'; at: Point};
 export type Drawing = {
   // a line this many miles around a spot. The spot is marked, and so are the courthouses inside
   circle: {lat: number; lng: number; miles: number} | null;
-  stops: readonly CountyCode[]; // these have a number in place of a dot
+  dots: boolean; // the ones that are included have a dot
+  stops: readonly CountyCode[]; // these have a number
   // a line along these. With none, the line goes from each stop to the next and back to the first
   road: readonly Point[];
   marks: readonly Mark[]; // where the road starts and ends
@@ -39,5 +41,5 @@ export const EVERYWHERE: Search = {
   fact: () => '',
   empty: () => '',
   after: '',
-  map: {circle: null, stops: [], road: [], marks: [], next: null},
+  map: {circle: null, dots: false, stops: [], road: [], marks: [], next: null},
 };

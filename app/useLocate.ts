@@ -1,5 +1,5 @@
-// Finding where the phone is, for whichever panel asks: near me, or a trip
-// that starts at the closest stop.
+// Finding where the phone is, for whichever panel asks: near me, a trip that starts at the closest
+// stop, or an end of a custom one.
 // It looks once at a time, however often the button is tapped. If something else was chosen in the
 // meantime, that stays and the answer is ignored.
 import {useEffect, useRef, useState} from 'react';

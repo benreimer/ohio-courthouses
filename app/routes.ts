@@ -1,12 +1,13 @@
 // The rules of a custom trip: the courthouses near a road, the trip that comes from them, and
 // which of what the phone kept still makes sense. roads.ts asks for the road itself.
-import {isNearOhio, milesBetween, nearestTown} from './distance.ts';
+import {closestTown, isNearOhio, milesBetween} from './distance.ts';
 import type {Place} from './places.ts';
-import type {End, Point, Road, Route, Town, Trip, Unchecked, Way} from './types.ts';
+import type {End, OneWay, Point, Road, Route, Town, Trip, Unchecked, Way} from './types.ts';
 
 // the id of the last one that was made, until it is saved under one of its own
 export const CUSTOM = 'custom';
 export const FARTHEST_OFF = 50;
+const NAMED_WITHIN = 25; // miles from a town. A spot farther out isn't named after it
 export const FIRST_ROUTE: Route = {from: null, to: null, miles: 10, unseen: false, road: null};
 // how long each part of a drive is
 export type Leg = [miles: number, minutes: number];
@@ -15,15 +16,17 @@ export type OnTheWay = Place & {off: number; mile: number};
 
 /* ---------- its ends ---------- */
 export const townEnd = ([town, lat, lng]: Town): End => ({lat, lng, town, spot: false});
-export const spotEnd = (towns: readonly Town[], {lat, lng}: {lat: number; lng: number}): End => ({
-  lat,
-  lng,
-  town: nearestTown(towns, lat, lng),
-  spot: true,
-});
+export function spotEnd(towns: readonly Town[], {lat, lng}: {lat: number; lng: number}): End {
+  const [town, away] = closestTown(towns, lat, lng);
+  return {lat, lng, town: away <= NAMED_WITHIN ? town : '', spot: true};
+}
 export const samePlace = (a: End | null, b: End | null) => a?.lat === b?.lat && a?.lng === b?.lng;
-type Ends = Pick<Route, 'from' | 'to'>;
+export type Ends = Pick<Route, 'from' | 'to'>;
 export const sameEnds = (a: Ends, b: Ends) => samePlace(a.from, b.from) && samePlace(a.to, b.to);
+// Whether an answer about one route is still wanted for what it is now. The road only depends on
+// the two ends, and the trip through the stops on everything
+export const stillAsked = (asked: Route, now: Route) =>
+  asked.road ? asked === now : !now.road && sameEnds(asked, now);
 export const tooClose = (a: End, b: End) => milesBetween(a.lat, a.lng, b.lat, b.lng) < 1;
 
 /* ---------- along the road ---------- */
@@ -86,24 +89,20 @@ export function thinned(line: readonly Point[], miles = 0.1): Point[] {
 }
 
 /* ---------- the trip ---------- */
-const cityOnly = (town: string) => town.replace(/, [A-Z]{2}$/, ''); // Indianapolis, IN
-export function customTrip(
+export const customTrip = (
   {from, to}: {from: End; to: End},
   stops: readonly Pick<Place, 'id'>[],
-  {legs: [first, ...rest], minutes, line}: Drive,
-): Trip {
-  const hours = +(minutes / 60).toFixed(1);
-  return {
-    id: CUSTOM,
-    name: [from, to].map(e => cityOnly(e.town)).join(' to '),
-    hours: [hours, hours],
-    stops: stops.map((p, i): Trip['stops'][number] => [p.id, ...rest[i]!]),
-    way: {from, to, first: first!, line},
-  };
-}
+  {legs: [first, ...rest], line}: Pick<Drive, 'legs' | 'line'>,
+  name: string,
+): OneWay => ({
+  id: CUSTOM,
+  name,
+  stops: stops.map((p, i): Trip['stops'][number] => [p.id, ...rest[i]!]),
+  way: {from, to, first: first!, line},
+});
 
 /* ---------- what the phone kept ---------- */
-const amount = (n: unknown): n is number => Number.isFinite(n) && (n as number) >= 0;
+export const amount = (n: unknown): n is number => Number.isFinite(n) && (n as number) >= 0;
 function cleanEnd(saved: unknown): End | null {
   const {lat, lng, town, spot} = (saved ?? {}) as Unchecked<End>;
   const at = {lat, lng};
@@ -111,10 +110,11 @@ function cleanEnd(saved: unknown): End | null {
     ? {lat: at.lat, lng: at.lng, town: typeof town === 'string' ? town : '', spot: spot === true}
     : null;
 }
+// anywhere, because a road between two places near Ohio can swing far from it
+const isPoint = (p: unknown): p is Point =>
+  Array.isArray(p) && p.length === 2 && p.every(Number.isFinite);
 const isLine = (line: unknown): line is Point[] =>
-  Array.isArray(line) &&
-  line.length > 1 &&
-  line.every(p => Array.isArray(p) && isNearOhio({lat: p[0], lng: p[1]}));
+  Array.isArray(line) && line.length > 1 && line.every(isPoint);
 function cleanRoad(saved: unknown): Road | null {
   const {line, miles, minutes} = (saved ?? {}) as Unchecked<Road>;
   return isLine(line) && amount(miles) && amount(minutes) ? {line, miles, minutes} : null;
@@ -131,7 +131,8 @@ export function cleanRoute(saved: unknown): Route | null {
     road: ends.from && ends.to ? cleanRoad(road) : null,
   };
 }
-const isLeg = (x: unknown): x is Leg => Array.isArray(x) && x.length === 2 && x.every(amount);
+export const isLeg = (x: unknown): x is Leg =>
+  Array.isArray(x) && x.length === 2 && x.every(amount);
 export function cleanWay(saved: unknown): Way | null {
   const {from, to, first, line} = (saved ?? {}) as Unchecked<Way>;
   const ends = {from: cleanEnd(from), to: cleanEnd(to)};

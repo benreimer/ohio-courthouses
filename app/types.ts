@@ -21,18 +21,18 @@ export type County = {
   also?: Building[];
 };
 export type Town = [name: string, lat: number, lng: number];
-// A loop, so the last stop leads back to the first. from: the stop it starts at, or left out for
-// the first one.
-// way: only on a trip that runs one way. Its last stop leads on to the end
-export type Trip = {
+// from: the stop it starts at, or left out for the first one
+type AnyTrip = {
   id: string;
   name: string;
-  hours: [low: number, high: number];
-  days?: number;
   stops: [id: CountyCode, milesToNext: number, minutesToNext: number][];
   from?: CountyCode;
-  way?: Way;
 };
+// its last stop leads back to the first. The pre-built ones
+export type Loop = AnyTrip & {hours: [low: number, high: number]; days?: number; way?: undefined};
+// its last stop leads on to the end. The custom ones
+export type OneWay = AnyTrip & {way: Way};
+export type Trip = Loop | OneWay;
 
 /* ---------- from one place to another ---------- */
 export type Point = readonly [lat: number, lng: number];
@@ -46,8 +46,8 @@ export type Way = {
   first: [miles: number, minutes: number];
   line: readonly Point[];
 };
-// what a custom trip is made from. miles: how far off the road a courthouse may be. unseen: the
-// ones already visited are left out. road: null until it has been looked up
+// what the next custom trip will be made from. miles: how far off the road a courthouse may be.
+// unseen: the ones already visited are left out. road: null until it has been looked up
 export type Route = {
   from: End | null;
   to: End | null;
@@ -91,13 +91,13 @@ export type SavedTrip = Trip & {
   savedAt: string;
   already: CountyCode[];
 };
-// id: a pre-built trip or a saved one. from: the stop it starts at
+// id: any trip, pre-built, saved or custom. from: the stop it starts at
 export type OpenTrip = {id: string; from: CountyCode};
 export type SavedSettings = {
   // savedSettings.ts has the list
   near: Near; // stays on this phone and out of backups, because it can say where someone is
-  route: Route; // what the last custom trip was made from. It stays here for the same reason
-  custom: Trip | null; // that trip, until it is saved or another one is made
+  route: Route; // the last one that was filled in. It stays here for the same reason
+  custom: OneWay | null; // the last custom trip, until it is saved or another one is made
   trip: OpenTrip | null; // the trip that is open
   goal: 'mine' | 'all'; // whose visits count
   // who is shown beside you: one friend, nobody if it is only yours, or '' for all of them

@@ -43,7 +43,7 @@ export function nearSearch(near: Near & Start, places: readonly Place[]): Search
         ? `Nothing left to visit in this range. The closest one left is ${next.county} County, ${milesInWords(next.miles).toLowerCase()} away.`
         : '';
     },
-    map: {circle: near, stops: [], road: [], marks: [], next: null},
+    map: {circle: near, dots: true, stops: [], road: [], marks: [], next: null},
   };
 }
 

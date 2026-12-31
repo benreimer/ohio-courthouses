@@ -828,7 +828,6 @@ const road = {line, miles: 45, minutes: 60};
 const custom = {
   id: 'custom',
   name: 'Columbus to Marion',
-  hours: [1, 1],
   stops: [['39041', 20, 30]],
   way: {...ends, first: [25, 30], line},
 };
@@ -859,6 +858,60 @@ test('making a custom trip: another start or end needs another road, and the dis
   s.moveRoute({to: {...marion, lat: 40.7}});
   assert.equal(s.get().route.road, null);
   assert.equal(s.get().route.from.town, 'Columbus');
+});
+test('closing the panel stops waiting for a tap on the map', async () => {
+  const s = await onTrips();
+  s.planRoute();
+  s.aim('from');
+  s.closeTrip();
+  assert.equal(s.get().picking, '');
+});
+test('one end that arrives leaves the tap for the other one waiting', async () => {
+  const s = await onTrips();
+  s.planRoute();
+  s.aim('to');
+  s.moveRoute({from: columbus});
+  assert.equal(s.get().picking, 'to');
+  s.moveRoute({to: marion});
+  assert.equal(s.get().picking, '');
+});
+test('a road that arrives after the panel is closed is kept, and the map stays where it is', async () => {
+  const s = await onTrips();
+  s.planRoute();
+  s.moveRoute(ends);
+  s.closeTrip();
+  const {fit} = s.get();
+  s.foundRoad(ends, road);
+  assert.deepEqual([s.get().fit, s.get().route.road], [fit, road]);
+});
+test('a road that swings far from Ohio is still a road', async () => {
+  const s = await onTrips();
+  s.planRoute();
+  s.moveRoute(ends);
+  const south = {...road, line: [line[0], [35.9, -84], line[1]]};
+  s.foundRoad(ends, south);
+  s.moveRoute({miles: 20});
+  assert.deepEqual(s.get().route.road, south, 'after the slider');
+  s.makeTrip({...custom, way: {...custom.way, line: south.line}});
+  assert.equal(await s.saveTrip('By the south'), '');
+  const [own] = (await again()).get().savedTrips.values();
+  assert.deepEqual(own.way.line, south.line, 'after closing the app');
+});
+test('changing the route of a trip starts from that trip, whatever was looked up since', async () => {
+  const s = await onTrips();
+  s.planRoute();
+  s.moveRoute(ends);
+  s.foundRoad(ends, road);
+  s.makeTrip(custom);
+  s.planRoute(custom.way);
+  assert.deepEqual(s.get().route.road, road, 'nothing has changed, so nothing is looked up again');
+  const toledo = {lat: 41.6, lng: -83.5, town: 'Toledo', spot: false};
+  s.moveRoute({from: toledo});
+  s.planRoute();
+  assert.equal(s.get().route.from.town, 'Toledo', 'a new one goes on from the last');
+  s.planRoute(custom.way);
+  const {from, to, road: again2} = s.get().route;
+  assert.deepEqual([from, to, again2], [columbus, marion, null]);
 });
 test('a road that comes back late is only used if it is still the one that was asked for', async () => {
   const s = await onTrips();

@@ -2,10 +2,11 @@
 // courthouses that are on the way. The map and the list show them as it changes.
 // Only the two buttons at the end ask the route service, so nothing is sent before that.
 import {useState} from 'react';
+import {RoadCredit} from './Credits.tsx';
 import {HowFar} from './HowFar.tsx';
 import {TownBox} from './TownBox.tsx';
 import {noSpotNear} from './nearView.ts';
-import {FARTHEST_OFF, onTheWay, sameEnds, samePlace, spotEnd, townEnd} from './routes.ts';
+import {FARTHEST_OFF, onTheWay, samePlace, spotEnd, stillAsked, townEnd} from './routes.ts';
 import {
   endName,
   foundOnRoute,
@@ -33,17 +34,21 @@ export type RouteProps = {
 
 export function CustomTrip({route, places, towns, picking, ready, actions}: RouteProps) {
   const {road} = route;
-  const [busy, setBusy] = useState(false);
-  // why it didn't work, and what it was about
+  // the route that was asked about, until the answer is there, and why it didn't work. Neither
+  // says anything about what the route has been changed into since
+  const [asked, setAsked] = useState<Route | null>(null);
   const [failed, setFailed] = useState<{why: NoRoad; at: Route} | null>(null);
-  const why = failed && sameEnds(failed.at, route) && !failed.at.road === !road && failed.why;
+  const busy = !!asked && stillAsked(asked, route);
+  const why = failed && stillAsked(failed.at, route) && failed.why;
   const lack = missing(route);
   const n = onTheWay(route, places).length;
+  const off = busy || !!lack || (!!road && !n);
   async function go() {
-    setBusy(true);
+    if (off) return;
+    setAsked(route);
     setFailed(null);
     const answer = await (road ? actions.make() : actions.look());
-    setBusy(false);
+    setAsked(now => (now === route ? null : now)); // or else another one has been asked about
     if (answer) setFailed({why: answer, at: route});
   }
   const ends = {towns, picking, actions};
@@ -63,39 +68,28 @@ export function CustomTrip({route, places, towns, picking, ready, actions}: Rout
           most={FARTHEST_OFF}
           slide={FARTHEST_OFF}
           onMiles={miles => actions.move({miles})}
-        >
-          miles
-        </HowFar>
+        />
         <label>
           <input
             id="unseen"
             type="checkbox"
             checked={route.unseen}
+            disabled={!ready}
             onChange={e => actions.move({unseen: e.target.checked})}
           />
           Leave out the ones already visited
         </label>
-        {road && (
-          <div id="go-on">
-            <p id="roadline">{roadLine(road)}</p>
-            <p id="wayfound" role="status">
-              {foundOnRoute(route, places, ready)}
-            </p>
-          </div>
-        )}
-        {(!road || n > 0) && (
-          <button
-            id={road ? 'make' : 'look'}
-            disabled={busy || !!lack || (!!road && !ready)}
-            onClick={go}
-          >
-            {road ? (busy ? MAKING_TRIP : 'Make this trip') : busy ? LOOKING : 'Find courthouses'}
-          </button>
-        )}
-        <p id="roadwhy" role="alert">
-          {why && noRoad(why)}
-        </p>
-        {!road && <p id="lack">{lack}</p>}
+        {/* always there, so a screen reader says what appears in it */}
+        <div id="go-on" role="status">
+          {road && <p id="roadline">{roadLine(road)}</p>}
+          {road && <p id="wayfound">{foundOnRoute(route, places, ready)}</p>}
+          {lack && <p id="lack">{lack}</p>}
+          {why && <p id="roadwhy">{noRoad(why)}</p>}
+        </div>
+        {/* not disabled, because then a keyboard would lose its place while it waits */}
+        <button id={road ? 'make' : 'look'} aria-disabled={off} onClick={go}>
+          {road ? (busy ? MAKING_TRIP : 'Make this trip') : busy ? LOOKING : 'Find courthouses'}
+        </button>
         {road && n > 0 && <p className="small">{makeHint(n)}</p>}
         <p className="small">
           {SENT} <RoadCredit />
@@ -110,24 +104,6 @@ export function CustomTrip({route, places, towns, picking, ready, actions}: Rout
     </div>
   );
 }
-// what the service asks for: who made it, and where to report a mistake
-export const RoadCredit = () => (
-  <>
-    Routes from{' '}
-    <a href="https://map.project-osrm.org/about.html" target="_blank" rel="noopener">
-      FOSSGIS
-    </a>
-    , with data from{' '}
-    <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">
-      OpenStreetMap
-    </a>
-    .{' '}
-    <a href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noopener">
-      Report a map error
-    </a>
-  </>
-);
-
 type EndPickProps = Pick<RouteProps, 'towns' | 'picking' | 'actions'> & {
   side: 'from' | 'to';
   mark: string; // the letter it has on the map

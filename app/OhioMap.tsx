@@ -219,8 +219,7 @@ function useScale(svg: {current: SVGSVGElement | null}, H: number) {
 // moving the map redraws none of them.
 // the same counties in the same order
 type Layer = {shapes: Shape[]; places: Place[]; search: Search};
-const dotted = (p: Place, {map, includes}: Search) =>
-  (!!map.circle || (map.road.length > 0 && !map.stops.length)) && includes(p);
+const dotted = (p: Place, {map, includes}: Search) => map.dots && includes(p);
 // there is room for names
 const named = (u: number) => u >= 0.8;
 // How many friends have been, if it is more than one. Not beside stops, which have numbers too

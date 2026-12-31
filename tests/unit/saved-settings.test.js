@@ -36,7 +36,6 @@ const route = {
 const custom = {
   id: 'custom',
   name: 'Columbus to Marion',
-  hours: [1, 1],
   stops: [['39041', 20, 30]],
   way: {from: columbus, to: marion, first: [25.2, 31], line},
 };
