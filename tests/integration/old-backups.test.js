@@ -121,20 +121,46 @@ it('everything the live version has saved is still there after the update', asyn
   const {p, result: before} = await inLive(phone, async app => {
     await restore(app, fileOf(NORMAL));
     await app.merge(fileOf(LOST), 'Sam');
+    await app.tap('#pallist button[aria-label="Edit Sam"]');
+    await app.$('.colors input[value=pink]').tap();
+    await app.tap('#palok');
+    await until(() => app.$('#palform').count(), 0);
+    await app.merge(
+      tempFile('pat.json', {visits: [{fips: '39175', visitedOn: '2026-01-05'}]}),
+      'Pat',
+    );
     await app.$('#app2').selectOption('waze');
     await app.trip('Central Ohio');
     await app.tap('#keep');
     await app.$('#ownname').fill('Spring break');
     await app.tap('#ownok');
     await app.see('#trip h2', 'Spring break');
+    await app.$('#whose').selectOption({label: 'Sam'});
+    await until(
+      async () => (await app.stored('settings')).find(s => s.id === 'showFriend')?.value,
+      Boolean,
+    );
     return everything(app);
   });
   const app = await p.open();
   await app.count(87);
   await app.see('#trip h2', 'Spring break');
+  await app.see('#whose option:checked', 'Sam');
+  await app.see('#key', /Only Sam \d+$/);
   await app.tap('#menuon');
-  await app.see('#pallist', /^Sam\n/);
-  assert.match(await app.$('#pallist i').getAttribute('class'), /gold/, 'the color it always had');
+  assert.deepEqual(
+    await app.page.evaluate(() =>
+      [...document.querySelectorAll('#pallist b')].map(b => [
+        b.textContent,
+        b.querySelector('i').className,
+      ]),
+    ),
+    [
+      ['Pat', 'gold'],
+      ['Sam', 'pink'],
+    ],
+    'the color each of them had',
+  );
   assert.equal(await app.$('#app2').inputValue(), 'waze');
   assert.deepEqual(await everything(app), before);
 });

@@ -68,6 +68,37 @@ it('closing the share sheet is not a backup, and a slow one asks for another tap
   await app.see('#told', /^Backup made\./);
   await app.see('#zip', 'Back up');
 });
+it('a backup that fails partway says so, counts as nothing, and works the next time', async ({
+  phone,
+}) => {
+  const app = await (await phone()).open();
+  await filled(app);
+  await app.page.evaluate(() => {
+    const real = IDBObjectStore.prototype.get;
+    let n = 0;
+    self.broken = true;
+    IDBObjectStore.prototype.get = function (id) {
+      // the first photo is fine. The app tries the second one twice
+      if (self.broken && this.name === 'photos' && ++n > 1)
+        throw new DOMException('x', 'UnknownError');
+      return real.call(this, id);
+    };
+  });
+  await app.tap('#zip');
+  await app.see(
+    '#told',
+    "The backup couldn't be made. Close the app, open it again and retry.",
+    'the second photo could not be read',
+  );
+  await app.see('#zip', 'Back up');
+  await app.see('#kept', 'No backup yet.');
+  assert.equal(await app.page.evaluate(() => self.shared.length), 0, 'half a backup is not shared');
+  await app.page.evaluate(() => {
+    self.broken = false;
+  });
+  assert.equal(open(await app.backup()).zip.size, 3);
+  await app.see('#kept', /^Last backup today/);
+});
 it('the second tap saves the file that was already made, and the app knows what came after it', async ({
   phone,
 }) => {

@@ -92,6 +92,8 @@ it('the next file from the same friend updates their list without asking', async
   assert.equal(await me.color('39045'), 'co pal gold');
   assert.equal((await me.stored('photos')).length, 1);
   assert.deepEqual(await me.stored('visits'), mine);
+  await me.county('39097');
+  await until(() => me.pictures('#pals'), 1, 'the photo that is left');
 });
 it('your backup leaves friends out, and your own file is not merged', async ({phone}) => {
   const {me, file} = await pair(phone);

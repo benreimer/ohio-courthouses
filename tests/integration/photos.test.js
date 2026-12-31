@@ -37,6 +37,18 @@ it('photos are shrunk, lose their location, and stay with the visit', async ({ph
   await app.tap('#shut');
   assert.equal(await app.$('#big').isVisible(), false);
 });
+it('several pictures that cannot be read are counted, and the others are kept', async ({phone}) => {
+  const app = await (await phone()).open();
+  await app.mark('39097');
+  await app.county('39097');
+  await app.addPhotos('not-a-picture.jpg', 'pic1.jpg', 'not-a-picture.jpg');
+  await app.see('#oops', "2 photos couldn't be read. Try saving them as JPEGs first.");
+  await until(() => app.pictures('#pics'), 1);
+  assert.doesNotMatch(await app.text('#pics'), /Saving|not available/);
+  assert.equal((await app.visit('39097')).photoIds.length, 1);
+  await app.addPhotos('pic2.jpg');
+  await until(() => app.$('#oops').isVisible(), false, 'it is over once the next ones are fine');
+});
 it('a photo shows as soon as it is added, one at a time or several', async ({phone}) => {
   const app = await (await phone()).open();
   await app.mark('39049');

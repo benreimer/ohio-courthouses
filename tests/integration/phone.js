@@ -215,6 +215,27 @@ class App {
   color(f) {
     return this.$(`path[data-f="${f}"]`).getAttribute('class');
   }
+  async drawn(clip) {
+    // what is really on the screen there, as rows of [red, green, blue]
+    const picture = await this.page.screenshot({clip});
+    const blank = await this.page.context().newPage();
+    const rows = await blank.evaluate(async base64 => {
+      const image = new Image();
+      image.src = 'data:image/png;base64,' + base64;
+      await image.decode();
+      const {width, height} = image;
+      const pen = Object.assign(document.createElement('canvas'), {width, height}).getContext('2d');
+      pen.drawImage(image, 0, 0);
+      const {data} = pen.getImageData(0, 0, width, height);
+      return Array.from({length: height}, (_, y) =>
+        Array.from({length: width}, (_, x) => [
+          ...data.slice((y * width + x) * 4, (y * width + x) * 4 + 3),
+        ]),
+      );
+    }, picture.toString('base64'));
+    await blank.close();
+    return rows;
+  }
   stops() {
     return this.page.evaluate(() =>
       [...document.querySelectorAll('#rows li')].map(
@@ -327,6 +348,7 @@ class App {
       await this.tap('#palok');
     }
     await this.see('#met', /^Merged /);
+    assert.equal(await this.$('#palform').count(), 0, 'there is nothing left to ask');
     return this.text('#met');
   }
   close() {

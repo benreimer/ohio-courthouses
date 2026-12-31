@@ -109,6 +109,19 @@ it('one friend can be picked, and the map, the list and the counts follow, also 
   await app.see('#g-all', '6 together');
   assert.deepEqual(await numbers(app), {39041: '2', 39045: '2'});
 });
+it('the friend who was picked stays when the others are removed', async ({phone}) => {
+  const {app} = await open(phone, ['Sam', 'Pat']);
+  await app.$('#whose').selectOption({label: 'Pat'});
+  await app.see('#key', /^Only you 3\s+Both 1\s+Only Pat 2$/);
+  await app.tap('#pallist button[aria-label="Remove Sam"]');
+  await app.yes();
+  await app.tap('#menuoff');
+  await app.see('#key', /^Only you 3\s+Both 1\s+Only Pat 2$/);
+  assert.deepEqual(await choices(app), ['Everyone', 'Only mine']);
+  assert.equal(await app.$('#whose').inputValue(), '', 'with one friend, that is everyone');
+  await app.$('#whose').selectOption({label: 'Only mine'});
+  assert.deepEqual(await colors(app, '39129'), ['']);
+});
 it('only mine: a map without friends, and the counts, the list and a trip go by yours', async ({
   phone,
 }) => {
@@ -287,23 +300,14 @@ it('the stripes are really drawn, and stay sharp when the map is zoomed in', asy
   async function line() {
     const {x, y, width, height} = await app.$('path[data-f="39049"]').boundingBox();
     const long = Math.min(60, width * 0.6);
-    const picture = await app.page.screenshot({
-      clip: {x: x + (width - long) / 2, y: y + height * 0.75, width: long, height: 1},
+    const [row] = await app.drawn({
+      x: x + (width - long) / 2,
+      y: y + height * 0.75,
+      width: long,
+      height: 1,
     });
-    const blank = await app.page.context().newPage();
-    const seen = await blank.evaluate(async base64 => {
-      const image = new Image();
-      image.src = 'data:image/png;base64,' + base64;
-      await image.decode();
-      const canvas = document.createElement('canvas');
-      canvas.width = image.width;
-      const pen = canvas.getContext('2d');
-      pen.drawImage(image, 0, 0);
-      const {data} = pen.getImageData(0, 0, image.width, 1);
-      // white has as much blue as the rest, and gold has little
-      return Array.from({length: image.width}, (_, i) => data[i * 4 + 2]);
-    }, picture.toString('base64'));
-    await blank.close();
+    // white has as much blue as the rest, and gold has little
+    const seen = row.map(([, , blue]) => blue);
     const share = yes => seen.filter(yes).length / seen.length;
     const white = seen.map(blue => blue > 165);
     return {

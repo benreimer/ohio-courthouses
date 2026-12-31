@@ -132,6 +132,42 @@ it('a tap on the map works as the starting point', async ({phone}) => {
   await app.see('#found', /your spot near Delaware/);
   assert.equal(await app.$('#card').isVisible(), false);
 });
+it('a place that was tapped or typed stays, also when the app is opened again', async ({phone}) => {
+  const p = await phone(here);
+  let app = await p.open();
+  const later = () =>
+    app.page.evaluate(() => {
+      const d = Date.now;
+      Date.now = () => d() + 120000;
+      self.looked = 0;
+      const real = navigator.geolocation.getCurrentPosition;
+      navigator.geolocation.getCurrentPosition = (...a) => {
+        self.looked++;
+        real.apply(navigator.geolocation, a);
+      };
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+  const stays = async place => {
+    await app.see('#found', place);
+    await later();
+    await pause(400);
+    assert.equal(await app.page.evaluate(() => self.looked), 0, 'nobody asked where the phone is');
+    await app.see('#found', place);
+  };
+  await app.tap('#nearon');
+  await app.see('#found', /^17/);
+  await app.tap('#spot');
+  await until(() => app.page.evaluate(() => scrollY), 0);
+  const {x, y, width, height} = await app.$('path[data-f="39175"]').boundingBox();
+  await app.page.touchscreen.tap(x + width / 2, y + height / 2);
+  await stays(/your spot near /);
+  await app.close();
+  app = await p.open();
+  await stays(/your spot near /);
+  await app.$('#town').fill('lima');
+  await app.tap('#hits li >> nth=0');
+  await stays(/of Lima/);
+});
 it('far from Ohio, the old starting point stays', async ({phone}) => {
   const p = await phone(here);
   const app = await p.open();
