@@ -1,7 +1,7 @@
 // Keeps a copy of the app on the phone so it opens with no signal.
 // The build puts in the real name of main.js.
 // Every release: change VERSION here and app-version in index.html to the same new value.
-const VERSION = '1.6.0';
+const VERSION = '1.6.1';
 const FILES = [
   './',
   'main.js',

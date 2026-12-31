@@ -6,6 +6,16 @@ export const SHOWN = 5;
 export type Change = {version: string; date: string; notes: string[]};
 export const CHANGES: Change[] = [
   {
+    version: '1.6.1',
+    date: '2026-12-31',
+    notes: [
+      'Rename or remove a saved trip right in the list, under Plan a trip.',
+      'A custom trip says when it isn’t saved yet, with Save this trip right under its name.',
+      'Clear empties a custom trip, and forgets it on this phone.',
+      'After you save a custom trip, the next one starts empty.',
+    ],
+  },
+  {
     version: '1.6.0',
     date: '2026-12-31',
     notes: [

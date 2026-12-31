@@ -63,7 +63,7 @@ for (const sample of SAMPLES)
     // and each one opens
     for (const {name, stops} of want.trips) {
       await app.tap('#plan');
-      await app.$('#mytrips button').filter({hasText: name}).tap();
+      await app.$('#mytrips li > button').filter({hasText: name}).tap();
       await app.see('#trip h2', name);
       assert.equal((await app.stops()).length, stops.length);
     }

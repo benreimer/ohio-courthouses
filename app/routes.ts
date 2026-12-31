@@ -9,6 +9,9 @@ export const CUSTOM = 'custom';
 export const FARTHEST_OFF = 50;
 const NAMED_WITHIN = 25; // miles from a town. A spot farther out isn't named after it
 export const FIRST_ROUTE: Route = {from: null, to: null, miles: 10, unseen: false, road: null};
+// nothing has been filled in, so there is nothing to clear
+export const isFirstRoute = ({from, to, miles, unseen}: Route) =>
+  !from && !to && miles === FIRST_ROUTE.miles && !unseen;
 // how long each part of a drive is
 export type Leg = [miles: number, minutes: number];
 export type Drive = Road & {legs: Leg[]};

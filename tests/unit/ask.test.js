@@ -52,7 +52,7 @@ test('removing a saved trip: says how far it got, and that visits stay', async (
   assert.deepEqual(askRemoveTrip('Spring loop', '9 of 14 visited, 4 since you saved it'), {
     title: 'Remove Spring loop?',
     about: '9 of 14 visited, 4 since you saved it',
-    detail: "Your visits won't change. The saved trip can't be brought back.",
+    detail: "Your visits won't change. The trip can't be brought back.",
     yes: 'Remove trip',
     no: 'Keep trip',
   });

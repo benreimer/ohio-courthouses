@@ -39,7 +39,7 @@ export const askRemoveFriend = (name: string, about: string): Question => ({
 export const askRemoveTrip = (name: string, about: string): Question => ({
   title: `Remove ${name}?`,
   about,
-  detail: "Your visits won't change. The saved trip can't be brought back.",
+  detail: "Your visits won't change. The trip can't be brought back.",
   yes: 'Remove trip',
   no: 'Keep trip',
 });

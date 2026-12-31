@@ -188,7 +188,10 @@ it('Make this trip works out the drive through them, one way, and it is like any
   const {app} = await start(phone);
   await restore(app, ['39049']);
   await find(app);
-  await app.see('#route', /Works out the drive through all 6/);
+  await app.see(
+    '#route',
+    /Works out the drive through all 6 and shows it on the map\. It isn't saved until you tap Save this trip\./,
+  );
   const road = await line(app);
   await pause(1100);
   await app.tap('#make');
@@ -238,7 +241,7 @@ it('it is there after closing the app with no signal, until it is saved or anoth
   await app.see('#trip h2', 'Columbus to Cleveland');
   assert.deepEqual([await app.stops(), await line(app)], [stops, road]);
   await app.tap('#others');
-  await app.see('#lastcustom', /^Columbus to Cleveland\s.*0 of 6 visited\s+Not saved\./s);
+  await app.see('#lastcustom', /^Columbus to Cleveland\s.*0 of 6 visited\s+Not saved yet\./s);
   await app.tap('#lastcustom');
   await app.tap('#keep');
   assert.match(await app.$('#ownname').inputValue(), /^Columbus to Cleveland, [A-Z][a-z]+ \d{4}$/);
@@ -254,8 +257,124 @@ it('it is there after closing the app with no signal, until it is saved or anoth
   await app.close();
   app = await p.open();
   await app.tap('#plan');
-  await app.$('#mytrips button').tap();
+  await app.$('#mytrips li > button').tap();
   assert.deepEqual([await app.stops(), await line(app)], [stops, road]);
+});
+const onPhone = async (app, name) => (await app.stored('settings')).find(s => s.id === name)?.value;
+const EMPTY = {from: null, to: null, miles: 10, unseen: false, road: null};
+const isEmpty = async app => {
+  for (const side of ['from', 'to']) await until(() => app.$(`#${side}town`).inputValue(), '');
+  assert.equal(await app.$('#miles').inputValue(), '10');
+  assert.equal(await app.$('#unseen').isChecked(), false);
+  await app.see('#lack', "Choose where you start and where you're going.");
+  assert.deepEqual(await marks(app), []);
+  assert.equal(await app.$('#tripline').count(), 0);
+  assert.equal((await app.rows()).length, 88);
+};
+it('a trip that is made says it is not saved yet, with Save in view, until it is', async ({
+  phone,
+}) => {
+  const {app} = await start(phone, {viewport: {width: 402, height: 874}});
+  await make(app);
+  await until(() => app.page.evaluate(() => scrollY), 0, 'the map is in view');
+  await app.see('#unsaved', 'Not saved yet');
+  const {y: next} = await app.$('#next').boundingBox();
+  for (const s of ['#unsaved', '#keep', '#reroute']) {
+    const {y, height} = await app.$(s).boundingBox();
+    assert.ok(y + height <= next, `${s} is above the next stop`);
+  }
+  await app.tap('#keep');
+  await app.tap('#ownok');
+  await app.see('#tripsaid', /^Saved\./);
+  assert.equal(await app.$('#unsaved').count(), 0);
+});
+it('Clear empties a custom trip and forgets it on the phone, with the trip that was not saved', async ({
+  phone,
+}) => {
+  const {p, app: first} = await start(phone);
+  let app = first;
+  await plan(app);
+  assert.equal(await app.$('#clear').getAttribute('aria-disabled'), 'true', 'nothing to clear yet');
+  await app.tap('#others');
+  await make(app);
+  await app.tap('#reroute');
+  await app.$('#miles').fill('25');
+  await app.$('#miles').blur();
+  await app.tap('#unseen');
+  assert.equal(await app.$('#clear').getAttribute('aria-disabled'), 'false');
+  await app.tap('#clear');
+  await isEmpty(app);
+  assert.equal(await focus(app), 'clear', 'the keyboard stays where it was');
+  assert.equal(await app.$('#clear').getAttribute('aria-disabled'), 'true');
+  await until(() => onPhone(app, 'route'), EMPTY);
+  await until(() => onPhone(app, 'custom'), null);
+  await app.close();
+  app = await p.open();
+  await plan(app);
+  await isEmpty(app);
+  await app.tap('#others');
+  assert.equal(await app.$('#lastcustom').count(), 0);
+});
+it('what was still being looked up when it was cleared does not fill it in again', async ({
+  phone,
+}) => {
+  const {app} = await start(phone, here);
+  await plan(app);
+  await app.page.evaluate(() => {
+    const real = navigator.geolocation.getCurrentPosition.bind(navigator.geolocation);
+    navigator.geolocation.getCurrentPosition = (ok, ...more) =>
+      real(spot => (self.answer = () => ok(spot)), ...more);
+  });
+  await pick(app, 'to', 'cleveland');
+  await app.tap('#fromme');
+  await until(() => app.page.evaluate(() => !!self.answer), true);
+  await app.tap('#clear');
+  await app.page.evaluate(() => self.answer());
+  await pause(200);
+  await isEmpty(app);
+  await app.see('#fromme', 'Use my location', 'and it can be asked again');
+
+  await pick(app, 'from', 'columbus');
+  await pick(app, 'to', 'cleveland');
+  await wait(app, true);
+  await app.tap('#look');
+  await app.see('#look', 'Looking for the road…');
+  await app.tap('#clear');
+  await go(app);
+  await pause(200);
+  await isEmpty(app);
+  await app.see('#look', 'Find courthouses');
+});
+it('after saving, the next custom trip starts empty', async ({phone}) => {
+  const {app} = await start(phone);
+  await make(app);
+  await app.tap('#keep');
+  await app.tap('#ownok');
+  await app.see('#tripsaid', /^Saved\./);
+  await app.tap('#others');
+  await app.tap('#custom');
+  await isEmpty(app);
+  await until(() => onPhone(app, 'route'), EMPTY);
+});
+it('one that was never saved can be removed in the list too, and its route goes with it', async ({
+  phone,
+}) => {
+  const {app} = await start(phone);
+  await make(app);
+  await app.tap('#others');
+  const remove = () => app.$('button[aria-label="Remove Columbus to Cleveland"]').tap();
+  await remove();
+  await app.see('#ask h2', 'Remove Columbus to Cleveland?');
+  await app.no();
+  await app.see('#lastcustom', /Not saved yet\./);
+  await remove();
+  await app.yes();
+  await app.see('#tripsaid', 'Removed Columbus to Cleveland. Your visits are unchanged.');
+  assert.equal(await app.$('#lastcustom').count(), 0);
+  assert.equal(await focus(app), 'trip');
+  await until(() => onPhone(app, 'custom'), null);
+  await app.tap('#custom');
+  await isEmpty(app);
 });
 it('Change the route goes back to it with everything filled in, and nothing is asked again', async ({
   phone,
@@ -614,7 +733,7 @@ it('a backup never says where you start: only the closest town, and nothing of t
   await next.see('#told', '1 visit added. 1 saved trip added.');
   await next.tap('#menuoff');
   await next.tap('#plan');
-  await next.$('#mytrips button').tap();
+  await next.$('#mytrips li > button').tap();
   await next.see('#tripsum', new RegExp(`^${had.length} stops · `));
   assert.deepEqual(await next.stops(), had);
   assert.deepEqual(await marks(next), ['A', 'B']);

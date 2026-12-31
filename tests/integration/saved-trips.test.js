@@ -8,9 +8,9 @@ const month = new Date().toLocaleDateString('en-US', {month: 'long', year: 'nume
 const list = async app => {
   await app.tap('#plan');
   await app.see('#trip h2', 'Plan a trip');
-  return (await app.$('#mytrips button').allInnerTexts()).map(tidy);
+  return (await app.$('#mytrips li > button').allInnerTexts()).map(tidy);
 };
-const reopen = (app, name) => app.$('#mytrips button').filter({hasText: name}).tap();
+const reopen = (app, name) => app.$('#mytrips li > button').filter({hasText: name}).tap();
 const kept = async app =>
   (await app.stored('settings')).filter(s => s.id.startsWith('t-')).map(s => s.value);
 async function save(app, name) {
@@ -187,7 +187,7 @@ it('removing a saved trip asks first, and leaves visits alone', async ({phone}) 
   await app.see('#ask h2', 'Remove Spring loop?');
   await app.see(
     '#ask',
-    /1 of 14 visited, none since you saved it\s+Your visits won't change\. The saved trip can't be brought back\./,
+    /1 of 14 visited, none since you saved it\s+Your visits won't change\. The trip can't be brought back\./,
   );
   await app.no();
   assert.equal((await kept(app)).length, 1);
@@ -233,6 +233,84 @@ it('a saved trip can be renamed, but not to a name that is taken', async ({phone
   await app.tap('#retitle');
   await app.tap('#ownok');
   await until(() => app.$('#ownname').count(), 0, 'its own name is not taken');
+});
+it('a saved trip can be renamed right in the list', async ({phone}) => {
+  const app = await (await phone()).open();
+  await app.trip('Central Ohio');
+  await save(app, 'Spring loop');
+  await app.tap('#others');
+  await app.$('#trips button').filter({hasText: 'Northwest'}).tap();
+  await save(app, 'Fall loop');
+  await app.tap('#others');
+  const rename = name => app.$(`#mytrips button[aria-label="Rename ${name}"]`);
+  const named = () => app.$('#mytrips li > button b').allInnerTexts();
+  assert.deepEqual(await named(), ['Fall loop', 'Spring loop']);
+  await rename('Fall loop').tap();
+  assert.equal(await app.$('#ownname').inputValue(), 'Fall loop');
+  assert.equal(await app.$('#mytrips li').first().locator('#ownform').count(), 1, 'in its own row');
+  await rename('Spring loop').tap();
+  assert.equal(await app.$('#ownform').count(), 1, 'one at a time');
+  assert.equal(await app.$('#ownname').inputValue(), 'Spring loop');
+  await app.$('#ownname').fill('fall loop');
+  await app.tap('#ownok');
+  await app.see('#ownhint', 'You already have a trip called Fall loop.');
+  await app.$('#ownname').fill('Summer loop');
+  await app.tap('#ownok');
+  await until(named, ['Fall loop', 'Summer loop']);
+  const at = () => app.page.evaluate(() => document.activeElement.getAttribute('aria-label'));
+  assert.equal(await at(), 'Rename Summer loop', 'the keyboard is where it was');
+  await rename('Fall loop').tap();
+  await app.tap('#ownno');
+  assert.equal(await at(), 'Rename Fall loop');
+  assert.deepEqual((await kept(app)).map(t => t.name).sort(), ['Fall loop', 'Summer loop']);
+  await app.see('#trip h2', 'Plan a trip', 'and it never left the list');
+});
+it('a saved trip can be removed right in the list, after a question', async ({phone}) => {
+  const app = await (await phone()).open();
+  await app.mark('39049');
+  await app.trip('Central Ohio');
+  await save(app, 'Spring loop');
+  await app.tap('#others');
+  await app.$('#trips button').filter({hasText: 'Northwest'}).tap();
+  await save(app, 'Fall loop');
+  await app.tap('#others');
+  const remove = () => app.$('#mytrips button[aria-label="Remove Spring loop"]').tap();
+  await remove();
+  await app.see('#ask h2', 'Remove Spring loop?');
+  await app.see('#ask', /1 of 14 visited, none since you saved it/);
+  await app.no();
+  assert.equal((await kept(app)).length, 2);
+  await remove();
+  await app.yes();
+  await app.see('#tripsaid', 'Removed Spring loop. Your visits are unchanged.');
+  assert.deepEqual(await app.$('#mytrips li > button b').allInnerTexts(), ['Fall loop']);
+  assert.equal(await focus(app), 'trip');
+  assert.deepEqual(
+    (await kept(app)).map(t => t.name),
+    ['Fall loop'],
+  );
+  await app.count(1);
+});
+it('Save, Rename and Remove are right under the name of a trip, without scrolling', async ({
+  phone,
+}) => {
+  const app = await (await phone({viewport: {width: 402, height: 874}})).open();
+  const inView = async (...all) => {
+    await until(() => app.page.evaluate(() => scrollY), 0, 'the map is in view');
+    const {y: next} = await app.$('#next').boundingBox();
+    for (const s of all) {
+      const {y, height} = await app.$(s).boundingBox();
+      assert.ok(
+        y + height <= Math.min(next, 874),
+        `${s} ends at ${y + height}, and #next is at ${next}`,
+      );
+    }
+  };
+  await app.trip('Central Ohio');
+  await inView('#keep');
+  assert.equal(await app.$('#unsaved').count(), 0, 'a pre-built one is always there');
+  await save(app, 'Spring loop');
+  await inView('#retitle', '#untrip', '#tripsaid');
 });
 it('a name that is taken is not used twice when saving either, and the next one is offered', async ({
   phone,
@@ -473,7 +551,7 @@ it('it fits a small phone, in dark mode too, with a long name, and everything to
       await fits('saved');
       await app.tap('#others');
       await fits('the list');
-      assert.equal(await app.$('#mytrips button').count(), 1);
+      assert.equal(await app.$('#mytrips li > button').count(), 1);
     }
 });
 it('while visits cannot be read, a trip opens but is not saved, because nobody knows what has been visited', async ({

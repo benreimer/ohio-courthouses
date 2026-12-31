@@ -29,7 +29,7 @@ import {nearOf} from './nearView.ts';
 import {placesOf} from './places.ts';
 import {cleanSavedTrips, newSavedTrip} from './savedTrips.ts';
 import {NO_TRIP} from './savedTripsView.ts';
-import {CUSTOM, sameEnds, type Ends} from './routes.ts';
+import {CUSTOM, FIRST_ROUTE, sameEnds, type Ends} from './routes.ts';
 import {cleanTrip, everyTrip, tripOf} from './trips.ts';
 import type {
   Color,
@@ -391,11 +391,14 @@ export function makeShared(store: typeof phone) {
         const savedTrips = swap(now.savedTrips, own.id, own);
         // a custom one has a name of its own now, so it isn't kept twice
         const custom = now.custom === trip ? null : now.custom;
-        const also = {savedTrips, custom};
+        // and the next one starts empty, unless its start or end has been filled in already
+        const done = trip.id === CUSTOM && !!trip.way && sameEnds(now.route, trip.way);
+        const also = {savedTrips, custom, route: done ? FIRST_ROUTE : now.route};
         if (now.showing.what === 'trip' && now.showing.id === trip.id)
           show({what: 'trip', id: own.id, from: own.from}, also);
         else set(also);
         if (trip.id === CUSTOM && !custom) keepCustom(null);
+        if (done) keep('route');
         return '';
       });
     },
@@ -469,6 +472,12 @@ export function makeShared(store: typeof phone) {
         fit: now.fit + (moved ? 1 : 0),
       });
       keepSoon('route');
+    },
+    startOver() {
+      // both can say where someone lives, so they go from the phone too
+      set({route: FIRST_ROUTE, custom: null, picking: '', fit: now.fit + 1});
+      keep('route');
+      keepCustom(null);
     },
     // ends: the ones it was looked up for. If they have changed since, it is of no use
     foundRoad(ends: Ends, {line, miles, minutes}: Road) {

@@ -173,8 +173,8 @@ it('a long trip name keeps its distance, as a short one does', async ({phone}) =
     assert.ok(short.below >= 8, `a short one: ${short.below}`);
     assert.ok(long.below >= 8, `${width} by ${height}: ${long.below} below it`);
     assert.ok(long.above >= -0.5, `${width} by ${height}: it starts ${long.above} from the top`);
-    const [others, rename] = [await app.box('#others'), await app.box('#retitle')];
-    assert.ok(others.y + others.height <= rename.y + 0.5, 'the buttons below it do not overlap');
+    const [rename, sum] = [await app.box('#retitle'), await app.box('#tripsum')];
+    assert.ok(rename.y + rename.height <= sum.y + 0.5, 'the buttons below it do not overlap');
     await app.close();
   }
 });

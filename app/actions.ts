@@ -56,6 +56,7 @@ export type RouteActions = {
   // These two ask the route service, and answer '' or why there is no road
   look(): Promise<NoRoad | ''>;
   make(): Promise<NoRoad | ''>; // the trip through the courthouses that were found
+  clear(): void; // empties it, and forgets the trip that was made from it and not saved
   choose(): void; // back to all the trips
   close(): void;
 };
@@ -66,7 +67,8 @@ export type TripActions = {
   see(id: CountyCode): void; // that county's card
   choose(): void; // back to all the trips
   route(ends?: Ends): void; // make a custom one. ends: of the trip whose route is changed
-  // the open one. These three answer '' once the phone has it, or else why it doesn't
+  forget(): void; // the custom one that was never saved, with its route
+  // save is for the open one. These three answer '' once the phone has it, or else why it doesn't
   save(name: string): Promise<string>;
   rename(id: TripId, name: string): Promise<string>;
   remove(id: TripId): Promise<string>;

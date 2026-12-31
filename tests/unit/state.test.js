@@ -911,6 +911,48 @@ test('a road that swings far from Ohio is still a road', async () => {
   const [own] = (await again()).get().savedTrips.values();
   assert.deepEqual(own.way.line, south.line, 'after closing the app');
 });
+const EMPTY = {from: null, to: null, miles: 10, unseen: false, road: null};
+test('starting over empties the route and forgets the trip made from it, on the phone too', async () => {
+  const s = await onTrips();
+  s.planRoute();
+  s.moveRoute({...ends, miles: 25, unseen: true});
+  s.foundRoad(ends, road);
+  s.makeTrip(custom);
+  s.planRoute(custom.way);
+  s.aim('from');
+  const {fit} = s.get();
+  s.startOver();
+  const {route, custom: left, picking, showing} = s.get();
+  assert.deepEqual([route, left, picking, showing.what], [EMPTY, null, '', 'route']);
+  assert.ok(s.get().fit > fit, 'the map goes back to all of Ohio');
+  s.foundRoad(ends, road);
+  assert.deepEqual(s.get().route, EMPTY, 'an answer about the old one is of no use');
+  await wait(15);
+  const later = await again();
+  assert.deepEqual([later.get().route, later.get().custom], [EMPTY, null]);
+});
+test('once a custom trip is saved, its route makes way for the next one', async () => {
+  const s = await onTrips();
+  s.planRoute();
+  s.moveRoute({...ends, miles: 25});
+  s.foundRoad(ends, road);
+  s.makeTrip(custom);
+  assert.equal(await s.saveTrip('To Marion'), '');
+  assert.deepEqual(s.get().route, EMPTY);
+  await wait(15);
+  assert.deepEqual((await again()).get().route, EMPTY);
+  // one that is being filled in for the next trip stays
+  s.planRoute();
+  s.moveRoute(ends);
+  s.makeTrip(custom);
+  const toledo = {lat: 41.6, lng: -83.5, town: 'Toledo', spot: false};
+  s.moveRoute({from: toledo});
+  assert.equal(await s.saveTrip('Another one'), '');
+  assert.equal(s.get().route.from.town, 'Toledo');
+  s.openTrip(loop.id);
+  assert.equal(await s.saveTrip('A loop'), '');
+  assert.equal(s.get().route.from.town, 'Toledo', 'and a pre-built trip has nothing to do with it');
+});
 test('changing the route of a trip starts from that trip, whatever was looked up since', async () => {
   const s = await onTrips();
   s.planRoute();
@@ -1272,6 +1314,7 @@ const ACTIONS = {
   'how far off the road is fine': s => s.moveRoute({miles: 20}),
   'its road found': s => s.foundRoad({from: columbus, to: marion}, road),
   'the trip made': s => s.makeTrip(custom),
+  'a custom trip started over': s => s.startOver(),
   'places that could not be reached': s => s.noPlaces(),
   'a county opened': s => s.openCounty('39001', 'list'),
   'the same county opened again': s => s.openCounty('39161', 'map'),
@@ -1285,6 +1328,7 @@ const FIRST = {
   'a trip started somewhere else': opened,
   'a trip closed': opened,
   'its road found': s => s.moveRoute({from: columbus, to: marion}),
+  'a custom trip started over': s => s.moveRoute({from: columbus, to: marion}),
   'the card closed': s => s.openCounty('39161', 'map'),
   'the same county opened again': s => s.openCounty('39161', 'map'),
 };

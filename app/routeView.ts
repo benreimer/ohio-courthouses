@@ -91,11 +91,10 @@ export const noRoad = (why: NoRoad) =>
     none: "The route service didn't find a road between those places. Try others close by.",
   })[why];
 export const makeHint = (n: number) =>
-  n === 1
-    ? 'Works out the drive with that stop, in miles and minutes.'
-    : `Works out the drive through all ${n}, with the miles and minutes between them.`;
+  `Works out the drive ${n === 1 ? 'with that stop' : `through all ${n}`} and shows it on the map. It isn't saved until you tap Save this trip.`;
 export const LOOKING = 'Looking for the road…';
 export const MAKING_TRIP = 'Working out the drive…';
 export const SENT =
   'Your start, your end and the stops are sent to a free route service, which keeps a log. Nothing else leaves this phone.';
-export const NOT_KEPT = 'Not saved. The next custom trip takes its place.';
+export const NOT_SAVED_YET = 'Not saved yet';
+export const NOT_KEPT = `${NOT_SAVED_YET}. The next custom trip takes its place.`;

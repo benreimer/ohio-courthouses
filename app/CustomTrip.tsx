@@ -6,7 +6,15 @@ import {RoadCredit} from './Credits.tsx';
 import {HowFar} from './HowFar.tsx';
 import {TownBox} from './TownBox.tsx';
 import {noSpotNear} from './nearView.ts';
-import {FARTHEST_OFF, onTheWay, samePlace, spotEnd, stillAsked, townEnd} from './routes.ts';
+import {
+  FARTHEST_OFF,
+  isFirstRoute,
+  onTheWay,
+  samePlace,
+  spotEnd,
+  stillAsked,
+  townEnd,
+} from './routes.ts';
 import {
   endName,
   foundOnRoute,
@@ -43,6 +51,15 @@ export function CustomTrip({route, places, towns, picking, ready, actions}: Rout
   const lack = missing(route);
   const n = onTheWay(route, places).length;
   const off = busy || !!lack || (!!road && !n);
+  // the ends start anew each time it is cleared, so a location that is on its way in is dropped
+  const [round, setRound] = useState(0);
+  const empty = isFirstRoute(route);
+  function clear() {
+    if (empty) return;
+    setRound(round + 1);
+    setFailed(null);
+    actions.clear();
+  }
   async function go() {
     if (off) return;
     setAsked(route);
@@ -61,8 +78,8 @@ export function CustomTrip({route, places, towns, picking, ready, actions}: Rout
         </button>
       </header>
       <div id="route">
-        <EndPick {...ends} side="from" mark="A" label="From" end={route.from} />
-        <EndPick {...ends} side="to" mark="B" label="To" end={route.to} />
+        <EndPick key={`A${round}`} {...ends} side="from" mark="A" label="From" end={route.from} />
+        <EndPick key={`B${round}`} {...ends} side="to" mark="B" label="To" end={route.to} />
         <HowFar
           miles={route.miles}
           most={FARTHEST_OFF}
@@ -87,9 +104,14 @@ export function CustomTrip({route, places, towns, picking, ready, actions}: Rout
           {why && <p id="roadwhy">{noRoad(why)}</p>}
         </div>
         {/* not disabled, because then a keyboard would lose its place while it waits */}
-        <button id={road ? 'make' : 'look'} aria-disabled={off} onClick={go}>
-          {road ? (busy ? MAKING_TRIP : 'Make this trip') : busy ? LOOKING : 'Find courthouses'}
-        </button>
+        <div className="go-on">
+          <button id={road ? 'make' : 'look'} aria-disabled={off} onClick={go}>
+            {road ? (busy ? MAKING_TRIP : 'Make this trip') : busy ? LOOKING : 'Find courthouses'}
+          </button>
+          <button id="clear" aria-disabled={empty} onClick={clear}>
+            Clear
+          </button>
+        </div>
         {road && n > 0 && <p className="small">{makeHint(n)}</p>}
         <p className="small">
           {SENT} <RoadCredit />

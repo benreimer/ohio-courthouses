@@ -3,12 +3,11 @@
 // It takes near me's place on the screen. The list and the map show the stops themselves.
 import {useEffect, useState} from 'react';
 import {RoadCredit, TripCredit} from './Credits.tsx';
-import {KeepTrip, YourTrips} from './SavedTrips.tsx';
+import {KeepTrip, RemoveTrip, YourTrips} from './SavedTrips.tsx';
 import {directionsLink} from './directions.ts';
 import {useLocate} from './useLocate.ts';
-import {CUSTOM} from './routes.ts';
 import {NOT_KEPT} from './routeView.ts';
-import {progress} from './savedTripsView.ts';
+import {progress, removedTrip} from './savedTripsView.ts';
 import {closestStop, sameTrip, savedTripOf, tripOf} from './trips.ts';
 import {
   aboutLines,
@@ -67,19 +66,27 @@ export function Trips(props: TripsProps) {
               </button>
             </li>
             {custom && (
-              <li>
+              <li className="own">
                 <button id="lastcustom" onClick={() => actions.open(custom.id)}>
                   <b>{custom.name}</b>
                   <span>{tripLine(custom)}</span>
                   {ready && <span>{doneLine(stopsOn(custom, places))}</span>}
                   <span>{NOT_KEPT}</span>
                 </button>
+                <div className="owned">
+                  <RemoveTrip
+                    name={custom.name}
+                    done={doneLine(stopsOn(custom, places))}
+                    onRemove={() => {
+                      actions.forget();
+                      say(removedTrip(custom.name));
+                    }}
+                  />
+                </div>
               </li>
             )}
           </ul>
-          {savedTrips.size > 0 && (
-            <YourTrips {...{savedTrips, places, ready}} onOpen={actions.open} />
-          )}
+          {savedTrips.size > 0 && <YourTrips {...{savedTrips, places, ready, say, actions}} />}
           {trips.length > 0 && (
             <>
               <h3>Pre-built trips</h3>
@@ -145,6 +152,7 @@ function OneTrip({
   const done = own ? progress(stops, own) : doneLine(stops);
   return (
     <>
+      <KeepTrip {...{trip, own, done, savedTrips, ready, say, actions}} />
       <div>
         <p id="tripsum">{tripLine(trip)}</p>
         {days && <p id="tripdays">{days}</p>}
@@ -207,12 +215,6 @@ function OneTrip({
           Other trips
         </button>
       </footer>
-      <KeepTrip {...{trip, own, done, savedTrips, ready, say, actions}} />
-      {trip.id === CUSTOM && (
-        <button id="reroute" onClick={() => actions.route(trip.way)}>
-          Change the route
-        </button>
-      )}
     </>
   );
 }

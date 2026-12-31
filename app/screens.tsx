@@ -304,6 +304,10 @@ const tripActions: TripActions = {
     if (!why) find('trip')?.focus({preventScroll: true});
     return why;
   },
+  forget() {
+    flushSync(shared.startOver);
+    showTripPanel();
+  },
   rename: shared.renameTrip,
   async remove(id) {
     const why = await shared.removeTrip(id);
@@ -356,6 +360,7 @@ const routeActions: RouteActions = {
     showTripOnMap();
     return '';
   },
+  clear: shared.startOver,
   choose: tripActions.choose,
   close: tripActions.close,
 };
