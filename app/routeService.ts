@@ -15,7 +15,9 @@ export type RouteService = {
 // no signal, no answer in time, too many questions or an answer that makes no sense, no road
 export type NoRoad = 'offline' | 'slow' | 'busy' | 'none';
 const SERVICE = 'https://router.project-osrm.org/';
-const DRAWN = '?overview=full&geometries=geojson';
+// It may turn around at a stop. Or else it drives on until it can, and takes longer than the drive
+// times say
+const DRAWN = '?overview=full&geometries=geojson&continue_straight=false';
 const APART = 1100; // one question a second is what it allows
 const short = (n: number) => +n.toFixed(4); // about 30 feet, which is all a road needs
 

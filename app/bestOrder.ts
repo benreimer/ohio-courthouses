@@ -1,6 +1,6 @@
-// The order of some places that takes the least time, from the first of them to the last.
-// Only numbers in here. times: how long the drive is from each place to each other one, which can
-// differ from the way back.
+// The order of some places that takes the least time, from the first of them to the last. It is
+// never longer than the order they come in. Only numbers in here. times: how long the drive is from
+// each place to each other one, which can differ from the way back.
 // OSRM can do this too, but from ten places on it only comes close. One trip through eight
 // courthouses came back 1 h 49 min longer than it had to be.
 type Times = readonly (readonly number[])[];
@@ -59,7 +59,10 @@ function close(times: Times, places: readonly number[]): number[] {
     order.reduce((sum, to, i) => (i ? sum + times[order[i - 1]!]![to]! : 0), 0);
   const n = places.length;
   const again = Math.min(100, Math.ceil(5e6 / n ** 3)); // more places take a lot longer each time
-  let best = settled(times, inserted(times, places));
+  // also from the order they came in, so it never gets longer
+  let best = settled(times, places);
+  const other = settled(times, inserted(times, places));
+  if (drive(other) < drive(best)) best = other;
   for (let i = 1; i <= again; i++) {
     // spread over the drive, and the same ones each time
     const [a, b, c, d] = [0.618, 0.755, 0.57, 0.81]

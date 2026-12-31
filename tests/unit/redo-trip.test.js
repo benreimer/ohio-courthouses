@@ -8,8 +8,8 @@ const town = (name, lat) => ({lat, lng: -83, town: name, spot: false});
 const [south, north] = [town('South', 40), town('North', 41)];
 const county = (fips, name, at) => ({fips, county: name, seat: name, main: {at}});
 const counties = [
-  county('39001', 'Adams', [40.5, -83]),
   county('39003', 'Allen', [40.2, -83.05]),
+  county('39001', 'Adams', [40.5, -83]),
   county('39005', 'Ashland', [40.7, -80.6]),
 ];
 const ID = 't-0123456789ab';
@@ -82,7 +82,11 @@ test('it asks for the same ends and the same stops, visited or not, and keeps wh
   );
   const [{from, to, among, choose}] = f.asked;
   assert.deepEqual([from, to, choose], [south, north, {by: 'all'}]);
-  assert.deepEqual(among.map(p => p.id).sort(), ['39001', '39003'], 'Ashland is not on it');
+  assert.deepEqual(
+    among.map(p => p.id),
+    ['39001', '39003'],
+    'in the order it has now, and without Ashland, which is not on it',
+  );
   assert.deepEqual(s.kept, [
     [
       ID,

@@ -36,6 +36,8 @@ const web = (reply, asked = []) =>
     {asked},
   );
 
+// continue_straight: or else it drives on past each stop before it turns around, which adds
+// minutes that the drive times don't have
 test('it asks for the places in order, and nothing else', async () => {
   const ask = web(answer());
   const got = await road([A, B], ask);
@@ -52,7 +54,7 @@ test('it asks for the places in order, and nothing else', async () => {
   const {url} = ask.asked[0];
   assert.equal(
     url,
-    'https://router.project-osrm.org/route/v1/driving/-83,40;-82,41?overview=full&geometries=geojson&skip_waypoints=true',
+    'https://router.project-osrm.org/route/v1/driving/-83,40;-82,41?overview=full&geometries=geojson&continue_straight=false&skip_waypoints=true',
   );
 });
 test('a spot is sent no more exactly than it needs to be', async () => {

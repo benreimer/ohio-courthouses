@@ -6,6 +6,14 @@ export const SHOWN = 5;
 export type Change = {version: string; date: string; notes: string[]};
 export const CHANGES: Change[] = [
   {
+    version: '1.7.3',
+    date: '2026-12-31',
+    notes: [
+      'The miles and minutes of a trip from A to B no longer have small detours for turning around at a stop.',
+      'Recalculate never picks an order that takes longer than the one your trip has.',
+    ],
+  },
+  {
     version: '1.7.2',
     date: '2026-12-31',
     notes: [

@@ -24,8 +24,9 @@ export async function redoTrip(shared: Shared, finder: RouteFinder, id: TripId):
   const {savedTrips, showing, ...data} = shared.get();
   const trip = savedTrips.get(id);
   if (!trip?.way) return '';
-  const on = new Set(trip.stops.map(s => s[0]));
-  const among = placesOf(data).filter(p => on.has(p.id));
+  // in the order it has, because what comes out is never longer than what goes in
+  const by = new Map(placesOf(data).map(p => [p.id, p]));
+  const among = trip.stops.flatMap(([stop]) => by.get(stop) ?? []);
   const {from, to} = trip.way;
   const found = await finder.find(
     {from, to, among, choose: {by: 'all'}},

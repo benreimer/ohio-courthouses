@@ -106,6 +106,29 @@ test('with more stops than it tries every order of, it still comes close to the 
     assert.ok(more < 0.5, `${stops} stops: ${more}% longer`);
   }
 });
+test('it is never longer than the order the places came in', () => {
+  for (const [stops, seed] of [
+    [30, 1],
+    [40, 22],
+    [50, 333],
+    [60, 4444],
+    [70, 9],
+    [80, 81],
+  ]) {
+    const times = timesOf(places(stops + 2, seed));
+    // the same places in a good order, as a saved trip has them. They can lead the search
+    // somewhere else, so what comes out is held against what went in, a few times over
+    let order = times.map((_, i) => i);
+    let least = Infinity;
+    for (let i = 0; i < 6; i++) {
+      const now = order.map(a => order.map(b => times[a][b]));
+      order = bestOrder(now).map(i => order[i]);
+      const sum = took(times, order);
+      assert.ok(sum <= least + 1e-6, `${stops} stops: ${sum}, and it was ${least}`);
+      least = sum;
+    }
+  }
+});
 test('all 88 at once take no time to speak of, and none is left out', () => {
   const times = timesOf(places(90, 4));
   const start = performance.now();

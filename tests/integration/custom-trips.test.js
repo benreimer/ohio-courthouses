@@ -139,7 +139,7 @@ it('one tap on Find courthouses goes straight to the trip on the map, not saved 
   const through = ['Columbus', 'Cleveland'].map(town).map(([lat, lng]) => `${lng},${lat}`);
   assert.equal(
     first,
-    `https://router.project-osrm.org/route/v1/driving/${through.join(';')}?overview=full&geometries=geojson&skip_waypoints=true`,
+    `https://router.project-osrm.org/route/v1/driving/${through.join(';')}?overview=full&geometries=geojson&continue_straight=false&skip_waypoints=true`,
   );
   assert.match(second, /\/table\/v1\/driving\/.*\?annotations=duration&skip_waypoints=true$/);
   assert.equal(second.split(';').length, 8, 'the start, six courthouses and the end');
@@ -148,7 +148,7 @@ it('one tap on Find courthouses goes straight to the trip on the map, not saved 
   const stops = at.map(c => courthouse(c.fips).map(n => +n.toFixed(4)));
   assert.equal(
     third,
-    `https://router.project-osrm.org/route/v1/driving/${[through[0], ...stops.map(([lat, lng]) => `${lng},${lat}`), through[1]].join(';')}?overview=full&geometries=geojson&skip_waypoints=true`,
+    `https://router.project-osrm.org/route/v1/driving/${[through[0], ...stops.map(([lat, lng]) => `${lng},${lat}`), through[1]].join(';')}?overview=full&geometries=geojson&continue_straight=false&skip_waypoints=true`,
   );
   assert.deepEqual(more, []);
 });
