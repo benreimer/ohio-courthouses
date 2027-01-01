@@ -10,7 +10,7 @@ export const CHANGES: Change[] = [
     date: '2027-01-01',
     notes: [
       'Google Maps always goes to the right building now. It used to read the address each time, and was sometimes miles off.',
-      'Waze gets the exact spot of a courthouse in place of its address.',
+      'Waze gets the position of a courthouse in place of its address.',
       'The address in Cambridge is 801 Wheeling Ave, without the East.',
     ],
   },
