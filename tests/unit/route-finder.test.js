@@ -43,12 +43,13 @@ function pretend(answers = []) {
   };
 }
 const find = (service, request = REQUEST, asking) => routeFinder(service).find(request, asking);
-const stopsOf = ({route}) => route.stops.map(s => s.id);
+const stopsOf = ({routes: [route]}) => route.stops.map(s => s.id);
 
 test('it asks for the road, the drive times, and the drive in the best order', async () => {
   const service = pretend();
-  const {ok, route} = await find(service);
-  assert.equal(ok, true);
+  const {ok, routes} = await find(service);
+  const [route] = routes;
+  assert.deepEqual([ok, routes.length], [true, 1]);
   assert.deepEqual(service.asked, [
     ['road', 40, 41],
     ['times', 40, 40.5, 40.2, 40.8, 41],
@@ -84,12 +85,12 @@ test('a road that is known already is not asked for again, and one that is found
   const service = pretend();
   const told = [];
   const onStraight = road => told.push(road);
-  const {route} = await find(service, REQUEST, {straight, onStraight});
+  const {routes} = await find(service, REQUEST, {straight, onStraight});
   assert.deepEqual(
     service.asked.map(a => a[0]),
     ['times', 'road'],
   );
-  assert.equal(route.straight, straight);
+  assert.equal(routes[0].straight, straight);
   assert.deepEqual(told, []);
   await find(pretend(), REQUEST, {onStraight});
   assert.deepEqual(told, [straight], 'without the parts of the drive');
@@ -104,8 +105,8 @@ test('the same route again asks nothing, and another one does', async () => {
   const among = [low, middle, high];
   const again = await finder.find({...REQUEST, among}, {straight});
   assert.equal(service.asked.length, n);
-  assert.deepEqual(again.route.stops, first.route.stops);
-  assert.equal(again.route.request.among, among, 'it answers what was asked this time');
+  assert.deepEqual(again.routes[0].stops, first.routes[0].stops);
+  assert.equal(again.routes[0].request.among, among, 'it answers what was asked this time');
   await finder.find({...REQUEST, choose: near(1)}, {straight});
   assert.equal(service.asked.length, n + 1);
   const north2 = town('Elsewhere', 41.01);
@@ -115,17 +116,17 @@ test('the same route again asks nothing, and another one does', async () => {
 test('asked for all of them, it takes them however far they are, and needs no road first', async () => {
   const service = pretend();
   const told = [];
-  const {route} = await find(
+  const {routes} = await find(
     service,
     {...REQUEST, choose: {by: 'all'}},
     {onStraight: road => told.push(road)},
   );
-  assert.deepEqual(stopsOf({route}).toSorted(), ['39001', '39003', '39005', '39007']);
+  assert.deepEqual(stopsOf({routes}).toSorted(), ['39001', '39003', '39005', '39007']);
   assert.deepEqual(
     service.asked.map(a => a[0]),
     ['times', 'road'],
   );
-  assert.equal(route.straight, null, 'nobody asked for it');
+  assert.equal(routes[0].straight, null, 'nobody asked for it');
   assert.deepEqual(told, []);
   const nobody = await find(service, {...REQUEST, among: [], choose: {by: 'all'}});
   assert.deepEqual(nobody, {ok: false, why: 'nothing close'});
@@ -171,12 +172,12 @@ test('once nobody wants it any more, nothing more is asked', async () => {
   }
 });
 test('nothing can change a route once it is made', async () => {
-  const {route} = await find(pretend());
+  const [route] = (await find(pretend())).routes;
   assert.throws(() => (route.miles = 5), TypeError);
   assert.throws(() => route.stops.push('one more'), TypeError);
 });
 test('a route turns into a trip that runs one way', async () => {
-  const {route} = await find(pretend());
+  const [route] = (await find(pretend())).routes;
   assert.deepEqual(tripFrom(route, 'South to North'), {
     id: CUSTOM,
     name: 'South to North',
@@ -187,4 +188,109 @@ test('a route turns into a trip that runs one way', async () => {
     ],
     way: {from: south, to: north, first: [1, 20], line},
   });
+});
+
+/* ---------- the most in the time there is ---------- */
+// The drive from South to North takes 100 minutes here. Going over to the far one and back adds to
+// that, and the other three are right on the way
+const wide = (answers = []) => {
+  const service = pretend(answers);
+  const minutes = (a, b) => Math.hypot((a.lat - b.lat) * 100, (a.lng - b.lng) * 50);
+  const {times} = service;
+  service.times = async places => {
+    const answer = await times(places);
+    return typeof answer === 'string'
+      ? answer
+      : places.map(a => places.map(b => 60 * minutes(a, b)));
+  };
+  return service;
+};
+const inTime = (...extra) => ({...REQUEST, choose: {by: 'time', extra}});
+test('asked for the most in the time there is, it answers with a route for each amount of time', async () => {
+  const service = wide();
+  const near = place('39009', [40.5, -83.4]); // about 8 minutes more
+  const among = [middle, far, low, high, near];
+  const {ok, routes} = await find(service, {...inTime(0, 30, 300), among});
+  assert.equal(ok, true);
+  assert.deepEqual(
+    routes.map(r => r.stops.map(s => s.id).toSorted()),
+    [
+      ['39001'],
+      ['39001', '39003', '39005', '39009'],
+      ['39001', '39003', '39005', '39007', '39009'],
+    ],
+  );
+  assert.deepEqual(
+    routes.map(r => r.straight.minutes),
+    [100, 100, 100],
+    'so it can be said how much longer each one is',
+  );
+  assert.deepEqual(
+    service.asked.map(a => a[0]),
+    ['times', 'road', 'road', 'road'],
+    'one question for the times, and one for each drive',
+  );
+  assert.equal(service.asked[0].length, 1 + 7, 'both ends and all five');
+});
+test('more time that brings nothing new gives no second route', async () => {
+  const service = wide();
+  const {routes} = await find(service, inTime(30, 40, 50));
+  assert.deepEqual(
+    routes.map(r => r.stops.length),
+    [3],
+  );
+  assert.equal(service.asked.length, 2);
+});
+test('if nothing fits in the time, or there is nothing left, it says so', async () => {
+  const none = {ok: false, why: 'nothing close'};
+  const service = wide();
+  assert.deepEqual(await find(service, {...inTime(30, 60), among: [far]}), none);
+  assert.equal(service.asked.length, 1);
+  assert.deepEqual(await find(service, {...inTime(30), among: []}), none);
+  assert.equal(service.asked.length, 1, 'there is nothing to ask');
+});
+test('it keeps the routes it has if the service stops answering, and says why if there are none', async () => {
+  const two = [middle, far];
+  const ask = answers => find(wide(answers), {...inTime(10, 300), among: two});
+  assert.deepEqual(await ask(['slow']), {ok: false, why: 'slow'});
+  assert.deepEqual(await ask([null, 'offline']), {ok: false, why: 'offline'});
+  const {ok, routes} = await ask([null, null, 'busy']);
+  assert.deepEqual([ok, routes.length], [true, 1]);
+});
+test('once nobody wants those any more, nothing more is asked either', async () => {
+  for (const when of [0, 1]) {
+    let wanted = true;
+    const answers = [null, null, null];
+    answers[when] = () => (wanted = false);
+    const service = wide(answers);
+    const found = await find(
+      service,
+      {...inTime(10, 300), among: [middle, far]},
+      {wanted: () => wanted},
+    );
+    assert.deepEqual(found, {ok: false, why: 'dropped'});
+    assert.equal(service.asked.length, when + 1);
+  }
+});
+test('the same ones again ask nothing, unless an answer was missing', async () => {
+  const service = wide([null, null, 'busy']);
+  const finder = routeFinder(service);
+  const request = {...inTime(10, 300), among: [middle, far]};
+  await finder.find(request);
+  const n = service.asked.length;
+  assert.equal((await finder.find(request)).routes.length, 2);
+  assert.ok(service.asked.length > n, 'one drive was missing');
+  const all = service.asked.length;
+  const again = await finder.find({...request, among: [far, middle]});
+  assert.equal(again.routes.length, 2);
+  assert.equal(service.asked.length, all);
+  await finder.find({...request, among: [middle]});
+  assert.ok(service.asked.length > all, 'another one has been visited since');
+});
+test('it never asks about more places at once than the service takes, and keeps the closest', async () => {
+  const service = wide();
+  const many = Array.from({length: 120}, (_, i) => place(`p-${i}`, [40.5, -83 - i / 50]));
+  const {routes} = await find(service, {...inTime(30), among: many.toReversed()});
+  assert.equal(service.asked[0].length - 1, 100);
+  assert.ok(stopsOf({routes}).includes('p-0'));
 });

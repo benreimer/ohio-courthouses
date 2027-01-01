@@ -16,9 +16,13 @@ export type RouteRequest = {
   from: End;
   to: End;
   among: readonly Place[]; // the courthouses it may stop at. It doesn't say why not the others
-  // how to choose among them: those within this many miles of the road straight there, or all
-  choose: {by: 'road'; miles: number} | {by: 'all'};
+  // How to choose among them: those within this many miles of the road straight there, or all. Or
+  // the most there is time for, whatever the road. extra: minutes more than driving straight there,
+  // from little to a lot, with a route for each
+  choose: {by: 'road'; miles: number} | {by: 'all'} | {by: 'time'; extra: readonly number[]};
 };
+// without stopping. If it only mattered how long it takes, that is all there is
+export type Straight = Pick<Road, 'minutes'> & Partial<Road>;
 // the drive is the one from the stop before, or from the start
 export type RouteStop = {id: Place['id']; miles: number; minutes: number};
 export type Route = Readonly<{
@@ -27,13 +31,13 @@ export type Route = Readonly<{
   last: Leg; // from the last stop to the end
   miles: number; // the whole drive
   minutes: number;
-  straight: Road | null; // without stopping. null if nobody needed to know
+  straight: Straight | null; // null if nobody needed to know
   line: readonly Point[]; // along the roads, through every stop
 }>;
 
 export function makeRoute(
   request: RouteRequest,
-  straight: Road | null,
+  straight: Straight | null,
   stops: readonly Pick<Place, 'id'>[], // in driving order
   {legs, line}: Pick<Drive, 'legs' | 'line'>, // through them, from one end to the other
 ): Route {

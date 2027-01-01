@@ -1,6 +1,8 @@
 // The trip that is open: how far it has got, what it takes, which stop is next and where it starts.
 // The map above it and the list below it show the stops themselves.
 import {RoadCredit, TripCredit} from './Credits.tsx';
+import {SENT_NEW} from './choicesView.ts';
+import {LookForNew} from './NewTrips.tsx';
 import {KeepTrip, type KeepTripProps} from './SavedTrips.tsx';
 import {directionsLink} from './directions.ts';
 import {useLocate} from './useLocate.ts';
@@ -11,6 +13,7 @@ import {
   addedLine,
   daysLine,
   doneLine,
+  doneWith,
   DRIVING,
   nextLine,
   nextOf,
@@ -27,7 +30,7 @@ export type OneTripProps = Omit<KeepTripProps, 'done'> & {
   places: Place[];
   sites: readonly Site[];
   mapsApp: MapsApp;
-  actions: Pick<TripActions, 'openNow' | 'startAt' | 'see' | 'foundAt'>;
+  actions: Pick<TripActions, 'openNow' | 'startAt' | 'see' | 'foundAt' | 'findNew'>;
 };
 
 export function OneTrip({trip, own, from, road, places, sites, mapsApp, ...rest}: OneTripProps) {
@@ -73,7 +76,15 @@ export function OneTrip({trip, own, from, road, places, sites, mapsApp, ...rest}
               </a>
             </>
           ) : (
-            <p>You've visited every stop on this trip.</p>
+            <>
+              <p>{doneWith(stops)}</p>
+              {trip.way && (
+                <div id="another">
+                  <LookForNew ends={trip.way} off={false} before={trip} actions={actions} />
+                  <p className="small">{SENT_NEW}</p>
+                </div>
+              )}
+            </>
           )}
         </div>
       )}

@@ -33,7 +33,7 @@ export async function redoTrip(shared: Shared, finder: RouteFinder, id: TripId):
     {wanted: () => shared.get().showing === showing && shared.get().savedTrips.has(id)},
   );
   if (!found.ok) return noTrip(found.why);
-  const {stops, way} = tripFrom(found.route, trip.name);
+  const {stops, way} = tripFrom(found.routes[0], trip.name);
   const why = same([trip.stops, trip.way], [stops, way])
     ? ''
     : await shared.driveTrip(id, {stops, way});

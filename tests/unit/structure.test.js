@@ -35,10 +35,11 @@ const RULES = {
   'friends.ts': ['backup', 'ids', 'names', 'types', 'visits'],
   // Finding a route: a request goes in and a route comes out. The finder knows no form, no shared
   // data and no screen, and only the type of the service that it asks
-  'routeFinder.ts': ['bestOrder', 'chooseStops', 'route', 'routeService', 'types'],
+  'routeFinder.ts': ['chooseStops', 'route', 'routeService', 'types'],
   'route.ts': ['places', 'types'],
-  'chooseStops.ts': ['places', 'roadLine', 'route', 'types'],
+  'chooseStops.ts': ['bestOrder', 'distance', 'mostStops', 'places', 'roadLine', 'route', 'types'],
   'bestOrder.ts': [],
+  'mostStops.ts': ['bestOrder'],
   'checkIn.ts': ['distance', 'ids', 'types'],
   'sites.ts': ['ids', 'types'],
   'roadLine.ts': ['types'],
@@ -101,6 +102,7 @@ test('the rules and the shared data know nothing about the screen', () => {
     'cardView.ts',
     'nearView.ts',
     'routeView.ts',
+    'choicesView.ts',
     'tripView.ts',
     'savedTripsView.ts',
     'search.ts',
@@ -112,6 +114,7 @@ test('the rules and the shared data know nothing about the screen', () => {
     'location.ts',
     'routeService.ts',
     'findTrip.ts',
+    'findNew.ts',
     'redoTrip.ts',
     'lookout.ts',
     'checkInView.ts',
@@ -171,8 +174,12 @@ test('only routeService.ts knows the route service, and it is asked when a butto
 });
 test('a route is made in one place, and turned into a trip where one is asked for', () => {
   assert.deepEqual(using(/(?<!function )\bmakeRoute\(/), ['routeFinder.ts']);
-  // of the form, and of a saved trip
-  assert.deepEqual(using(/(?<!function )\btripFrom\(/).sort(), ['findTrip.ts', 'redoTrip.ts']);
+  // of the form, of a saved trip, and through new courthouses
+  assert.deepEqual(using(/(?<!function )\btripFrom\(/).sort(), [
+    'findNew.ts',
+    'findTrip.ts',
+    'redoTrip.ts',
+  ]);
 });
 test('the screens are wired up in one file, and each one is laid out in a file of its own', () => {
   // screens.tsx has the parts that are on every screen, and picks which one is on
@@ -269,7 +276,7 @@ test('each kind of search is chosen in one place, and has its panel in one place
     'tripView.ts',
   ]);
   assert.deepEqual(using(/<NearMe\b/), ['MainScreen.tsx']);
-  assert.deepEqual(using(/<(CustomTrip|TripList|OneTrip)\b/), ['TripScreens.tsx']);
+  assert.deepEqual(using(/<(CustomTrip|TripList|OneTrip|PickTrip)\b/), ['TripScreens.tsx']);
   assert.doesNotMatch(
     code['showing.ts'],
     /default:/,
@@ -294,6 +301,7 @@ test('what people are told is worded in the View files, not where things are kep
     'location.ts',
     'routeService.ts',
     'findTrip.ts',
+    'findNew.ts',
     'redoTrip.ts',
     'lookout.ts',
     'updates.ts',

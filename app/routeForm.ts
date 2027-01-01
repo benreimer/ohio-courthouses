@@ -26,18 +26,22 @@ export function spotEnd(towns: readonly Town[], {lat, lng}: {lat: number; lng: n
 export const tooClose = (a: End, b: End) => milesBetween(a.lat, a.lng, b.lat, b.lng) < 1;
 
 /* ---------- what it asks for ---------- */
-const wantedOf = (
-  {miles, unseen}: Pick<RouteForm, 'miles' | 'unseen'>,
+export const requestFrom = (
+  {from, to, miles, unseen}: RouteForm,
   places: readonly Place[],
-): Pick<RouteRequest, 'among' | 'choose'> => ({
-  among: unseen ? places.filter(p => !p.been) : places,
-  choose: {by: 'road', miles},
-});
-export const requestFrom = (form: RouteForm, places: readonly Place[]): RouteRequest | null =>
-  form.from && form.to ? {from: form.from, to: form.to, ...wantedOf(form, places)} : null;
+): RouteRequest | null =>
+  from &&
+  to && {
+    from,
+    to,
+    among: unseen ? places.filter(p => !p.been) : places,
+    choose: {by: 'road', miles},
+  };
 // the courthouses it would stop at, as soon as the road is known
-export const closeTo = (form: RouteForm, places: readonly Place[]): Place[] =>
-  form.road ? chooseStops(wantedOf(form, places), form.road) : [];
+export function closeTo(form: RouteForm, places: readonly Place[]): Place[] {
+  const request = requestFrom(form, places);
+  return request && form.road ? chooseStops(request, form.road) : [];
+}
 
 /* ---------- what the phone kept of it ---------- */
 export function cleanForm(saved: unknown): RouteForm | null {

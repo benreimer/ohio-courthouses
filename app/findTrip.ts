@@ -24,5 +24,5 @@ export async function findTrip(
     onStraight: road => shared.foundRoad(request, road),
     wanted: () => shared.get().showing === showing && sameForm(shared.get().route, form),
   });
-  return found.ok ? {ok: true, trip: tripFrom(found.route, tripName(request))} : found;
+  return found.ok ? {ok: true, trip: tripFrom(found.routes[0], tripName(request))} : found;
 }

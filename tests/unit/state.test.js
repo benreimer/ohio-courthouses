@@ -1023,12 +1023,12 @@ test('the trip that is made opens, is there after closing the app, and makes way
   const s = await onTrips();
   s.planRoute();
   s.makeTrip(custom);
-  assert.deepEqual(now(s), {what: 'trip', id: 'custom', from: '39041', made: true});
+  assert.deepEqual(now(s), {what: 'trip', id: 'custom', from: '39041', made: 'route'});
   assert.equal(s.get().custom, custom);
   await wait(15);
   const later = await again();
   const {made, ...kept} = now(s);
-  assert.deepEqual([now(later), later.get().custom, made], [kept, custom, true]);
+  assert.deepEqual([now(later), later.get().custom, made], [kept, custom, 'route']);
   const next = {...custom, name: 'Marion to Columbus'};
   s.makeTrip(next);
   assert.equal(s.get().custom, next);
@@ -1069,6 +1069,74 @@ test('a saved trip that is worked out again keeps its name, its day and what was
   assert.equal(now(s), showing, 'the screen stays as it is');
   assert.deepEqual((await again()).get().savedTrips.get(own.id), redone);
   assert.match(await s.driveTrip('t-000000000000', {stops, way}), /isn't on this phone/);
+});
+
+/* ---------- a few trips to pick one from ---------- */
+const longer = {...custom, name: 'By another road', stops: [['39001', 5, 6]]};
+const few = before => ({trips: [custom, longer], straight: 60, before: before ?? null});
+test('the trips to pick from have a screen of their own, and the form has their ends', async () => {
+  const s = await onTrips();
+  s.planRoute();
+  await wait(450);
+  const written = kept.length;
+  s.offerTrips(few());
+  assert.deepEqual(now(s), {what: 'choices'});
+  const {from, to, road: known, miles} = s.get().route;
+  assert.deepEqual([from, to, known, miles], [columbus, marion, null, 10]);
+  await wait(450);
+  const names = kept.slice(written).map(k => k[0]);
+  assert.deepEqual(names, ['route'], 'the trips are not written down');
+  s.foundRoad(ends, road);
+  s.offerTrips(few());
+  assert.deepEqual(s.get().route.road, road, 'the same ends keep the road');
+});
+test('back from a trip that was picked leads to the others, and from there to the form', async () => {
+  const s = await onTrips();
+  s.offerTrips(few());
+  s.makeTrip(longer, 'choices');
+  assert.deepEqual(now(s), {what: 'trip', id: 'custom', from: '39001', made: 'choices'});
+  assert.equal(s.get().custom, longer);
+  s.back();
+  assert.deepEqual(now(s), {what: 'choices'});
+  s.back();
+  assert.deepEqual(now(s), {what: 'route'});
+  s.back();
+  assert.deepEqual(now(s), {what: 'trips'});
+});
+test('back from the choices leads to the trip they were looked for from, if it is still there', async () => {
+  const s = await onTrips();
+  s.makeTrip(custom);
+  await s.saveTrip('To Marion');
+  const [own] = s.get().savedTrips.values();
+  s.offerTrips(few(own));
+  s.makeTrip(longer, 'choices');
+  await s.renameTrip(own.id, 'To Marion and back');
+  s.back();
+  s.back();
+  assert.deepEqual(now(s), {what: 'trip', id: own.id, from: own.from}, 'a new name is no matter');
+  // one that was never saved makes way for the one that is picked
+  s.makeTrip(custom);
+  s.offerTrips(few(custom));
+  s.back();
+  assert.equal(now(s).id, 'custom');
+  s.offerTrips(few(custom));
+  s.makeTrip(longer, 'choices');
+  s.back();
+  s.back();
+  assert.deepEqual(now(s), {what: 'route'});
+  s.offerTrips(few(own));
+  await s.removeTrip(own.id);
+  s.back();
+  assert.deepEqual(now(s), {what: 'route'});
+});
+test('Clear forgets the trips to pick from, too', async () => {
+  const s = await onTrips();
+  s.offerTrips(few());
+  s.makeTrip(longer, 'choices');
+  s.startOver();
+  assert.equal(s.get().choices, null);
+  s.back();
+  assert.notEqual(now(s).what, 'choices');
 });
 
 /* ---------- saved trips ---------- */
@@ -1378,6 +1446,7 @@ const ACTIONS = {
   'how far off the road is fine': s => s.moveRoute({miles: 20}),
   'its road found': s => s.foundRoad({from: columbus, to: marion}, road),
   'the trip made': s => s.makeTrip(custom),
+  'trips to pick from': s => s.offerTrips({trips: [custom], straight: 60, before: null}),
   'a custom trip started over': s => s.startOver(),
   'places that could not be reached': s => s.noPlaces(),
   'a county opened': s => s.openPlace('39001', 'list'),

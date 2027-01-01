@@ -32,6 +32,7 @@ import {CUSTOM, sameEnds, type Ends} from './route.ts';
 import {EMPTY_FORM} from './routeForm.ts';
 import {cleanTrip, everyTrip, onTrips, tripOf} from './trips.ts';
 import type {
+  Choices,
   Color,
   County,
   Site,
@@ -71,6 +72,7 @@ export function makeShared(store: typeof phone) {
     savedTrips: new Map(),
     ...choices,
     showing: OHIO,
+    choices: null,
     near: reachOf(near),
     ready: false,
     trouble: null,
@@ -165,6 +167,9 @@ export function makeShared(store: typeof phone) {
     show(showing, {open: null, picking: '', fit: now.fit + 1, ...also});
     if (nearOf(now).on !== was) keep('near'); // near me has gone off, or is on again
   }
+  // the form with these ends. Others than it has need another road
+  const formWith = ({from, to}: Ends): RouteForm =>
+    sameEnds(now.route, {from, to}) ? now.route : {...now.route, from, to, road: null};
   type Change = Partial<Pick<SavedTrip, 'name' | 'from'> & Pick<OneWay, 'stops' | 'way'>>;
   const changeTrip = (id: TripId, change: Change) =>
     inTurn(async () => {
@@ -463,17 +468,29 @@ export function makeShared(store: typeof phone) {
       goTo({what: 'trips'});
     },
     back() {
-      // one that was just made came from the form, and that is still as it was filled in
-      const {showing} = now;
-      goTo(showing.what === 'trip' && showing.made ? {what: 'route'} : {what: 'trips'});
+      // one that was just made came from the form or the choices, and those are still as they were
+      const {showing, choices} = now;
+      if (showing.what === 'trip' && showing.made)
+        return goTo({what: choices && showing.made === 'choices' ? 'choices' : 'route'});
+      if (showing.what !== 'choices') return goTo({what: 'trips'});
+      // the trip they were looked for from, if the phone still has it. A saved one may have another
+      // name by now, and one that wasn't saved has made way for the one that was picked
+      const before = choices?.before;
+      const still = before && tripOf(now, before.id);
+      if (still && (still === before || isTripId(still.id)))
+        goTo({what: 'trip', ...cleanTrip({id: still.id}, [still])!});
+      else goTo({what: 'route'});
     },
 
     /* ---------- a custom trip ---------- */
     planRoute(ends: Ends = now.route) {
       // ends: of the trip whose route is changed, or left out to go on from the last one
-      if (sameEnds(now.route, ends)) return goTo({what: 'route'});
-      const {from, to} = ends;
-      goTo({what: 'route'}, {route: {...now.route, from, to, road: null}});
+      goTo({what: 'route'}, {route: formWith(ends)});
+      keepSoon('route');
+    },
+    offerTrips(choices: Choices) {
+      // the form gets their ends, for whoever wants to change those
+      goTo({what: 'choices'}, {choices, route: formWith(choices.trips[0]!.way)});
       keepSoon('route');
     },
     moveRoute(part: Partial<Omit<RouteForm, 'road'>>) {
@@ -489,7 +506,7 @@ export function makeShared(store: typeof phone) {
     },
     startOver() {
       // both can say where someone lives, so they go from the phone too
-      set({route: EMPTY_FORM, custom: null, picking: ''});
+      set({route: EMPTY_FORM, custom: null, choices: null, picking: ''});
       keep('route');
       keepCustom(null);
     },
@@ -499,10 +516,10 @@ export function makeShared(store: typeof phone) {
       set({route: {...now.route, road: {line, miles, minutes}}});
       keep('route');
     },
-    makeTrip(custom: OneWay) {
+    makeTrip(custom: OneWay, made: 'route' | 'choices' = 'route') {
       // opened at once, in place of the last one that wasn't saved
       keepCustom(custom);
-      goTo({what: 'trip', id: custom.id, from: custom.stops[0]![0], made: true}, {custom});
+      goTo({what: 'trip', id: custom.id, from: custom.stops[0]![0], made}, {custom});
     },
     openTrip(id: string) {
       const trip = cleanTrip({id}, everyTrip(now));

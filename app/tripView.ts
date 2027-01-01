@@ -62,15 +62,15 @@ export function tripSearch(stops: readonly OnTrip[], trip: Trip): Search {
 const drive = ({miles}: Pick<Stop, 'miles'>) => milesInWords(miles).toLowerCase();
 const about = ({minutes}: Pick<Stop, 'minutes'>) =>
   minutes === 1 ? 'about 1 minute' : `about ${minutes} minutes`;
-export function tripLine(trip: Trip): string {
-  const {stops, way} = trip;
+export function takesLine(trip: Trip): string {
   const [miles, minutes] = sumOf(trip);
   return [
-    stops.length === 1 ? '1 stop' : `${stops.length} stops`,
     `${Math.round(miles).toLocaleString('en-US')} miles`,
-    way ? `about ${inHours(minutes)}` : `${trip.hours[0]} to ${trip.hours[1]} hours`,
+    trip.way ? `about ${inHours(minutes)}` : `${trip.hours[0]} to ${trip.hours[1]} hours`,
   ].join(' · ');
 }
+export const tripLine = (trip: Trip) =>
+  `${trip.stops.length === 1 ? '1 stop' : `${trip.stops.length} stops`} · ${takesLine(trip)}`;
 // in a sentence, for a trip that runs one way
 export function driveLine(trip: Pick<Trip, 'stops' | 'way'>): string {
   const [miles, minutes] = sumOf(trip);
@@ -91,6 +91,11 @@ export const daysLine = (trip: Trip) =>
     : '';
 export const doneLine = (stops: readonly OnTrip[]) =>
   `${stops.filter(p => p.been).length} of ${stops.length} visited`;
+// when nothing on it is left. A friend's visits can count too
+export const doneWith = (stops: readonly Pick<Place, 'visit'>[]) =>
+  stops.every(p => p.visit)
+    ? "You've visited every stop on this trip."
+    : 'Every stop on this trip has been visited.';
 // The miles are from the spot itself, so it isn't called by the town that is close to it
 const startOf = ({from}: Way) => (from.spot ? 'your start' : from.town);
 const endOf = ({to}: Way) => (to.spot ? "where you're going" : to.town);

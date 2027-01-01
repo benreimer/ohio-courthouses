@@ -4,6 +4,7 @@ import {flushSync} from 'react-dom';
 import {offerOf} from './checkIn.ts';
 import {today} from './dates.ts';
 import {backupFile, spreadsheetFile} from './files.ts';
+import {findNew} from './findNew.ts';
 import {findTrip} from './findTrip.ts';
 import {permission, whereAmI} from './location.ts';
 import {lookout} from './lookout.ts';
@@ -27,6 +28,7 @@ import type {
   HeaderActions,
   MapActions,
   NearActions,
+  NewActions,
   NoteActions,
   PlanActions,
   RouteActions,
@@ -125,7 +127,17 @@ function turnTo(change: () => void, id = 'trip') {
   scrollTo(0, 0);
 }
 const finder = routeFinder(routeService());
+const newActions: NewActions = {
+  async findNew(ends, before) {
+    const found = await findNew(shared, finder, ends, before);
+    if (!found.ok) return found.why;
+    turnTo(() => shared.offerTrips(found.choices));
+    return null;
+  },
+  pick: trip => turnTo(() => shared.makeTrip(trip, 'choices')),
+};
 export const tripActions: TripActions = {
+  ...newActions,
   showingNow: () => shared.get().showing,
   openNow() {
     const {showing} = shared.get();
@@ -156,6 +168,7 @@ export const tripActions: TripActions = {
   },
 };
 export const routeActions: RouteActions = {
+  ...newActions,
   routeNow: () => shared.get().route,
   move: shared.moveRoute,
   aim: shared.aim,

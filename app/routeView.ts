@@ -65,6 +65,6 @@ export const noTrip = (why: NoTrip) =>
 export const LOOKING = 'Looking for the road…';
 export const MAKING_TRIP = 'Working out the drive…';
 export const SENT =
-  'Your start, your end and the stops are sent to a free route service, which keeps a log. Nothing else leaves this phone.';
+  'Your start, your end and the stops are sent to a free route service, which keeps a log. To look for new courthouses, the ones not visited yet are sent instead of the stops. Nothing else leaves this phone.';
 export const NOT_SAVED_YET = 'Not saved yet';
 export const NOT_KEPT = 'The next custom trip takes its place.';

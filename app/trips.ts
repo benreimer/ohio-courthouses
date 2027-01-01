@@ -96,6 +96,7 @@ const TRIP_SCREENS: Record<Showing['what'], boolean> = {
   near: false,
   trips: true,
   route: true,
+  choices: true,
   trip: true,
 };
 export const onTrips = ({what}: Showing) => TRIP_SCREENS[what];

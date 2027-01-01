@@ -3,7 +3,9 @@
 // each place to each other one, which can differ from the way back.
 // OSRM can do this too, but from ten places on it only comes close. One trip through eight
 // courthouses came back 1 h 49 min longer than it had to be.
-type Times = readonly (readonly number[])[];
+export type Times = readonly (readonly number[])[];
+export const driveTime = (times: Times, order: readonly number[]) =>
+  order.reduce((sum, to, i) => (i ? sum + times[order[i - 1]!]![to]! : 0), 0);
 
 // the most stops between the first and the last with every order looked at. One more takes twice
 // as long, and a phone does this many in a moment
@@ -55,13 +57,12 @@ function exact(times: Times, places: readonly number[]): number[] {
 // order where no single move helps and another one is still shorter. So it is cut in five a few
 // times, with the three in the middle the other way around, to see if something better comes out.
 function close(times: Times, places: readonly number[]): number[] {
-  const drive = (order: readonly number[]) =>
-    order.reduce((sum, to, i) => (i ? sum + times[order[i - 1]!]![to]! : 0), 0);
+  const drive = (order: readonly number[]) => driveTime(times, order);
   const n = places.length;
   const again = Math.min(100, Math.ceil(5e6 / n ** 3)); // more places take a lot longer each time
   // also from the order they came in, so it never gets longer
-  let best = settled(times, places);
-  const other = settled(times, inserted(times, places));
+  let best = shortened(times, places);
+  const other = shortened(times, inserted(times, places));
   if (drive(other) < drive(best)) best = other;
   for (let i = 1; i <= again; i++) {
     // spread over the drive, and the same ones each time
@@ -69,7 +70,7 @@ function close(times: Times, places: readonly number[]): number[] {
       .map(step => 1 + Math.floor(((i * step) % 1) * (n - 1)))
       .sort((x, y) => x - y) as [number, number, number, number];
     const parts = [best.slice(0, a), best.slice(c, d), best.slice(b, c), best.slice(a, b)];
-    const order = settled(times, [...parts.flat(), ...best.slice(d)]);
+    const order = shortened(times, [...parts.flat(), ...best.slice(d)]);
     if (drive(order) < drive(best) - 1e-6) best = order;
   }
   return best;
@@ -88,7 +89,7 @@ function inserted(times: Times, places: readonly number[]): number[] {
   return order;
 }
 // Takes the part that saves the most somewhere else, turned around or not, until none does
-function settled(times: Times, start: readonly number[]): number[] {
+export function shortened(times: Times, start: readonly number[]): number[] {
   let order = [...start];
   const end = order.length - 1;
   const t = (i: number, j: number) => times[order[i]!]![order[j]!]!;

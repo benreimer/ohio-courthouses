@@ -1,10 +1,13 @@
 // The form for a custom trip: where it starts and ends, and how far off the road a courthouse may
 // be. Find courthouses goes straight to the trip. Once the road is known, the form says how many
 // there are along it as the distance changes.
-// Only that button asks the route service, so nothing is sent before it is tapped.
+// Look for new courthouses goes to a few trips to pick from, whatever the distance says.
+// Only those two buttons ask the route service, so nothing is sent before one is tapped.
 import {useState} from 'react';
 import {RoadCredit} from './Credits.tsx';
+import {OR_NEW} from './choicesView.ts';
 import {HowFar} from './HowFar.tsx';
+import {LookForNew} from './NewTrips.tsx';
 import {TownBox} from './TownBox.tsx';
 import {noSpotNear} from './nearView.ts';
 import {samePlace} from './route.ts';
@@ -98,6 +101,10 @@ export function CustomTrip({route, places, towns, picking, ready, actions}: Rout
           <button id="clear" aria-disabled={empty} onClick={clear}>
             Clear
           </button>
+        </div>
+        <div id="another">
+          <p>{OR_NEW}</p>
+          <LookForNew ends={route} off={!!lack || !ready} actions={actions} />
         </div>
         <p className="small">
           {SENT} <RoadCredit />

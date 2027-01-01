@@ -3,6 +3,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {findTrip} from '../../app/findTrip.ts';
+import {EXTRA, findNew} from '../../app/findNew.ts';
 
 const town = (name, lat, lng = -83) => ({lat, lng, town: name, spot: false});
 const [south, north] = [town('South', 40), town('North', 41)];
@@ -41,15 +42,17 @@ function app(route = {}, more = {}) {
 }
 const answer = request => ({
   ok: true,
-  route: {
-    request,
-    stops: [{id: '39003', miles: 20, minutes: 30}],
-    last: [21, 31],
-    miles: 41,
-    minutes: 61,
-    straight: road,
-    line,
-  },
+  routes: [
+    {
+      request,
+      stops: [{id: '39003', miles: 20, minutes: 30}],
+      last: [21, 31],
+      miles: 41,
+      minutes: 61,
+      straight: road,
+      line,
+    },
+  ],
 });
 // during: what happens while it looks
 function finder(during = () => {}, reply = answer) {
@@ -58,7 +61,7 @@ function finder(during = () => {}, reply = answer) {
     asked,
     async find(request, asking) {
       asked.push({request, straight: asking.straight});
-      asking.onStraight(road);
+      asking.onStraight?.(road);
       during();
       return asking.wanted() ? reply(request) : {ok: false, why: 'dropped'};
     },
@@ -134,4 +137,69 @@ test('an answer is dropped once the form has changed or something else is on the
   const elsewhere = () => s.set({route: {...FORM, to: town('Elsewhere', 40.9)}});
   assert.equal((await findTrip(s, finder(elsewhere))).why, 'dropped');
   assert.equal(s.get().route.road, null, 'a road to somewhere else is of no use');
+});
+
+/* ---------- courthouses not visited yet, by any road ---------- */
+const visit = {visitedOn: '2026-01-05', photoIds: []};
+const ENDS = {from: south, to: north};
+const two = request => {
+  const {routes} = answer(request);
+  return {
+    ok: true,
+    routes: [
+      {...routes[0], straight: {minutes: 50}},
+      {
+        ...routes[0],
+        stops: [...routes[0].stops, {id: '39005', miles: 9, minutes: 12}],
+        straight: {minutes: 50},
+      },
+    ],
+  };
+};
+test('new courthouses are looked for among the ones that do not count yet, in three amounts of time', async () => {
+  const sam = {name: 'Sam', color: 'gold', visits: {39005: {visitedOn: '2026-01-06'}}};
+  const more = {visits: new Map([['39001', visit]]), friends: new Map([['f-1', sam]])};
+  for (const [goal, left] of [
+    ['mine', ['Allen', 'Ashland']],
+    ['all', ['Allen']],
+  ]) {
+    const f = finder(undefined, two);
+    await findNew(app({}, {...more, goal}), f, ENDS);
+    const [{request}] = f.asked;
+    assert.deepEqual(names(f.asked[0]), left, goal);
+    assert.deepEqual([request.from, request.to], [south, north]);
+    assert.deepEqual(request.choose, {by: 'time', extra: EXTRA});
+  }
+  assert.deepEqual(EXTRA, [30, 60, 120]);
+});
+test('they come back as trips to pick from, with the trip they were looked for from', async () => {
+  const before = {id: 'custom', way: ENDS};
+  const {ok, choices} = await findNew(app(), finder(undefined, two), ENDS, before);
+  assert.equal(ok, true);
+  assert.deepEqual(
+    choices.trips.map(t => [t.id, t.name, t.stops.length]),
+    [
+      ['custom', 'South to North', 1],
+      ['custom', 'South to North', 2],
+    ],
+  );
+  assert.equal(choices.straight, 50);
+  assert.equal(choices.before, before);
+  assert.equal((await findNew(app(), finder(undefined, two), ENDS)).choices.before, null);
+});
+test('new ones are dropped if something else is on the screen, or the form has other ends', async () => {
+  const dropped = {ok: false, why: 'dropped'};
+  const during = async (s, change, ends = ENDS) =>
+    findNew(
+      s,
+      finder(() => change(s), two),
+      ends,
+    );
+  assert.deepEqual(await during(app(), s => s.set({showing: {what: 'ohio'}})), dropped);
+  const moved = s => s.set({route: {...s.get().route, to: town('Elsewhere', 42)}});
+  assert.deepEqual(await during(app(), moved), dropped);
+  const further = s => s.set({route: {...s.get().route, miles: 30}});
+  assert.equal((await during(app(), further)).ok, true, 'the distance has nothing to do with it');
+  const trip = app({to: null}, {showing: {what: 'trip', id: 'custom', from: '39001'}});
+  assert.equal((await during(trip, () => {})).ok, true, 'on a trip the form does not matter');
 });

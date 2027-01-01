@@ -1,13 +1,16 @@
-// The trip screens: all the trips, the form for a custom one, and the trip that is open. Each has a
-// bar at the top that stays, with its name, an arrow to go back and an × that closes them all.
+// The trip screens: all the trips, the form for a custom one, a few trips to pick one from, and the
+// trip that is open. Each has a bar at the top that stays, with its name, an arrow to go back and
+// an × that closes them all.
 // The map is on an open trip, and on the form while a spot is picked on it.
 import {useEffect, useMemo, useState} from 'react';
 import {Bar} from './Bar.tsx';
+import {NEW} from './choicesView.ts';
 import {CustomTrip} from './CustomTrip.tsx';
 import {Note} from './Header.tsx';
 import {pressing} from './headerView.ts';
 import {WHOLE_LIST} from './listView.ts';
 import {ListPart, MapPart} from './MapAndList.tsx';
+import {PickTrip} from './NewTrips.tsx';
 import {OneTrip} from './OneTrip.tsx';
 import {withCities} from './ohio.ts';
 import {Safe} from './Safe.tsx';
@@ -67,6 +70,8 @@ export function TripScreens() {
   const open = showing.what === 'trip' ? showing : null;
   const trip = open && tripOf(all, open.id);
   const form = showing.what === 'route';
+  const choices = useShared('choices');
+  const picks = showing.what === 'choices' ? choices : null;
   const route = useShared('route');
   const madeFrom = trip?.id === CUSTOM && !!trip.way && sameEnds(route, trip.way);
   // at: what was on the screen when it was said. Moving on clears it
@@ -77,10 +82,10 @@ export function TripScreens() {
   return (
     <main id="trip" className={mapped ? 'mapped' : undefined} aria-label="Trips" tabIndex={-1}>
       <Bar
-        title={trip ? trip.name : form ? 'Custom trip' : 'Trips'}
+        title={trip ? trip.name : form ? 'Custom trip' : picks ? NEW : 'Trips'}
         closeId="tripoff"
         onClose={tripActions.close}
-        onBack={trip || form ? tripActions.back : undefined}
+        onBack={trip || form || picks ? tripActions.back : undefined}
       />
       <NotePart />
       {mapped && (
@@ -106,6 +111,8 @@ export function TripScreens() {
             />
           ) : form ? (
             <FormPart />
+          ) : picks ? (
+            <PickTrip choices={picks} places={places} actions={tripActions} />
           ) : (
             <TripList {...common} trips={all.trips} custom={all.custom} />
           )}

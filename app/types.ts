@@ -125,13 +125,18 @@ export type SavedSettings = {
 /* ---------- what is on the screen ---------- */
 // One at a time. The first two are the whole map and the list below it. The others are the trip
 // screens. trips: they are listed, and none is chosen yet. route: the form for a custom one.
-// made: it was just made with that form, so that is where back goes
+// choices: a few trips through new courthouses, to pick one from.
+// made: it was just made with that form or picked there, so that is where back goes
 export type Showing =
   | {what: 'ohio'}
   | {what: 'near'}
   | {what: 'trips'}
   | {what: 'route'}
-  | ({what: 'trip'; made?: true} & OpenTrip);
+  | {what: 'choices'}
+  | ({what: 'trip'; made?: 'route' | 'choices'} & OpenTrip);
+// Only kept while the app is open. straight: minutes, without stopping. before: the trip they were
+// looked for from, which is where back goes, or null if that was the form
+export type Choices = {trips: readonly OneWay[]; straight: number; before: Trip | null};
 // what the next tap on the map is for: where near me starts, or an end of a route
 export type Picking = '' | 'near' | 'from' | 'to';
 
@@ -172,6 +177,7 @@ export type State = Readonly<
     adding: ReadonlyMap<PlaceId, number>; // photos on their way in
     // all of Ohio, near me, or one of the trip screens. One value, so two can't be on together
     showing: Showing;
+    choices: Choices | null; // the last ones there were to pick from
     near: Reach; // near me's distance and starting point, also while it is off
     picking: Picking; // waiting for a tap on the map
     fit: number; // goes up each time the map should bring what is showing into view

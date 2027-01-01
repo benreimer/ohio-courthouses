@@ -68,7 +68,7 @@ function finder(reply = {ok: true}, during = () => {}) {
       asked.push(request);
       during();
       if (!asking.wanted()) return {ok: false, why: 'dropped'};
-      return reply.ok ? {ok: true, route: {...route, ...reply.route, request}} : reply;
+      return reply.ok ? {ok: true, routes: [{...route, ...reply.route, request}]} : reply;
     },
   };
 }

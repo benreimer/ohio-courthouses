@@ -31,6 +31,7 @@ export function searchOf(
       return routeSearch(route);
     case 'ohio':
     case 'trips':
+    case 'choices':
       return EVERYWHERE;
   }
 }

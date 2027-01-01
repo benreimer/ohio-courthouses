@@ -5,16 +5,20 @@ import type {BackupFile} from './backup.ts';
 import type {NoSpot} from './location.ts';
 import type {Found} from './updates.ts';
 import type {NoTrip} from './routeView.ts';
+import type {NotFound} from './routeFinder.ts';
+import type {TwoEnds} from './findNew.ts';
 import type {Ends} from './route.ts';
 import type {
   Color,
   Friend,
   Near,
+  OneWay,
   OpenTrip,
   RouteForm,
   Showing,
   Spotted,
   Start,
+  Trip,
   Visit,
 } from './types.ts';
 // photos that a visit lists and the phone no longer has, by county
@@ -66,34 +70,43 @@ export type NearActions = Spotting & {
   move(part: Partial<Near>, refit?: boolean): void; // refit: bring near me into view on the map
   aim(on: boolean): void; // wait for a tap on the map, or stop waiting
 };
-export type RouteActions = Spotting & {
-  routeNow(): RouteForm; // as it is this moment
-  move(part: Partial<Omit<RouteForm, 'road'>>): void;
-  aim(end: 'from' | 'to' | ''): void; // wait for a tap on the map, or stop waiting
-  // Goes to the trip through the courthouses along the road. Asks the route service, and answers
-  // with why there is no trip, or null
-  find(): Promise<NoTrip | null>;
-  clear(): void; // empties it, and forgets the trip that was made from it and not saved
+// courthouses not visited yet, by any road
+export type NewActions = {
+  // Goes to a few trips to pick from. Asks the route service, and answers with why there are none,
+  // or null. before: the trip that is open, so back leads to it
+  findNew(ends: TwoEnds, before?: Trip): Promise<NotFound | null>;
+  pick(trip: OneWay): void; // opens it, in place of the custom one that wasn't saved
 };
-export type TripActions = Spotting & {
-  showingNow(): Showing; // what is on the screen this moment
-  openNow(): OpenTrip | null; // the trip that is open this moment, and the stop it starts at
-  open(id: string): void; // any trip, pre-built, saved or custom
-  startAt(stop: string): void;
-  see(id: PlaceId): void; // that place's card
-  choose(): void; // from all the trips
-  back(): void; // to the screen before this one
-  route(ends?: Ends): void; // make a custom one. ends: of the trip whose route is changed
-  forget(): void; // the custom one that was never saved, with its route
-  // save is for the open one. These three answer '' once the phone has it, or else why it doesn't
-  save(name: string): Promise<string>;
-  rename(id: TripId, name: string): Promise<string>;
-  remove(id: TripId): Promise<string>;
-  // A saved one, in the best order and with the drive as it is now. Asks the route service, and
-  // answers with what to tell the person, or '' if they have closed the trip
-  recalculate(id: TripId): Promise<string>;
-  close(): void; // back to the whole map
-};
+export type RouteActions = Spotting &
+  Pick<NewActions, 'findNew'> & {
+    routeNow(): RouteForm; // as it is this moment
+    move(part: Partial<Omit<RouteForm, 'road'>>): void;
+    aim(end: 'from' | 'to' | ''): void; // wait for a tap on the map, or stop waiting
+    // Goes to the trip through the courthouses along the road. Asks the route service, and answers
+    // with why there is no trip, or null
+    find(): Promise<NoTrip | null>;
+    clear(): void; // empties it, and forgets the trip that was made from it and not saved
+  };
+export type TripActions = Spotting &
+  NewActions & {
+    showingNow(): Showing; // what is on the screen this moment
+    openNow(): OpenTrip | null; // the trip that is open this moment, and the stop it starts at
+    open(id: string): void; // any trip, pre-built, saved or custom
+    startAt(stop: string): void;
+    see(id: PlaceId): void; // that place's card
+    choose(): void; // from all the trips
+    back(): void; // to the screen before this one
+    route(ends?: Ends): void; // make a custom one. ends: of the trip whose route is changed
+    forget(): void; // the custom one that was never saved, with its route
+    // save is for the open one. These three answer '' once the phone has it, or else why it doesn't
+    save(name: string): Promise<string>;
+    rename(id: TripId, name: string): Promise<string>;
+    remove(id: TripId): Promise<string>;
+    // A saved one, in the best order and with the drive as it is now. Asks the route service, and
+    // answers with what to tell the person, or '' if they have closed the trip
+    recalculate(id: TripId): Promise<string>;
+    close(): void; // back to the whole map
+  };
 export type NoteActions = Pick<UpdateActions, 'reload'> & {
   stopPicking(): void;
   checkIn(): void; // marks a visit today to the courthouse you are at, and opens its card

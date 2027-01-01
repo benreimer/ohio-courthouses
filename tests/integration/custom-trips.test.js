@@ -980,6 +980,187 @@ it('a backup never says where you start: only the closest town, and nothing of t
   await next.tap('#trip summary');
   await next.see('#trip details', /If this trip came back from a backup, your own start/);
 });
+/* ---------- courthouses not visited yet, by any road ---------- */
+const fipsOf = name => counties.find(c => c.county === name).fips;
+// the trips to pick from: how many stops each has, how much longer it is in minutes, and where
+const offered = async app =>
+  (await app.$('#choices button').all()).reduce(async (all, button) => {
+    const [title, drive, more, where] = await button.locator('b, span').allTextContents();
+    const [, h = 0, min = 0] = more.match(/^(?:(\d+) h ?)?(?:(\d+) min )?longer than/) ?? [];
+    return [
+      ...(await all),
+      {n: +title.match(/^(\d+) new courthouses?$/)[1], drive, more: 60 * h + +min, where},
+    ];
+  }, []);
+const asks = async app => (await asked(app)).map(url => url.match(/org\/(\w+)/)[1]);
+// a trip with every stop visited
+async function finished(app) {
+  await restore(app, LAKE.map(fipsOf));
+  await make(app);
+  await app.see('#next', /You've visited every stop on this trip\./);
+}
+it('a finished trip can look for courthouses not visited yet, with up to three trips to pick from', async ({
+  phone,
+}) => {
+  const {app} = await start(phone);
+  await finished(app);
+  await app.see(
+    '#another',
+    /This sends your start, your end and the courthouses not visited yet to the route service/,
+  );
+  const before = (await asked(app)).length;
+  await app.tap('#looknew');
+  await app.see('#trip h2', 'New courthouses');
+  assert.equal(await focus(app), 'trip');
+  for (const s of ['#map', '#rows']) assert.equal(await app.$(s).count(), 0, `without ${s}`);
+  const trips = await offered(app);
+  assert.ok(trips.length > 1 && trips.length <= 3, `${trips.length} of them`);
+  const [table, ...roads] = (await asked(app)).slice(before);
+  assert.equal(table.split(';').length, 84, 'both ends and the 82 that are left');
+  assert.equal(roads.length, trips.length, 'one drive for each');
+  trips.forEach((trip, i) => {
+    assert.ok(trip.n > (trips[i - 1]?.n ?? 0), 'each has more of them');
+    assert.ok(trip.more <= [31, 61, 121][i + 3 - trips.length], `${trip.more} min longer`);
+    const where = trip.where.split(/, | and /);
+    assert.equal(where.length, trip.n);
+    assert.deepEqual(
+      where.filter(name => LAKE.includes(name)),
+      [],
+      'none that is visited',
+    );
+  });
+  await app.see('#trip', /OpenStreetMap, under the Open Database License\./);
+  await app.tap('#choices button >> nth=1');
+  await app.see('#trip h2', 'Columbus to Cleveland');
+  await app.see('#unsaved', 'Not saved yet');
+  await app.see('#tripdone', `0 of ${trips[1].n} visited`);
+  assert.equal(
+    (await app.stops()).map(s => s.replace(/^\d+ /, '')).join(', '),
+    trips[1].where.replace(' and ', ', '),
+  );
+  await app.see('#tripsum', `${trips[1].n} stops · ${trips[1].drive}`);
+  assert.ok(await line(app), 'the road is on the map');
+  assert.deepEqual(await marks(app), ['A', 'B']);
+});
+it('back leads from the trip that was picked to the others, and nothing is asked again', async ({
+  phone,
+}) => {
+  const {app} = await start(phone);
+  await finished(app);
+  await app.tap('#keep');
+  await app.$('#ownname').fill('To the lake');
+  await app.tap('#ownok');
+  await app.see('#trip h2', 'To the lake');
+  await app.tap('#looknew');
+  await app.see('#trip h2', 'New courthouses');
+  const trips = await offered(app);
+  const n = (await asked(app)).length;
+  await app.tap('#choices button >> nth=0');
+  await app.see('#tripdone', `0 of ${trips[0].n} visited`);
+  await app.tap('#goback');
+  await app.see('#trip h2', 'New courthouses');
+  assert.deepEqual(await offered(app), trips);
+  await app.tap('#choices button >> nth=1');
+  await app.see('#tripdone', `0 of ${trips[1].n} visited`);
+  await app.tap('#goback');
+  await app.tap('#goback');
+  await app.see('#trip h2', 'To the lake');
+  // the same ones again
+  await app.tap('#looknew');
+  await app.see('#trip h2', 'New courthouses');
+  assert.deepEqual(await offered(app), trips);
+  assert.equal((await asked(app)).length, n);
+  // and the one that was picked can be changed like any other
+  await app.tap('#choices button >> nth=0');
+  await app.tap('#reroute');
+  await app.see('#trip h2', 'Custom trip');
+  assert.deepEqual(
+    [await app.$('#fromtown').inputValue(), await app.$('#totown').inputValue()],
+    ['Columbus', 'Cleveland'],
+  );
+});
+it('the form can look for them too, and the distance on it makes no difference', async ({
+  phone,
+}) => {
+  const {app} = await start(phone);
+  await restore(app, LAKE.map(fipsOf));
+  await plan(app);
+  assert.equal(await app.$('#looknew').isDisabled(), true, 'there is no start and no end yet');
+  await app.$('#looknew').dispatchEvent('click');
+  await pick(app, 'from', 'columbus');
+  await pick(app, 'to', 'cleveland');
+  await app.$('#miles').fill('1');
+  await app.$('#miles').blur();
+  assert.deepEqual(await asked(app), [], 'nothing has been sent');
+  await app.tap('#looknew');
+  await app.see('#trip h2', 'New courthouses');
+  const trips = await offered(app);
+  assert.ok(trips[0].n > 1);
+  assert.deepEqual(await asks(app), ['table', ...trips.map(() => 'route')]);
+  await app.tap('#goback');
+  await app.see('#trip h2', 'Custom trip');
+  assert.equal(await app.$('#miles').inputValue(), '1', 'the form is as it was');
+});
+it('when there are no new ones it says why, and the trip stays open', async ({phone}) => {
+  const {app} = await start(phone);
+  await finished(app);
+  const fail = how =>
+    app.page.evaluate(how => {
+      self.roadFails = how;
+    }, how);
+  await fail('offline');
+  await app.tap('#looknew');
+  await app.see('#nonew', /^Couldn't reach the route service\./);
+  assert.equal(await app.$('#looknew').isDisabled(), false, 'it can be tried again');
+  await fail('');
+  await app.tap('#tripoff');
+  await restore(
+    app,
+    counties.map(c => c.fips),
+  );
+  await app.tap('#plan');
+  await app.tap('#lastcustom');
+  await app.see('#next', /You've visited every stop on this trip\./);
+  const n = (await asked(app)).length;
+  await app.tap('#looknew');
+  await app.see('#nonew', 'No courthouse is left to visit with up to 2 hours of extra driving.');
+  assert.equal((await asked(app)).length, n, 'there was nothing to ask');
+  await app.see('#trip h2', 'Columbus to Cleveland');
+});
+it('an answer that comes once something else is on the screen is not used', async ({phone}) => {
+  const {app} = await start(phone);
+  await finished(app);
+  const n = (await asked(app)).length;
+  await wait(app, true);
+  await app.tap('#looknew');
+  await app.see('#looknew', 'Looking for new ones…');
+  assert.equal(await app.$('#looknew').isDisabled(), true);
+  await until(async () => (await asked(app)).length, n + 1);
+  await app.tap('#goback');
+  await app.see('#trip h2', 'Custom trip');
+  await go(app);
+  await pause(300);
+  await app.see('#trip h2', 'Custom trip');
+  // other ends on the form while it looks
+  await app.tap('#looknew');
+  await until(async () => (await asked(app)).length, n + 2);
+  await pick(app, 'to', 'toledo');
+  await app.see('#looknew', 'Look for new courthouses');
+  await go(app);
+  await pause(300);
+  await app.see('#trip h2', 'Custom trip');
+  assert.equal((await asked(app)).length, n + 2, 'and nothing more was asked');
+});
+it('a loop does not look for others, because it has no start and end', async ({phone}) => {
+  const {app} = await start(phone);
+  await restore(
+    app,
+    counties.map(c => c.fips),
+  );
+  await app.trip('Central Ohio');
+  await app.see('#next', "You've visited every stop on this trip.");
+  assert.equal(await app.$('#looknew').count(), 0);
+});
 it('it fits a small phone, in dark mode too, with the longest names, and everything to tap is big enough', async ({
   phone,
 }) => {
@@ -1014,6 +1195,10 @@ it('it fits a small phone, in dark mode too, with the longest names, and everyth
     await app.tap('#reroute');
     await app.see('#wayfound', /courthouses/);
     assert.deepEqual([await wide(), await small()], [0, []]);
+    await app.tap('#looknew');
+    await app.see('#trip h2', 'New courthouses');
+    assert.deepEqual([await wide(), await small()], [0, []]);
+    await app.tap('#goback');
     await app.tap('#look');
     await app.tap('#keep');
     await app.tap('#ownok');
