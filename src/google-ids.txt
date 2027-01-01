@@ -1,7 +1,8 @@
 # The ID that Google Maps has for each building. "+" rows are the second building of the county above. A link with it goes to that building, however Google reads the address.
 # All looked up on January 1, 2027. Google says to look them up again when they are more than 12 months old.
 # It is the ID of the address and not of a court or an office in the building, because an office takes its ID along when it moves.
-# Greene, Jackson, Licking and Wood have the ID of the courthouse itself: Google reads the first two addresses as other places, and has no ID for the other two.
+# Cuyahoga, Greene, Jackson, Licking and Wood have the ID of the courthouse itself: Google reads two of those addresses as other places, and has no ID for the other three.
+# Each was tried in a link with another address beside it, to see that the ID alone leads there. Google doesn't say when an ID is of no use: it goes by the address then.
 # To find one: Google's Place ID Finder, https://developers.google.com/maps/documentation/places/web-service/place-id
 Adams|ChIJaUxqR5y1RogRiGXM-MYHwj0
 Allen|ChIJVRbO5gvyPogRcSeJ0XwHiWE
@@ -23,7 +24,7 @@ Clinton|ChIJ-97ysd_GQIgRhJYi2yWem3k
 Columbiana|ChIJxS9JX-ACNIgRTjjuMb49xjw
 Coshocton|ChIJQxcViP2hN4gRXvIeBgVmRow
 Crawford|ChIJw_FCShR0OYgRT4TIQ7aMNPk
-Cuyahoga|ChIJmc20PYfwMIgRzOHaGTHJKTg
+Cuyahoga|ChIJY6el1obwMIgRFppVZRSwvOQ
 +Cuyahoga|ChIJryw9M4fwMIgRiSlOQhH8fSk
 Darke|ChIJs1wbh57sP4gRGx8Lbo2YdVw
 Defiance|ChIJ9X26sPPRPYgRG-PITKaTUvA
@@ -44,7 +45,7 @@ Hamilton|ChIJx-eyQVixQYgRZi0LlGCkIzA
 Hancock|ChIJ6Uc91pOrPogRt-4lQ27x77M
 Hardin|ChIJn5_PezzNPogR171VRtN6Eso
 Harrison|ChIJX8JWDLBiNogRpxz04STanik
-Henry|ChIJ47CrhRU3PIgRut1LS_Y8rOY
+Henry|ChIJW1Ik2z83PIgRxVxbe68HFDs
 Highland|ChIJbSo9IMLUQIgRbBnQO86DuQQ
 Hocking|ChIJuQ9-uZfvR4gRVVKySF32bsY
 Holmes|ChIJbcFpuKxtN4gRAv1Np9uagT0
