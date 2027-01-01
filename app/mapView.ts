@@ -2,21 +2,19 @@
 // in here, so tests/unit can check it directly.
 // The map is W units wide and H tall, however big it is on the screen.
 import type {CountyCode} from './ids.ts';
-import type {Place} from './places.ts';
-import type {Color, County, Start} from './types.ts';
+import type {County, Start} from './types.ts';
 export type XY = readonly [x: number, y: number];
-// middle: where its name goes. centre: of the box around it. dot: its courthouse
-export type Shape = {
+// a county. middle: where its name goes. centre: of the box around it
+export type Area = {
   id: CountyCode;
   name: string;
   outline: string;
   middle: XY;
   centre: XY;
-  dot: XY;
 };
 export type Chart = {
   H: number;
-  shapes: Shape[];
+  areas: Area[];
   toMap(lat: number, lng: number): XY;
   toPlace(x: number, y: number): [lat: number, lng: number];
 };
@@ -27,6 +25,7 @@ export const HOME: View = {k: 1, x: 0, y: 0};
 const FARTHEST = 8;
 const r = Math.PI / 180;
 export const tenth = (n: number) => n.toFixed(1);
+export const classes = (...all: (string | false)[]) => all.filter(Boolean).join(' ') || undefined;
 
 export function chart(counties: readonly County[]): Chart {
   const merc = (lat: number) => Math.log(Math.tan(Math.PI / 4 + (lat * r) / 2)) / r;
@@ -45,7 +44,7 @@ export function chart(counties: readonly County[]): Chart {
     ((Math.atan(Math.exp((north - (y - edge) / s) * r)) - Math.PI / 4) * 2) / r,
     west + (x - edge) / s,
   ];
-  const shapes = counties.map(c => {
+  const areas = counties.map(c => {
     const rings = c.rings.map(ring => ring.map(([lng, lat]) => toMap(lat, lng)));
     const xs = rings.flat().map(p => p[0]);
     const ys = rings.flat().map(p => p[1]);
@@ -56,10 +55,9 @@ export function chart(counties: readonly County[]): Chart {
       outline: rings.map(path).join(''),
       middle: toMap(c.center[1], c.center[0]),
       centre: [half(xs), half(ys)] as const,
-      dot: toMap(...c.main.at),
     };
   });
-  return {H: Math.round((north - Math.min(...lats)) * s + 2 * edge), shapes, toMap, toPlace};
+  return {H: Math.round((north - Math.min(...lats)) * s + 2 * edge), areas, toMap, toPlace};
 }
 const drawn = (points: readonly XY[]) =>
   'M' + points.map(p => tenth(p[0]) + ' ' + tenth(p[1])).join('L');
@@ -120,21 +118,6 @@ export function fitted(points: readonly XY[], H: number, corner: XY = [0, 0]): V
   return HOME;
 }
 
-/* ---------- who has been ---------- */
-// look: white for you, a color for a friend, both for the two of you, and gray for several friends.
-// The key at the top and the styles in index.html go by the same words
-export type Fill = {look: string; stripes: Color | 'several' | ''; number: string};
-export function fillOf({visit, friends}: Pick<Place, 'visit' | 'friends'>): Fill {
-  const [first, second] = friends;
-  if (!first) return {look: visit ? 'lit' : '', stripes: '', number: ''};
-  const color = second ? 'several' : first.color;
-  return {
-    look: `${visit ? 'both' : 'pal'} ${color}`,
-    stripes: visit ? color : '',
-    number: second ? String(friends.length) : '',
-  };
-}
-
 /* ---------- near me ---------- */
 export function circle(
   {toMap}: Pick<Chart, 'toMap'>,
@@ -158,8 +141,10 @@ export function circle(
     return [+tenth(x), +tenth(y)]; // as drawn
   });
 }
+// middle: of a county. spot: its courthouse
+type Spots = Readonly<{middle: XY; spot: XY}>;
 export function nameSpot(
-  {middle, dot}: Shape,
+  {middle, spot}: Spots,
   dotted: boolean,
   start: XY | null,
   u: number,
@@ -171,10 +156,10 @@ export function nameSpot(
   if (!dotted) return below ? [middle[0], middle[1] - 9 / u] : middle;
   const inTheWay =
     start &&
-    Math.abs(dot[0] - start[0]) < 45 / u &&
-    start[1] < dot[1] + 4 / u &&
-    start[1] > dot[1] - 32 / u;
-  return [dot[0], inTheWay ? start[1] - 18 / u : dot[1] - up / u];
+    Math.abs(spot[0] - start[0]) < 45 / u &&
+    start[1] < spot[1] + 4 / u &&
+    start[1] > spot[1] - 32 / u;
+  return [spot[0], inTheWay ? start[1] - 18 / u : spot[1] - up / u];
 }
 // where the map stops, for a place that is off it
 export const onEdge = ([x, y]: XY, H: number): XY => [
@@ -203,7 +188,7 @@ export const markSpot = ([x, y]: XY, u: number): XY => [x + (x > W - 40 / u ? -2
 // Where the number of friends goes: in place of the dot, or else in the middle of the county, and
 // under its name once there is room for names.
 export const friendsSpot = (
-  {middle, dot}: Shape,
+  {middle, spot}: Spots,
   {dotted, named}: {dotted: boolean; named: boolean},
   u: number,
-): XY => (dotted ? dot : named ? [middle[0], middle[1] + 9 / u] : middle);
+): XY => (dotted ? spot : named ? [middle[0], middle[1] + 9 / u] : middle);

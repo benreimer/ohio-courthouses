@@ -1,4 +1,5 @@
 // What the top of the screen says. No screen in here, so tests/unit can check it directly.
+import {lookOf} from './mapLook.ts';
 import {shortName} from './names.ts';
 import {UPDATE_READY} from './updateView.ts';
 import type {Place} from './places.ts';
@@ -59,15 +60,21 @@ export function keyOf(
   if (!one) return [];
   if (second)
     return [
-      ...friends.map(p => ({look: `pal ${p.color}`, text: shortName(p.name, 18)})),
-      {look: 'pal several', text: 'Several'},
-      {look: 'both several', text: 'You too'},
+      ...friends.map(p => ({
+        look: lookOf({you: false, friends: p.color}),
+        text: shortName(p.name, 18),
+      })),
+      {look: lookOf({you: false, friends: 'several'}), text: 'Several'},
+      {look: lookOf({you: true, friends: 'several'}), text: 'You too'},
     ];
   const count = (yours: boolean, theirs: boolean) =>
     places.filter(p => !!p.visit === yours && p.friends.length > 0 === theirs).length;
   return [
-    {look: 'lit', text: `Only you ${count(true, false)}`},
-    {look: `both ${one.color}`, text: `Both ${count(true, true)}`},
-    {look: `pal ${one.color}`, text: `Only ${shortName(one.name, 16)} ${count(false, true)}`},
+    {look: lookOf({you: true, friends: ''}), text: `Only you ${count(true, false)}`},
+    {look: lookOf({you: true, friends: one.color}), text: `Both ${count(true, true)}`},
+    {
+      look: lookOf({you: false, friends: one.color}),
+      text: `Only ${shortName(one.name, 16)} ${count(false, true)}`,
+    },
   ];
 }

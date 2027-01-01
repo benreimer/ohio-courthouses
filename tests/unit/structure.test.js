@@ -105,6 +105,8 @@ test('the rules and the shared data know nothing about the screen', () => {
     'search.ts',
     'showing.ts',
     'mapView.ts',
+    'mapItems.ts',
+    'mapLook.ts',
     'headerView.ts',
     'location.ts',
     'routeService.ts',
@@ -213,6 +215,13 @@ test('the list, the map and the card only ask the search, so they never know whi
     'listView.ts',
     'List.tsx',
     'OhioMap.tsx',
+    'MapBase.tsx',
+    'CountyLayer.tsx',
+    'LineLayer.tsx',
+    'PlaceLayer.tsx',
+    'NameLayer.tsx',
+    'mapItems.ts',
+    'mapLook.ts',
     'mapView.ts',
     'cardView.ts',
     'Card.tsx',
@@ -223,6 +232,33 @@ test('the list, the map and the card only ask the search, so they never know whi
       /\bnear(?!est)|Near(?!est)|(?<!s)trip/i, // stripes are fine
       f,
     );
+});
+const leansOn = f => [...(code[f] ?? '').matchAll(/from '\.\/(\w+)\.tsx?'/g)].map(m => m[1]);
+test('the map itself knows position, zoom and taps, and no counties or places', () => {
+  assert.ok(code['MapBase.tsx'], 'MapBase.tsx is missing');
+  assert.deepEqual(
+    leansOn('MapBase.tsx').filter(x => !['mapView', 'useFingers'].includes(x)),
+    [],
+  );
+  assert.doesNotMatch(code['MapBase.tsx'], /count(y|ies)|place|courthouse|ohio/i);
+});
+test('each layer of the map has a list of its own, and none of them pairs two lists by position', () => {
+  for (const f of ['CountyLayer.tsx', 'LineLayer.tsx', 'PlaceLayer.tsx', 'NameLayer.tsx']) {
+    assert.ok(code[f], `${f} is missing`);
+    assert.deepEqual(
+      leansOn(f).filter(x => !['mapItems', 'mapLook', 'mapView'].includes(x)),
+      [],
+      f,
+    );
+    assert.doesNotMatch(code[f], /\[i\]/, f);
+  }
+  // only the map puts them together
+  assert.deepEqual(using(/<(Counties|Dots|Stops|Names|FriendCounts)\b[^>]*items=/), [
+    'OhioMap.tsx',
+  ]);
+});
+test('a look on the map is worked out in one place, from who has been', () => {
+  assert.deepEqual(using(/'(lit|pal|both)[ ']|`(pal|both) /), ['listView.ts', 'mapLook.ts']);
 });
 test('each kind of search is chosen in one place, and has its panel in one place', () => {
   assert.deepEqual(using(/\b(nearSearch|routeSearch|tripSearch)\(/).sort(), [

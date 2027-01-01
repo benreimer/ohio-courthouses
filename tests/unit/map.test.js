@@ -4,8 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 const load = () => import('../../app/mapView.ts');
 const read = f => JSON.parse(fs.readFileSync(new URL('../../app/' + f, import.meta.url)));
-const site = new Map(read('courthouses.json').map(s => [s.fips, s]));
-const counties = read('counties.json').map(c => ({...c, ...site.get(c.fips)}));
+const counties = read('counties.json');
 const close = (a, b, by = 0.01, why) =>
   a.forEach((x, i) => assert.ok(Math.abs(x - b[i]) <= by, `${why ?? ''} ${a} is not ${b}`));
 const H = 1086;
@@ -15,8 +14,8 @@ test('Ohio fills the map, north up, and every place can be read back', async () 
   const ohio = chart(counties);
   assert.equal(W, 1000);
   assert.equal(ohio.H, H);
-  assert.equal(ohio.shapes.length, 88);
-  const xy = ohio.shapes.flatMap(s =>
+  assert.equal(ohio.areas.length, 88);
+  const xy = ohio.areas.flatMap(s =>
     [...s.outline.matchAll(/[ML]([\d.]+) ([\d.]+)/g)].map(m => [+m[1], +m[2]]),
   );
   const xs = xy.map(p => p[0]);
@@ -26,9 +25,9 @@ test('Ohio fills the map, north up, and every place can be read back', async () 
     [6, 994, 6, H - 6],
     0.6,
   );
-  const at = f => ohio.shapes.find(s => s.id === f);
-  assert.ok(at('39095').dot[1] < at('39049').dot[1], 'Toledo is north of Columbus');
-  assert.ok(at('39049').dot[0] < at('39035').dot[0], 'Cleveland is east of Columbus');
+  const at = f => ohio.areas.find(s => s.id === f);
+  assert.ok(at('39095').middle[1] < at('39049').middle[1], 'Toledo is north of Columbus');
+  assert.ok(at('39049').middle[0] < at('39035').middle[0], 'Cleveland is east of Columbus');
   const [lat, lng] = ohio.toPlace(...ohio.toMap(39.9612, -82.9988));
   close([lat, lng], [39.9612, -82.9988], 1e-9);
   assert.equal(at('39049').name, 'Franklin');
@@ -130,7 +129,7 @@ test('the circle has the distance as its radius, and the map zooms to the part o
 });
 test("a name sits above its courthouse's dot, above the starting point if that is in the way, and in the middle when there is no dot", async () => {
   const {nameSpot} = await load();
-  const shape = {id: 'a', name: 'A', outline: '', middle: [100, 200], dot: [110, 220]};
+  const shape = {middle: [100, 200], spot: [110, 220]};
   assert.deepEqual(nameSpot(shape, false, null, 1), [100, 200]);
   assert.deepEqual(nameSpot(shape, true, [500, 500], 1), [110, 205]);
   assert.deepEqual(nameSpot(shape, true, [120, 215], 1), [110, 197]);
@@ -142,7 +141,7 @@ test("a name sits above its courthouse's dot, above the starting point if that i
 });
 test('a name moves up a little more when its dot has a number in it', async () => {
   const {nameSpot} = await load();
-  const shape = {id: 'a', name: 'A', outline: '', middle: [100, 200], dot: [110, 220]};
+  const shape = {middle: [100, 200], spot: [110, 220]};
   assert.deepEqual(nameSpot(shape, true, null, 1, 20), [110, 200]);
   assert.deepEqual(nameSpot(shape, true, null, 2, 20), [110, 210]);
   assert.deepEqual(nameSpot(shape, false, null, 1, 20), [100, 200]);
@@ -186,28 +185,9 @@ test('the view keeps every point out of a corner, zooming out no more than it ha
   );
   assert.equal(whole.k, 1, 'when it cannot be avoided, the whole map');
 });
-test('the fill says who has been, and its color which friend', async () => {
-  const {fillOf} = await load();
-  const seen = {visitedOn: '2026-01-02'};
-  const [sam, kit] = [
-    {name: 'Sam', color: 'gold'},
-    {name: 'Kit', color: 'pink'},
-  ];
-  const fill = (visit, ...friends) => fillOf({visit, friends});
-  assert.deepEqual(fill(null), {look: '', stripes: '', number: ''});
-  assert.deepEqual(fill(seen), {look: 'lit', stripes: '', number: ''});
-  assert.deepEqual(fill(null, kit), {look: 'pal pink', stripes: '', number: ''});
-  assert.deepEqual(fill(seen, sam), {look: 'both gold', stripes: 'gold', number: ''});
-  assert.deepEqual(fill(null, sam, kit), {look: 'pal several', stripes: '', number: '2'});
-  assert.deepEqual(fill(seen, sam, kit, sam), {
-    look: 'both several',
-    stripes: 'several',
-    number: '3',
-  });
-});
 test("the number of friends takes the dot's place, or sits below the name, or alone in the middle", async () => {
   const {friendsSpot, nameSpot} = await load();
-  const shape = {id: 'a', name: 'A', outline: '', middle: [100, 200], dot: [110, 220]};
+  const shape = {middle: [100, 200], spot: [110, 220]};
   assert.deepEqual(friendsSpot(shape, {dotted: true, named: true}, 1), [110, 220]);
   assert.deepEqual(friendsSpot(shape, {dotted: false, named: false}, 1), [100, 200]);
   for (const u of [1, 4]) {
