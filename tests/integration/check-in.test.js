@@ -182,6 +182,11 @@ it('turned off while the phone is still looking, nothing is offered', async ({ph
   const app = await (await phone({}, slow)).open();
   await app.tap('#offer');
   await app.tap('#offer');
+  await app.page.evaluate(() => refuse(1));
+  await pause(150);
+  assert.equal(await app.text('#offersaid'), '', 'nor is there a problem to tell');
+  await app.tap('#offer');
+  await app.tap('#offer');
   await app.page.evaluate(() => answer(39.95504, -82.99933));
   await app.tap('#menuoff');
   await pause(150);
