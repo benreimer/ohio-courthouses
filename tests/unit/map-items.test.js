@@ -143,4 +143,10 @@ test("a county's name knows where its courthouse is, and whether something is dr
     names(near({dots: true})).map(n => n.dotted),
     [true, true],
   );
+  const some = {...EVERYWHERE, includes: p => p.id === '39001'};
+  assert.deepEqual(
+    names(some).map(n => n.faint),
+    [false, true],
+    'it is as faint as its county',
+  );
 });
