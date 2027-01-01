@@ -50,6 +50,14 @@ test('it finds the most stops that fit, and the quickest way through that many',
     }
   }
 });
+test('it also finds them where a stop has to make way for another one first', async () => {
+  const mostStops = await load();
+  const next = madeUp(80);
+  next();
+  const spots = Array.from({length: 9}, () => [next() * 120 - 10, next() * 80 - 40]);
+  const times = apart([[0, 0], ...spots, [100, 0]]);
+  assert.equal(mostStops(times, 200).length - 2, bestOf(times, 200).stops);
+});
 test('it goes from the first to the last, stops nowhere twice, and never takes longer than it may', async () => {
   const mostStops = await load();
   const next = madeUp(7);

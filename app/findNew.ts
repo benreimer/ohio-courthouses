@@ -7,7 +7,10 @@ import {tripName} from './routeView.ts';
 import type {NotFound, RouteFinder} from './routeFinder.ts';
 import type {Choices, State} from './types.ts';
 type Shared = {
-  get(): Pick<State, 'route' | 'showing' | 'sites' | 'visits' | 'friends' | 'showFriend' | 'goal'>;
+  get(): Pick<
+    State,
+    'route' | 'showing' | 'open' | 'sites' | 'visits' | 'friends' | 'showFriend' | 'goal'
+  >;
 };
 export type TwoEnds = Pick<RouteRequest, 'from' | 'to'>;
 
@@ -21,7 +24,7 @@ export async function findNew(
   {from, to}: TwoEnds,
   before: Choices['before'] = null,
 ): Promise<{ok: true; choices: Choices} | {ok: false; why: NotFound}> {
-  const {route: _, showing, ...data} = shared.get();
+  const {route: _, showing, open, ...data} = shared.get();
   const ends = {from, to};
   const among = placesOf(data).filter(p => !p.been);
   const found = await finder.find(
@@ -29,7 +32,10 @@ export async function findNew(
     {
       wanted() {
         const now = shared.get();
-        return now.showing === showing && (showing.what !== 'route' || sameEnds(now.route, ends));
+        if (now.showing !== showing || (showing.what === 'route' && !sameEnds(now.route, ends)))
+          return false;
+        // a card that was opened since stays, because someone may be typing in it
+        return !now.open || now.open === open;
       },
     },
   );

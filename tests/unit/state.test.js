@@ -1089,6 +1089,9 @@ test('the trips to pick from have a screen of their own, and the form has their 
   s.foundRoad(ends, road);
   s.offerTrips(few());
   assert.deepEqual(s.get().route.road, road, 'the same ends keep the road');
+  const elsewhere = {...custom, way: {...custom.way, to: {...marion, lat: 40.7}}};
+  s.offerTrips({...few(), trips: [elsewhere]});
+  assert.equal(s.get().route.road, null, 'and others need another one');
 });
 test('back from a trip that was picked leads to the others, and from there to the form', async () => {
   const s = await onTrips();

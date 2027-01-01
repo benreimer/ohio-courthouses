@@ -637,7 +637,7 @@ it('when the visits cannot be read, a trip can still be made, but nobody knows w
   await until(() => app.$('.co').count(), 88);
   await fillIn(app);
   await app.see('#note', why, 'it says so here too');
-  assert.equal(await app.$('#unseen').isDisabled(), true);
+  for (const s of ['#unseen', '#looknew']) assert.equal(await app.$(s).isDisabled(), true, s);
   await app.tap('#look');
   await app.see('#trip h2', 'Columbus to Cleveland');
   assert.equal(await app.text('#tripdone'), '');
@@ -1135,12 +1135,14 @@ it('an answer that comes once something else is on the screen is not used', asyn
   await app.tap('#looknew');
   await app.see('#looknew', 'Looking for new ones…');
   assert.equal(await app.$('#looknew').isDisabled(), true);
+  await app.$('#looknew').dispatchEvent('click');
   await until(async () => (await asked(app)).length, n + 1);
   await app.tap('#goback');
   await app.see('#trip h2', 'Custom trip');
   await go(app);
-  await pause(300);
+  await pause(1300); // longer than the wait between two questions
   await app.see('#trip h2', 'Custom trip');
+  assert.equal((await asked(app)).length, n + 1, 'nor by the second tap');
   // other ends on the form while it looks
   await app.tap('#looknew');
   await until(async () => (await asked(app)).length, n + 2);

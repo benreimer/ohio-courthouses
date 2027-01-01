@@ -2,7 +2,7 @@
 // through that many the quickest. From the first place to the last. Only numbers in here.
 // Nobody can look at every way through 88 courthouses. So it starts once from each of them, adds
 // stops for as long as they fit, and then takes parts out again to see if more fit in their place.
-import {bestOrder, driveTime, shortened, type Times} from './bestOrder.ts';
+import {bestOrder, driveTime, type Times} from './bestOrder.ts';
 
 const ROUNDS = 60; // how often a part is taken out. 3,000 times found nothing better
 const LESS = 1e-6; // the smallest difference that counts
@@ -30,7 +30,7 @@ export function mostStops(times: Times, most: number): number[] {
     stop,
     ...order.slice(at),
   ];
-  // One more while there is time for it. If not, a shorter order or another stop may make some
+  // One more while there is time for it. If not, another stop in place of one may make some
   function filled(start: readonly number[], not: readonly number[] = []): number[] {
     let order = [...start];
     for (;;) {
@@ -41,10 +41,6 @@ export function mostStops(times: Times, most: number): number[] {
       for (const stop of left) {
         const {at, adds} = spotFor(stop, order);
         if (adds < least && fits(time + adds)) [least, next] = [adds, withStop(stop, at, order)];
-      }
-      if (!next) {
-        const shorter = shortened(times, order);
-        if (drive(shorter) < time - LESS) next = shorter;
       }
       if (!next) {
         let quickest = time - LESS;
@@ -77,6 +73,5 @@ export function mostStops(times: Times, most: number): number[] {
     const order = filled(filled(rest, out)); // others get the first chance
     if (better(order, best)) best = order;
   }
-  const ordered = bestOrder(best.map(a => best.map(b => t(a, b)))).map(i => best[i]!);
-  return drive(ordered) < drive(best) - LESS ? ordered : best;
+  return bestOrder(best.map(a => best.map(b => t(a, b)))).map(i => best[i]!);
 }

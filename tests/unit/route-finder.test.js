@@ -287,6 +287,13 @@ test('the same ones again ask nothing, unless an answer was missing', async () =
   await finder.find({...request, among: [middle]});
   assert.ok(service.asked.length > all, 'another one has been visited since');
 });
+test('an answer for the time there is, is no answer for all of them', async () => {
+  const finder = routeFinder(wide());
+  const among = [middle, far];
+  assert.deepEqual(stopsOf(await finder.find({...inTime(10), among})), ['39001']);
+  const all = await finder.find({...REQUEST, among, choose: {by: 'all'}});
+  assert.deepEqual(stopsOf(all).toSorted(), ['39001', '39007']);
+});
 test('it never asks about more places at once than the service takes, and keeps the closest', async () => {
   const service = wide();
   const many = Array.from({length: 120}, (_, i) => place(`p-${i}`, [40.5, -83 - i / 50]));

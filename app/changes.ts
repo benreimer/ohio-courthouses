@@ -7,7 +7,7 @@ export type Change = {version: string; date: string; notes: string[]};
 export const CHANGES: Change[] = [
   {
     version: '1.10.0',
-    date: '2026-12-31',
+    date: '2027-01-01',
     notes: [
       'Visited every stop on a trip from A to B? Tap Look for new courthouses to see other ways there.',
       'You get up to three trips to pick from, with up to 2 hours of extra driving. Tap one to see it on the map.',

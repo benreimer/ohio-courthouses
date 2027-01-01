@@ -200,6 +200,12 @@ test('new ones are dropped if something else is on the screen, or the form has o
   assert.deepEqual(await during(app(), moved), dropped);
   const further = s => s.set({route: {...s.get().route, miles: 30}});
   assert.equal((await during(app(), further)).ok, true, 'the distance has nothing to do with it');
+  // someone may be typing a note on a card by now, and it would close
+  const card = {id: '39001', from: 'list', n: 1};
+  assert.deepEqual(await during(app(), s => s.set({open: card})), dropped);
+  const behind = app({}, {open: card});
+  assert.equal((await during(behind, () => {})).ok, true, 'it was there when this was asked for');
+  assert.equal((await during(behind, s => s.set({open: null}))).ok, true);
   const trip = app({to: null}, {showing: {what: 'trip', id: 'custom', from: '39001'}});
   assert.equal((await during(trip, () => {})).ok, true, 'on a trip the form does not matter');
 });
