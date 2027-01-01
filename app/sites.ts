@@ -2,11 +2,11 @@
 // own. A courthouse goes by the code of its county, and nothing else about a place is read from
 // its ID.
 import {courthouse} from './ids.ts';
-import type {Building, County, Site} from './types.ts';
+import type {Building, County, MainBuilding, Site} from './types.ts';
 
 // as the files have them
 type CountyRow = County & {seat: string};
-type BuildingRow = Pick<County, 'fips'> & {main: Building; also?: Building[]};
+type BuildingRow = Pick<County, 'fips'> & {main: MainBuilding; also?: Building[]};
 // in the order of the counties. One without a building is left out
 export function courthousesOf(
   counties: readonly CountyRow[],

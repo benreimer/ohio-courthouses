@@ -86,32 +86,55 @@ test('addresses and directions', () => {
     directionsLink('google', adams.main),
     'https://www.google.com/maps/dir/?api=1&destination=' + a,
   );
-  assert.equal(directionsLink('waze', adams.main), 'https://waze.com/ul?navigate=yes&q=' + a);
   assert.equal(buildingFacts(adams.main), 'Built 1900.');
   assert.equal(buildingFacts(delaware.also[0]), 'Courts.');
 });
-test('Google Maps gets the name too, where it takes the address for another place', () => {
-  const main = {...adams.main, name: 'Adams County Courthouse', byName: true};
-  const sent = (app, b) =>
-    decodeURIComponent(directionsLink(app, b)).split(/destination=|daddr=|q=/)[1];
+test('Google Maps gets the ID of the building beside the address, so it has nothing to read wrong', () => {
+  const main = {...adams.main, google: 'ChIJ-adams'};
+  const q = link => new URL(link).searchParams;
   const street = '1 Main St, West Union, OH 43000';
-  assert.equal(sent('google', main), 'Adams County Courthouse, ' + street);
-  // only there: a name leads to a list of courts, or to another building, in other places
-  assert.equal(sent('google', {...main, byName: undefined}), street);
-  for (const app of ['apple', 'waze']) assert.equal(sent(app, main), street, app);
-  assert.equal(fullAddress(main), street, 'what the app shows stays the address');
-  // and the same with several stops, wherever it is among them
-  const all = [main, adams.main, main];
-  const named = 'Adams County Courthouse, ' + street;
-  assert.deepEqual(placesIn(directions.severalLink('google', all, null).href), [
-    named,
+  const one = q(directionsLink('google', main));
+  assert.equal(
+    one.get('destination'),
     street,
-    named,
+    'what the app shows, and what counts without the ID',
+  );
+  assert.equal(one.get('destination_place_id'), 'ChIJ-adams');
+  // the same with several stops: one ID for each on the way, in the same order
+  const stops = ['a', 'b', 'c'].map(google => ({...adams.main, google}));
+  const several = (app, left, end = null) => q(directions.severalLink(app, left, end).href);
+  const all = several('google', stops);
+  assert.equal(all.get('waypoint_place_ids'), 'a|b');
+  assert.equal(all.get('destination_place_id'), 'c');
+  // a town at the end has no ID, and it doesn't get the one of the last courthouse
+  const on = several('google', stops, END);
+  assert.equal(on.get('destination'), 'Cleveland, OH');
+  assert.equal(on.get('waypoint_place_ids'), 'a|b|c');
+  assert.equal(on.has('destination_place_id'), false);
+  // they go by their order, so with one missing the others would name the wrong places
+  const gap = several('google', [stops[0], adams.main, stops[2]]);
+  assert.equal(gap.has('waypoint_place_ids'), false);
+  assert.equal(gap.get('destination_place_id'), 'c');
+  // the other apps have no use for it
+  for (const link of [
+    directionsLink('apple', main),
+    several('apple', stops),
+    directionsLink('waze', main),
+  ])
+    assert.doesNotMatch(String(link), /place|ChIJ/);
+});
+test('Waze gets the position, because it has no IDs', () => {
+  const q = b => [...new URL(directionsLink('waze', b)).searchParams];
+  assert.deepEqual(q({...adams.main, at: [38.79487, -83.54585]}), [
+    ['ll', '38.79487,-83.54585'],
+    ['navigate', 'yes'],
   ]);
-  assert.deepEqual(placesIn(directions.severalLink('apple', all, null).href), [
-    street,
-    street,
-    street,
+  // the second building of a county has an address and no position
+  const {at, ...other} = adams.main;
+  assert.ok(at);
+  assert.deepEqual(q(other), [
+    ['q', fullAddress(other)],
+    ['navigate', 'yes'],
   ]);
 });
 /* ---------- several stops at once ---------- */

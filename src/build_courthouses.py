@@ -13,8 +13,6 @@ for line in (here / "courthouses.txt").read_text().splitlines():
     else:
         county = b["name"]
         b["name"] = f[6] if len(f) > 6 and f[6] else f"{county} County Courthouse"
-        if len(f) > 7:
-            b["byName"] = True
         cur = {"county": county, "main": b}
         rows.append(cur)
 bad = []
@@ -53,6 +51,12 @@ for t in (here / "towns.txt").read_text().replace("\n", ";").split(";"):
         if n in towns: bad.append("town twice: " + n)
         towns[n] = [float(a), float(b)]
 if sorted(points) != sorted(r["county"] for r in rows): bad.append("points and counties differ")
+ids = dict(l.split("|") for l in (here / "google-ids.txt").read_text().splitlines() if l and not l.startswith("#"))
+for r in rows:
+    for mark, b in [("", r["main"]), *(("+", b) for b in r.get("also", []))]:
+        b["google"] = ids.pop(mark + r["county"], None)
+        if not b["google"]: bad.append(f"no Google ID for {b['name']}, {r['county']}")
+if ids: bad.append(f"Google IDs without a building: {ids}")
 for r, c in zip(rows, counties):
     pt = r["main"]["at"] = points[r["county"]]
     if not inside(pt, c["rings"]): bad.append(f"{r['county']}: courthouse is outside the county")

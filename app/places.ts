@@ -1,11 +1,11 @@
 // What the shared data says about each place, for the map, the list and the counts alike. No
 // screen in here, so tests/unit can check it directly.
 import type {PlaceId} from './ids.ts';
-import type {Building, Friend, Site, State, Visit} from './types.ts';
+import type {Friend, MainBuilding, Site, State, Visit} from './types.ts';
 type Shown = Pick<State, 'friends' | 'showFriend'>;
 type Known = Shown & Pick<State, 'sites' | 'visits' | 'goal'>;
 export type Place = Pick<Site, 'id' | 'in' | 'county' | 'town'> & {
-  at: Building['at']; // where it is
+  at: MainBuilding['at']; // where it is
   visit: Visit | null; // yours
   friends: Pick<Friend, 'name' | 'color'>[]; // who else has been, of those who are shown
   been: boolean; // counts toward the goal that is switched on

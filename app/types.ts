@@ -9,9 +9,10 @@ export type Building = {
   zip: string;
   built?: string;
   use?: string;
-  byName?: true; // Google Maps takes the address for another place, and finds it with the name
-  at: [number, number];
+  google?: string; // its ID in Google Maps
 };
+// the one that counts for the county, and its pin
+export type MainBuilding = Building & {at: [number, number]};
 // an area on the map. Nothing is visited here: that is its courthouse, which is a place
 export type County = {
   fips: CountyCode;
@@ -26,7 +27,7 @@ export type Site = {
   in: CountyCode;
   county: string;
   town: string;
-  main: Building;
+  main: MainBuilding;
   also?: Building[];
 };
 export type Town = [name: string, lat: number, lng: number];

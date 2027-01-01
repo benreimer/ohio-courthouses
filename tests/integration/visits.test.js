@@ -114,11 +114,17 @@ it('directions open in the chosen maps app, and the choice is remembered', async
     await link(),
     'https://maps.apple.com/?daddr=91%20N%20Sandusky%20St%2C%20Delaware%2C%20OH%2043015',
   );
+  const other = () => app.$('#go2').getAttribute('href');
   await app.$('#app').selectOption('google');
-  assert.match(await link(), /^https:\/\/www\.google\.com\/maps/);
+  // each with the ID of its own building
+  const google =
+    /^https:\/\/www\.google\.com\/maps\/.*Delaware.*&destination_place_id=(ChIJ.{23})$/;
+  const [, main] = (await link()).match(google);
+  const [, second] = (await other()).match(google);
+  assert.notEqual(main, second);
   await app.$('#app').selectOption('waze');
-  assert.match(await link(), /^https:\/\/waze\.com/);
-  assert.match(await app.$('#go2').getAttribute('href'), /^https:\/\/waze\.com/);
+  assert.match(await link(), /^https:\/\/waze\.com\/ul\?ll=40\.3\d+%2C-83\.0\d+&navigate=yes$/);
+  assert.match(await other(), /^https:\/\/waze\.com\/ul\?q=117%20N%20Union.*&navigate=yes$/);
   await until(
     async () => (await app.stored('settings')).find(s => s.id === 'mapsApp')?.value,
     'waze',

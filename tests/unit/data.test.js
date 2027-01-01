@@ -2,6 +2,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import {fullAddress, severalLink} from '../../app/directions.ts';
 import {milesBetween} from '../../app/distance.ts';
 const read = f => JSON.parse(fs.readFileSync(new URL('../../app/' + f, import.meta.url)));
 const counties = read('counties.json');
@@ -56,14 +57,25 @@ test('every building has a name and a full address', () => {
       assert.ok(b.built || b.use, b.name);
     }
 });
-// Google Maps was asked for every address in the list on January 1, 2027. It took these three for
-// another place, a mile or more away, and found them with the name in front
-test('the courthouses that Google Maps only finds by their name are marked', () => {
-  const all = sites.flatMap(s => [s.main, ...(s.also || [])]);
-  assert.deepEqual(
-    all.filter(b => 'byName' in b).map(b => [b.name, b.byName]),
-    ['Fairfield', 'Greene', 'Jackson'].map(c => [c + ' County Courthouse', true]),
-  );
+// Google Maps reads an address anew each time. On January 1, 2027 it took two of these for places
+// a mile or more away on one try, and not on the next. With the ID there is nothing to read
+test('every building has the ID that Google Maps knows it by', () => {
+  const all = sites.flatMap(s => [s.main, ...(s.also ?? [])]);
+  for (const b of all) assert.match(b.google ?? '', /^ChIJ[\w-]{23}$/, fullAddress(b));
+  // two at one address share it, and no others do
+  const addresses = new Map(all.map(b => [b.google, fullAddress(b)]));
+  for (const b of all) assert.equal(addresses.get(b.google), fullAddress(b));
+  assert.equal(addresses.size, new Set(all.map(fullAddress)).size);
+});
+test('a link to ten courthouses is short enough for Google Maps, also with the longest addresses', () => {
+  const long = b => encodeURIComponent(fullAddress(b)).length;
+  const ten = sites
+    .map(s => s.main)
+    .sort((a, b) => long(b) - long(a))
+    .slice(0, 10);
+  const {href} = severalLink('google', ten, null);
+  assert.match(href, /destination_place_id=.*waypoint_place_ids=/);
+  assert.ok(href.length < 2048, `${href.length} letters`);
 });
 test('Guernsey is on Wheeling Ave, as the state writes it, and not on E Wheeling Ave', () => {
   // Google Maps took the other one for a place 0.4 miles to the east
