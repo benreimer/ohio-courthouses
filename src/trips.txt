@@ -49,8 +49,8 @@ Lawrence | 42.3 | 76
 Gallia | 19.5 | 31
 Meigs | 24.4 | 36
 Athens | 26.7 | 44
-Vinton | 19.1 | 30
-Jackson | 27.0 | 37
+Vinton | 18.9 | 30
+Jackson | 27.4 | 37
 Pike | 17.4 | 26
 Ross | 20.8 | 28
 Pickaway | 20.9 | 34
@@ -170,8 +170,8 @@ Muskingum | 27.0 | 41
 Morgan | 21.6 | 36
 Perry | 19.7 | 38
 Hocking | 23.4 | 35
-Vinton | 19.1 | 30
-Jackson | 27.0 | 37
+Vinton | 18.9 | 30
+Jackson | 27.4 | 37
 Pike | 28.7 | 43
 Scioto | 28.0 | 34
 Lawrence | 42.3 | 76

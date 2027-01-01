@@ -90,6 +90,30 @@ test('addresses and directions', () => {
   assert.equal(buildingFacts(adams.main), 'Built 1900.');
   assert.equal(buildingFacts(delaware.also[0]), 'Courts.');
 });
+test('Google Maps gets the name too, where it takes the address for another place', () => {
+  const main = {...adams.main, name: 'Adams County Courthouse', byName: true};
+  const sent = (app, b) =>
+    decodeURIComponent(directionsLink(app, b)).split(/destination=|daddr=|q=/)[1];
+  const street = '1 Main St, West Union, OH 43000';
+  assert.equal(sent('google', main), 'Adams County Courthouse, ' + street);
+  // only there: a name leads to a list of courts, or to another building, in other places
+  assert.equal(sent('google', {...main, byName: undefined}), street);
+  for (const app of ['apple', 'waze']) assert.equal(sent(app, main), street, app);
+  assert.equal(fullAddress(main), street, 'what the app shows stays the address');
+  // and the same with several stops, wherever it is among them
+  const all = [main, adams.main, main];
+  const named = 'Adams County Courthouse, ' + street;
+  assert.deepEqual(placesIn(directions.severalLink('google', all, null).href), [
+    named,
+    street,
+    named,
+  ]);
+  assert.deepEqual(placesIn(directions.severalLink('apple', all, null).href), [
+    street,
+    street,
+    street,
+  ]);
+});
 /* ---------- several stops at once ---------- */
 const streets = n =>
   Array.from({length: n}, (_, i) => ({...adams.main, street: `${i + 1} Main St`}));

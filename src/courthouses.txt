@@ -1,5 +1,7 @@
 # fips-order rows: county|street|city|zip|built|use or note
 # "+" rows belong to the county above: +name|street|city|zip|built|use
+# A main row can have two more fields: its own name, and "by name" where Google Maps takes the address for another place
+# and only finds the courthouse with its name in front (all addresses were tried there on January 1, 2027).
 # Main row = the building that counts: the historic courthouse if it stands, else the current one.
 Adams|110 W Main St|West Union|45693|1911|
 Allen|301 N Main St|Lima|45801|1882|
@@ -28,7 +30,7 @@ Defiance|221 Clinton St|Defiance|43512|1873|
 Delaware|91 N Sandusky St|Delaware|43015|1869|Now county offices
 +Current courthouse|117 N Union St|Delaware|43015|2017|Court is held here
 Erie|323 Columbus Ave|Sandusky|44870|1874|
-Fairfield|210 E Main St|Lancaster|43130|1872|Now county offices
+Fairfield|210 E Main St|Lancaster|43130|1872|Now county offices||by name
 +Fairfield County Hall of Justice|224 E Main St|Lancaster|43130|1975|Court is held here
 Fayette|110 E Court St|Washington Court House|43160|1885|
 Franklin|345 S High St|Columbus|43215|2011|The historic courthouse was torn down in 1974
@@ -36,8 +38,8 @@ Franklin|345 S High St|Columbus|43215|2011|The historic courthouse was torn down
 Fulton|210 S Fulton St|Wauseon|43567|1872|
 Gallia|18 Locust St|Gallipolis|45631|1985|
 Geauga|100 Short Court St|Chardon|44024|1869|
-Greene|45 N Detroit St|Xenia|45385|1902|
-Guernsey|801 E Wheeling Ave|Cambridge|43725|1883|
+Greene|45 N Detroit St|Xenia|45385|1902|||by name
+Guernsey|801 E Wheeling Ave|Cambridge|43725|1883|||by name
 Hamilton|1000 Main St|Cincinnati|45202|1918|
 Hancock|300 S Main St|Findlay|45840|1888|
 Hardin|1 Courthouse Sq|Kenton|43326|1915|
@@ -47,7 +49,7 @@ Highland|105 N High St|Hillsboro|45133|1835|
 Hocking|1 E Main St|Logan|43138|1923|
 Holmes|1 E Jackson St|Millersburg|44654|1886|
 Huron|2 E Main St|Norwalk|44857|1913|
-Jackson|226 E Main St|Jackson|45640|1953|
+Jackson|226 E Main St|Jackson|45640|1953|||by name
 Jefferson|301 Market St|Steubenville|43952|1874|
 Knox|111 E High St|Mount Vernon|43050|1890|
 Lake|47 N Park Pl|Painesville|44077|1909|

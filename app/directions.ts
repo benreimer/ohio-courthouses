@@ -6,8 +6,16 @@ export const buildingFacts = (b: Building) =>
   [b.built && 'Built ' + b.built, b.use].filter(Boolean).join('. ') + '.';
 // The maps apps to choose from. link: the address goes at its end. several: the same for the places
 // to go through, already encoded, and the last one. An app without it takes one place at a time.
+// asks: what to send for a building, if the address won't do. Google gets the name as well where it
+// takes the address for another place, and only there: in other towns a name leads to a list of
+// courts, or to the new courthouse in place of the old one
 // Apple's is a newer kind of link, for iOS 18.4 and later, so one place keeps the older kind
-type App = {name: string; link: string; several?: (through: string[], last: string) => string};
+type App = {
+  name: string;
+  link: string;
+  asks?: (b: Building) => string;
+  several?: (through: string[], last: string) => string;
+};
 const APPS: Record<MapsApp, App> = {
   apple: {
     name: 'Apple Maps',
@@ -18,6 +26,7 @@ const APPS: Record<MapsApp, App> = {
   google: {
     name: 'Google Maps',
     link: 'https://www.google.com/maps/dir/?api=1&destination=',
+    asks: b => (b.byName ? `${b.name}, ` : '') + fullAddress(b),
     several: (through, last) =>
       `https://www.google.com/maps/dir/?api=1&travelmode=driving&destination=${last}&waypoints=${through.join('%7C')}`,
   },
@@ -31,7 +40,7 @@ export const MAPS_APPS = Object.keys(APPS)
   .filter(isMapsApp)
   .map(id => ({id, name: APPS[id].name}));
 export const directionsLink = (app: MapsApp, b: Building) =>
-  APPS[app].link + encodeURIComponent(fullAddress(b));
+  APPS[app].link + encodeURIComponent((APPS[app].asks ?? fullAddress)(b));
 
 // A town goes by its name, because its middle can be a place nobody can drive to. The ones around
 // Ohio have their state in it. Two towns share a name, and those go by position, as a spot does
@@ -49,11 +58,11 @@ export function severalLink(
   left: readonly Building[], // in driving order
   end: End | null,
 ): Several | null {
-  const {name, several} = APPS[app];
+  const {name, several, asks = fullAddress} = APPS[app];
   const all = left.length + (end ? 1 : 0) <= MOST;
   // the end is never left over on its own, because once the last stop is visited this link is gone
   const stops = all ? left.length : left.length === MOST && end ? MOST - 1 : MOST;
-  const places = left.slice(0, stops).map(fullAddress);
+  const places = left.slice(0, stops).map(asks);
   if (all && end) places.push(endPlace(end));
   if (!several || places.length < 2) return null;
   const [last, ...through] = places.map(encodeURIComponent).reverse();

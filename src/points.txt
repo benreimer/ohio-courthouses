@@ -1,4 +1,5 @@
 # Main courthouse positions (lat,lng) from the Census Bureau geocoder.
+# Jackson: the numbers on Main St and E Main St are apart there. The courthouse gives its address as 226 E Main St, but it is at 226 Main St, 0.4 miles from that.
 # ~ = the geocoder doesn't know the courthouse-square address, so a street address on the same square was used.
 Adams|38.79487,-83.54585
 Allen|40.74278,-84.10506
@@ -39,7 +40,7 @@ Highland|39.20279,-83.61148
 Hocking|39.54006,-82.40874
 Holmes|40.55412,-81.91727
 Huron|41.24235,-82.61544
-Jackson|39.04788,-82.63182
+Jackson|39.05177,-82.63659
 Jefferson|40.35963,-80.61374
 Knox|40.39358,-82.48346
 Lake|41.72473,-81.24469

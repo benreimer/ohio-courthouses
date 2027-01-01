@@ -6,6 +6,14 @@ export const SHOWN = 5;
 export type Change = {version: string; date: string; notes: string[]};
 export const CHANGES: Change[] = [
   {
+    version: '1.11.2',
+    date: '2027-01-01',
+    notes: [
+      'Google Maps finds the courthouses in Jackson, Xenia, Lancaster and Cambridge. It took their addresses for other places.',
+      'The app had the courthouse in Jackson 0.4 miles from where it is. You can check in there now.',
+    ],
+  },
+  {
     version: '1.11.1',
     date: '2027-01-01',
     notes: [

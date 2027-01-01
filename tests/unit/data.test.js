@@ -56,6 +56,20 @@ test('every building has a name and a full address', () => {
       assert.ok(b.built || b.use, b.name);
     }
 });
+// Google Maps was asked for every address in the list on January 1, 2027. It took these four for
+// another place, 0.4 to 11 miles away, and found them with the name in front
+test('the courthouses that Google Maps only finds by their name are marked', () => {
+  const all = sites.flatMap(s => [s.main, ...(s.also || [])]);
+  assert.deepEqual(
+    all.filter(b => 'byName' in b).map(b => [b.name, b.byName]),
+    ['Fairfield', 'Greene', 'Guernsey', 'Jackson'].map(c => [c + ' County Courthouse', true]),
+  );
+});
+test('Jackson is on Main St, where the courthouse is, and not at that number on E Main St', () => {
+  // the numbers start again there, and the two are 0.4 miles apart, too far to check in
+  const at = counties.find(c => c.county === 'Jackson').fips;
+  assert.ok(milesBetween(...site.get(at).main.at, 39.05177, -82.63659) < 0.05);
+});
 test('every courthouse is in its own county', () => {
   for (const c of counties) {
     const [lat, lng] = site.get(c.fips).main.at;

@@ -12,7 +12,9 @@ for line in (here / "courthouses.txt").read_text().splitlines():
         cur.setdefault("also", []).append(b)
     else:
         county = b["name"]
-        b["name"] = f[6] if len(f) > 6 else f"{county} County Courthouse"
+        b["name"] = f[6] if len(f) > 6 and f[6] else f"{county} County Courthouse"
+        if len(f) > 7:
+            b["byName"] = True
         cur = {"county": county, "main": b}
         rows.append(cur)
 bad = []

@@ -9,6 +9,7 @@ export type Building = {
   zip: string;
   built?: string;
   use?: string;
+  byName?: true; // Google Maps takes the address for another place, and finds it with the name
   at: [number, number];
 };
 // an area on the map. Nothing is visited here: that is its courthouse, which is a place
