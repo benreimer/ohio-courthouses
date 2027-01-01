@@ -6,6 +6,13 @@ export const SHOWN = 5;
 export type Change = {version: string; date: string; notes: string[]};
 export const CHANGES: Change[] = [
   {
+    version: '1.11.1',
+    date: '2027-01-01',
+    notes: [
+      'The button that opens the next stops of a trip in your maps app works. In 1.11.0 a tap on it did nothing.',
+    ],
+  },
+  {
     version: '1.11.0',
     date: '2027-01-01',
     notes: [

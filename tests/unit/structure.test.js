@@ -369,6 +369,18 @@ test('one name means one thing: no two files export the same one', () => {
     [],
   );
 });
+test('no two parts of the screen have the same id, because one would get the styles of the other', () => {
+  const where = {};
+  for (const f of Object.keys(code).filter(f => f.endsWith('.tsx')))
+    for (const [, id] of code[f].matchAll(/\sid="([\w-]+)"/g)) (where[id] ??= new Set()).add(f);
+  assert.ok(Object.keys(where).length > 50);
+  // in one file it is either one or the other
+  const twice = Object.entries(where).flatMap(([id, files]) =>
+    files.size > 1 ? [[id, [...files]]] : [],
+  );
+  // the empty map is there until the counties have loaded, and then the real one takes its place
+  assert.deepEqual(twice, [['map', ['MapAndList.tsx', 'MapBase.tsx']]]);
+});
 test('one place opens a backup file, for Restore and Merge alike', () => {
   assert.deepEqual(using(/\breadBackup\(/).sort(), ['PickBackup.tsx', 'backup.ts']);
   assert.deepEqual(using(/accept="\.zip/), ['PickBackup.tsx']);

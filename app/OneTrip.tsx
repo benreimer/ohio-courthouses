@@ -79,7 +79,7 @@ export function OneTrip({trip, own, from, road, places, sites, mapsApp, ...rest}
                 Directions
               </a>
               {several && (
-                <a id="several" className="go" href={several.href} target="_blank" rel="noopener">
+                <a id="nextstops" className="go" href={several.href} target="_blank" rel="noopener">
                   {severalLine(several, left.length, stops.length)}
                 </a>
               )}
@@ -88,7 +88,7 @@ export function OneTrip({trip, own, from, road, places, sites, mapsApp, ...rest}
             <>
               <p>{doneWith(stops)}</p>
               {trip.way && (
-                <div id="another">
+                <div className="another">
                   <LookForNew ends={trip.way} off={false} before={trip} actions={actions} />
                   <p className="small">{SENT_NEW}</p>
                 </div>

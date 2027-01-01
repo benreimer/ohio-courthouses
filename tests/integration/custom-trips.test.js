@@ -984,8 +984,8 @@ it('the stops of a trip from A to B open together, with B after the last one', a
   const {app} = await start(phone);
   await restore(app, ['39049']);
   await make(app);
-  await app.see('#several', 'Last 5 stops and B in Apple Maps');
-  const q = new URL(await app.$('#several').getAttribute('href')).searchParams;
+  await app.see('#nextstops', 'Last 5 stops and B in Apple Maps');
+  const q = new URL(await app.$('#nextstops').getAttribute('href')).searchParams;
   assert.equal(q.getAll('waypoint').length, 5);
   assert.equal(q.get('destination'), 'Cleveland, OH');
 });
@@ -1014,7 +1014,7 @@ it('a finished trip can look for courthouses not visited yet, with up to three t
   const {app} = await start(phone);
   await finished(app);
   await app.see(
-    '#another',
+    '.another',
     /This sends your start, your end and the courthouses not visited yet to the route service/,
   );
   const before = (await asked(app)).length;

@@ -389,6 +389,10 @@ it('every test notices what is covered, cut off, past the side, out of reach or 
     await broken('#nearon{position:relative;top:40px;z-index:1}', now),
     /#q “” is covered by #nearon/,
   );
+  assert.match(
+    await broken('#nearon{pointer-events:none}', now),
+    /#nearon “Show courthouses near me” ignores taps/,
+  );
   assert.match(await broken('#rows b{width:20px}', now), /b “Adams” is cut off/);
   assert.match(
     await broken('main{width:900px}', now),

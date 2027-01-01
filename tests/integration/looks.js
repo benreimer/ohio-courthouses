@@ -52,6 +52,9 @@ function problems(safe) {
   for (const e of controls)
     if ((e.matches(off) || e.querySelector(off)) && solid(e) > 0.75)
       wrong.push(`${name(e)} is off, but looks as if it works`);
+  // such a tap goes to whatever is behind it, so nothing happens and it looks fine
+  for (const e of controls)
+    if (!e.matches(off) && style(e).pointerEvents === 'none') wrong.push(`${name(e)} ignores taps`);
   for (const e of controls) {
     // the list goes on behind the card, and the towns to choose from come up over what is below
     if ((card && !card.contains(e)) || (towns && !towns.contains(e))) continue;

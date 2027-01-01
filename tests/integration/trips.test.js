@@ -372,9 +372,27 @@ it('the next stops open together in the maps app that was picked, without the vi
   await app.trip('Central Ohio');
   const names = (await app.stops()).map(t => t.replace(/^\d+ /, ''));
   const towns = async () =>
-    decodeURIComponent(await app.$('#several').getAttribute('href')).match(/[^,=|]+, OH \d{5}/g);
-  await app.see('#several', 'Next 10 stops in Apple Maps');
-  assert.equal(await app.$('#several').getAttribute('target'), '_blank');
+    decodeURIComponent(await app.$('#nextstops').getAttribute('href')).match(/[^,=|]+, OH \d{5}/g);
+  await app.see('#nextstops', 'Next 10 stops in Apple Maps');
+  assert.equal(await app.$('#nextstops').getAttribute('target'), '_blank');
+  // a real tap, which is remembered here in place of leaving the app
+  await app.page.evaluate(() =>
+    addEventListener(
+      'click',
+      e => {
+        const link = e.target.closest('a[href]');
+        if (!link) return;
+        e.preventDefault();
+        self.opened = link.href;
+      },
+      true,
+    ),
+  );
+  await app.tap('#nextstops');
+  assert.equal(
+    await app.page.evaluate(() => self.opened),
+    await app.$('#nextstops').getAttribute('href'),
+  );
   const ten = await towns();
   assert.equal(ten.length, 10);
   // one is visited
@@ -396,8 +414,8 @@ it('the next stops open together in the maps app that was picked, without the vi
     await app.tap('#menuoff');
     await app.trip('Central Ohio');
     await app.$('#next a').first().waitFor();
-    if (words) await app.see('#several', words);
-    else assert.equal(await app.$('#several').count(), 0);
+    if (words) await app.see('#nextstops', words);
+    else assert.equal(await app.$('#nextstops').count(), 0);
     await app.tap('#tripoff');
   }
 });

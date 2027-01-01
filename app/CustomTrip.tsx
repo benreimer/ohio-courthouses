@@ -102,7 +102,7 @@ export function CustomTrip({route, places, towns, picking, ready, actions}: Rout
             Clear
           </button>
         </div>
-        <div id="another">
+        <div className="another">
           <p>{OR_NEW}</p>
           <LookForNew ends={route} off={!!lack || !ready} actions={actions} />
         </div>
