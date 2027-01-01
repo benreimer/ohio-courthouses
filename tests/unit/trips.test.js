@@ -2,7 +2,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {counties, visit} from './made-up.js';
+import {sites, visit} from './made-up.js';
 const load = () => import('../../app/tripView.ts');
 const rules = () => import('../../app/trips.ts');
 const places = () => import('../../app/places.ts');
@@ -30,7 +30,7 @@ const trips = [loop, big];
 const ids = stops => stops.map(s => s.id);
 const every = async (visits = [], more = {}) =>
   (await places()).placesOf({
-    counties,
+    sites,
     visits: new Map(visits.map(id => [id, visit('2026-01-02')])),
     friends: new Map(),
     goal: 'mine',
@@ -259,7 +259,7 @@ test('the stop closest to you', async () => {
     ['39041', [40.3, -83.07]],
     ['39161', [41.04, -83.65]],
   ]);
-  const all = counties.map(c => ({...c, main: {...c.main, at: at.get(c.fips)}}));
+  const all = sites.map(s => ({...s, main: {...s.main, at: at.get(s.id)}}));
   assert.equal(closestStop(loop, all, {lat: 40.3, lng: -83.07}), '39041');
   assert.equal(
     closestStop({...loop, stops: loop.stops.slice(0, 2)}, all, {lat: 40.3, lng: -83.07}),

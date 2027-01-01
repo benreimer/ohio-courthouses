@@ -2,7 +2,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {fakeDb} from './fake-db.js';
-import {counties, early, jpeg, loop, plainFile, visit} from './made-up.js';
+import {counties, early, jpeg, loop, plainFile, sites, visit} from './made-up.js';
 // before storage is loaded, because backupFile reads photos from it
 globalThis.indexedDB = fakeDb().indexedDB;
 const {makeShared, shared} = await import('../../app/state.ts');
@@ -13,7 +13,7 @@ const {notKept} = await import('../../app/visits.ts');
 const pause = () => new Promise(ok => setTimeout(ok, 5));
 const codes = async f => readBackup(await f.arrayBuffer()).data.visits.map(v => v.fips);
 const left = () => notKept(shared.get());
-shared.setPlaces(counties, []);
+shared.setPlaces({counties, sites});
 await shared.load();
 await shared.saveVisit('39001', visit('2026-01-02', 'Hi', ['p-abc123']), {
   add: [{id: 'p-abc123', type: 'image/jpeg', data: jpeg(1).buffer}],
@@ -136,7 +136,7 @@ test('a backup holds the saved trips, and can hold nothing else', async () => {
   const {data} = readBackup(await (await backupFile(shared.get)).file.arrayBuffer());
   assert.deepEqual(data.trips, [], 'none yet');
   const s = makeShared(store);
-  s.setPlaces(counties, [], [loop]);
+  s.setPlaces({counties, sites, trips: [loop]});
   s.openTrip(loop.id);
   assert.equal(await s.saveTrip('Spring loop'), '');
   const only = readBackup(await (await backupFile(s.get)).file.arrayBuffer());

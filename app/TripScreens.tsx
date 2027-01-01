@@ -60,7 +60,7 @@ export function TripScreens() {
     savedTrips: useShared('savedTrips'),
     custom: useShared('custom'),
   };
-  const counties = useShared('counties');
+  const sites = useShared('sites');
   const mapsApp = useShared('mapsApp');
   const ready = useShared('ready');
   const places = usePlaces();
@@ -101,7 +101,7 @@ export function TripScreens() {
               own={savedTripOf(all, trip.id)}
               from={open.from}
               road={madeFrom ? route.road : null}
-              counties={counties}
+              sites={sites}
               mapsApp={mapsApp}
             />
           ) : form ? (

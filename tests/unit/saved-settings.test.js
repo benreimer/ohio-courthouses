@@ -3,9 +3,8 @@
 import {test, afterEach} from 'node:test';
 import assert from 'node:assert/strict';
 import {fakeDb} from './fake-db.js';
-import {counties, late, me, plainFile} from './made-up.js';
+import {by, counties, late, me, plainFile, sites} from './made-up.js';
 const load = () => import('../../app/savedSettings.ts');
-const by = new Map(counties.map(c => [c.fips, c]));
 const loops = [
   {
     id: 'oh-loop-test',
@@ -152,7 +151,7 @@ test('whatever the app saves is a setting on the list, and comes back the same',
   const {readSettings, firstSettings} = await load();
   const open = async () => {
     const s = makeShared(store);
-    s.setPlaces(counties, [], loops);
+    s.setPlaces({counties, sites, trips: loops});
     await s.load();
     return s;
   };

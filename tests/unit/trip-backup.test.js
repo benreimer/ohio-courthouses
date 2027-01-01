@@ -19,11 +19,11 @@ const towns = [
   ['Lakewood', 41.5, -81.8],
   ['Marion', 40.6, -83.1],
 ];
-const byCode = new Map(
+const byId = new Map(
   [
     ['39041', DELAWARE],
     ['39063', FINDLAY],
-  ].map(([fips, at]) => [fips, {fips, main: {at}}]),
+  ].map(([id, at]) => [id, {id, main: {at}}]),
 );
 const end = ([lat, lng], town, spot) => ({lat, lng, town, spot});
 // through both courthouses
@@ -40,7 +40,7 @@ const oneWay = (from, to, more = {}) => {
   });
   return trip;
 };
-const toBackup = async trip => (await load()).tripForBackup(trip, {towns, byCode});
+const toBackup = async trip => (await load()).tripForBackup(trip, {towns, byId});
 const town = i => end(towns[i].slice(1), towns[i][0], false);
 const home = end(HOME, 'Bexley', true);
 const lake = end(LAKE, 'Lakewood', true);

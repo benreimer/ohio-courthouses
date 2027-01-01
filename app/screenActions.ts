@@ -5,7 +5,6 @@ import {offerOf} from './checkIn.ts';
 import {today} from './dates.ts';
 import {backupFile, spreadsheetFile} from './files.ts';
 import {findTrip} from './findTrip.ts';
-import {courthouse} from './ids.ts';
 import {permission, whereAmI} from './location.ts';
 import {lookout} from './lookout.ts';
 import {openMenu} from './Menu.tsx';
@@ -35,7 +34,7 @@ import type {
   TripActions,
   UpdateActions,
 } from './actions.ts';
-import type {CountyCode} from './ids.ts';
+import type {PlaceId} from './ids.ts';
 
 export const motion = () =>
   matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth';
@@ -55,11 +54,11 @@ export const noteActions: NoteActions = {
   stopPicking,
   reload: updateActions.reload,
   checkIn() {
-    const county = offerOf(shared.get());
-    if (!county) return;
+    const site = offerOf(shared.get());
+    if (!site) return;
     note.finish();
-    shared.saveVisit(courthouse(county.fips), makeVisit(today()));
-    openFromList(county.fips); // for a note or a photo
+    shared.saveVisit(site.id, makeVisit(today()));
+    openFromList(site.id); // for a note or a photo
   },
 };
 const watching = lookout(shared, {permission, whereAmI, clock: () => Date.now()});
@@ -69,9 +68,9 @@ export const watchForCheckIn = {
   },
   end: () => shared.foundAt(null),
 };
-export const openFromList = (id: CountyCode) => shared.openCounty(id, 'list');
+export const openFromList = (id: PlaceId) => shared.openPlace(id, 'list');
 export const mapActions: MapActions = {
-  open: id => shared.openCounty(id, 'map'),
+  open: id => shared.openPlace(id, 'map'),
   startAt(spot) {
     const {picking, towns} = shared.get();
     if (picking === 'from' || picking === 'to')
@@ -182,7 +181,7 @@ export const cardActions: CardActions = {
   close() {
     // back to the row it was opened from
     const {open} = shared.get();
-    shared.closeCounty();
+    shared.closePlace();
     if (open?.from === 'list')
       document
         .querySelector<HTMLElement>(`#rows [data-f="${open.id}"]`)

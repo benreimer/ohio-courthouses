@@ -1,14 +1,11 @@
-// What the shared data says about each county, for the map, the list and the counts alike. No
+// What the shared data says about each place, for the map, the list and the counts alike. No
 // screen in here, so tests/unit can check it directly.
-import {courthouse, type CountyCode, type PlaceId} from './ids.ts';
-import type {Building, Friend, State, Visit} from './types.ts';
+import type {PlaceId} from './ids.ts';
+import type {Building, Friend, Site, State, Visit} from './types.ts';
 type Shown = Pick<State, 'friends' | 'showFriend'>;
-type Known = Shown & Pick<State, 'counties' | 'visits' | 'goal'>;
-export type Place = {
-  id: CountyCode;
-  county: string;
-  seat: string;
-  at: Building['at']; // where its courthouse is
+type Known = Shown & Pick<State, 'sites' | 'visits' | 'goal'>;
+export type Place = Pick<Site, 'id' | 'in' | 'county' | 'town'> & {
+  at: Building['at']; // where it is
   visit: Visit | null; // yours
   friends: Pick<Friend, 'name' | 'color'>[]; // who else has been, of those who are shown
   been: boolean; // counts toward the goal that is switched on
@@ -30,19 +27,19 @@ export const together = (data: Shown & Pick<State, 'goal'>) =>
 export function placesOf(data: Known): Place[] {
   const all = together(data);
   const shown = shownFriends(data);
-  return data.counties.map(c => {
-    const here = courthouse(c.fips);
-    const visit = data.visits.get(here) ?? null;
-    const pals = friendsAt(shown, here);
+  return data.sites.map(({id, in: code, county, town, main}) => {
+    const visit = data.visits.get(id) ?? null;
+    const pals = friendsAt(shown, id);
     const days = [
       ...(visit ? [visit.visitedOn] : []),
-      ...(all ? pals.map(p => p.visits[here]!.visitedOn) : []),
+      ...(all ? pals.map(p => p.visits[id]!.visitedOn) : []),
     ].sort();
     return {
-      id: c.fips,
-      county: c.county,
-      seat: c.seat,
-      at: c.main.at,
+      id,
+      in: code,
+      county,
+      town,
+      at: main.at,
       visit,
       friends: pals.map(({name, color}) => ({name, color})),
       been: days.length > 0,
@@ -51,7 +48,7 @@ export function placesOf(data: Known): Place[] {
   });
 }
 export function totals(places: readonly Place[]) {
-  // how many counties: yours, together, and toward the goal that is switched on
+  // how many places: yours, together, and toward the goal that is switched on
   const count = (yes: (p: Place) => boolean) => places.filter(yes).length;
   return {
     mine: count(p => !!p.visit),

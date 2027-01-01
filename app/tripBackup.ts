@@ -7,7 +7,7 @@ import type {TripEntry} from './backupKinds.ts';
 import type {Leg} from './route.ts';
 import type {End, OneWay, Point, SavedTrip, State} from './types.ts';
 
-type Places = Pick<State, 'towns' | 'byCode'>;
+type Places = Pick<State, 'towns' | 'byId'>;
 export function tripForBackup(trip: SavedTrip, places: Places): TripEntry {
   // each by name, so something new on a trip is only in a backup once a format has it
   const {id, name, savedAt, from, already, stops} = trip;
@@ -21,7 +21,7 @@ export function tripForBackup(trip: SavedTrip, places: Places): TripEntry {
 const five = (n: number) => Math.max(5, Math.round(n / 5) * 5);
 const rounded = ([miles, minutes]: Leg): Leg => [five(miles), five(minutes)];
 type Drive = Pick<OneWay, 'stops' | 'way'>;
-function withoutSpots({stops, way}: Drive, {towns, byCode}: Places): Drive {
+function withoutSpots({stops, way}: Drive, {towns, byId}: Places): Drive {
   const all = withCities(towns);
   const inTown = (end: End): End => {
     const {town} = closestTown(all, end.lat, end.lng)!;
@@ -29,7 +29,7 @@ function withoutSpots({stops, way}: Drive, {towns, byCode}: Places): Drive {
   };
   const cut = (line: readonly Point[], stop: OneWay['stops'][number], {lat, lng}: End) => [
     [lat, lng] as const,
-    ...roadFrom(line, byCode.get(stop[0])!.main.at),
+    ...roadFrom(line, byId.get(stop[0])!.main.at),
   ];
   let {from, to, first, line} = way;
   let last = stops.at(-1)!;

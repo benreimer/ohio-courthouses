@@ -1,6 +1,6 @@
-// The county card: the courthouse, your visit with its notes and photos, a second building if
+// The card of a place: where it is, your visit with its notes and photos, a second building if
 // there is one, and friends' visits.
-// It starts over every time a county is opened. A date or an answer that wasn't used is forgotten,
+// It starts over every time a place is opened. A date or an answer that wasn't used is forgotten,
 // and a note is saved on the way out.
 // The courthouse's name and × stay at the top while the rest scrolls.
 import {useEffect, useLayoutEffect, useRef, useState, type ChangeEvent} from 'react';
@@ -16,14 +16,14 @@ import {Bar} from './Bar.tsx';
 import {MapsMenu} from './MapsMenu.tsx';
 import {Safe} from './Safe.tsx';
 import type {CardActions} from './actions.ts';
-import {courthouse, secondBuilding, type PlaceId} from './ids.ts';
-import type {Building, County, Friend, MapsApp, Open, Visit} from './types.ts';
+import {secondBuilding, type PlaceId} from './ids.ts';
+import type {Building, Friend, MapsApp, Open, Site, Visit} from './types.ts';
 
 export type CardProps = {
-  county: County;
+  site: Site;
   from: Open['from'];
   visit: Visit | null;
-  second: Visit | null; // second: yours to the county's other building
+  second: Visit | null; // second: yours to its second building
   adding: number; // photos on their way in
   fact: string; // what the search says about it, such as how far away it is
   friends: Friend[];
@@ -34,7 +34,7 @@ export type CardProps = {
 };
 
 export function Card(props: CardProps) {
-  const {county, from, actions} = props;
+  const {site, from, actions} = props;
   const card = useRef<HTMLElement>(null);
   const [shown, show] = useState<Shown | null>(null);
   useLayoutEffect(() => {
@@ -61,7 +61,7 @@ export function Card(props: CardProps) {
     return () => removeEventListener('keydown', key);
   }, [actions]);
   function erase({id}: Shown) {
-    const here = courthouse(county.fips);
+    const here = site.id;
     const v = actions.visitNow(here);
     if (v) actions.save(here, {...v, photoIds: v.photoIds.filter(p => p !== id)}, {drop: [id]});
     show(null);
@@ -69,7 +69,7 @@ export function Card(props: CardProps) {
   return (
     <>
       <section id="card" ref={card} tabIndex={-1} aria-labelledby="who">
-        <Bar title={county.main.name} titleId="who" closeId="x" onClose={actions.close} />
+        <Bar title={site.main.name} titleId="who" closeId="x" onClose={actions.close} />
         <Safe part="The card">
           <Inside {...props} onShow={show} />
         </Safe>
@@ -78,7 +78,7 @@ export function Card(props: CardProps) {
         <Viewer
           key={shown.id}
           photo={shown}
-          county={county.county}
+          county={site.county}
           card={card}
           onDelete={erase}
           onClose={() => show(null)}
@@ -89,7 +89,7 @@ export function Card(props: CardProps) {
 }
 
 function Inside({
-  county,
+  site,
   visit,
   second,
   adding,
@@ -101,9 +101,8 @@ function Inside({
   actions,
   onShow,
 }: CardProps & {onShow: OnShow}) {
-  const id = courthouse(county.fips);
-  const id2 = secondBuilding(county.fips);
-  const {main, also: [other] = []} = county;
+  const {id, main, also: [other] = []} = site;
+  const id2 = secondBuilding(id);
   const pals = friendsSaid(friends, id);
   const way = (b: Building) => ({
     className: 'go',
@@ -125,7 +124,7 @@ function Inside({
       <label className="app" htmlFor="app">
         Directions open in <MapsMenu id="app" mapsApp={mapsApp} actions={actions} />
       </label>
-      <YourVisit {...{id, county: county.county, visit, ready, trouble, actions}} />
+      <YourVisit {...{id, county: site.county, visit, ready, trouble, actions}} />
       {visit && (
         <div id="more">
           <Notes {...{id, visit, actions}} />

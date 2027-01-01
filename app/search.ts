@@ -4,7 +4,7 @@
 // The list, the map and the card only ask, so none of them knows which kind it is. A new kind
 // changes the map only if it draws something new. showing.ts picks the one to ask.
 import type {Place} from './places.ts';
-import type {CountyCode} from './ids.ts';
+import type {PlaceId} from './ids.ts';
 import type {Point} from './types.ts';
 
 export type Tab = 'all' | 'todo' | 'done'; // the list's tabs
@@ -13,11 +13,11 @@ export type Drawing = {
   // a line this many miles around a spot. The spot is marked, and so are the courthouses inside
   circle: {lat: number; lng: number; miles: number} | null;
   dots: boolean; // the ones that are included have a dot
-  stops: readonly CountyCode[]; // these have a number
+  stops: readonly PlaceId[]; // these have a number
   // a line along these. With none, the line goes from each stop to the next and back to the first
   road: readonly Point[];
   marks: readonly Mark[]; // where the road starts and ends
-  next: CountyCode | null; // the stop that stands out
+  next: PlaceId | null; // the stop that stands out
 };
 export type Search = {
   byName: boolean; // there is a search box

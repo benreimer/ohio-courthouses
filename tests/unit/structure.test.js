@@ -40,6 +40,7 @@ const RULES = {
   'chooseStops.ts': ['places', 'roadLine', 'route', 'types'],
   'bestOrder.ts': [],
   'checkIn.ts': ['distance', 'ids', 'types'],
+  'sites.ts': ['ids', 'types'],
   'roadLine.ts': ['types'],
   // the form that a request can come from, and what the phone kept
   'routeForm.ts': ['chooseStops', 'distance', 'keptRoads', 'places', 'route', 'types'],

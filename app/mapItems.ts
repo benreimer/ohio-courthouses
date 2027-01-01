@@ -2,7 +2,7 @@
 // who has been there, and whether they are faint, and only places have visits. A county looks like
 // its courthouse, so the two can never disagree.
 // No screen in here, so tests/unit can check it directly.
-import type {CountyCode} from './ids.ts';
+import {courthouse, type PlaceId} from './ids.ts';
 import type {Who} from './mapLook.ts';
 import type {Area, Chart, XY} from './mapView.ts';
 import type {Place} from './places.ts';
@@ -12,7 +12,7 @@ type Item = {who: Who; faint: boolean};
 export type CountyItem = Area & Item;
 // number: of a stop, in place of a dot. next: the stop that stands out
 export type PlaceItem = {
-  id: Place['id'];
+  id: PlaceId;
   spot: XY;
   who: Who;
   been: boolean; // counts toward the goal
@@ -35,16 +35,16 @@ const dotted = (p: Place, {map, includes}: Search) => map.dots && includes(p);
 const several = (p: Place, {map}: Search) =>
   p.friends.length > 1 && !map.stops.length ? String(p.friends.length) : '';
 
-const byCounty = (places: readonly Place[]): ReadonlyMap<CountyCode, Place> =>
+const byId = (places: readonly Place[]): ReadonlyMap<PlaceId, Place> =>
   new Map(places.map(p => [p.id, p]));
 export function countyItems(
   areas: readonly Area[],
   places: readonly Place[],
   search: Search,
 ): CountyItem[] {
-  const at = byCounty(places);
+  const at = byId(places);
   return areas.map(area => {
-    const p = at.get(area.id);
+    const p = at.get(courthouse(area.id));
     return {...area, who: p ? whoHasBeen(p) : NOBODY, faint: !!p && !search.includes(p)};
   });
 }
@@ -68,9 +68,9 @@ export function nameItems(
   search: Search,
   toMap: Chart['toMap'],
 ): NameItem[] {
-  const at = byCounty(places);
+  const at = byId(places);
   return areas.flatMap(({id, name, middle}) => {
-    const p = at.get(id);
+    const p = at.get(courthouse(id));
     return p
       ? {
           id,

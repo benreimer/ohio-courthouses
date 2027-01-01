@@ -1,5 +1,6 @@
-// Starts the app: the screen first, then the counties, then the visits on this phone.
+// Starts the app: the screen first, then the map and the places, then the visits on this phone.
 import {showScreens} from './screens.tsx';
+import {courthousesOf} from './sites.ts';
 import {shared} from './state.ts';
 import {note} from './note.ts';
 import {clearPhoneCheck} from './store.ts';
@@ -23,18 +24,13 @@ const get = async file => {
 };
 async function start() {
   try {
-    const [counties, sites, towns, trips] = await Promise.all([
+    const [counties, buildings, towns, trips] = await Promise.all([
       get('counties.json'),
       get('courthouses.json'),
       get('towns.json').catch(() => []),
       get('trips.json').catch(() => []),
     ]);
-    const site = new Map(sites.map(s => [s.fips, s]));
-    shared.setPlaces(
-      counties.map(c => ({...c, ...site.get(c.fips)})),
-      towns,
-      trips,
-    );
+    shared.setPlaces({counties, sites: courthousesOf(counties, buildings), towns, trips});
   } catch {
     return shared.noPlaces();
   }

@@ -6,11 +6,11 @@ import {redoTrip} from '../../app/redoTrip.ts';
 
 const town = (name, lat) => ({lat, lng: -83, town: name, spot: false});
 const [south, north] = [town('South', 40), town('North', 41)];
-const county = (fips, name, at) => ({fips, county: name, seat: name, main: {at}});
-const counties = [
-  county('39003', 'Allen', [40.2, -83.05]),
-  county('39001', 'Adams', [40.5, -83]),
-  county('39005', 'Ashland', [40.7, -80.6]),
+const place = (id, name, at) => ({id, in: id, county: name, town: name, main: {at}});
+const sites = [
+  place('39003', 'Allen', [40.2, -83.05]),
+  place('39001', 'Adams', [40.5, -83]),
+  place('39005', 'Ashland', [40.7, -80.6]),
 ];
 const ID = 't-0123456789ab';
 const line = [
@@ -33,7 +33,7 @@ const TRIP = {
 };
 function app(trip = TRIP) {
   let now = {
-    counties,
+    sites,
     visits: new Map([['39001', {visitedOn: '2026-01-06', photoIds: []}]]),
     friends: new Map(),
     showFriend: '',

@@ -1,8 +1,8 @@
 // A visit: checking what one says, wherever it comes from, writing it down, and counting the ones
 // that aren't in a backup.
 import {isDate} from './dates.ts';
-import {courthouse, isPhotoId, known, secondBuilding, type PlaceId} from './ids.ts';
-import type {Codes, County, Logged, State, Unchecked, Visit, Visits} from './types.ts';
+import {isPhotoId, known, secondBuilding, type PlaceId} from './ids.ts';
+import type {Logged, Site, Sites, State, Unchecked, Visit, Visits} from './types.ts';
 
 // Every visit is made here: a new one, and one read from the phone or a file. Whoever asks has
 // checked the date.
@@ -20,7 +20,7 @@ export const visitRow = (id: PlaceId, visit: Visit) => ({id, ...visit});
 // The ones from the phone that make sense: yours, or a friend's.
 export function cleanVisits(
   rows: readonly Unchecked<Visit & {id: PlaceId}>[],
-  by: Codes,
+  by: Sites,
 ): Map<PlaceId, Visit> {
   const visits = new Map<PlaceId, Visit>();
   for (const row of rows)
@@ -37,12 +37,12 @@ export const notKept = ({
 }: Pick<State, 'visits' | 'restored' | 'lastBackup'>) =>
   [...visits].filter(([id, v]) => v.updatedAt > lastBackup || (restored[id] ?? '') > lastBackup)
     .length;
-// The counties with something to save, for a backup and the spreadsheet.
-export const countiesWithVisits = (counties: readonly County[], saved: Visits): Logged[] =>
-  counties
-    .map(c => ({
-      c,
-      v: saved.get(courthouse(c.fips)) || null,
-      w: saved.get(secondBuilding(c.fips)) || null,
+// The places with something to save, for a backup and the spreadsheet.
+export const sitesWithVisits = (sites: readonly Site[], saved: Visits): Logged[] =>
+  sites
+    .map(site => ({
+      site,
+      v: saved.get(site.id) || null,
+      w: saved.get(secondBuilding(site.id)) || null,
     }))
     .filter(x => x.v || x.w);

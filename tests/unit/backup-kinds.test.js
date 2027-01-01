@@ -5,13 +5,14 @@ import fs from 'node:fs';
 import {FORMAT, KINDS, upToDate, writeBackup} from '../../app/backupKinds.ts';
 import {newSavedTrip} from '../../app/savedTrips.ts';
 import {tripForBackup} from '../../app/tripBackup.ts';
-import {countiesWithVisits, makeVisit} from '../../app/visits.ts';
+import {sitesWithVisits, makeVisit} from '../../app/visits.ts';
 import {readZip} from '../../app/zip.ts';
 import {bytesOf, fingerprint, SAMPLES, savedFile} from '../backups/samples.js';
+import {realSites} from './made-up.js';
 
 const app = f => fs.readFileSync(new URL(`../../app/${f}`, import.meta.url), 'utf8');
-const main = new Map(JSON.parse(app('courthouses.json')).map(c => [c.fips, c]));
-const counties = JSON.parse(app('counties.json')).map(c => ({...c, ...main.get(c.fips)}));
+const sites = realSites();
+const byId = new Map(sites.map(s => [s.id, s]));
 const towns = JSON.parse(app('towns.json'));
 const textOf = bytes => JSON.parse(new TextDecoder().decode(bytes));
 const HOW = 'README.md has the steps, under "When a backup has to change"';
@@ -73,11 +74,11 @@ for (const {sample} of KINDS.filter(k => k.format === FORMAT))
     const now = writeBackup(
       owner,
       textOf(zip.get('visits.json')).madeAt,
-      countiesWithVisits(counties, saved).map(x => ({
+      sitesWithVisits(sites, saved).map(x => ({
         ...x,
         photos: (x.v?.photoIds ?? []).map(id => ({id, bytes: pictures.get(id) ?? null})),
       })),
-      trips.map(t => tripForBackup(t, {towns, byCode: main})),
+      trips.map(t => tripForBackup(t, {towns, byId})),
     );
     assert.deepEqual(
       comparable(now),

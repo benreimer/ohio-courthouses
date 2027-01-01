@@ -8,10 +8,7 @@ import {tripName, type NoTrip} from './routeView.ts';
 import type {RouteFinder} from './routeFinder.ts';
 import type {OneWay, Road, State} from './types.ts';
 type Shared = {
-  get(): Pick<
-    State,
-    'route' | 'showing' | 'counties' | 'visits' | 'friends' | 'showFriend' | 'goal'
-  >;
+  get(): Pick<State, 'route' | 'showing' | 'sites' | 'visits' | 'friends' | 'showFriend' | 'goal'>;
   foundRoad(ends: Ends, road: Road): void; // it is kept, whatever comes of the trip
 };
 

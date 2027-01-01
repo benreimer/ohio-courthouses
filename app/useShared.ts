@@ -10,23 +10,23 @@ import type {State} from './types.ts';
 export const useShared = <K extends keyof State>(name: K): State[K] =>
   useSyncExternalStore(shared.watch, () => shared.get()[name]);
 export function usePlaces(): Place[] {
-  const counties = useShared('counties');
+  const sites = useShared('sites');
   const visits = useShared('visits');
   const friends = useShared('friends');
   const showFriend = useShared('showFriend');
   const goal = useShared('goal');
   return useMemo(
-    () => placesOf({counties, visits, friends, showFriend, goal}),
-    [counties, visits, friends, showFriend, goal],
+    () => placesOf({sites, visits, friends, showFriend, goal}),
+    [sites, visits, friends, showFriend, goal],
   );
 }
-// the courthouse you can check in at, or ''
+// the place you can check in at, or ''
 export function useOffer(): string {
   const checkIn = useShared('checkIn');
   const here = useShared('here');
   const visits = useShared('visits');
-  const byCode = useShared('byCode');
-  return offerOf({checkIn, here, visits, byCode})?.main.name ?? '';
+  const byId = useShared('byId');
+  return offerOf({checkIn, here, visits, byId})?.main.name ?? '';
 }
 export function useSearch(places: Place[]): Search {
   const showing = useShared('showing');

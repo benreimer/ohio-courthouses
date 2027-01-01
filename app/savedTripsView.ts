@@ -24,7 +24,7 @@ export function progress(stops: readonly OnTrip[], trip: SavedTrip): string {
 }
 export function upNext(stops: readonly OnTrip[]): string {
   const next = nextOf(stops);
-  return next ? `Next stop: ${next.county} County, ${next.seat}` : 'Every stop visited';
+  return next ? `Next stop: ${next.county} County, ${next.town}` : 'Every stop visited';
 }
 
 export const IN_BACKUPS =

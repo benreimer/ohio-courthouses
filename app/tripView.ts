@@ -103,7 +103,7 @@ export function nextLine(stops: readonly OnTrip[], way?: Way) {
   return {
     title: `Next stop, ${stop.n} of ${stops.length}`,
     county: next.county,
-    name: `${next.county} County, ${next.seat}`,
+    name: `${next.county} County, ${next.town}`,
     drive:
       before || way
         ? `${milesInWords(stop.miles)} from ${before?.county ?? startOf(way!)}, ${about(stop)}`

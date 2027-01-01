@@ -6,7 +6,8 @@
 import fs from 'node:fs';
 import {writeBackup} from '../app/backupKinds.ts';
 import {tripForBackup} from '../app/tripBackup.ts';
-import {countiesWithVisits, makeVisit} from '../app/visits.ts';
+import {courthousesOf} from '../app/sites.ts';
+import {makeVisit, sitesWithVisits} from '../app/visits.ts';
 import {makeZip, readZip} from '../app/zip.ts';
 import {bytesOf, fingerprint, folder, SAMPLES} from './backups/samples.js';
 
@@ -18,8 +19,8 @@ if (fs.existsSync(file))
   throw new Error(`${name}.zip is there already, and a sample never changes`);
 const {owner, visits, photos, trips} = JSON.parse(fs.readFileSync(saved, 'utf8'));
 const app = f => JSON.parse(fs.readFileSync(new URL(`../app/${f}`, import.meta.url), 'utf8'));
-const main = new Map(app('courthouses.json').map(c => [c.fips, c]));
-const counties = app('counties.json').map(c => ({...c, ...main.get(c.fips)}));
+const sites = courthousesOf(app('counties.json'), app('courthouses.json'));
+const byId = new Map(sites.map(s => [s.id, s]));
 
 const pictures = new Map(
   SAMPLES.filter(s => s.file.endsWith('.zip')).flatMap(s =>
@@ -34,14 +35,14 @@ const zip = makeZip(
   writeBackup(
     owner,
     '2026-11-05T16:00:00.000Z',
-    countiesWithVisits(counties, all).map(x => ({
+    sitesWithVisits(sites, all).map(x => ({
       ...x,
       photos: (x.v?.photoIds ?? []).map(id => ({
         id,
         bytes: id in photos ? pictures.get(id) : null,
       })),
     })),
-    trips.map(t => tripForBackup(t, {towns: app('towns.json'), byCode: main})),
+    trips.map(t => tripForBackup(t, {towns: app('towns.json'), byId})),
   ),
 );
 const bytes = new Uint8Array(await zip.arrayBuffer());

@@ -1,7 +1,7 @@
 // What the shared data says about each county: used by the map, the list and the counts alike.
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {counties, visit} from './made-up.js';
+import {sites, visit} from './made-up.js';
 const load = () => import('../../app/places.ts');
 const pal = (id, name, color, ...codes) => [
   id,
@@ -17,7 +17,7 @@ const pal = (id, name, color, ...codes) => [
   },
 ];
 const data = o => ({
-  counties,
+  sites,
   visits: new Map([
     ['39001', visit('2026-01-02')],
     ['39041-2', visit('2026-01-03')],
@@ -35,8 +35,9 @@ test('each county carries your visit, the friends who have been, and whether it 
   const [adams, delaware, vanWert] = placesOf(data());
   assert.deepEqual(adams, {
     id: '39001',
+    in: '39001',
     county: 'Adams',
-    seat: 'West Union',
+    town: 'West Union',
     at: [40, -83],
     visit: visit('2026-01-02'),
     friends: [{name: 'Sam', color: 'gold'}],

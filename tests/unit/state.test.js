@@ -7,6 +7,7 @@ import {readBackup} from '../../app/backup.ts';
 import {
   bytes,
   counties,
+  sites,
   early,
   file,
   jpeg,
@@ -55,7 +56,7 @@ async function start({visits = [], friends = [], settings = {me}, own = []} = {}
   for (const t of own) await store.saveTrip(t);
   kept.length = 0;
   const shared = (await load()).makeShared(store);
-  shared.setPlaces(counties, towns);
+  shared.setPlaces({counties, sites, towns});
   await shared.load();
   return shared;
 }
@@ -115,7 +116,7 @@ test('opening reads everything the phone has, in one go', async () => {
     'and stays when it is off',
   );
   const again = (await load()).makeShared(store);
-  again.setPlaces(counties, towns);
+  again.setPlaces({counties, sites, towns});
   let told = 0;
   again.watch(() => told++);
   await again.load();
@@ -143,7 +144,7 @@ test('odd things on the phone are left out, and a phone with no id gets one that
 test('if the phone cannot be read, the app says so and nothing counts as loaded', async () => {
   db.refuse = 9;
   const s = (await load()).makeShared(store);
-  s.setPlaces(counties, towns);
+  s.setPlaces({counties, sites, towns});
   await s.load();
   assert.equal(s.get().ready, false);
   assert.match(s.get().trouble.text, /won't let the app save visits/);
@@ -301,7 +302,7 @@ test('a visit that was restored since the last backup still has to be backed up'
   assert.equal(await s.restore(old('39001')), '1 visit already here.');
   assert.equal(left(s), 1, 'this one was left as it was');
   const again = (await load()).makeShared(store);
-  again.setPlaces(counties, towns);
+  again.setPlaces({counties, sites, towns});
   await again.load();
   assert.equal(left(again), 1, 'also after closing the app');
   await wait(2);
@@ -320,7 +321,7 @@ test('a lost photo comes back from an older backup, and its visit has to be back
   });
   s.backedUp(new Date().toISOString());
   await wait(2);
-  s.openCounty('39001', 'list');
+  s.openPlace('39001', 'list');
   const {open} = s.get();
   const photos = ['p-lost11', 'p-broken', 'p-here11', 'p-binned'].map((id, i) => ({
     id,
@@ -599,12 +600,12 @@ test('a friend that could not be saved changes nothing, and the reason is given'
 
 test('which county is open, and where it was opened from', async () => {
   const s = await start();
-  s.openCounty('39001', 'list');
+  s.openPlace('39001', 'list');
   const first = s.get().open;
   assert.deepEqual([first.id, first.from], ['39001', 'list']);
-  s.openCounty('39001', 'map');
+  s.openPlace('39001', 'map');
   assert.notEqual(s.get().open.n, first.n, 'opening it again starts the card over');
-  s.closeCounty();
+  s.closePlace();
   assert.equal(s.get().open, null);
 });
 test('photos are saved one at a time onto the visit as it is by then, and the ones still coming are counted', async () => {
@@ -706,7 +707,7 @@ test('the map is told to show near me again, except after a small move', async (
 test('waiting for a tap on the map closes the card, and ends with a starting point, a cancel, or near me turned off', async () => {
   const s = await start();
   const n = () => s.get().fit;
-  s.openCounty('39001', 'list');
+  s.openPlace('39001', 'list');
   let was = n();
   s.aim('near');
   assert.deepEqual([s.get().picking, s.get().open, n()], ['near', null, was + 1]);
@@ -732,7 +733,7 @@ async function onTrips(settings = {}) {
   for (const [id, value] of Object.entries({me, ...settings})) await store.setSetting(id, value);
   kept.length = 0;
   const s = (await load()).makeShared(store);
-  s.setPlaces(counties, towns, trips);
+  s.setPlaces({counties, sites, towns, trips});
   await s.load();
   return s;
 }
@@ -816,7 +817,7 @@ test('back goes to all the trips, or to the form a trip was just made with', asy
 test('one thing is showing at a time, whichever comes second', async () => {
   const s = await onTrips({near: here});
   assert.deepEqual(now(s), NEAR);
-  s.openCounty('39001', 'list');
+  s.openPlace('39001', 'list');
   s.planTrip();
   assert.deepEqual(
     [now(s), s.get().near, s.get().open],
@@ -1076,14 +1077,14 @@ const fall = saved({id: 't-ba9876543210', name: 'Fall loop', from: '39041'});
 const GONE = "That trip isn't on this phone any more.";
 async function withTrips(own = [], more = {}) {
   const s = await start({own, ...more});
-  s.setPlaces(counties, towns, trips);
+  s.setPlaces({counties, sites, towns, trips});
   kept.length = 0;
   return s;
 }
 const mine = s => [...s.get().savedTrips.values()];
 const again = async () => {
   const s = (await load()).makeShared(store);
-  s.setPlaces(counties, towns, trips);
+  s.setPlaces({counties, sites, towns, trips});
   await s.load();
   return s;
 };
@@ -1130,7 +1131,7 @@ test('if the phone is full, the trip is not shown as saved, and the reason is gi
 test('the trip that was open when Save was tapped is the one that is saved, and nobody is pulled back to it', async () => {
   const other = {...loop, id: 'oh-loop-other', name: 'Other loop'};
   const s = await withTrips();
-  s.setPlaces(counties, towns, [loop, other]);
+  s.setPlaces({counties, sites, towns, trips: [loop, other]});
   s.openTrip(loop.id);
   const job = s.saveTrip('Spring loop');
   s.openTrip(other.id);
@@ -1335,7 +1336,7 @@ const seed = {
   own: [spring],
 };
 const opened = s => {
-  s.setPlaces(s.get().counties, s.get().towns, trips);
+  s.setPlaces({counties: s.get().counties, sites: s.get().sites, trips});
   s.openTrip(loop.id);
 };
 const ACTIONS = {
@@ -1349,7 +1350,8 @@ const ACTIONS = {
   'a saved trip worked out again': s =>
     s.driveTrip(spring.id, {stops: custom.stops, way: custom.way}),
   'a saved trip removed': s => s.removeTrip(spring.id),
-  'places loaded': s => s.setPlaces([...counties], [...towns]),
+  'places loaded': s =>
+    s.setPlaces({counties: [...counties], sites: [...sites], towns: [...towns]}),
   'a visit saved': s => s.saveVisit('39161', visit('2026-01-05')),
   'a visit changed': s => s.saveVisit('39001', visit('2026-01-05')),
   'a visit removed': s => s.saveVisit('39001', null),
@@ -1378,9 +1380,9 @@ const ACTIONS = {
   'the trip made': s => s.makeTrip(custom),
   'a custom trip started over': s => s.startOver(),
   'places that could not be reached': s => s.noPlaces(),
-  'a county opened': s => s.openCounty('39001', 'list'),
-  'the same county opened again': s => s.openCounty('39161', 'map'),
-  'the card closed': s => s.closeCounty(),
+  'a county opened': s => s.openPlace('39001', 'list'),
+  'the same county opened again': s => s.openPlace('39161', 'map'),
+  'the card closed': s => s.closePlace(),
   'photos added': s => s.addPhotos('39001', ['a file'], async () => jpeg(1).buffer),
   'a new version': s => s.updateReady(),
   'the offer to check in turned on': s => s.offerCheckIn(true),
@@ -1389,13 +1391,13 @@ const ACTIONS = {
 const FIRST = {
   'the phone found at a courthouse': s => s.offerCheckIn(true),
   'a trip saved': opened,
-  'a trip opened': s => s.setPlaces(s.get().counties, s.get().towns, trips),
+  'a trip opened': s => s.setPlaces({counties: s.get().counties, sites: s.get().sites, trips}),
   'a trip started somewhere else': opened,
   'a trip closed': opened,
   'its road found': s => s.moveRoute({from: columbus, to: marion}),
   'a custom trip started over': s => s.moveRoute({from: columbus, to: marion}),
-  'the card closed': s => s.openCounty('39161', 'map'),
-  'the same county opened again': s => s.openCounty('39161', 'map'),
+  'the card closed': s => s.openPlace('39161', 'map'),
+  'the same county opened again': s => s.openPlace('39161', 'map'),
 };
 const TWICE = ['photos added']; // photos say they are coming, and then that they are there
 for (const [name, act] of Object.entries(ACTIONS))
@@ -1433,7 +1435,7 @@ for (const [name, act] of Object.entries(ACTIONS))
     }
     if (name !== 'places loaded') assert.ok(changed >= 1);
     stop();
-    s.openCounty('39161', 'map');
+    s.openPlace('39161', 'map');
     assert.equal(told, times, 'not told after it stops watching');
   });
 test('every action is in the list above', async () => {
@@ -1484,7 +1486,7 @@ test('nobody is told when nothing changed', async () => {
   let told = 0;
   s.watch(() => told++);
   s.setGoal('mine');
-  s.closeCounty();
+  s.closePlace();
   s.useMapsApp(s.get().mapsApp);
   assert.equal(told, 0);
 });

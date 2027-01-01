@@ -1,9 +1,9 @@
-// The search box, the three tabs and the list of counties.
+// The search box, the three tabs and the list of places.
 // What was typed and which tab is on are kept by whoever draws it, so they can outlast it.
 import {memo} from 'react';
 import {listView, type ListLook, type Row} from './listView.ts';
 import type {Search, Tab} from './search.ts';
-import type {CountyCode} from './ids.ts';
+import type {PlaceId} from './ids.ts';
 import type {Place} from './places.ts';
 
 const TABS: [Tab, string][] = [
@@ -17,7 +17,7 @@ export type ListProps = {
   ready: boolean;
   look: ListLook;
   onLook: (look: ListLook) => void;
-  onOpen: (id: CountyCode) => void;
+  onOpen: (id: PlaceId) => void;
 };
 
 export function List({places, search, ready, look, onLook, onOpen}: ListProps) {

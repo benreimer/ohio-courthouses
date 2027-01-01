@@ -2,13 +2,13 @@
 // and the tabs. No screen in here, so tests/unit can check it directly.
 import {joinNames} from './friends.ts';
 import {shortDate} from './dates.ts';
-import type {CountyCode} from './ids.ts';
+import type {PlaceId} from './ids.ts';
 import type {Place} from './places.ts';
 import type {Search, Tab} from './search.ts';
 
 export type Counts = Record<Tab, number>;
 export type Row = {
-  id: CountyCode;
+  id: PlaceId;
   name: string;
   detail: string;
   label: string;
@@ -23,7 +23,7 @@ export const WHOLE_LIST: ListLook = {tab: 'all', text: ''};
 export type Look = ListLook & {ready: boolean};
 
 export function rowOf(place: Place, search: Search): Row {
-  const {id, county, seat, visit, friends} = place;
+  const {id, county, town, visit, friends} = place;
   const photos = visit ? visit.photoIds.length : 0;
   const label = search.label(place);
   const who = joinNames(friends.map(p => p.name));
@@ -33,7 +33,7 @@ export function rowOf(place: Place, search: Search): Row {
     label,
     number: search.number(place),
     detail: [
-      seat,
+      town,
       visit?.notes && 'notes',
       photos && (photos === 1 ? '1 photo' : `${photos} photos`),
       visit && who && 'also ' + who,
@@ -56,7 +56,7 @@ export function listView(
     .filter(
       p =>
         search.includes(p) &&
-        (!q || p.county.toLowerCase().includes(q) || p.seat.toLowerCase().includes(q)),
+        (!q || p.county.toLowerCase().includes(q) || p.town.toLowerCase().includes(q)),
     )
     .sort(search.order);
   const tabs: Record<Tab, Place[]> = {

@@ -27,7 +27,7 @@ const now = new Date('2026-01-07T12:00:00');
 const place = (county, miles, been = false) => ({
   id: county,
   county,
-  seat: '',
+  town: '',
   at: north([near.lat, near.lng], miles),
   visit: null,
   friends: [],

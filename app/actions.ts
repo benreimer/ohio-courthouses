@@ -1,6 +1,6 @@
 // What each part of the screen can ask the rest of the app to do. screens.tsx
 // supplies these, mostly from state.ts.
-import type {CountyCode, FriendId, PlaceId, TripId} from './ids.ts';
+import type {FriendId, PlaceId, TripId} from './ids.ts';
 import type {BackupFile} from './backup.ts';
 import type {NoSpot} from './location.ts';
 import type {Found} from './updates.ts';
@@ -80,7 +80,7 @@ export type TripActions = Spotting & {
   openNow(): OpenTrip | null; // the trip that is open this moment, and the stop it starts at
   open(id: string): void; // any trip, pre-built, saved or custom
   startAt(stop: string): void;
-  see(id: CountyCode): void; // that county's card
+  see(id: PlaceId): void; // that place's card
   choose(): void; // from all the trips
   back(): void; // to the screen before this one
   route(ends?: Ends): void; // make a custom one. ends: of the trip whose route is changed
@@ -100,7 +100,7 @@ export type NoteActions = Pick<UpdateActions, 'reload'> & {
 };
 export type HeaderActions = NoteActions & {openBackup(): void};
 export type MapActions = {
-  open(id: CountyCode): void;
+  open(id: PlaceId): void;
   startAt(spot: Pick<Start, 'lat' | 'lng'>): void; // the tap that was waited for
   stopPicking(): void;
 };

@@ -1,9 +1,9 @@
-// What the county card says. No screen in here, so tests/unit can check it directly.
+// What the card of a place says. No screen in here, so tests/unit can check it directly.
 import {joinNames} from './friends.ts';
 import {buildingFacts} from './directions.ts';
 import {okDate, shortDate} from './dates.ts';
 import {friendsAt} from './places.ts';
-import {courthouse, secondBuilding, type CountyCode, type PlaceId} from './ids.ts';
+import {secondBuilding, type PlaceId} from './ids.ts';
 import type {Building, Friend, Trouble, Visit} from './types.ts';
 
 export type Moment = {
@@ -13,10 +13,10 @@ export type Moment = {
   typed: string | null; // a date that isn't the visit's, or not yet
   removed: boolean; // the visit was just removed, and can come back
 };
-// What the card of this county says about a save that failed: only if it was one of its own. If
-// the visits never loaded, that is about every county.
-export const troubleHere = (trouble: Trouble | null, county: CountyCode, ready: boolean) =>
-  trouble && (!ready || [courthouse(county), secondBuilding(county)].some(id => id === trouble.at))
+// What the card of this place says about a save that failed: only if it was one of its own. If
+// the visits never loaded, that is about every place.
+export const troubleHere = (trouble: Trouble | null, here: PlaceId, ready: boolean) =>
+  trouble && (!ready || [here, secondBuilding(here)].some(id => id === trouble.at))
     ? trouble.text
     : '';
 export type Say = {text: string; undo: boolean};

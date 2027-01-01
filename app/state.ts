@@ -12,17 +12,15 @@ import {GONE, mergedText, NOTHING_MERGED, removedText} from './friendsView.ts';
 import {NO_MAP, NO_STORAGE, notMerged, notRestored, notSaved} from './troubleView.ts';
 import {cleanVisits} from './visits.ts';
 import {
-  courthouse,
   isTripId,
   newFriendId,
   newOwnerId,
   newPhotoId,
-  type CountyCode,
   type FriendId,
   type PlaceId,
   type TripId,
 } from './ids.ts';
-import {courthouseAt} from './checkIn.ts';
+import {placeAt} from './checkIn.ts';
 import {isMapsApp} from './directions.ts';
 import {cleanNear} from './distance.ts';
 import {firstSettings, readSettings} from './savedSettings.ts';
@@ -36,6 +34,7 @@ import {cleanTrip, everyTrip, onTrips, tripOf} from './trips.ts';
 import type {
   Color,
   County,
+  Site,
   Friend,
   Near,
   OneWay,
@@ -63,7 +62,8 @@ export function makeShared(store: typeof phone) {
   const {near, trip: _, ...choices} = firstSettings();
   let now: State = {
     counties: [],
-    byCode: new Map(),
+    sites: [],
+    byId: new Map(),
     towns: [],
     trips: [],
     visits: new Map(),
@@ -190,8 +190,8 @@ export function makeShared(store: typeof phone) {
       };
     },
 
-    setPlaces(counties: County[], towns: Town[], trips: readonly Trip[] = now.trips) {
-      set({counties, towns, trips, byCode: new Map(counties.map(c => [c.fips, c]))});
+    setPlaces(come: {counties: County[]; sites: Site[]; towns?: Town[]; trips?: Trip[]}) {
+      set({...come, byId: new Map(come.sites.map(s => [s.id, s]))});
     },
     noPlaces() {
       set({trouble: {text: NO_MAP, at: null}});
@@ -200,11 +200,11 @@ export function makeShared(store: typeof phone) {
       // what the phone has kept, with anything odd left out
       try {
         const {visits, friends, settings, ...rows} = await store.loadAll();
-        const mine = cleanVisits(visits, now.byCode);
-        const savedTrips = cleanSavedTrips(rows.savedTrips, now.byCode);
+        const mine = cleanVisits(visits, now.byId);
+        const savedTrips = cleanSavedTrips(rows.savedTrips, now.byId);
         const {near, trip, ...choices} = readSettings(settings, {
           trips: everyTrip({trips: now.trips, savedTrips, custom: null}),
-          by: now.byCode,
+          by: now.byId,
         });
         const me = choices.me ?? newOwnerId();
         if (!choices.me) store.setSetting('me', me);
@@ -217,7 +217,7 @@ export function makeShared(store: typeof phone) {
           near: near ? reachOf(near) : now.near,
           fit: now.fit + (trip || near?.on ? 1 : 0),
           visits: mine,
-          friends: cleanFriends(friends, now.byCode),
+          friends: cleanFriends(friends, now.byId),
           savedTrips,
           ready: true,
         });
@@ -276,7 +276,7 @@ export function makeShared(store: typeof phone) {
           await store.settled();
           const was = now.visits;
           const had = kept;
-          const plan = planRestore(b, now.byCode, was, now.savedTrips);
+          const plan = planRestore(b, now.byId, was, now.savedTrips);
           const back: typeof plan.spare = []; // photos the phone had lost
           for (const x of plan.spare) if (!pictureIn(await store.photo(x.photo.id))) back.push(x);
           const at = new Date().toISOString();
@@ -300,7 +300,7 @@ export function makeShared(store: typeof phone) {
           if (me !== now.me) store.setSetting('me', me);
           const {open} = now;
           // the card starts over, so it looks for its photos again
-          const anew = open && changed.includes(courthouse(open.id));
+          const anew = open && changed.includes(open.id);
           const savedTrips = trips.length
             ? new Map([...now.savedTrips, ...trips.map(t => [t.id, t] as const)])
             : now.savedTrips;
@@ -332,7 +332,7 @@ export function makeShared(store: typeof phone) {
         const friends = [...now.friends.values()];
         const old = replacedBy(b.owner, friend, name, friends);
         const id = old ? old.id : newFriendId();
-        const {visits, photos, missing} = planMerge(b, now.byCode, id, old);
+        const {visits, photos, missing} = planMerge(b, now.byId, id, old);
         if (!Object.keys(visits).length) return NOTHING_MERGED;
         const p: Friend = {
           id,
@@ -522,10 +522,10 @@ export function makeShared(store: typeof phone) {
     closeTrip() {
       goTo(under);
     },
-    openCounty(id: CountyCode, from: Open['from']) {
+    openPlace(id: PlaceId, from: Open['from']) {
       set({open: {id, from, n: ++opened}});
     },
-    closeCounty() {
+    closePlace() {
       set({open: null});
     },
     updateReady() {
@@ -539,7 +539,7 @@ export function makeShared(store: typeof phone) {
     },
     // every time the phone says where it is, whoever wanted to know. null: nowhere near
     foundAt(spot: Spotted | null) {
-      const id = now.checkIn && spot ? courthouseAt(now.counties, spot) : null;
+      const id = now.checkIn && spot ? placeAt(now.sites, spot) : null;
       set({here: id ? {id, at: Date.now()} : null});
     },
   };

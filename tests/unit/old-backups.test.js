@@ -14,9 +14,9 @@ import {
   savedFile,
   wanted,
 } from '../backups/samples.js';
+import {realSites} from './made-up.js';
 
-const json = f => JSON.parse(fs.readFileSync(new URL(`../../app/${f}`, import.meta.url), 'utf8'));
-const by = new Map(json('courthouses.json').map(c => [c.fips, c]));
+const by = new Map(realSites().map(s => [s.id, s]));
 const read = sample => readBackup(new Uint8Array(bytesOf(sample)).buffer);
 const inOrder = visits => visits.sort((a, b) => (a.id < b.id ? -1 : 1));
 const prints = photos =>
@@ -69,7 +69,7 @@ test('a sample has every kind of saved trip: a loop, between towns, and from a s
 });
 test('the samples hold the hard cases', () => {
   const visits = SAMPLES.filter(s => !s.file.includes('lost-photo')).map(s => wanted(s).visits);
-  const seconds = [...by.values()].filter(c => c.also).map(c => c.fips + '-2');
+  const seconds = [...by.values()].filter(c => c.also).map(c => c.id + '-2');
   for (const all of visits) {
     const ids = all.map(v => v.id);
     assert.equal(ids.filter(id => !id.endsWith('-2')).length, 87);

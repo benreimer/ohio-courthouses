@@ -6,6 +6,14 @@ export const SHOWN = 5;
 export type Change = {version: string; date: string; notes: string[]};
 export const CHANGES: Change[] = [
   {
+    version: '1.9.0',
+    date: '2026-12-31',
+    notes: [
+      'Nothing should look different, and your visits, trips and backups stay as they are.',
+      'Inside, the app now goes by places to visit instead of counties, so it can hold more than courthouses later.',
+    ],
+  },
+  {
     version: '1.8.0',
     date: '2026-12-31',
     notes: [

@@ -11,17 +11,17 @@ const line = [
   [41, -83],
 ];
 const road = {line, miles: 70, minutes: 90};
-const county = (fips, name, at) => ({fips, county: name, seat: name, main: {at}});
-const counties = [
-  county('39001', 'Adams', [40.5, -83]),
-  county('39003', 'Allen', [40.2, -83.05]),
-  county('39005', 'Ashland', [40.7, -80.6]),
+const place = (id, name, at) => ({id, in: id, county: name, town: name, main: {at}});
+const sites = [
+  place('39001', 'Adams', [40.5, -83]),
+  place('39003', 'Allen', [40.2, -83.05]),
+  place('39005', 'Ashland', [40.7, -80.6]),
 ];
 const FORM = {from: south, to: north, miles: 10, unseen: false, road: null};
 // what findTrip needs of the shared data
 function app(route = {}, more = {}) {
   let now = {
-    counties,
+    sites,
     visits: new Map(),
     friends: new Map(),
     showFriend: '',

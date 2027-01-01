@@ -1,11 +1,11 @@
 // Reading a backup, whatever its age: open it, bring what it says up to the newest format, and
 // check that once. backupKinds.ts lists every kind there is, and this file knows only the newest.
-import {countyIn, courthouse, isOwnerId, isPhotoId, secondBuilding, type PlaceId} from './ids.ts';
+import {isOwnerId, isPhotoId, placeIn, secondBuilding, type PlaceId} from './ids.ts';
 import {isStamp, okDate} from './dates.ts';
 import {makeVisit} from './visits.ts';
 import {FORMAT, upToDate, type Entry} from './backupKinds.ts';
 import {cleanSavedTrips} from './savedTrips.ts';
-import type {Codes, County, Photo, SavedTrip, Unchecked, Visit} from './types.ts';
+import type {Photo, SavedTrip, Site, Sites, Unchecked, Visit} from './types.ts';
 import {readZip} from './zip.ts';
 
 /* ---------- opening it ---------- */
@@ -50,15 +50,15 @@ type Zip = BackupFile['zip'];
 type Said = Unchecked<Entry>;
 
 // The visits in a backup that make sense, for restore and merge alike.
-export function readVisits({data, zip}: Pick<BackupFile, 'data' | 'zip'>, by: Codes): ReadVisit[] {
+export function readVisits({data, zip}: Pick<BackupFile, 'data' | 'zip'>, by: Sites): ReadVisit[] {
   const format = typeof data.format === 'number' ? data.format : FORMAT;
   return data.visits.flatMap(raw => {
     const said = raw ? upToDate(raw, format) : {};
-    const county = countyIn(said.fips, by);
-    return county ? [...mainVisit(said, county, zip), ...secondVisit(said, county)] : [];
+    const site = placeIn(said.fips, by);
+    return site ? [...mainVisit(said, site, zip), ...secondVisit(said, site)] : [];
   });
 }
-function mainVisit(said: Said, {fips}: County, zip: Zip): ReadVisit[] {
+function mainVisit(said: Said, {id}: Site, zip: Zip): ReadVisit[] {
   if (!okDate(said.visitedOn)) return [];
   const named = readPhotos(said.photos, zip);
   const visit = makeVisit(said.visitedOn, {
@@ -66,13 +66,13 @@ function mainVisit(said: Said, {fips}: County, zip: Zip): ReadVisit[] {
     photoIds: named.photos.map(p => p.id),
     updatedAt: stamp(said.updatedAt),
   });
-  return [{id: courthouse(fips), visit, ...named}];
+  return [{id, visit, ...named}];
 }
-function secondVisit(said: Said, {fips, also}: County): ReadVisit[] {
+function secondVisit(said: Said, {id, also}: Site): ReadVisit[] {
   const two = said.secondBuilding as Unchecked<NonNullable<Entry['secondBuilding']>> | null;
   if (!two || !okDate(two.seenOn) || !also) return [];
   const visit = makeVisit(two.seenOn, {updatedAt: stamp(two.updatedAt)});
-  return [{id: secondBuilding(fips), visit, listed: [], photos: [], missing: 0}];
+  return [{id: secondBuilding(id), visit, listed: [], photos: [], missing: 0}];
 }
 function readPhotos(said: unknown, zip: Zip): Pick<ReadVisit, 'listed' | 'photos' | 'missing'> {
   const named = (Array.isArray(said) ? said : []) as (Unchecked<Entry['photos'][number]> | null)[];
@@ -91,7 +91,7 @@ function readPhotos(said: unknown, zip: Zip): Pick<ReadVisit, 'listed' | 'photos
 
 // The saved trips in a backup that make sense, for restore. A friend's stay theirs. There are none
 // before format 3.
-export const readTrips = ({data: {trips}}: Pick<BackupFile, 'data'>, by: Codes): SavedTrip[] => [
+export const readTrips = ({data: {trips}}: Pick<BackupFile, 'data'>, by: Sites): SavedTrip[] => [
   ...cleanSavedTrips(Array.isArray(trips) ? trips : [], by).values(),
 ];
 

@@ -1,4 +1,5 @@
-// Photos on the county card: the row of small ones with Add photos, and one as big as the screen.
+// Photos on the card of a place: the row of small ones with Add photos, and one as big as the
+// screen.
 import {useEffect, useState, type ChangeEvent, type RefObject} from 'react';
 import {unread} from './cardView.ts';
 import {askDeletePhoto} from './askView.ts';

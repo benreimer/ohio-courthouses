@@ -1,16 +1,16 @@
 // The rules of a trip: finding one, the order of its stops, the stop to start from, whether a trip
 // is one the app has, and whether trips are on the screen at all.
 import {milesBetween} from './distance.ts';
-import {countyIn, isTripId, type CountyCode} from './ids.ts';
+import {isTripId, placeIn, type PlaceId} from './ids.ts';
 import {amount, cleanWay, isLeg} from './keptRoads.ts';
 import type {
-  Codes,
-  County,
   Loop,
   OneWay,
   OpenTrip,
   SavedTrip,
   Showing,
+  Site,
+  Sites,
   Start,
   State,
   Trip,
@@ -32,7 +32,7 @@ export const tripOf = (all: AllTrips, id: string): Trip | undefined =>
 
 // The drive is the one from the stop before. For stop 1 that is the way back, or the way there on
 // a trip that runs one way
-export type Stop = {id: CountyCode; n: number; miles: number; minutes: number};
+export type Stop = {id: PlaceId; n: number; miles: number; minutes: number};
 export function stopsOf({stops, from: usual, way}: Trip, from: string | undefined = usual): Stop[] {
   // from: the first stop, or as the trip has it. One way, it can only be the first one
   const start = way
@@ -56,11 +56,11 @@ export const sumOf = ({stops, way}: Pick<Trip, 'stops' | 'way'>) =>
   );
 export function closestStop(
   {stops}: Trip,
-  counties: readonly County[],
+  sites: readonly Site[],
   {lat, lng}: Pick<Start, 'lat' | 'lng'>,
-): CountyCode {
-  const at = new Map(counties.map(c => [c.fips, c.main.at]));
-  const far = (id: CountyCode) => milesBetween(lat, lng, ...at.get(id)!);
+): PlaceId {
+  const at = new Map(sites.map(s => [s.id, s.main.at]));
+  const far = (id: PlaceId) => milesBetween(lat, lng, ...at.get(id)!);
   return stops.map(s => s[0]).reduce((a, b) => (far(b) < far(a) ? b : a));
 }
 export function cleanTrip(v: unknown, trips: readonly Trip[]): OpenTrip | null {
@@ -75,12 +75,12 @@ export function cleanTrip(v: unknown, trips: readonly Trip[]): OpenTrip | null {
     : null;
 }
 // a trip the phone has kept, if it all makes sense
-export function readTrip(saved: unknown, by: Codes): Trip | null {
+export function readTrip(saved: unknown, by: Sites): Trip | null {
   const {id, name, stops, way, hours, days} = (saved ?? {}) as Unchecked<
     Omit<Loop, 'way'> & OneWay
   >;
   const isStop = (s: unknown): s is Trip['stops'][number] =>
-    Array.isArray(s) && !!countyIn(s[0], by) && isLeg(s.slice(1));
+    Array.isArray(s) && !!placeIn(s[0], by) && isLeg(s.slice(1));
   if (typeof id !== 'string' || typeof name !== 'string' || !name.trim()) return null;
   if (!Array.isArray(stops) || !stops.length || !stops.every(isStop)) return null;
   const trip = {id, name, stops};

@@ -2,7 +2,7 @@
 // still make sense, and the words.
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {by, counties, loop, saved, visit} from './made-up.js';
+import {by, loop, saved, sites, visit} from './made-up.js';
 const load = () => import('../../app/savedTrips.ts');
 const words = () => import('../../app/savedTripsView.ts');
 const rules = () => import('../../app/trips.ts');
@@ -10,7 +10,7 @@ const view = () => import('../../app/tripView.ts');
 const places = () => import('../../app/places.ts');
 const placed = async (visits = {}, more = {}) =>
   (await places()).placesOf({
-    counties,
+    sites,
     visits: new Map(Object.entries(visits).map(([id, day]) => [id, visit(day)])),
     friends: new Map(),
     goal: 'mine',

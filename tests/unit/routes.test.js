@@ -2,7 +2,7 @@
 // from them.
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {by, counties, north, visit} from './made-up.js';
+import {by, north, sites, visit} from './made-up.js';
 const load = async () => ({
   ...(await import('../../app/route.ts')),
   ...(await import('../../app/routeForm.ts')),
@@ -26,7 +26,7 @@ const route = {from: columbus, to: cleveland, miles: 10, unseen: false, road};
 // Adams is 2 miles off at mile 30, Delaware 9 off at mile 80, and Van Wert is 40 off
 const placed = async (visits = []) =>
   (await import('../../app/places.ts')).placesOf({
-    counties: counties.map((c, i) => ({
+    sites: sites.map((c, i) => ({
       ...c,
       main: {...c.main, at: [up(80, -9), up(30, 2), up(50, 40)][[1, 0, 2][i]]},
     })),

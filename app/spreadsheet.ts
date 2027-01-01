@@ -1,4 +1,4 @@
-// The spreadsheet: one row for each county with something to save. It can't be read back.
+// The spreadsheet: one row for each place with something to save. It can't be read back.
 import {fullAddress} from './directions.ts';
 import type {Logged} from './types.ts';
 
@@ -20,15 +20,15 @@ export function csv(list: Logged[]): string {
       'Second building seen',
     ],
   ];
-  for (const {c, v, w} of list)
+  for (const {site, v, w} of list)
     out.push([
-      c.county,
-      c.main.name,
-      fullAddress(c.main),
+      site.county,
+      site.main.name,
+      fullAddress(site.main),
       v && v.visitedOn,
       v && v.notes,
       v ? v.photoIds.length : 0,
-      c.also?.[0]?.name,
+      site.also?.[0]?.name,
       w && w.visitedOn,
     ]);
   return '\ufeff' + out.map(r => r.map(cell).join(',')).join('\r\n') + '\r\n';

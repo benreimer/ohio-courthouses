@@ -27,12 +27,12 @@ declare const friend: Friend;
 declare const card: CardActions;
 declare const map: MapActions;
 declare const backup: Parameters<typeof planRestore>[0];
-const {visits, byCode, adding} = shared.get();
+const {visits, byId, adding} = shared.get();
 
 /* ---------- each one where it belongs ---------- */
-shared.openCounty(county, 'list');
-map.open(county);
-byCode.get(county);
+shared.openPlace(place, 'list');
+map.open(place);
+byId.get(place);
 shared.saveVisit(place, visit);
 saveVisit(place, visit);
 card.save(place, visit);
@@ -41,10 +41,16 @@ adding.get(place);
 friend.visits[place];
 friendsAt([friend], place);
 visits.get(courthouse(county));
-visits.get(secondBuilding(county));
-planRestore(backup, byCode, visits);
+visits.get(secondBuilding(place));
+planRestore(backup, byId, visits);
 
 /* ---------- a county where a place belongs ---------- */
+// @ts-expect-error
+shared.openPlace(county, 'map');
+// @ts-expect-error
+map.open(county);
+// @ts-expect-error
+byId.get(county);
 // @ts-expect-error
 shared.saveVisit(county, visit);
 // @ts-expect-error
@@ -59,24 +65,20 @@ adding.get(county);
 friend.visits[county];
 // @ts-expect-error
 friendsAt([friend], county);
+// @ts-expect-error
+secondBuilding(county);
 
 /* ---------- a place where a county belongs ---------- */
 // @ts-expect-error
-shared.openCounty(place, 'map');
-// @ts-expect-error
-map.open(place);
-// @ts-expect-error
-byCode.get(place);
-// @ts-expect-error
 courthouse(place);
+
+/* ---------- a visit where a place belongs ---------- */
 // @ts-expect-error
-secondBuilding(place);
-// @ts-expect-error
-planRestore(backup, visits, byCode);
+planRestore(backup, visits, byId);
 
 /* ---------- plain text, which could be anything ---------- */
 // @ts-expect-error
-shared.openCounty('39049', 'list');
+shared.openPlace('39049', 'list');
 // @ts-expect-error
 visits.get('39049');
 

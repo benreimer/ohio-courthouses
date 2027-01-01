@@ -1,31 +1,33 @@
-// The offer to check in: which courthouse you are at, if any, and whether there is a visit to
-// offer. Only the main courthouses, because the app doesn't know where the second buildings are.
+// The offer to check in: which place you are at, if any, and whether there is a visit to offer. Not
+// for second buildings, because the app doesn't know where they are.
 // Nothing in here marks a visit. That always takes a tap.
 import {milesBetween} from './distance.ts';
-import {courthouse, type CountyCode} from './ids.ts';
-import type {County, Spotted, State} from './types.ts';
+import type {PlaceId} from './ids.ts';
+import type {Site, Spotted, State} from './types.ts';
 
 // How close counts as being there, in miles. The positions come from street addresses and can be a
 // block off, and people park a block or two away. No two courthouses are within ten miles
 export const CLOSE = 0.25;
 export const LASTS = 15 * 60_000; // how long an offer stays, in milliseconds
 
-export function courthouseAt(
-  counties: readonly County[],
-  {lat, lng, within}: Spotted,
-): CountyCode | null {
+// the closest one, because two can be in reach
+export function placeAt(sites: readonly Site[], {lat, lng, within}: Spotted): PlaceId | null {
   // a phone that only knows roughly where it is could be anywhere near
   if (!(within <= CLOSE)) return null;
-  const here = counties.find(({main: {at}}) => milesBetween(lat, lng, ...at) <= CLOSE);
-  return here?.fips ?? null;
+  let here: {id: PlaceId; miles: number} | null = null;
+  for (const {id, main} of sites) {
+    const miles = milesBetween(lat, lng, ...main.at);
+    if (miles <= CLOSE && !(here && here.miles <= miles)) here = {id, miles};
+  }
+  return here?.id ?? null;
 }
 // Where there is a visit to mark. A friend's visit doesn't count as yours
 export function offerOf({
   checkIn,
   here,
   visits,
-  byCode,
-}: Pick<State, 'checkIn' | 'here' | 'visits' | 'byCode'>): County | null {
-  if (!checkIn || !here || visits.has(courthouse(here.id))) return null;
-  return byCode.get(here.id) ?? null;
+  byId,
+}: Pick<State, 'checkIn' | 'here' | 'visits' | 'byId'>): Site | null {
+  if (!checkIn || !here || visits.has(here.id)) return null;
+  return byId.get(here.id) ?? null;
 }

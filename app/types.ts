@@ -11,12 +11,20 @@ export type Building = {
   use?: string;
   at: [number, number];
 };
+// an area on the map. Nothing is visited here: that is its courthouse, which is a place
 export type County = {
   fips: CountyCode;
   county: string;
-  seat: string;
   center: [number, number];
   rings: [number, number][][];
+};
+// somewhere to visit. county: the name of the one it is in. also: the second building of a
+// courthouse
+export type Site = {
+  id: PlaceId;
+  in: CountyCode;
+  county: string;
+  town: string;
   main: Building;
   also?: Building[];
 };
@@ -25,8 +33,8 @@ export type Town = [name: string, lat: number, lng: number];
 type AnyTrip = {
   id: string;
   name: string;
-  stops: [id: CountyCode, milesToNext: number, minutesToNext: number][];
-  from?: CountyCode;
+  stops: [id: PlaceId, milesToNext: number, minutesToNext: number][];
+  from?: PlaceId;
 };
 // its last stop leads back to the first. The pre-built ones
 export type Loop = AnyTrip & {hours: [low: number, high: number]; days?: number; way?: undefined};
@@ -63,8 +71,8 @@ export type FriendVisit = Omit<Visit, 'updatedAt'>;
 export type Photo = {id: string; type: string; data: ArrayBuffer}; // data: the JPEG's bytes
 // one visit's photo on its way into a backup. bytes: null if the phone has lost it
 export type Picture = {id: string; bytes: Uint8Array<ArrayBuffer> | null};
-// a county with something to save: v is the visit, w is the second building
-export type Logged = {c: County; v: Visit | null; w: Visit | null};
+// a place with something to save: v is the visit, w is the second building
+export type Logged = {site: Site; v: Visit | null; w: Visit | null};
 export type ToBackUp = Logged & {photos: Picture[]};
 // what a file or the phone says before it has been checked, so any of it could be missing or odd
 export type Unchecked<T> = {[k in keyof T]?: unknown};
@@ -89,13 +97,13 @@ export type MapsApp = 'apple' | 'google' | 'waze';
 // a copy, under someone's own name. already: stops visited earlier on the day it was saved
 export type SavedTrip = Trip & {
   id: TripId;
-  from: CountyCode;
+  from: PlaceId;
   savedAt: string;
   updatedAt: string; // when it last changed on this phone, which is no use in a backup
-  already: CountyCode[];
+  already: PlaceId[];
 };
 // id: any trip, pre-built, saved or custom. from: the stop it starts at
-export type OpenTrip = {id: string; from: CountyCode};
+export type OpenTrip = {id: string; from: PlaceId};
 export type SavedSettings = {
   // savedSettings.ts has the list
   near: Near; // stays on this phone and out of backups, because it can say where someone is
@@ -131,11 +139,11 @@ export type Picking = '' | 'near' | 'from' | 'to';
 // at: the visit that wasn't saved, or null when it is about something else
 export type Trouble = {text: string; at: PlaceId | null};
 export type Visits = ReadonlyMap<PlaceId, Visit>;
-export type Codes = ReadonlyMap<CountyCode, County>;
-// the county whose courthouse you are at, and the moment the phone said so
-export type Here = {id: CountyCode; at: number};
-// n is new every time, so opening the same county again starts its card over
-export type Open = {id: CountyCode; from: 'list' | 'map'; n: number};
+export type Sites = ReadonlyMap<PlaceId, Site>;
+// the place you are at, and the moment the phone said so
+export type Here = {id: PlaceId; at: number};
+// n is new every time, so opening the same place again starts its card over
+export type Open = {id: PlaceId; from: 'list' | 'map'; n: number};
 export type State = Readonly<
   Pick<
     SavedSettings,
@@ -150,8 +158,9 @@ export type State = Readonly<
     | 'custom'
     | 'checkIn'
   > & {
-    counties: readonly County[];
-    byCode: Codes;
+    counties: readonly County[]; // only for the map
+    sites: readonly Site[]; // everywhere there is to visit
+    byId: Sites;
     towns: readonly Town[];
     trips: readonly Trip[]; // these come with the app
     visits: Visits; // yours
@@ -159,7 +168,7 @@ export type State = Readonly<
     savedTrips: ReadonlyMap<TripId, SavedTrip>;
     ready: boolean; // the visits have loaded
     trouble: Trouble | null; // why the last save didn't work
-    open: Open | null; // the county whose card is open
+    open: Open | null; // the place whose card is open
     adding: ReadonlyMap<PlaceId, number>; // photos on their way in
     // all of Ohio, near me, or one of the trip screens. One value, so two can't be on together
     showing: Showing;

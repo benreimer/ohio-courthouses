@@ -1,4 +1,4 @@
-// The map and the list of counties, for the main screen and an open trip alike. The search that
+// The map and the list of places, for the main screen and an open trip alike. The search that
 // goes with what is showing decides what is on them.
 import {MapCredit} from './Credits.tsx';
 import {OhioMap} from './OhioMap.tsx';

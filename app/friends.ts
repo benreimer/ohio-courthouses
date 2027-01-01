@@ -2,7 +2,7 @@
 // they sent. Also whose file it is.
 import {readVisits, withOwn, type BackupFile} from './backup.ts';
 import {cleanVisits} from './visits.ts';
-import type {Codes, Color, Friend, FriendVisit, Photo, Unchecked, Visit} from './types.ts';
+import type {Sites, Color, Friend, FriendVisit, Photo, Unchecked, Visit} from './types.ts';
 import {counted, placesIn, type FriendId, type PlaceId} from './ids.ts';
 import {named} from './names.ts';
 
@@ -47,7 +47,7 @@ const kept = ({updatedAt, ...visit}: Visit): FriendVisit => visit;
 // old: their list as it is here now, which may have photos they have lost since.
 export function planMerge(
   backup: Pick<BackupFile, 'data' | 'zip'>,
-  by: Codes,
+  by: Sites,
   id: string,
   old?: Pick<Friend, 'visits'>,
 ) {
@@ -78,7 +78,7 @@ export const oldPhotos = (old: Pick<Friend, 'visits'> | undefined, visits: Frien
 /* ---------- from the phone ---------- */
 // The friends whose lists can be shown, each visit checked as yours are. One with nothing
 // readable in the list stays, so it can still be removed or merged again.
-export function cleanFriends(rows: readonly unknown[], by: Codes): Map<FriendId, Friend> {
+export function cleanFriends(rows: readonly unknown[], by: Sites): Map<FriendId, Friend> {
   const friends = new Map<FriendId, Friend>();
   for (const row of rows) {
     const {id, name, color, owner, mergedAt, visits} = (row ?? {}) as Partial<Friend>;

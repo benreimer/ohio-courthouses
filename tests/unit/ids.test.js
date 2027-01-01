@@ -15,7 +15,7 @@ test('second buildings are not counted', async () => {
   assert.deepEqual(['39041', '39041-2'].map(counted), [true, false]);
   assert.deepEqual(placesIn({39041: 1, '39041-2': 2}).filter(counted), ['39041']);
 });
-test('only real counties, and their second buildings, are accepted', async () => {
+test('only real places, and their second buildings, are accepted', async () => {
   const {known} = await load();
   assert.equal(known('39001', by), true);
   assert.equal(known('39041-2', by), true);
@@ -23,11 +23,11 @@ test('only real counties, and their second buildings, are accepted', async () =>
     assert.equal(known(bad, by), false, String(bad));
 });
 test('a county is looked up by a code from a file, whatever that turns out to be', async () => {
-  const {countyIn} = await load();
-  assert.equal(countyIn('39001', by), adams);
-  assert.equal(countyIn('39041', by), delaware);
+  const {placeIn} = await load();
+  assert.equal(placeIn('39001', by), adams);
+  assert.equal(placeIn('39041', by), delaware);
   for (const bad of ['39041-2', '99999', '', undefined, null, 39001, {}])
-    assert.equal(countyIn(bad, by), undefined, String(bad));
+    assert.equal(placeIn(bad, by), undefined, String(bad));
 });
 test('IDs for photos, people and friends are new each time, and look the way the app expects', async () => {
   const {newPhotoId, newOwnerId, newFriendId, isPhotoId, isOwnerId} =

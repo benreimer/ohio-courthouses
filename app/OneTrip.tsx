@@ -20,29 +20,29 @@ import {
 } from './tripView.ts';
 import type {TripActions} from './actions.ts';
 import type {Place} from './places.ts';
-import type {County, MapsApp, OpenTrip, Road} from './types.ts';
+import type {MapsApp, OpenTrip, Road, Site} from './types.ts';
 export type OneTripProps = Omit<KeepTripProps, 'done'> & {
   from: OpenTrip['from'];
   road: Road | null; // straight there, if the trip was just made from it
   places: Place[];
-  counties: readonly County[];
+  sites: readonly Site[];
   mapsApp: MapsApp;
   actions: Pick<TripActions, 'openNow' | 'startAt' | 'see' | 'foundAt'>;
 };
 
-export function OneTrip({trip, own, from, road, places, counties, mapsApp, ...rest}: OneTripProps) {
+export function OneTrip({trip, own, from, road, places, sites, mapsApp, ...rest}: OneTripProps) {
   const {ready, actions} = rest;
   const {finding, why, locate} = useLocate<OpenTrip | null>({
     chosen: {id: trip.id, from},
     now: actions.openNow,
     same: sameTrip,
-    found: spot => actions.startAt(closestStop(trip, counties, spot)),
+    found: spot => actions.startAt(closestStop(trip, sites, spot)),
     heard: actions.foundAt,
   });
   const stops = stopsOn(trip, places, from);
   const next = nextOf(stops);
   const line = nextLine(stops, trip.way);
-  const building = counties.find(c => c.fips === next?.id)?.main;
+  const building = sites.find(s => s.id === next?.id)?.main;
   const days = daysLine(trip);
   const added = addedLine(trip, road);
   const done = own ? progress(stops, own) : doneLine(stops);
@@ -85,7 +85,7 @@ export function OneTrip({trip, own, from, road, places, counties, mapsApp, ...re
               .filter(p => stops.some(s => s.id === p.id))
               .map(p => (
                 <option key={p.id} value={p.id}>
-                  {p.county}, {p.seat}
+                  {p.county}, {p.town}
                 </option>
               ))}
           </select>

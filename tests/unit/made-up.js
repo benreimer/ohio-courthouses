@@ -1,8 +1,17 @@
-// Made-up counties, visits and backup files for the unit tests.
+// Made-up places, visits and backup files for the unit tests.
+import fs from 'node:fs';
+import {courthousesOf} from '../../app/sites.ts';
 import {makeZip} from '../../app/zip.ts';
 import {readBackup} from '../../app/backup.ts';
 import {makeVisit} from '../../app/visits.ts';
 
+// the 88 that come with the app
+export const realSites = () =>
+  courthousesOf(
+    ...['counties.json', 'courthouses.json'].map(f =>
+      JSON.parse(fs.readFileSync(new URL(`../../app/${f}`, import.meta.url), 'utf8')),
+    ),
+  );
 const building = (name, city) => ({
   name,
   street: '1 Main St',
@@ -12,15 +21,17 @@ const building = (name, city) => ({
   at: [40, -83],
 });
 export const adams = {
-  fips: '39001',
+  id: '39001',
+  in: '39001',
   county: 'Adams',
-  seat: 'West Union',
+  town: 'West Union',
   main: building('Adams County Courthouse', 'West Union'),
 };
 export const delaware = {
-  fips: '39041',
+  id: '39041',
+  in: '39041',
   county: 'Delaware',
-  seat: 'Delaware',
+  town: 'Delaware',
   main: building('Delaware County Courthouse', 'Delaware'),
   also: [
     {
@@ -33,13 +44,16 @@ export const delaware = {
   ],
 };
 export const vanWert = {
-  fips: '39161',
+  id: '39161',
+  in: '39161',
   county: 'Van Wert',
-  seat: 'Van Wert',
+  town: 'Van Wert',
   main: building('Van Wert County Courthouse', 'Van Wert'),
 };
-export const counties = [adams, delaware, vanWert];
-export const by = new Map(counties.map(c => [c.fips, c]));
+export const sites = [adams, delaware, vanWert];
+export const by = new Map(sites.map(s => [s.id, s]));
+// as they are on the map, which nothing but the map looks at
+export const counties = sites.map(s => ({fips: s.in, county: s.county}));
 
 // a place that many miles away
 export const north = ([lat, lng], miles) => [lat + miles / ((3958.8 * Math.PI) / 180), lng];

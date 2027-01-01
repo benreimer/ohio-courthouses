@@ -9,10 +9,10 @@ import {isFriendId, isOwnerId, type FriendId} from './ids.ts';
 import {CUSTOM} from './route.ts';
 import {cleanForm, EMPTY_FORM} from './routeForm.ts';
 import {cleanTrip, readTrip} from './trips.ts';
-import type {Codes, SavedSettings, Trip} from './types.ts';
+import type {Sites, SavedSettings, Trip} from './types.ts';
 
 // what a saved setting may name, so it can be checked
-export type Known = {trips: readonly Trip[]; by: Codes};
+export type Known = {trips: readonly Trip[]; by: Sites};
 // read: null when it makes no sense
 type Setting<T> = {first: () => T; read: (saved: unknown, known: Known) => T | null};
 const customOnly = (trip: Trip | null) => (trip?.way && trip.id === CUSTOM ? trip : null);

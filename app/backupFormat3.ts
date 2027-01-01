@@ -39,22 +39,22 @@ export type Trip3 = {
 );
 
 // a name people can read when they open the ZIP themselves
-const photoFile = ({c, v}: Logged, id: string) =>
-  `photos/${c.county.replace(/ /g, '-')}-${v?.visitedOn}-${id}.jpg`;
-const entry = (x: ToBackUp): Entry3 => ({
-  fips: x.c.fips,
-  county: x.c.county,
-  courthouse: x.c.main.name,
-  address: fullAddress(x.c.main),
+const photoFile = ({site, v}: Logged, id: string) =>
+  `photos/${site.county.replace(/ /g, '-')}-${v?.visitedOn}-${id}.jpg`;
+const entry = ({site, ...x}: ToBackUp): Entry3 => ({
+  fips: site.id,
+  county: site.county,
+  courthouse: site.main.name,
+  address: fullAddress(site.main),
   visitedOn: x.v?.visitedOn ?? null,
   notes: x.v?.notes ?? '',
   updatedAt: x.v?.updatedAt ?? '',
-  photos: x.photos.map(({id, bytes}) => (bytes ? {id, file: photoFile(x, id)} : {id})),
-  ...(x.c.also?.[0]
+  photos: x.photos.map(({id, bytes}) => (bytes ? {id, file: photoFile({site, ...x}, id)} : {id})),
+  ...(site.also?.[0]
     ? {
         secondBuilding: {
-          name: x.c.also[0].name,
-          address: fullAddress(x.c.also[0]),
+          name: site.also[0].name,
+          address: fullAddress(site.also[0]),
           seenOn: x.w?.visitedOn ?? null,
           updatedAt: x.w?.updatedAt ?? '',
         },

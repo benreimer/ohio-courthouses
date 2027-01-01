@@ -1,5 +1,5 @@
-// What is on the screen: the main one or a trip screen, with the county card over it. This is also
-// the one place React starts. MainScreen.tsx and TripScreens.tsx lay out the two.
+// What is on the screen: the main one or a trip screen, with the card of a place over it. This is
+// also the one place React starts. MainScreen.tsx and TripScreens.tsx lay out the two.
 import {useEffect, useMemo, useState} from 'react';
 import {flushSync} from 'react-dom';
 import {createRoot} from 'react-dom/client';
@@ -7,7 +7,7 @@ import {Card} from './Card.tsx';
 import {troubleHere} from './cardView.ts';
 import {InstallHint} from './Header.tsx';
 import {LASTS} from './checkIn.ts';
-import {courthouse, secondBuilding} from './ids.ts';
+import {secondBuilding} from './ids.ts';
 import {WHOLE_LIST} from './listView.ts';
 import {MainScreen} from './MainScreen.tsx';
 import {Safe} from './Safe.tsx';
@@ -19,7 +19,7 @@ import {usePlaces, useSearch, useShared} from './useShared.ts';
 
 function CardPart() {
   const open = useShared('open');
-  const byCode = useShared('byCode');
+  const byId = useShared('byId');
   const visits = useShared('visits');
   const friends = useShared('friends');
   const adding = useShared('adding');
@@ -30,22 +30,21 @@ function CardPart() {
   const ready = useShared('ready');
   const trouble = useShared('trouble');
   const pals = useMemo(() => [...friends.values()], [friends]);
-  const county = open && byCode.get(open.id);
-  if (!county) return null;
-  const here = courthouse(county.fips);
+  const site = open && byId.get(open.id);
+  if (!site) return null;
   return (
     <Card
       key={open.n}
-      county={county}
+      site={site}
       from={open.from}
-      visit={visits.get(here) ?? null}
-      second={visits.get(secondBuilding(county.fips)) ?? null}
-      adding={adding.get(here) ?? 0}
+      visit={visits.get(site.id) ?? null}
+      second={visits.get(secondBuilding(site.id)) ?? null}
+      adding={adding.get(site.id) ?? 0}
       fact={place ? search.fact(place) : ''}
       friends={pals}
       mapsApp={mapsApp}
       ready={ready}
-      trouble={troubleHere(trouble, county.fips, ready)}
+      trouble={troubleHere(trouble, site.id, ready)}
       actions={cardActions}
     />
   );

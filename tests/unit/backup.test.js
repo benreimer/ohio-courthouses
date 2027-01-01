@@ -4,7 +4,7 @@ import {NewerFile, pictureIn, readBackup, readVisits} from '../../app/backup.ts'
 import {FORMAT, writeBackup} from '../../app/backupKinds.ts';
 import {planRestore} from '../../app/restore.ts';
 import {csv} from '../../app/spreadsheet.ts';
-import {countiesWithVisits} from '../../app/visits.ts';
+import {sitesWithVisits} from '../../app/visits.ts';
 import {restoredText, unreadable} from '../../app/backupView.ts';
 import {planMerge} from '../../app/friends.ts';
 import {isOwnerId, isPhotoId, newPhotoId, randomHex} from '../../app/ids.ts';
@@ -12,7 +12,7 @@ import {
   by,
   bytes,
   claudeFile,
-  counties,
+  sites,
   delaware,
   early,
   file,
@@ -38,7 +38,7 @@ test('the spreadsheet has one row for each county, in county order', () => {
     ['39001', visit('2026-01-02', 'Nice', ['p-abc123'])],
     ['39041-2', visit('2026-02-01')],
   ]);
-  assert.deepEqual(csv(countiesWithVisits(counties, saved)).split('\r\n'), [
+  assert.deepEqual(csv(sitesWithVisits(sites, saved)).split('\r\n'), [
     '\ufeffCounty,Courthouse,Address,Date visited,Notes,Photos,Second building,Second building seen',
     'Adams,Adams County Courthouse,"1 Main St, West Union, OH 43000",2026-01-02,Nice,1,,',
     'Delaware,Delaware County Courthouse,"1 Main St, Delaware, OH 43000",,,0,Current courthouse,2026-02-01',
@@ -48,7 +48,7 @@ test('the spreadsheet has one row for each county, in county order', () => {
 });
 test('notes with commas, quotes and new lines stay in one cell, and are never run as a formula', () => {
   const cell = n =>
-    csv(countiesWithVisits(counties, new Map([['39001', visit('2026-01-02', n)]])))
+    csv(sitesWithVisits(sites, new Map([['39001', visit('2026-01-02', n)]])))
       .split('2026-01-02,')[1]
       .split(',1,,')[0]
       .replace(/,0,,\r\n$/, '');
@@ -61,8 +61,8 @@ test('notes with commas, quotes and new lines stay in one cell, and are never ru
 test('a backup can be read again', async () => {
   const v = visit('2026-01-02', 'Clock ⚖ tower', ['p-abc123']);
   const files = writeBackup(me, late, [
-    {c: vanWert, v, w: null, photos: [{id: 'p-abc123', bytes: jpeg(1, 2)}]},
-    {c: delaware, v: null, w: visit('2026-02-01'), photos: []},
+    {site: vanWert, v, w: null, photos: [{id: 'p-abc123', bytes: jpeg(1, 2)}]},
+    {site: delaware, v: null, w: visit('2026-02-01'), photos: []},
   ]);
   assert.deepEqual(
     files.map(([name]) => name),

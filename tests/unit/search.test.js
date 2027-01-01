@@ -2,12 +2,12 @@
 // answers is in near.test.js and trips.test.js.
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {counties, north, visit} from './made-up.js';
+import {north, sites, visit} from './made-up.js';
 const load = () => import('../../app/showing.ts');
 const plain = () => import('../../app/search.ts');
 const placed = async () =>
   (await import('../../app/places.ts')).placesOf({
-    counties: counties.map((c, i) => ({
+    sites: sites.map((c, i) => ({
       ...c,
       main: {...c.main, at: north([40, -83], [30, 5, 90][i])},
     })),

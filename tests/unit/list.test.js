@@ -3,10 +3,10 @@ import assert from 'node:assert/strict';
 import {listView, rowOf} from '../../app/listView.ts';
 import {EVERYWHERE} from '../../app/search.ts';
 import {visit} from './made-up.js';
-const place = (id, county, seat, more = {}) => ({
+const place = (id, county, town, more = {}) => ({
   id,
   county,
-  seat,
+  town,
   at: [40, -83],
   visit: null,
   friends: [],

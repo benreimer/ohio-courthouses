@@ -18,6 +18,7 @@ import {Counties, Picked, Stripes} from './CountyLayer.tsx';
 import {Circle, EndMarks, Middle, RoadLine} from './LineLayer.tsx';
 import {Dots, Stops} from './PlaceLayer.tsx';
 import {FriendCounts, Names} from './NameLayer.tsx';
+import {courthouse} from './ids.ts';
 import {OHIO} from './ohio.ts';
 import type {MapActions} from './actions.ts';
 import type {County, Open} from './types.ts';
@@ -64,9 +65,11 @@ export function OhioMap({counties, places, search, open, picking, fit, actions}:
       return;
     }
     const hit = areas.find(a => a.id === on.dataset.f);
-    if (hit) actions.open(hit.id);
+    if (hit) actions.open(courthouse(hit.id));
   }
-  const chosen = areas.find(a => a.id === open?.id);
+  // the county that the open place is in
+  const code = places.find(p => p.id === open?.id)?.in;
+  const chosen = areas.find(a => a.id === code);
   const outline = chosen?.outline ?? '';
   const layers = useCallback(
     (u: number) => (

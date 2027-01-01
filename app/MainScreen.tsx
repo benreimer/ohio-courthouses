@@ -1,4 +1,4 @@
-// The main screen: the count and the menu, the whole map, near me, and the list of counties.
+// The main screen: the count and the menu, the whole map, near me, and the list of places.
 import {useEffect, useMemo} from 'react';
 import {byName} from './friends.ts';
 import {Goal, Tally} from './Header.tsx';
@@ -92,7 +92,7 @@ function MenuPart() {
       checkIn={useShared('checkIn')}
       version={version}
       update={useShared('update')}
-      canPlan={useShared('counties').length > 0}
+      canPlan={useShared('sites').length > 0}
       actions={menuActions}
     />
   );

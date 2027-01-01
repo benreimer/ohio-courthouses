@@ -2,7 +2,7 @@
 import {readTrips, readVisits, withOwn, type BackupFile} from './backup.ts';
 import {counted, type PlaceId} from './ids.ts';
 import {freeName} from './names.ts';
-import type {Codes, Photo, SavedTrip, State, Visit, Visits} from './types.ts';
+import type {Sites, Photo, SavedTrip, State, Visit, Visits} from './types.ts';
 
 // Decides what a backup changes on this phone. Nothing already here is lost: a visit in the file is
 // used only if this phone doesn't have it, or if the file's copy is newer. A saved trip is used
@@ -23,7 +23,7 @@ export type RestorePlan = {
 };
 export function planRestore(
   backup: Pick<BackupFile, 'data' | 'zip'>,
-  by: Codes,
+  by: Sites,
   saved: Visits,
   savedTrips: State['savedTrips'] = new Map(),
 ): RestorePlan {
