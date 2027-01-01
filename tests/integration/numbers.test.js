@@ -47,8 +47,9 @@ it('the visit that earns a badge says so on its card, with a button that shares 
   await app.county('39049');
   await app.see('#say', 'Saved.');
   assert.equal(await app.$('#earned .badge').count(), 0);
-  await app.tap('#x');
-  await app.mark('39097');
+  const [say, more] = await Promise.all(['#say', '#more'].map(s => app.$(s).boundingBox()));
+  const space = more.y - say.y - say.height;
+  assert.ok(space < 14, `no space is kept for the next one, but there are ${space} points`);
 });
 it('taking the visit back takes the badge back', async ({phone}) => {
   const app = await (await phone()).open();
@@ -196,6 +197,13 @@ it('a badge is shared as a square picture, and the phone can ask for a second ta
   await press();
   await until(() => shares(app), 1);
   await until(() => half.getByRole('status').innerText(), '');
+  // a phone that turns it down twice gets it as a download
+  await app.page.evaluate(() => (self.shareFails = 'NotAllowedError'));
+  await press();
+  await until(() => half.getByRole('status').innerText(), /once more/);
+  await app.page.evaluate(() => (self.shareFails = 'NotAllowedError'));
+  const [file] = await Promise.all([app.page.waitForEvent('download'), press()]);
+  assert.equal(file.suggestedFilename(), 'ohio-courthouses-half.png');
   const seen = await app.page.evaluate(async () => {
     const image = await createImageBitmap(self.shared[0]);
     const pen = Object.assign(document.createElement('canvas'), {
