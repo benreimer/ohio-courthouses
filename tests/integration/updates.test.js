@@ -301,6 +301,10 @@ it('a half-finished release is on its way, and is there once it is finished', as
 it('coming back to the app looks for a new version, at most once an hour', async ({phone}) => {
   const app = await (await phone()).open();
   await kept(app, VERSION);
+  // the hour counts from the end of the look at the start, and looks go one after the other
+  await app.page.evaluate(async () => {
+    await (await navigator.serviceWorker.getRegistration()).update();
+  });
   let asked = 0;
   site.edit = (name, b) => {
     if (name === 'sw.js') asked++;
