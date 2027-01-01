@@ -6,7 +6,8 @@ const load = () => import('../../app/nearView.ts');
 const find = async (...a) => (await import('../../app/location.ts')).findMe(...a);
 const wait = ms => new Promise(ok => setTimeout(ok, ms));
 const answers = (latitude, longitude) => ({
-  getCurrentPosition: ok => setTimeout(() => ok({coords: {latitude, longitude}}), 1),
+  getCurrentPosition: ok =>
+    setTimeout(() => ok({coords: {latitude, longitude, accuracy: 1609.344}}), 1),
 });
 const refuses = code => ({getCurrentPosition: (ok, no) => setTimeout(() => no({code}), 1)});
 const towns = [
@@ -38,6 +39,7 @@ test('where the phone is, to about three feet', async () => {
   assert.deepEqual(await find(answers(39.9612 + 3.4e-5, -82.9988 - 7.7e-5)), {
     lng: -82.99888,
     lat: 39.96123,
+    within: 1, // miles, and the phone says it in meters
   });
 });
 test('asks for a fresh and exact place', async () => {
@@ -73,6 +75,54 @@ test('an answer that comes too late is ignored', async () => {
   late({coords: {latitude: 40, longitude: -83}});
   await wait(5);
   assert.equal(await job, 'slow');
+});
+// a browser to ask, in place of none
+const browser = (navigator, run) => {
+  const real = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
+  Object.defineProperty(globalThis, 'navigator', {configurable: true, value: navigator});
+  return run().finally(() => {
+    if (real) Object.defineProperty(globalThis, 'navigator', real);
+    else delete globalThis.navigator;
+  });
+};
+test('whoever asks where the phone is while it is looking gets the same answer', async () => {
+  const {whereAmI} = await import('../../app/location.ts');
+  let asked = 0;
+  const geolocation = {
+    getCurrentPosition(ok) {
+      asked++;
+      setTimeout(() => ok({coords: {latitude: 40, longitude: -83, accuracy: 0}}), 5);
+    },
+  };
+  await browser({geolocation}, async () => {
+    const [a, b] = await Promise.all([whereAmI(), whereAmI()]);
+    assert.deepEqual([a, b, asked], [{lat: 40, lng: -83, within: 0}, a, 1], 'one question');
+    await whereAmI();
+    assert.equal(asked, 2, 'and it looks again the next time');
+  });
+});
+const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Version/26.0 Safari/604.1';
+const PIXEL = 'Mozilla/5.0 (Linux; Android 16; Pixel 10) Chrome/150.0 Mobile Safari/537.36';
+const MAC = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Chrome/150.0 Safari/537.36';
+test('when the app is opened, an iPhone forgets that it would not ask, but not what it allowed', async () => {
+  const {willNotAsk} = await import('../../app/location.ts');
+  const hour = 3600_000;
+  const say = (state, hoursAgo, userAgent) => {
+    const query = state ? async () => ({state}) : () => Promise.reject(new Error('made up'));
+    return browser({userAgent, permissions: {query}}, () =>
+      willNotAsk(Date.now() - hoursAgo * hour),
+    );
+  };
+  for (const phone of [IPHONE, PIXEL, MAC]) {
+    assert.equal(await say('granted', 100, phone), true, phone);
+    assert.equal(await say('denied', 1, phone), false, phone);
+    assert.equal(await say(null, 1, phone), false, 'a browser that cannot say');
+  }
+  assert.equal(await say('prompt', 1, IPHONE), true);
+  assert.equal(await say('prompt', 23, IPHONE), true);
+  assert.equal(await say('prompt', 25, IPHONE), false, 'by then it asks again');
+  assert.equal(await say('prompt', 1, PIXEL), false, 'there the answer can be trusted');
+  assert.equal(await say('prompt', 1, MAC), false);
 });
 test('near me says why it could not find you, and what to do instead', async () => {
   const {noSpotNear} = await load();

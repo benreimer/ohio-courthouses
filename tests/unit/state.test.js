@@ -1383,8 +1383,11 @@ const ACTIONS = {
   'the card closed': s => s.closeCounty(),
   'photos added': s => s.addPhotos('39001', ['a file'], async () => jpeg(1).buffer),
   'a new version': s => s.updateReady(),
+  'the offer to check in turned on': s => s.offerCheckIn(true),
+  'the phone found at a courthouse': s => s.foundAt({lat: 40, lng: -83, within: 0.01}),
 };
 const FIRST = {
+  'the phone found at a courthouse': s => s.offerCheckIn(true),
   'a trip saved': opened,
   'a trip opened': s => s.setPlaces(s.get().counties, s.get().towns, trips),
   'a trip started somewhere else': opened,
@@ -1446,6 +1449,35 @@ test('when the map did not load, the app says that, and not that the phone is fu
     text: "The map didn't load. Check your signal and open the app again.",
     at: null,
   });
+});
+test('where the phone was found is used for the offer to check in, and kept nowhere', async () => {
+  const s = await start();
+  const spot = {lat: 40, lng: -83, within: 0.01};
+  s.foundAt(spot);
+  assert.equal(s.get().here, null, 'not with the switch off');
+  s.offerCheckIn(true);
+  s.foundAt(spot);
+  const {here} = s.get();
+  assert.equal(here.id, '39001');
+  assert.ok(Math.abs(Date.now() - here.at) < 5000);
+  s.foundAt({...spot, lat: 41});
+  assert.equal(s.get().here, null, 'somewhere else');
+  s.foundAt(spot);
+  s.foundAt(null);
+  assert.equal(s.get().here, null, 'far away');
+  s.foundAt(spot);
+  s.offerCheckIn(false);
+  assert.equal(s.get().here, null, 'turned off');
+  assert.deepEqual(
+    kept,
+    [
+      ['checkIn', true],
+      ['checkIn', false],
+    ],
+    'only the switch is written down',
+  );
+  const later = await start({settings: {me, checkIn: true}});
+  assert.deepEqual([later.get().checkIn, later.get().here], [true, null]);
 });
 test('nobody is told when nothing changed', async () => {
   const s = await start();

@@ -6,13 +6,15 @@ import {createRoot} from 'react-dom/client';
 import {Card} from './Card.tsx';
 import {troubleHere} from './cardView.ts';
 import {InstallHint} from './Header.tsx';
+import {LASTS} from './checkIn.ts';
 import {courthouse, secondBuilding} from './ids.ts';
 import {WHOLE_LIST} from './listView.ts';
 import {MainScreen} from './MainScreen.tsx';
 import {Safe} from './Safe.tsx';
-import {cardActions, motion} from './screenActions.ts';
+import {cardActions, motion, watchForCheckIn} from './screenActions.ts';
 import {onTrips} from './trips.ts';
 import {TripScreens} from './TripScreens.tsx';
+import {useComingBack} from './useComingBack.ts';
 import {usePlaces, useSearch, useShared} from './useShared.ts';
 
 function CardPart() {
@@ -59,8 +61,19 @@ function useCountyInView() {
     if (over > 0) scrollBy({top: over, behavior: motion()});
   }, [open]);
 }
+function useCheckIn() {
+  // looks for the phone if the offer to check in is on, and ends an offer that has been there long
+  useComingBack(useShared('ready'), watchForCheckIn.back);
+  const here = useShared('here');
+  useEffect(() => {
+    if (!here) return;
+    const end = setTimeout(watchForCheckIn.end, LASTS);
+    return () => clearTimeout(end);
+  }, [here]);
+}
 function App() {
   useCountyInView();
+  useCheckIn();
   // the search and the tab of the main list are still there after a look at the trips
   const [look, setLook] = useState(WHOLE_LIST);
   return (

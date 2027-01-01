@@ -1,13 +1,17 @@
-// Which maps app opens directions, which version of the app this is, whether there is a newer
-// one, and what changed in each.
-import {useEffect, useRef, type Dispatch, type SetStateAction} from 'react';
+// Which maps app opens directions, the offer to check in at a courthouse, which version of the app
+// this is, whether there is a newer one, and what changed in each.
+import {useEffect, useRef, useState, type Dispatch, type SetStateAction} from 'react';
 import {MapsMenu} from './MapsMenu.tsx';
 import {WhatsNew} from './WhatsNew.tsx';
+import {notFoundNow, WHAT_IT_DOES} from './checkInView.ts';
 import {checkedText, UPDATE_READY, type Checked} from './updateView.ts';
 import type {SettingsActions, UpdateActions} from './actions.ts';
+import type {NoSpot} from './location.ts';
 import type {MapsApp} from './types.ts';
 export type SettingsProps = {
   mapsApp: MapsApp;
+  checkIn: boolean;
+  ready: boolean;
   version: string;
   update: boolean;
   actions: SettingsActions & UpdateActions;
@@ -21,6 +25,8 @@ type Held = {
 };
 export function Settings({
   mapsApp,
+  checkIn,
+  ready,
   version,
   update,
   actions,
@@ -55,6 +61,7 @@ export function Settings({
         Directions open in
         <MapsMenu id="app2" mapsApp={mapsApp} actions={actions} />
       </label>
+      <CheckIn {...{checkIn, ready, actions}} />
       <p id="version">
         <button id="news" aria-haspopup="dialog" onClick={() => onNews(true)}>
           Version {version}
@@ -77,6 +84,36 @@ export function Settings({
         )}
       </p>
       {news && <WhatsNew version={version} onClose={() => onNews(false)} />}
+    </div>
+  );
+}
+
+// The switch. Turning it on is the tap that lets the phone ask for its location
+function CheckIn({checkIn, ready, actions}: Pick<SettingsProps, 'checkIn' | 'ready' | 'actions'>) {
+  const [says, setSays] = useState<NoSpot | 'looking' | null>(null);
+  async function turn(on: boolean) {
+    setSays(on ? 'looking' : null);
+    const why = await actions.offerCheckIn(on);
+    // or else it has been turned off in the meantime
+    if (on) setSays(now => (now === 'looking' ? why : now));
+  }
+  return (
+    <div id="offering">
+      <label>
+        <input
+          id="offer"
+          type="checkbox"
+          checked={checkIn}
+          disabled={!ready}
+          aria-describedby="offerwhat"
+          onChange={e => turn(e.target.checked)}
+        />
+        Offer to check in at a courthouse
+      </label>
+      <p id="offerwhat">{WHAT_IT_DOES}</p>
+      <p id="offersaid" role="status">
+        {says === 'looking' ? 'Finding you…' : says && notFoundNow(says)}
+      </p>
     </div>
   );
 }

@@ -7,13 +7,17 @@ export type Top = {
   picking: Picking;
   trouble: string;
   ready: boolean;
+  at: string; // the courthouse you can check in at, or ''
   update: boolean;
   loose: number; // visits that aren't in a backup yet
   seen: number;
   all: number;
   together: boolean; // counties that count toward the goal, and whose goal it is
 };
-export type TopLine = {text: string; button?: [id: 'nopick' | 'fresh' | 'backup', label: string]};
+export type TopLine = {
+  text: string;
+  button?: [id: 'nopick' | 'checkin' | 'fresh' | 'backup', label: string];
+};
 const TAP = {
   near: 'Tap the map where you are.',
   from: 'Tap the map where you start.',
@@ -24,10 +28,13 @@ export function pressing({
   picking,
   trouble,
   ready,
+  at,
   update,
-}: Pick<Top, 'picking' | 'trouble' | 'ready' | 'update'>): TopLine | null {
+}: Pick<Top, 'picking' | 'trouble' | 'ready' | 'at' | 'update'>): TopLine | null {
   if (picking) return {text: TAP[picking], button: ['nopick', 'Cancel']};
   if (trouble || !ready) return {text: trouble || 'Loading your visits…'};
+  // you may not be there for long
+  if (at) return {text: `You're at the ${at}.`, button: ['checkin', 'Mark visited']};
   return update ? {text: UPDATE_READY, button: ['fresh', 'Reload']} : null;
 }
 export function topLine({loose, seen, all, together, ...top}: Top): TopLine {

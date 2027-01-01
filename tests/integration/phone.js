@@ -182,7 +182,7 @@ class App {
     // opens the menu for the things that are in it, and closes it for the things that aren't.
     // The trip screens have no menu, so they are closed first
     const inside =
-      /^#(plan|zip|csv|old|ismine|istheirs|pal|palname|palok|palno|pallist|app2|news|newsoff|check|checked|fresh2|menuoff)\b/.test(
+      /^#(plan|zip|csv|old|ismine|istheirs|pal|palname|palok|palno|pallist|app2|offer|offersaid|news|newsoff|check|checked|fresh2|menuoff)\b/.test(
         s,
       );
     const [open, menu] = await this.page.evaluate(() =>

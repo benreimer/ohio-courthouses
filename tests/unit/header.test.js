@@ -9,6 +9,7 @@ test('the line at the top, the most pressing first', async () => {
       picking: '',
       trouble: '',
       ready: true,
+      at: '',
       update: false,
       loose: 0,
       seen: 3,
@@ -31,17 +32,26 @@ test('the line at the top, the most pressing first', async () => {
     say({picking: 'near', trouble: 'No.', loose: 9}),
     'Tap the map where you are. | nopick:Cancel',
   );
+  // the offer to check in: after what can't wait, and before what can
+  const at = 'Madison County Courthouse';
+  const offer = "You're at the Madison County Courthouse. | checkin:Mark visited";
+  assert.equal(say({at}), offer);
+  assert.equal(say({at, update: true, loose: 9}), offer);
+  assert.equal(say({at, trouble: 'No.'}), 'No.');
+  assert.equal(say({at, ready: false}), 'Loading your visits…');
+  assert.equal(say({at, picking: 'near'}), 'Tap the map where you are. | nopick:Cancel');
   assert.equal(say({picking: 'from'}), 'Tap the map where you start. | nopick:Cancel');
   assert.equal(say({picking: 'to'}), "Tap the map where you're going. | nopick:Cancel");
 });
 test('the trip screens only say what cannot wait', async () => {
   const {pressing} = await load();
   const say = o =>
-    pressing({picking: '', trouble: '', ready: true, update: false, ...o}) ?? {text: ''};
+    pressing({picking: '', trouble: '', ready: true, at: '', update: false, ...o}) ?? {text: ''};
   assert.deepEqual(say({}), {text: ''});
   assert.equal(say({ready: false}).text, 'Loading your visits…');
   assert.equal(say({trouble: 'No.', update: true}).text, 'No.');
   assert.deepEqual(say({update: true}).button, ['fresh', 'Reload']);
+  assert.deepEqual(say({update: true, at: 'X'}).button, ['checkin', 'Mark visited']);
   assert.deepEqual(say({picking: 'to', trouble: 'No.'}).button, ['nopick', 'Cancel']);
 });
 const seen = {visitedOn: '2026-01-02'};

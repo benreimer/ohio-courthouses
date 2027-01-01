@@ -39,6 +39,7 @@ const RULES = {
   'route.ts': ['places', 'types'],
   'chooseStops.ts': ['places', 'roadLine', 'route', 'types'],
   'bestOrder.ts': [],
+  'checkIn.ts': ['distance', 'ids', 'types'],
   'roadLine.ts': ['types'],
   // the form that a request can come from, and what the phone kept
   'routeForm.ts': ['chooseStops', 'distance', 'keptRoads', 'places', 'route', 'types'],
@@ -109,6 +110,8 @@ test('the rules and the shared data know nothing about the screen', () => {
     'routeService.ts',
     'findTrip.ts',
     'redoTrip.ts',
+    'lookout.ts',
+    'checkInView.ts',
     'note.ts',
     'state.ts',
     'store.ts',
@@ -255,6 +258,7 @@ test('what people are told is worded in the View files, not where things are kep
     'routeService.ts',
     'findTrip.ts',
     'redoTrip.ts',
+    'lookout.ts',
     'updates.ts',
     ...Object.keys(RULES),
   ])
@@ -353,7 +357,21 @@ test('the card shows photos, but how they are shown and opened has a file of its
   assert.doesNotMatch(code['Card.tsx'], /<img|type="file"/);
 });
 test('one place waits for the phone to say where it is, for near me and trips alike', () => {
-  assert.deepEqual(using(/\bfindMe\(/), ['useLocate.ts']);
+  // one question at a time, for whoever asks. The screens wait for it in one way, and the lookout
+  // for the offer to check in in another, because that is nobody's tap
+  assert.deepEqual(using(/\bfindMe\(/), ['location.ts']);
+  assert.deepEqual(using(/(?<!\.)\bwhereAmI\b/).sort(), [
+    'location.ts',
+    'lookout.ts',
+    'screenActions.ts',
+    'useLocate.ts',
+  ]);
+  assert.deepEqual(using(/(?<!function )\blookout\(/), ['screenActions.ts']);
+  assert.deepEqual(using(/\buseComingBack\(/).sort(), [
+    'NearMe.tsx',
+    'screens.tsx',
+    'useComingBack.ts',
+  ]);
   assert.deepEqual(
     using(/\buseLocate[<(]/)
       .filter(f => f !== 'useLocate.ts')

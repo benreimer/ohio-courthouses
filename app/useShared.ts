@@ -1,5 +1,6 @@
 // How a part of the screen reads the shared data. It is drawn again when what it reads changes.
 import {useMemo, useSyncExternalStore} from 'react';
+import {offerOf} from './checkIn.ts';
 import {placesOf, type Place} from './places.ts';
 import {searchOf} from './showing.ts';
 import {shared} from './state.ts';
@@ -18,6 +19,14 @@ export function usePlaces(): Place[] {
     () => placesOf({counties, visits, friends, showFriend, goal}),
     [counties, visits, friends, showFriend, goal],
   );
+}
+// the courthouse you can check in at, or ''
+export function useOffer(): string {
+  const checkIn = useShared('checkIn');
+  const here = useShared('here');
+  const visits = useShared('visits');
+  const byCode = useShared('byCode');
+  return offerOf({checkIn, here, visits, byCode})?.main.name ?? '';
 }
 export function useSearch(places: Place[]): Search {
   const showing = useShared('showing');

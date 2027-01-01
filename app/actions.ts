@@ -2,15 +2,28 @@
 // supplies these, mostly from state.ts.
 import type {CountyCode, FriendId, PlaceId, TripId} from './ids.ts';
 import type {BackupFile} from './backup.ts';
+import type {NoSpot} from './location.ts';
 import type {Found} from './updates.ts';
 import type {NoTrip} from './routeView.ts';
 import type {Ends} from './route.ts';
-import type {Color, Friend, Near, OpenTrip, RouteForm, Showing, Start, Visit} from './types.ts';
+import type {
+  Color,
+  Friend,
+  Near,
+  OpenTrip,
+  RouteForm,
+  Showing,
+  Spotted,
+  Start,
+  Visit,
+} from './types.ts';
 // photos that a visit lists and the phone no longer has, by county
 export type Lost = {county: string; photos: number};
 // a backup that has been made, the moment it is from, and what couldn't go in it
 export type Finished = {file: File; at: string; lost: Lost[]};
 type Typing = {finishTyping(): void}; // saves a note that is still being typed
+// Every time the phone says where it is, for the offer to check in. null: nowhere near Ohio
+type Spotting = {foundAt(spot: Spotted | null): void};
 // Restore, merge, edit and remove answer with what to tell the person. A failed save is
 // told too, and changes nothing.
 export type BackupActions = Typing & {
@@ -26,14 +39,18 @@ export type FriendsActions = Typing & {
   edit(id: FriendId, change: Partial<Pick<Friend, 'name' | 'color'>>): Promise<string>;
   remove(id: FriendId): Promise<string>;
 };
-export type SettingsActions = {useMapsApp(app: string): void};
+export type MapsActions = {useMapsApp(app: string): void};
+export type SettingsActions = MapsActions & {
+  // the switch. Answers with why the phone wasn't found, or null
+  offerCheckIn(on: boolean): Promise<NoSpot | null>;
+};
 export type UpdateActions = {
   checkForUpdate(): Promise<Found>;
   reload(): void; // opens the new version, once everything typed is saved
 };
 export type PlanActions = {plan(): void}; // leaves the menu for the trips
 export type CardActions = Typing &
-  SettingsActions & {
+  MapsActions & {
     // your visit as it is this moment, with any note still being typed.
     // Ask for this before changing it
     visitNow(id: PlaceId): Visit | null;
@@ -44,12 +61,12 @@ export type CardActions = Typing &
     leaveNote(): void;
     close(): void;
   };
-export type NearActions = {
+export type NearActions = Spotting & {
   nearNow(): Near; // as it is this moment
   move(part: Partial<Near>, refit?: boolean): void; // refit: bring near me into view on the map
   aim(on: boolean): void; // wait for a tap on the map, or stop waiting
 };
-export type RouteActions = {
+export type RouteActions = Spotting & {
   routeNow(): RouteForm; // as it is this moment
   move(part: Partial<Omit<RouteForm, 'road'>>): void;
   aim(end: 'from' | 'to' | ''): void; // wait for a tap on the map, or stop waiting
@@ -58,7 +75,7 @@ export type RouteActions = {
   find(): Promise<NoTrip | null>;
   clear(): void; // empties it, and forgets the trip that was made from it and not saved
 };
-export type TripActions = {
+export type TripActions = Spotting & {
   showingNow(): Showing; // what is on the screen this moment
   openNow(): OpenTrip | null; // the trip that is open this moment, and the stop it starts at
   open(id: string): void; // any trip, pre-built, saved or custom
@@ -77,7 +94,10 @@ export type TripActions = {
   recalculate(id: TripId): Promise<string>;
   close(): void; // back to the whole map
 };
-export type NoteActions = Pick<UpdateActions, 'reload'> & {stopPicking(): void};
+export type NoteActions = Pick<UpdateActions, 'reload'> & {
+  stopPicking(): void;
+  checkIn(): void; // marks a visit today to the courthouse you are at, and opens its card
+};
 export type HeaderActions = NoteActions & {openBackup(): void};
 export type MapActions = {
   open(id: CountyCode): void;

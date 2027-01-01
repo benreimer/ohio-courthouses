@@ -1,8 +1,13 @@
 // What each part of the screen can do, wired to the shared data: actions.ts has the shapes. This is
 // also where the focus and the page move when a tap leads to another screen.
 import {flushSync} from 'react-dom';
+import {offerOf} from './checkIn.ts';
+import {today} from './dates.ts';
 import {backupFile, spreadsheetFile} from './files.ts';
 import {findTrip} from './findTrip.ts';
+import {courthouse} from './ids.ts';
+import {permission, whereAmI} from './location.ts';
+import {lookout} from './lookout.ts';
 import {openMenu} from './Menu.tsx';
 import {nearOf, spotLabel} from './nearView.ts';
 import {note} from './note.ts';
@@ -15,6 +20,7 @@ import {routeService} from './routeService.ts';
 import {shared} from './state.ts';
 import {settled} from './store.ts';
 import {updates} from './updates.ts';
+import {makeVisit} from './visits.ts';
 import type {
   BackupActions,
   CardActions,
@@ -45,7 +51,24 @@ const updateActions: UpdateActions = {
     location.reload();
   },
 };
-export const noteActions: NoteActions = {stopPicking, reload: updateActions.reload};
+export const noteActions: NoteActions = {
+  stopPicking,
+  reload: updateActions.reload,
+  checkIn() {
+    const county = offerOf(shared.get());
+    if (!county) return;
+    note.finish();
+    shared.saveVisit(courthouse(county.fips), makeVisit(today()));
+    openFromList(county.fips); // for a note or a photo
+  },
+};
+const watching = lookout(shared, {permission, whereAmI, clock: () => Date.now()});
+export const watchForCheckIn = {
+  back: () => {
+    watching.back();
+  },
+  end: () => shared.foundAt(null),
+};
 export const openFromList = (id: CountyCode) => shared.openCounty(id, 'list');
 export const mapActions: MapActions = {
   open: id => shared.openCounty(id, 'map'),
@@ -71,6 +94,7 @@ export const nearActions: NearActions = {
   nearNow: () => nearOf(shared.get()),
   move: shared.moveNear,
   aim: on => shared.aim(on ? 'near' : ''),
+  foundAt: shared.foundAt,
 };
 const {merge, edit, remove, restore, backedUp, useMapsApp} = shared;
 export const menuActions: BackupActions &
@@ -87,6 +111,7 @@ export const menuActions: BackupActions &
   restore,
   backedUp,
   useMapsApp,
+  offerCheckIn: watching.turn,
   // after anything still being saved or restored, so a visit that doesn't fit is not in it
   backup: () => shared.atRest(() => backupFile(shared.get)),
   spreadsheet: () => spreadsheetFile(shared.get()),
@@ -114,6 +139,7 @@ export const tripActions: TripActions = {
   // to the button that opened the menu they are in
   close: () => turnTo(shared.closeTrip, 'menuon'),
   startAt: shared.startTripAt,
+  foundAt: shared.foundAt,
   see: openFromList,
   // the form it was in goes away
   async save(name) {
@@ -134,6 +160,7 @@ export const routeActions: RouteActions = {
   routeNow: () => shared.get().route,
   move: shared.moveRoute,
   aim: shared.aim,
+  foundAt: shared.foundAt,
   async find() {
     const found = await findTrip(shared, finder);
     if (!found.ok) return found.why;

@@ -13,7 +13,7 @@ import {tripsNotKept} from './savedTrips.ts';
 import {headerActions, menuActions, motion, nearActions} from './screenActions.ts';
 import {shared} from './state.ts';
 import {notKept} from './visits.ts';
-import {usePlaces, useShared} from './useShared.ts';
+import {useOffer, usePlaces, useShared} from './useShared.ts';
 import type {ListProps} from './List.tsx';
 
 const version = document.querySelector<HTMLMetaElement>('meta[name=app-version]')!.content;
@@ -44,6 +44,7 @@ function TallyPart() {
         picking={useShared('picking')}
         trouble={trouble?.text ?? ''}
         ready={useShared('ready')}
+        at={useOffer()}
         update={useShared('update')}
         loose={loose}
         seen={n.goal}
@@ -88,6 +89,7 @@ function MenuPart() {
       me={useShared('me')}
       friends={pals}
       mapsApp={useShared('mapsApp')}
+      checkIn={useShared('checkIn')}
       version={version}
       update={useShared('update')}
       canPlan={useShared('counties').length > 0}

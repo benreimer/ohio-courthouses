@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {it, pause, statehouse, until} from './phone.js';
+import {ANDROID, it, pause, statehouse, until} from './phone.js';
 const here = {permissions: ['geolocation'], geolocation: statehouse};
 const focus = app => app.page.evaluate(() => document.activeElement.id);
 const circle = app => app.$('#reachline').isVisible();
@@ -385,7 +385,8 @@ it('a phone that cannot tell where it is says so', async ({phone}) => {
 it('coming back only looks again if the phone will not ask, and says nothing if it fails', async ({
   phone,
 }) => {
-  const p = await phone({}, slow);
+  // not an iPhone, which can't say so once the app has been opened anew. check-in.test.js has that
+  const p = await phone({userAgent: ANDROID}, slow);
   const app = await p.open();
   await app.tap('#nearon');
   await app.page.evaluate(() => answer(39.9612, -82.9988));

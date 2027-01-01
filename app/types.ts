@@ -80,6 +80,8 @@ export type Friend = {
   visits: Record<PlaceId, FriendVisit>;
 };
 export type Start = {lat: number; lng: number; label: string; gps: boolean; setAt: string};
+// where the phone is, and how many miles it can be off
+export type Spotted = {lat: number; lng: number; within: number};
 // how far, and from where. Kept while near me is off
 export type Reach = {miles: number} & Partial<Start>;
 export type Near = Reach & {on: boolean};
@@ -109,6 +111,7 @@ export type SavedSettings = {
   me: string; // a random id that marks this phone's backups, so a friend's app knows whose they are
   // the moment a backup file last put a visit here. Its own date stays as old as the file says
   restored: Readonly<Record<PlaceId, string>>;
+  checkIn: boolean; // offer to check in, which means looking for the phone without a tap
 };
 
 /* ---------- what is on the screen ---------- */
@@ -129,6 +132,8 @@ export type Picking = '' | 'near' | 'from' | 'to';
 export type Trouble = {text: string; at: PlaceId | null};
 export type Visits = ReadonlyMap<PlaceId, Visit>;
 export type Codes = ReadonlyMap<CountyCode, County>;
+// the county whose courthouse you are at, and the moment the phone said so
+export type Here = {id: CountyCode; at: number};
 // n is new every time, so opening the same county again starts its card over
 export type Open = {id: CountyCode; from: 'list' | 'map'; n: number};
 export type State = Readonly<
@@ -143,6 +148,7 @@ export type State = Readonly<
     | 'restored'
     | 'route'
     | 'custom'
+    | 'checkIn'
   > & {
     counties: readonly County[];
     byCode: Codes;
@@ -161,5 +167,6 @@ export type State = Readonly<
     picking: Picking; // waiting for a tap on the map
     fit: number; // goes up each time the map should bring what is showing into view
     update: boolean; // a new version of the app is ready
+    here: Here | null; // never written down
   }
 >;

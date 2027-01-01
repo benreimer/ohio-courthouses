@@ -118,6 +118,7 @@ function EndPick({side, mark, label, end, towns, picking, actions}: EndPickProps
     now: () => actions.routeNow()[side],
     same: samePlace,
     found: spot => actions.move({[side]: spotEnd(towns, spot)}),
+    heard: actions.foundAt,
   });
   const box = side + 'town';
   const waiting = picking === side;

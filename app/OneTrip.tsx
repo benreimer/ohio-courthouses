@@ -27,7 +27,7 @@ export type OneTripProps = Omit<KeepTripProps, 'done'> & {
   places: Place[];
   counties: readonly County[];
   mapsApp: MapsApp;
-  actions: Pick<TripActions, 'openNow' | 'startAt' | 'see'>;
+  actions: Pick<TripActions, 'openNow' | 'startAt' | 'see' | 'foundAt'>;
 };
 
 export function OneTrip({trip, own, from, road, places, counties, mapsApp, ...rest}: OneTripProps) {
@@ -37,6 +37,7 @@ export function OneTrip({trip, own, from, road, places, counties, mapsApp, ...re
     now: actions.openNow,
     same: sameTrip,
     found: spot => actions.startAt(closestStop(trip, counties, spot)),
+    heard: actions.foundAt,
   });
   const stops = stopsOn(trip, places, from);
   const next = nextOf(stops);

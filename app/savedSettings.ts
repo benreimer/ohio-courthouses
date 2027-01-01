@@ -43,6 +43,7 @@ const SETTINGS: {[K in keyof SavedSettings]: Setting<SavedSettings[K]>} = {
   tripsBackup: {first: () => '', read: only(isStamp)},
   me: {first: () => '', read: only(isOwnerId)},
   restored: {first: () => ({}), read: moments},
+  checkIn: {first: () => false, read: only(x => x === true || x === false)},
 };
 const NAMES = Object.keys(SETTINGS) as (keyof SavedSettings)[];
 

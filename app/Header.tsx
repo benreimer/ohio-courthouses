@@ -15,7 +15,12 @@ export function Note({
   line: TopLine | null;
   actions: NoteActions & Partial<HeaderActions>;
 }) {
-  const press = {nopick: actions.stopPicking, fresh: actions.reload, backup: actions.openBackup};
+  const press = {
+    nopick: actions.stopPicking,
+    checkin: actions.checkIn,
+    fresh: actions.reload,
+    backup: actions.openBackup,
+  };
   return (
     <p id="note" role="status">
       {line?.text}

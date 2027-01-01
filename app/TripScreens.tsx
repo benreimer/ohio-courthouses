@@ -15,7 +15,7 @@ import {noteActions, routeActions, tripActions} from './screenActions.ts';
 import {TripList} from './TripList.tsx';
 import {CUSTOM, sameEnds} from './route.ts';
 import {savedTripOf, tripOf} from './trips.ts';
-import {usePlaces, useShared} from './useShared.ts';
+import {useOffer, usePlaces, useShared} from './useShared.ts';
 import type {Showing} from './types.ts';
 
 function NotePart() {
@@ -23,6 +23,7 @@ function NotePart() {
     picking: useShared('picking'),
     trouble: useShared('trouble')?.text ?? '',
     ready: useShared('ready'),
+    at: useOffer(),
     update: useShared('update'),
   });
   return <Note line={line} actions={noteActions} />;

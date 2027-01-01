@@ -53,6 +53,7 @@ const good = {
   tripsBackup: late,
   me,
   restored: {39001: late, '39041-2': late},
+  checkIn: true,
 };
 const device = userAgent =>
   Object.defineProperty(globalThis, 'navigator', {configurable: true, value: {userAgent}});
@@ -76,6 +77,7 @@ test('the settings, and what each one is until someone chooses', async () => {
     tripsBackup: '',
     me: '',
     restored: {},
+    checkIn: false,
   });
   for (const [who, app] of [
     ['iPhone', 'apple'],
@@ -171,6 +173,7 @@ test('whatever the app saves is a setting on the list, and comes back the same',
     () => s.makeTrip(custom),
     () => s.openTrip('oh-loop-test'),
     () => s.startTripAt('39041'),
+    () => s.offerCheckIn(true),
   ]) {
     await change();
   }
@@ -185,6 +188,7 @@ test('whatever the app saves is a setting on the list, and comes back the same',
     mapsApp: 'waze',
     lastBackup: late,
     tripsBackup: late,
+    checkIn: true,
     route,
     custom,
     trip: {id: 'oh-loop-test', from: '39041'},

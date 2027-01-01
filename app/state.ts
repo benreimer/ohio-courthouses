@@ -22,6 +22,7 @@ import {
   type PlaceId,
   type TripId,
 } from './ids.ts';
+import {courthouseAt} from './checkIn.ts';
 import {isMapsApp} from './directions.ts';
 import {cleanNear} from './distance.ts';
 import {firstSettings, readSettings} from './savedSettings.ts';
@@ -45,6 +46,7 @@ import type {
   RouteForm,
   SavedTrip,
   Showing,
+  Spotted,
   State,
   Town,
   Trip,
@@ -77,6 +79,7 @@ export function makeShared(store: typeof phone) {
     picking: '',
     fit: 0,
     update: false,
+    here: null,
   };
   const watching = new Set<() => void>();
   function set(part: Partial<State>) {
@@ -527,6 +530,17 @@ export function makeShared(store: typeof phone) {
     },
     updateReady() {
       set({update: true});
+    },
+
+    /* ---------- the offer to check in ---------- */
+    offerCheckIn(checkIn: boolean) {
+      set({checkIn, here: null});
+      store.setSetting('checkIn', checkIn);
+    },
+    // every time the phone says where it is, whoever wanted to know. null: nowhere near
+    foundAt(spot: Spotted | null) {
+      const id = now.checkIn && spot ? courthouseAt(now.counties, spot) : null;
+      set({here: id ? {id, at: Date.now()} : null});
     },
   };
 }

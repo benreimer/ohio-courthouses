@@ -6,6 +6,7 @@ import {HowFar} from './HowFar.tsx';
 import {TownBox} from './TownBox.tsx';
 import {capitalized, foundLine, hintLine, moved, nearing, sameStart} from './nearView.ts';
 import {willNotAsk} from './location.ts';
+import {useComingBack} from './useComingBack.ts';
 import {useLocate} from './useLocate.ts';
 import {useToday} from './useToday.ts';
 import type {NearActions} from './actions.ts';
@@ -30,9 +31,13 @@ export function NearMe({near, places, towns, picking, ready, actions}: NearProps
         {...spot, label: 'where you are', gps: true, setAt: new Date().toISOString()},
         moved(from, spot),
       ),
+    heard: actions.foundAt,
   });
-  useFollow(ready, actions, () => {
-    locate(true);
+  // looks again, but only if the phone won't have to ask
+  useComingBack(ready, async () => {
+    const {on, gps, setAt} = actions.nearNow();
+    const at = Date.parse(setAt ?? '') || 0;
+    if (on && gps && Date.now() - at > 60000 && (await willNotAsk(at))) locate(true);
   });
   const on = nearing(near);
   const hint = hintLine({near, towns, finding, why});
@@ -109,30 +114,4 @@ export function NearMe({near, places, towns, picking, ready, actions}: NearProps
       </div>
     </div>
   );
-}
-
-/* ---------- back in the app ---------- */
-function useFollow(ready: boolean, actions: NearActions, look: () => void) {
-  // looks again, but only if the phone won't have to ask
-  const latest = useRef(look);
-  useEffect(() => {
-    latest.current = look;
-  });
-  useEffect(() => {
-    if (!ready) return;
-    const follow = async () => {
-      const {on, gps, setAt} = actions.nearNow();
-      if (
-        !document.hidden &&
-        on &&
-        gps &&
-        Date.now() - (Date.parse(setAt ?? '') || 0) > 60000 &&
-        (await willNotAsk())
-      )
-        latest.current();
-    };
-    follow();
-    document.addEventListener('visibilitychange', follow);
-    return () => document.removeEventListener('visibilitychange', follow);
-  }, [ready, actions]);
 }

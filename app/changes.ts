@@ -6,6 +6,16 @@ export const SHOWN = 5;
 export type Change = {version: string; date: string; notes: string[]};
 export const CHANGES: Change[] = [
   {
+    version: '1.8.0',
+    date: '2026-12-31',
+    notes: [
+      'New in Settings: Offer to check in at a courthouse. Turn it on, and the app says when you’re at one you haven’t visited.',
+      'One tap then marks the visit with today’s date and opens the card for a note or a photo.',
+      'It looks for where you are when you open the app or come back to it. Your location stays on your phone.',
+      'On an iPhone, near me finds you again when you open the app, for a day after the last time.',
+    ],
+  },
+  {
     version: '1.7.3',
     date: '2026-12-31',
     notes: [
