@@ -25,7 +25,8 @@ function drawSign(pen: CanvasRenderingContext2D, badge: Badge, y: number) {
   const sign = signOf(badge);
   if ('number' in sign) {
     pen.fillStyle = BLUE;
-    pen.font = `600 200px ${TITLE}`;
+    // the digits of the other font don't stand on one line
+    pen.font = `700 184px ${TEXT}`;
     pen.textBaseline = 'middle';
     pen.fillText(sign.number, MIDDLE, y + 8);
     pen.textBaseline = 'alphabetic';
