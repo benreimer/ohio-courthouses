@@ -41,6 +41,9 @@ const RULES = {
   'bestOrder.ts': [],
   'mostStops.ts': ['bestOrder'],
   'checkIn.ts': ['distance', 'ids', 'types'],
+  // worked out from the visits every time, so nothing of it is saved
+  'numbers.ts': ['ids', 'types'],
+  'badges.ts': ['numbers', 'types'],
   'sites.ts': ['ids', 'types'],
   'roadLine.ts': ['types'],
   // the form that a request can come from, and what the phone kept
@@ -111,6 +114,8 @@ test('the rules and the shared data know nothing about the screen', () => {
     'mapItems.ts',
     'mapLook.ts',
     'headerView.ts',
+    'numbersView.ts',
+    'badgeSigns.ts',
     'location.ts',
     'routeService.ts',
     'findTrip.ts',
@@ -386,6 +391,13 @@ test('one place opens a backup file, for Restore and Merge alike', () => {
   assert.deepEqual(using(/accept="\.zip/), ['PickBackup.tsx']);
   assert.deepEqual(using(/<PickBackup\b/).sort(), ['Backup.tsx', 'Friends.tsx']);
 });
+test('your numbers and the badges are never saved, and one file draws a badge for both places', () => {
+  for (const f of ['state.ts', 'store.ts', 'savedSettings.ts', 'backup.ts', 'files.ts'])
+    assert.doesNotMatch(code[f], /from '\.\/(numbers|badges)\.ts'/, f);
+  assert.deepEqual(using(/<BadgeRow\b/).sort(), ['Card.tsx', 'NumbersPanel.tsx']);
+  assert.deepEqual(using(/<NumbersPanel\b/), ['MainScreen.tsx']);
+  assert.deepEqual(using(/(?<!function )\bbadgePicture\(/), ['BadgeRow.tsx']);
+});
 test('one menu of maps apps, and one list of what is in it', () => {
   assert.deepEqual(
     using(/Apple Maps|Google Maps|\bWaze\b/).filter(f => f !== 'changes.ts'),
@@ -396,11 +408,17 @@ test('one menu of maps apps, and one list of what is in it', () => {
 test('whatever covers the page is a box the keyboard cannot leave, made in one place', () => {
   assert.deepEqual(using(/role="dialog"|aria-modal/), []);
   assert.deepEqual(using(/\.showModal\(/).sort(), ['Box.tsx', 'Menu.tsx']);
-  assert.deepEqual(using(/<Box\b/).sort(), ['Ask.tsx', 'PhotoViews.tsx', 'WhatsNew.tsx']);
+  assert.deepEqual(using(/<Box\b/).sort(), [
+    'Ask.tsx',
+    'NumbersPanel.tsx',
+    'PhotoViews.tsx',
+    'WhatsNew.tsx',
+  ]);
   // and each row with an × at the top is the same one
   assert.deepEqual(using(/<Bar\b/).sort(), [
     'Card.tsx',
     'Menu.tsx',
+    'NumbersPanel.tsx',
     'TripScreens.tsx',
     'WhatsNew.tsx',
   ]);

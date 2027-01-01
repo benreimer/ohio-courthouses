@@ -1,11 +1,12 @@
 // The main screen: the count and the menu, the whole map, near me, and the list of places.
-import {useEffect, useMemo} from 'react';
+import {useEffect, useMemo, useState} from 'react';
 import {byName} from './friends.ts';
 import {Goal, Tally} from './Header.tsx';
 import {keyOf} from './headerView.ts';
 import {ListPart, MapPart} from './MapAndList.tsx';
 import {Menu} from './Menu.tsx';
 import {NearMe} from './NearMe.tsx';
+import {NumbersPanel} from './NumbersPanel.tsx';
 import {nearOf} from './nearView.ts';
 import {shownFriends, together, totals} from './places.ts';
 import {Safe} from './Safe.tsx';
@@ -14,11 +15,12 @@ import {headerActions, menuActions, motion, nearActions} from './screenActions.t
 import {shared} from './state.ts';
 import {notKept} from './visits.ts';
 import {useOffer, usePlaces, useShared} from './useShared.ts';
+import type {NumbersActions} from './actions.ts';
 import type {ListProps} from './List.tsx';
 
 const version = document.querySelector<HTMLMetaElement>('meta[name=app-version]')!.content;
 
-function TallyPart() {
+function TallyPart({openNumbers}: NumbersActions) {
   const places = usePlaces();
   const visits = useShared('visits');
   const friends = useShared('friends');
@@ -50,6 +52,7 @@ function TallyPart() {
         seen={n.goal}
         together={all}
         actions={headerActions}
+        openNumbers={openNumbers}
       />
       {friends.size > 0 && (
         <Goal
@@ -66,7 +69,7 @@ function TallyPart() {
     </>
   );
 }
-function MenuPart() {
+function MenuPart({openNumbers}: NumbersActions) {
   const visits = useShared('visits');
   const friends = useShared('friends');
   const lastBackup = useShared('lastBackup');
@@ -94,6 +97,7 @@ function MenuPart() {
       update={useShared('update')}
       canPlan={useShared('sites').length > 0}
       actions={menuActions}
+      openNumbers={openNumbers}
     />
   );
 }
@@ -121,6 +125,8 @@ function NearPart() {
 
 export function MainScreen(look: Pick<ListProps, 'look' | 'onLook'>) {
   const picking = useShared('picking');
+  const [numbers, setNumbers] = useState(false);
+  const openNumbers = () => setNumbers(true);
   // up to the map, for the tap that is waited for
   useEffect(() => {
     if (picking) scrollTo({top: 0, behavior: motion()});
@@ -132,12 +138,12 @@ export function MainScreen(look: Pick<ListProps, 'look' | 'onLook'>) {
           <h1>Ohio courthouses</h1>
           <div id="menu">
             <Safe part="The menu">
-              <MenuPart />
+              <MenuPart openNumbers={openNumbers} />
             </Safe>
           </div>
         </header>
         <Safe part="The count">
-          <TallyPart />
+          <TallyPart openNumbers={openNumbers} />
         </Safe>
         <MapPart />
       </section>
@@ -149,6 +155,7 @@ export function MainScreen(look: Pick<ListProps, 'look' | 'onLook'>) {
         </div>
         <ListPart {...look} />
       </section>
+      {numbers && <NumbersPanel onClose={() => setNumbers(false)} />}
     </main>
   );
 }

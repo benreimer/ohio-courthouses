@@ -4,7 +4,7 @@ import {useState} from 'react';
 import {OHIO} from './ohio.ts';
 import {keyOf, topLine, type Top, type TopLine} from './headerView.ts';
 import {shortName} from './names.ts';
-import type {HeaderActions, NoteActions} from './actions.ts';
+import type {HeaderActions, NoteActions, NumbersActions} from './actions.ts';
 import type {Friend, State} from './types.ts';
 
 // line: null when there is nothing to say. It is always there, so a screen reader says what appears
@@ -35,12 +35,21 @@ export function Note({
     </p>
   );
 }
-export function Tally({actions, ...top}: Omit<Top, 'all'> & {actions: HeaderActions}) {
+export function Tally({
+  actions,
+  openNumbers,
+  ...top
+}: Omit<Top, 'all'> & {actions: HeaderActions} & NumbersActions) {
   return (
     <div className="tally">
       <Note line={topLine({...top, all: OHIO.counties})} actions={actions} />
       <p id="count" aria-live="polite">
-        {top.ready ? top.seen : '–'} <small>of {OHIO.counties}</small>
+        <button title="Your numbers" disabled={!top.ready} onClick={openNumbers}>
+          {top.ready ? top.seen : '–'} <small>of {OHIO.counties}</small>
+          <svg viewBox="0 0 12 20" aria-hidden="true">
+            <path d="M3 4l6 6-6 6" />
+          </svg>
+        </button>
       </p>
     </div>
   );

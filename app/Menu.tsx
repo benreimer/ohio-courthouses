@@ -1,15 +1,16 @@
-// The menu button at the top, and the sheet it opens: Trips, Backup, Friends and Settings.
+// The menu button at the top, and the sheet it opens: Trips, Your numbers, Backup, Friends and
+// Settings.
 import {useState, type MouseEvent} from 'react';
 import {Backup, type BackupProps} from './Backup.tsx';
 import {Bar} from './Bar.tsx';
 import {Friends, useFriends, type FriendsProps} from './Friends.tsx';
 import {Settings, type SettingsProps} from './Settings.tsx';
 import {Safe} from './Safe.tsx';
-import type {PlanActions} from './actions.ts';
+import type {NumbersActions, PlanActions} from './actions.ts';
 import type {Checked} from './updateView.ts';
 export type MenuProps = BackupProps &
   FriendsProps &
-  SettingsProps & {canPlan: boolean; actions: PlanActions};
+  SettingsProps & {canPlan: boolean; actions: PlanActions} & NumbersActions;
 
 const sheet = () => document.getElementById('menubox') as HTMLDialogElement;
 export function openMenu(at?: string) {
@@ -59,6 +60,12 @@ export function Menu(props: MenuProps) {
               }}
             >
               Trips
+            </button>
+          </div>
+          <div id="numbers-in">
+            <h2>Your numbers</h2>
+            <button id="shownumbers" disabled={!props.ready} onClick={props.openNumbers}>
+              Statistics and badges
             </button>
           </div>
           <Safe part="Backup">

@@ -608,6 +608,27 @@ test('which county is open, and where it was opened from', async () => {
   s.closePlace();
   assert.equal(s.get().open, null);
 });
+test('an open card knows your visits from when it was opened, so it can tell a new badge', async () => {
+  const s = await start({visits: [['39041', visit('2026-01-02')]]});
+  const before = s.get().visits;
+  s.openPlace('39001', 'list');
+  await s.saveVisit('39001', visit('2026-01-03'));
+  assert.equal(s.get().open.had, before);
+  s.openPlace('39161', 'list');
+  assert.equal(s.get().open.had, s.get().visits, 'the next one starts from here');
+  // a restored backup can bring a pile of them, and none of those is news
+  await s.restore(
+    plainFile([
+      {fips: '39001', visitedOn: '2020-01-01'},
+      {fips: '39161', visitedOn: '2026-01-01'},
+    ]),
+  );
+  assert.equal(s.get().open.had, s.get().visits);
+  s.openPlace('39041', 'list');
+  const {n} = s.get().open;
+  await s.restore(plainFile([{fips: '39041', visitedOn: '2020-01-01'}]));
+  assert.equal(s.get().open.n, n, 'a card that nothing changed for stays as it is');
+});
 test('photos are saved one at a time onto the visit as it is by then, and the ones still coming are counted', async () => {
   const s = await start({visits: [['39001', visit('2026-01-02', 'Old')]]});
   const left = [];

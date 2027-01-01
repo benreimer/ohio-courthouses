@@ -12,10 +12,12 @@ import {askRemoveVisit} from './askView.ts';
 import {Photos, Thumb, Viewer, type OnShow, type Shown} from './PhotoViews.tsx';
 import {useToday} from './useToday.ts';
 import {Ask} from './Ask.tsx';
+import {BadgeRow} from './BadgeRow.tsx';
 import {Bar} from './Bar.tsx';
 import {MapsMenu} from './MapsMenu.tsx';
 import {Safe} from './Safe.tsx';
 import type {CardActions} from './actions.ts';
+import type {Badge} from './badges.ts';
 import {secondBuilding, type PlaceId} from './ids.ts';
 import type {Building, Friend, MapsApp, Open, Site, Visit} from './types.ts';
 
@@ -26,6 +28,8 @@ export type CardProps = {
   second: Visit | null; // second: yours to its second building
   adding: number; // photos on their way in
   fact: string; // what the search says about it, such as how far away it is
+  earned: Badge[]; // since it was opened
+  total: number; // how many courthouses there are
   friends: Friend[];
   mapsApp: MapsApp;
   ready: boolean;
@@ -94,6 +98,8 @@ function Inside({
   second,
   adding,
   fact,
+  earned,
+  total,
   friends,
   mapsApp,
   ready,
@@ -125,6 +131,18 @@ function Inside({
         Directions open in <MapsMenu id="app" mapsApp={mapsApp} actions={actions} />
       </label>
       <YourVisit {...{id, county: site.county, visit, ready, trouble, actions}} />
+      <div id="earned" role="status">
+        {earned.length > 0 && (
+          <>
+            <h3>{earned.length > 1 ? 'New badges' : 'New badge'}</h3>
+            <ul>
+              {earned.map(b => (
+                <BadgeRow key={b.id} badge={b} total={total} />
+              ))}
+            </ul>
+          </>
+        )}
+      </div>
       {visit && (
         <div id="more">
           <Notes {...{id, visit, actions}} />

@@ -3,6 +3,7 @@
 import {useEffect, useMemo, useState} from 'react';
 import {flushSync} from 'react-dom';
 import {createRoot} from 'react-dom/client';
+import {newBadges} from './badges.ts';
 import {Card} from './Card.tsx';
 import {troubleHere} from './cardView.ts';
 import {InstallHint} from './Header.tsx';
@@ -28,8 +29,14 @@ function CardPart() {
   const place = places.find(p => p.id === open?.id);
   const mapsApp = useShared('mapsApp');
   const ready = useShared('ready');
+  const sites = useShared('sites');
+  const trips = useShared('trips');
   const trouble = useShared('trouble');
   const pals = useMemo(() => [...friends.values()], [friends]);
+  const earned = useMemo(
+    () => (open ? newBadges({sites, trips, visits}, open.had) : []),
+    [sites, trips, visits, open],
+  );
   const site = open && byId.get(open.id);
   if (!site) return null;
   return (
@@ -41,6 +48,8 @@ function CardPart() {
       second={visits.get(secondBuilding(site.id)) ?? null}
       adding={adding.get(site.id) ?? 0}
       fact={place ? search.fact(place) : ''}
+      earned={earned}
+      total={sites.length}
       friends={pals}
       mapsApp={mapsApp}
       ready={ready}

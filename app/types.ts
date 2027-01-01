@@ -149,8 +149,9 @@ export type Visits = ReadonlyMap<PlaceId, Visit>;
 export type Sites = ReadonlyMap<PlaceId, Site>;
 // the place you are at, and the moment the phone said so
 export type Here = {id: PlaceId; at: number};
-// n is new every time, so opening the same place again starts its card over
-export type Open = {id: PlaceId; from: 'list' | 'map'; n: number};
+// n is new every time, so opening the same place again starts its card over. had: your visits when
+// it was opened, so the card can tell which badges are new
+export type Open = {id: PlaceId; from: 'list' | 'map'; n: number; had: Visits};
 export type State = Readonly<
   Pick<
     SavedSettings,

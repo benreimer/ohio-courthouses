@@ -53,6 +53,7 @@ export type UpdateActions = {
   reload(): void; // opens the new version, once everything typed is saved
 };
 export type PlanActions = {plan(): void}; // leaves the menu for the trips
+export type NumbersActions = {openNumbers(): void};
 export type CardActions = Typing &
   MapsActions & {
     // your visit as it is this moment, with any note still being typed.

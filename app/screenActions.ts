@@ -59,8 +59,9 @@ export const noteActions: NoteActions = {
     const site = offerOf(shared.get());
     if (!site) return;
     note.finish();
+    // for a note or a photo. First, so the card can tell a badge that comes with the visit
+    openFromList(site.id);
     shared.saveVisit(site.id, makeVisit(today()));
-    openFromList(site.id); // for a note or a photo
   },
 };
 const watching = lookout(shared, {permission, whereAmI, clock: () => Date.now()});

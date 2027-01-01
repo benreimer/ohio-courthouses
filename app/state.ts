@@ -315,7 +315,8 @@ export function makeShared(store: typeof phone) {
             me,
             restored,
             trouble: null,
-            open: anew ? {...open, n: ++opened} : open,
+            // a badge from a backup is no news
+            open: open && {...open, n: anew ? ++opened : open.n, had: visits},
           });
           return restoredText({...plan, back: back.length});
         } catch (e) {
@@ -540,7 +541,7 @@ export function makeShared(store: typeof phone) {
       goTo(under);
     },
     openPlace(id: PlaceId, from: Open['from']) {
-      set({open: {id, from, n: ++opened}});
+      set({open: {id, from, n: ++opened, had: now.visits}});
     },
     closePlace() {
       set({open: null});

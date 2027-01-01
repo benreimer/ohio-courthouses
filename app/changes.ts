@@ -6,6 +6,15 @@ export const SHOWN = 5;
 export type Change = {version: string; date: string; notes: string[]};
 export const CHANGES: Change[] = [
   {
+    version: '1.13.0',
+    date: '2027-01-01',
+    notes: [
+      'New: Your numbers. Tap the count at the top to see your visits by region and year, and your oldest courthouse so far.',
+      'New: 16 badges, such as ten courthouses, a whole region, or five in one day. The card says so when a visit earns one.',
+      'Share sends a picture of a badge to anyone you like. Only the badge and its date are in it.',
+    ],
+  },
+  {
     version: '1.12.0',
     date: '2027-01-01',
     notes: [
