@@ -28,7 +28,7 @@
 {"fips":"39053","main":{"name":"Gallia County Courthouse","street":"18 Locust St","city":"Gallipolis","zip":"45631","built":"1985","at":[38.80882,-82.20268]}},
 {"fips":"39055","main":{"name":"Geauga County Courthouse","street":"100 Short Court St","city":"Chardon","zip":"44024","built":"1869","at":[41.58236,-81.20287]}},
 {"fips":"39057","main":{"name":"Greene County Courthouse","street":"45 N Detroit St","city":"Xenia","zip":"45385","built":"1902","byName":true,"at":[39.68549,-83.92939]}},
-{"fips":"39059","main":{"name":"Guernsey County Courthouse","street":"801 E Wheeling Ave","city":"Cambridge","zip":"43725","built":"1883","byName":true,"at":[40.02486,-81.58994]}},
+{"fips":"39059","main":{"name":"Guernsey County Courthouse","street":"801 Wheeling Ave","city":"Cambridge","zip":"43725","built":"1883","at":[40.02486,-81.58994]}},
 {"fips":"39061","main":{"name":"Hamilton County Courthouse","street":"1000 Main St","city":"Cincinnati","zip":"45202","built":"1918","at":[39.10681,-84.51097]}},
 {"fips":"39063","main":{"name":"Hancock County Courthouse","street":"300 S Main St","city":"Findlay","zip":"45840","built":"1888","at":[41.03909,-83.65032]}},
 {"fips":"39065","main":{"name":"Hardin County Courthouse","street":"1 Courthouse Sq","city":"Kenton","zip":"43326","built":"1915","at":[40.64809,-83.60786]}},

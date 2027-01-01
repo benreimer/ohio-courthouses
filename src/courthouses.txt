@@ -39,7 +39,7 @@ Fulton|210 S Fulton St|Wauseon|43567|1872|
 Gallia|18 Locust St|Gallipolis|45631|1985|
 Geauga|100 Short Court St|Chardon|44024|1869|
 Greene|45 N Detroit St|Xenia|45385|1902|||by name
-Guernsey|801 E Wheeling Ave|Cambridge|43725|1883|||by name
+Guernsey|801 Wheeling Ave|Cambridge|43725|1883|
 Hamilton|1000 Main St|Cincinnati|45202|1918|
 Hancock|300 S Main St|Findlay|45840|1888|
 Hardin|1 Courthouse Sq|Kenton|43326|1915|

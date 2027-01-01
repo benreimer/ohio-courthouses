@@ -101,7 +101,8 @@ test('GitHub publishes the files it tested, and only if every test passed', () =
   );
   assert.doesNotMatch(jobs.publish, /checkout|npm|always\(\)/);
 });
-// 114 KB in 1.3.10. The rest is room for the next React, about 8 KB more, and one or two features
+// 114 KB in 1.3.10 and 129 KB in 1.11.2. The limit was 130 until Ben raised it on January 1, 2027.
+// The rest is room for the IDs of the buildings, the next React, about 8 KB more, and a few features
 test('the download stays small, so the app keeps opening quickly', () => {
   const kb =
     kept
@@ -109,7 +110,7 @@ test('the download stays small, so the app keeps opening quickly', () => {
       .filter(f => !f.endsWith('.png'))
       .reduce((t, f) => t + gzipSync(fs.readFileSync(path.join(out, f))).length, 0) / 1000;
   assert.ok(
-    kb < 130,
+    kb < 150,
     `${kb.toFixed(0)} KB compressed. If the extra is worth it, raise this limit on purpose`,
   );
 });

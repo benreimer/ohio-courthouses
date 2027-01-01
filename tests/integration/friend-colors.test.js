@@ -158,6 +158,7 @@ it('only mine: a map without friends, and the counts, the list and a trip go by 
   await app.trip('Central Ohio');
   await app.see('#trip', /3 of 14 visited/);
   await app.tap('#tripoff');
+  await until(async () => (await app.stored('settings')).find(s => s.id === 'trip').value, null);
   await app.close();
   app = await p.open();
   await alone();
