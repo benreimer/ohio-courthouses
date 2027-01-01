@@ -111,6 +111,19 @@ Samples and finished formats never change, and a test checks that. Everything in
 
 Once a month Dependabot opens a pull request for each newer version, with React's four packages in one, and the tests run on it. To change one by hand, run `npm install --save-exact <name>@<version>` and commit both `package.json` and `package-lock.json`.
 
+## Checking the places
+
+Addresses, and what the maps apps make of them, change without anyone telling the app. So every three months, and before a release that changes places, they are compared with other sources. A difference is only reported. A person decides, because each source has been wrong somewhere.
+
+`python3 src/place_links.py` prints the links to open, with the addresses that should come up:
+
+- **Google Maps:** each stop has the Statehouse as its address and the ID of a courthouse. All stops should be the courthouses. One that says Ohio Statehouse has an ID that no longer works. Google goes by the address then, which is right most of the time. Look up a new ID the way `src/google-ids.txt` says.
+- **Apple Maps:** each drive comes twice, by address and by pin. If one is more than a mile longer, an address is read as another place, or a pin is off.
+- **The state's page:** compare the addresses with [the Ohio Supreme Court's list of courthouses](https://www.supremecourt.ohio.gov/courts/judicial-system/ohio-trial-courts/courthouses/). These differ on purpose or don't matter: Delaware, Fairfield and Miami (the app has the historic courthouse, and the one in use as the second building), Tuscarawas (101 E High Ave is right, and 125 is the clerk), Noble (offices on that square have numbers of their own), Licking (no address there), and the spelling of Belmont, Clermont, Mahoning, Paulding, Shelby, Trumbull and Wood.
+- **The age of the IDs:** `src/google-ids.txt` has the date. Google says to look them up again after 12 months.
+
+Last done on January 1, 2027. All 101 IDs worked. Apple Maps was only tried for Fairfield, Greene, Guernsey and Jackson, and was right.
+
 ## Releasing
 
 To release a change, set a new version in both `app/sw.js` (`VERSION`) and `app/index.html` (`app-version`), and say what changed in `app/changes.ts`. The app shows the last five versions when its version number is tapped. `build.mjs` leaves the older ones out of the download, so there is nothing to delete. Versions were 0.0.x until every screen was in React, and that release is 1.0.0. Releases before 0.0.8 were called app-1 to app-7. Phones pick it up the next time the app is opened with a signal.
