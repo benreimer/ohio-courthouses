@@ -266,6 +266,17 @@ test('the stop closest to you', async () => {
     '39001',
   );
 });
+test('the button for several stops says how many, and whether the end comes too', async () => {
+  const {severalLine} = await load();
+  const says = (stops, end, left, all) =>
+    severalLine({stops, end, name: 'Apple Maps', href: ''}, left, all);
+  assert.equal(says(10, false, 13, 14), 'Next 10 stops in Apple Maps');
+  assert.equal(says(9, false, 10, 10), 'Next 9 stops in Apple Maps');
+  assert.equal(says(5, false, 5, 14), 'Last 5 stops in Apple Maps');
+  assert.equal(says(5, true, 5, 6), 'Last 5 stops and B in Apple Maps');
+  assert.equal(says(6, true, 6, 6), 'All 6 stops and B in Apple Maps');
+  assert.equal(says(1, true, 1, 6), 'Last stop and B in Apple Maps');
+});
 test('what people are told about a trip', async () => {
   const {ABOUT, DRIVING, noStart} = await load();
   assert.equal(DRIVING, "Driving time only. Traffic, stops and breaks aren't included.");
@@ -279,6 +290,7 @@ test('what people are told about a trip', async () => {
     'which building': /main courthouse/,
     'the line': /doesn't follow the roads/,
     regions: /ServeOhio/,
+    'several stops at once': /picks its own roads/,
   }))
     assert.match(all, words, what);
   assert.deepEqual(['slow', 'none', 'far', 'refused', 'lost'].map(noStart), [

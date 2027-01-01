@@ -333,7 +333,7 @@ it('the next stop is the first one not visited, and marking it moves on', async 
   const app = await (await phone()).open();
   await app.trip('Central Ohio');
   await app.see('#next', /Next stop, 1 of 14\s+Franklin County, Columbus\s+Your first stop/);
-  assert.match(await app.$('#next a').getAttribute('href'), /373%20S%20High|Columbus/);
+  assert.match(await app.$('#nextopen + a').getAttribute('href'), /373%20S%20High|Columbus/);
   await app.tap('#nextopen');
   await app.see('#card h2', /Franklin/);
   await app.tap('#mark');
@@ -344,7 +344,7 @@ it('the next stop is the first one not visited, and marking it moves on', async 
     /Next stop, 2 of 14\s+Madison County, London\s+27 miles from Franklin, about 35 minutes/,
   );
   assert.match(
-    await app.$('#next a').getAttribute('href'),
+    await app.$('#nextopen + a').getAttribute('href'),
     /London/,
     'directions go to the stop that is next',
   );
@@ -363,6 +363,43 @@ it('the next stop is the first one not visited, and marking it moves on', async 
   assert.equal(await app.$('#tripback').count(), 0);
   await app.tap('#t-done');
   assert.deepEqual(await app.stops(), ['1 Franklin']);
+});
+it('the next stops open together in the maps app that was picked, without the visited ones', async ({
+  phone,
+}) => {
+  const p = await phone();
+  const app = await p.open();
+  await app.trip('Central Ohio');
+  const names = (await app.stops()).map(t => t.replace(/^\d+ /, ''));
+  const towns = async () =>
+    decodeURIComponent(await app.$('#several').getAttribute('href')).match(/[^,=|]+, OH \d{5}/g);
+  await app.see('#several', 'Next 10 stops in Apple Maps');
+  assert.equal(await app.$('#several').getAttribute('target'), '_blank');
+  const ten = await towns();
+  assert.equal(ten.length, 10);
+  // one is visited
+  await app.tap('#nextopen');
+  await app.tap('#mark');
+  await app.tap('#x');
+  await app.see('#next', /Next stop, 2 of 14/);
+  const after = await towns();
+  assert.equal(after.length, 10);
+  assert.ok(!after.some(t => t === ten.find(x => /Columbus/.test(x))), `${names[0]} is behind you`);
+  // another app, and one that takes one place at a time
+  await app.tap('#tripoff');
+  for (const [maps, words] of [
+    ['google', 'Next 10 stops in Google Maps'],
+    ['waze', ''],
+  ]) {
+    await app.tap('#menuon');
+    await app.$('#app2').selectOption(maps);
+    await app.tap('#menuoff');
+    await app.trip('Central Ohio');
+    await app.$('#next a').first().waitFor();
+    if (words) await app.see('#several', words);
+    else assert.equal(await app.$('#several').count(), 0);
+    await app.tap('#tripoff');
+  }
 });
 it('when every stop is visited the trip says so', async ({phone}) => {
   const app = await (await phone()).open();

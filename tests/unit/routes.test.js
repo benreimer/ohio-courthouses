@@ -257,6 +257,7 @@ test('a trip that runs one way says so everywhere', async () => {
   assert.doesNotMatch(about, /loop|two route services|December 2026|ServeOhio/);
   assert.match(about, /main courthouse/);
   assert.match(about, /follows the roads/);
+  assert.match(about, /ten at a time.*B comes last.*picks its own roads/);
   assert.match(about, /order that keeps the driving time short/);
   assert.deepEqual(aboutLines({...t, way: undefined}), ABOUT);
 });

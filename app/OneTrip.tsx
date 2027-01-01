@@ -4,7 +4,7 @@ import {RoadCredit, TripCredit} from './Credits.tsx';
 import {SENT_NEW} from './choicesView.ts';
 import {LookForNew} from './NewTrips.tsx';
 import {KeepTrip, type KeepTripProps} from './SavedTrips.tsx';
-import {directionsLink} from './directions.ts';
+import {directionsLink, severalLink} from './directions.ts';
 import {useLocate} from './useLocate.ts';
 import {progress, SENT_AGAIN} from './savedTripsView.ts';
 import {closestStop, sameTrip} from './trips.ts';
@@ -18,6 +18,7 @@ import {
   nextLine,
   nextOf,
   noStart,
+  severalLine,
   stopsOn,
   tripLine,
 } from './tripView.ts';
@@ -45,7 +46,10 @@ export function OneTrip({trip, own, from, road, places, sites, mapsApp, ...rest}
   const stops = stopsOn(trip, places, from);
   const next = nextOf(stops);
   const line = nextLine(stops, trip.way);
-  const building = sites.find(s => s.id === next?.id)?.main;
+  const left = stops.filter(p => !p.been);
+  const buildings = left.flatMap(p => sites.find(s => s.id === p.id)?.main ?? []);
+  const [building] = buildings;
+  const several = severalLink(mapsApp, buildings, trip.way?.to ?? null);
   const days = daysLine(trip);
   const added = addedLine(trip, road);
   const done = own ? progress(stops, own) : doneLine(stops);
@@ -74,6 +78,11 @@ export function OneTrip({trip, own, from, road, places, sites, mapsApp, ...rest}
               >
                 Directions
               </a>
+              {several && (
+                <a id="several" className="go" href={several.href} target="_blank" rel="noopener">
+                  {severalLine(several, left.length, stops.length)}
+                </a>
+              )}
             </>
           ) : (
             <>

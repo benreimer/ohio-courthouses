@@ -6,6 +6,15 @@ export const SHOWN = 5;
 export type Change = {version: string; date: string; notes: string[]};
 export const CHANGES: Change[] = [
   {
+    version: '1.11.0',
+    date: '2027-01-01',
+    notes: [
+      'New on a trip, below Directions: one button opens the next stops in Apple Maps or Google Maps, ten at a time.',
+      'Stops you’ve visited drop out, so tap it again for the rest. On a trip from A to B, it leads on to B.',
+      'Waze only takes one stop at a time, so the button isn’t there if you picked Waze in Settings.',
+    ],
+  },
+  {
     version: '1.10.0',
     date: '2027-01-01',
     notes: [

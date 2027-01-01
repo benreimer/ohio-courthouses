@@ -6,6 +6,7 @@ import {milesInWords, shortMiles} from './distance.ts';
 import {inHours} from './dates.ts';
 import {marksOf} from './routeView.ts';
 import {stopsOf, sumOf, type Stop} from './trips.ts';
+import type {Several} from './directions.ts';
 import type {Place} from './places.ts';
 import type {Search} from './search.ts';
 import type {Road, Trip, Way} from './types.ts';
@@ -91,6 +92,17 @@ export const daysLine = (trip: Trip) =>
     : '';
 export const doneLine = (stops: readonly OnTrip[]) =>
   `${stops.filter(p => p.been).length} of ${stops.length} visited`;
+// The button that opens several stops in the maps app. left: all there are, also if not all fit.
+// B is the mark that the end has on the map
+export function severalLine({stops, end, name}: Several, left: number, all: number): string {
+  const many =
+    stops < left
+      ? `Next ${stops} stops`
+      : stops === 1
+        ? 'Last stop'
+        : `${left < all ? 'Last' : 'All'} ${stops} stops`;
+  return `${many}${end ? ' and B' : ''} in ${name}`;
+}
 // when nothing on it is left. A friend's visits can count too
 export const doneWith = (stops: readonly Pick<Place, 'visit'>[]) =>
   stops.every(p => p.visit)
@@ -127,6 +139,10 @@ export function backLine([first]: readonly OnTrip[], {way, stops}: Trip): string
 export const DRIVING = "Driving time only. Traffic, stops and breaks aren't included.";
 const WHICH =
   "Each stop is the county's main courthouse. Some no longer hold court, so check ahead if you want to go inside.";
+const TOGETHER =
+  'The button below Directions opens the stops you have left in your maps app, ten at a time and from where you are.';
+const ITS_OWN =
+  "That app picks its own roads, so its miles and times differ. If it only takes one stop at a time, the button isn't there.";
 const STAY = "Courthouses you've already visited stay in the trip and in its totals.";
 export const ABOUT = [
   "Miles and hours cover the whole loop, back to your first stop. Getting to the first stop isn't included.",
@@ -134,6 +150,7 @@ export const ABOUT = [
   'Hours are a range because two route services gave different times. The minutes for each stop are from the slower one. Your drive may differ.',
   "Worked out in December 2026. Roadwork, closures and tolls aren't included, so follow your maps app on the day.",
   WHICH,
+  `${TOGETHER} ${ITS_OWN}`,
   "The line on the map joins the stops in order. It doesn't follow the roads.",
   "The order keeps driving time short. It doesn't consider scenery or opening hours.",
   "Regions follow ServeOhio's county list.",
@@ -144,6 +161,7 @@ const ONE_WAY = [
   'The times come from one route service. Your drive may differ.',
   "Roadwork, closures and tolls aren't included, so follow your maps app on the day.",
   WHICH,
+  `${TOGETHER} B comes last. ${ITS_OWN}`,
   'The line on the map follows the roads.',
   'The stops are in the order that keeps the driving time short. A trip made before version 1.7.0 has them in the order they lie along the road.',
 ];

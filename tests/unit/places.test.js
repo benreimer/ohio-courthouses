@@ -90,6 +90,67 @@ test('addresses and directions', () => {
   assert.equal(buildingFacts(adams.main), 'Built 1900.');
   assert.equal(buildingFacts(delaware.also[0]), 'Courts.');
 });
+/* ---------- several stops at once ---------- */
+const streets = n =>
+  Array.from({length: n}, (_, i) => ({...adams.main, street: `${i + 1} Main St`}));
+const many = (app, n, end = null) => directions.severalLink(app, streets(n), end);
+const end = (town, spot = false) => ({lat: CLEVELAND[0], lng: CLEVELAND[1], town, spot});
+const END = end('Cleveland');
+// where a link leads to, in order, the last one too
+function placesIn(href) {
+  const q = new URL(href).searchParams;
+  const on = href.includes('apple') ? q.getAll('waypoint') : q.get('waypoints').split('|');
+  return [...on, q.get('destination')];
+}
+test('several stops open in one go, in their order, from where the phone is', () => {
+  const street = i => `${i} Main St, West Union, OH 43000`;
+  for (const [app, name, start] of [
+    ['apple', 'Apple Maps', 'https://maps.apple.com/directions?mode=driving&destination='],
+    [
+      'google',
+      'Google Maps',
+      'https://www.google.com/maps/dir/?api=1&travelmode=driving&destination=',
+    ],
+  ]) {
+    const {href, ...rest} = many(app, 3);
+    assert.deepEqual(rest, {name, stops: 3, end: false});
+    assert.ok(href.startsWith(start), href);
+    assert.doesNotMatch(href, /source|origin|saddr|[ |]/);
+    assert.deepEqual(placesIn(href), [1, 2, 3].map(street));
+    const on = many(app, 2, END);
+    assert.deepEqual([on.stops, on.end], [2, true]);
+    assert.deepEqual(placesIn(on.href), [street(1), street(2), 'Cleveland, OH']);
+  }
+});
+test('a town at the end goes by its name, and a spot by its position', () => {
+  // the middle of a town can be a place nobody can drive to
+  const last = e => placesIn(many('google', 2, e).href).at(-1);
+  assert.equal(last(end('Pittsburgh, PA')), 'Pittsburgh, PA', 'some names have the state');
+  const at = CLEVELAND.join();
+  assert.equal(last(end('Cleveland', true)), at, 'only close to the town');
+  assert.equal(last(end('', true)), at);
+  assert.equal(last({...end('', true), lat: CLEVELAND[0] + 1e-7}), at, 'to the yard is enough');
+  assert.equal(last(end('Oakwood (near Cleveland)')), at, 'there are two of them');
+});
+test('ten places go together at most, and the end is never left over on its own', () => {
+  const taken = (n, end) => {
+    const {stops, end: on, href} = many('google', n, end);
+    assert.equal(placesIn(href).length, stops + (on ? 1 : 0));
+    assert.ok(placesIn(href).length <= 10 && href.length < 2048);
+    return [stops, on];
+  };
+  assert.deepEqual(taken(10), [10, false]);
+  assert.deepEqual(taken(16), [10, false]);
+  assert.deepEqual(taken(9, END), [9, true]);
+  assert.deepEqual(taken(10, END), [9, false], 'or nothing would lead to the end any more');
+  assert.deepEqual(taken(11, END), [10, false]);
+  assert.deepEqual(taken(1, END), [1, true]);
+});
+test('with one place to go to, or an app that takes no more than one, there is no such link', () => {
+  for (const app of ['apple', 'google']) assert.equal(many(app, 1), null);
+  assert.equal(many('google', 0, END), null, 'the trip is finished');
+  assert.equal(many('waze', 5), null);
+});
 test('the maps apps to choose from: each has a name to show and a link that opens it', () => {
   assert.deepEqual(
     directions.MAPS_APPS.map(a => [a.id, a.name]),

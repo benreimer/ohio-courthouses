@@ -980,6 +980,15 @@ it('a backup never says where you start: only the closest town, and nothing of t
   await next.tap('#trip summary');
   await next.see('#trip details', /If this trip came back from a backup, your own start/);
 });
+it('the stops of a trip from A to B open together, with B after the last one', async ({phone}) => {
+  const {app} = await start(phone);
+  await restore(app, ['39049']);
+  await make(app);
+  await app.see('#several', 'Last 5 stops and B in Apple Maps');
+  const q = new URL(await app.$('#several').getAttribute('href')).searchParams;
+  assert.equal(q.getAll('waypoint').length, 5);
+  assert.equal(q.get('destination'), 'Cleveland, OH');
+});
 /* ---------- courthouses not visited yet, by any road ---------- */
 const fipsOf = name => counties.find(c => c.county === name).fips;
 // the trips to pick from: how many stops each has, how much longer it is in minutes, and where
