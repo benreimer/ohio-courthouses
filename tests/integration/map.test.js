@@ -225,6 +225,22 @@ it('near me shows a dot for each courthouse in reach, and dims the rest', async 
     [await dots(), await app.$('.co.far').count(), await app.$('.dot.lit').count()],
     [17, 71, 1],
   );
+  near(
+    await middle(app, '#you'),
+    await middle(app, '#reachline'),
+    3,
+    'you are in the middle of it',
+  );
+  assert.ok(
+    await app.page.evaluate(() => {
+      const after = Node.DOCUMENT_POSITION_FOLLOWING;
+      const you = document.querySelector('#you');
+      return [...document.querySelectorAll('.dot')].every(
+        d => d.compareDocumentPosition(you) & after,
+      );
+    }),
+    'and above the dots',
+  );
   await app.$('#miles').fill('30');
   await until(dots, 6);
   const [name, dot] = await app.page.evaluate(() => {
