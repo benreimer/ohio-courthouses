@@ -68,12 +68,15 @@ it('taking the visit back takes the badge back', async ({phone}) => {
 });
 it('two badges from one visit are both there', async ({phone}) => {
   const app = await (await phone()).open();
-  await bring(app, some(9, day));
+  // four of them today, so the tenth is also the fifth in one day
+  const visits = codes
+    .slice(0, 9)
+    .map((fips, i) => ({fips, visitedOn: i < 4 ? day : `2026-02-0${i}`}));
+  await bring(app, tempFile('visits.json', {visits}));
   await app.county(codes[9]);
   await app.tap('#mark');
-  await app.see('#earned', /^New badge\b[^]*Ten courthouses/);
-  await app.tap('#x');
-  await bring(app, some(4, '2026-02-02'));
+  await app.see('#earned', /^New badges\b[^]*Ten courthouses[^]*Five in one day/);
+  assert.equal(await app.$('#earned .badge').count(), 2);
 });
 it('a change of the date can earn one too', async ({phone}) => {
   const app = await (await phone()).open();
