@@ -245,5 +245,6 @@ test('what is said about saved trips', async () => {
     w.IN_BACKUPS,
     'Saved trips go in your backups. If one starts or ends at your location or a spot on the map, the backup only names the closest town.',
   );
-  assert.equal(w.NO_TRIP, "That trip isn't on this phone any more.");
+  assert.equal(w.tripNotSaved('gone'), "That trip isn't on this phone any more.");
+  assert.match(w.tripNotSaved('full'), /out of storage/);
 });

@@ -37,13 +37,17 @@ test('a failed save is told on the card it is about, and on no other', async () 
   const says = (trouble, ready = true) =>
     ['39001', '39041', '39161'].map(county => troubleHere(trouble, county, ready));
   assert.deepEqual(says(null), ['', '', '']);
-  assert.deepEqual(says({text: 'Full.', at: '39041'}), ['', 'Full.', '']);
-  assert.deepEqual(says({text: 'Full.', at: '39041-2'}), ['', 'Full.', ''], 'a second building');
-  assert.deepEqual(says({text: 'Full.', at: null}), ['', '', ''], 'about a trip, not a visit');
+  const full = "That didn't save: the phone is out of storage.";
+  const none = ['', '', ''];
+  assert.deepEqual(says({why: 'full', at: '39041'}), ['', full, '']);
+  assert.deepEqual(says({why: 'full', at: '39041-2'}), ['', full, ''], 'a second building');
+  assert.deepEqual(says({why: 'full', at: null}), none, 'about a trip, not a visit');
+  const locked = says({why: 'locked', at: null}, false);
+  assert.match(locked[0], /won't let the app save visits/);
   assert.deepEqual(
-    says({text: 'No.', at: null}, false),
-    ['No.', 'No.', 'No.'],
-    'the visits did not load, so it is about every county',
+    locked,
+    Array(3).fill(locked[0]),
+    'the visits did not load, so every card has it',
   );
 });
 test('the facts line, with what the search adds when there is anything', async () => {

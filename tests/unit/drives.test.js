@@ -3,6 +3,7 @@
 import {test, beforeEach} from 'node:test';
 import assert from 'node:assert/strict';
 import {fakeDb} from './fake-db.js';
+import {inWords} from './in-words.js';
 import {readBackup} from '../../app/backup/backup.ts';
 import {writeBackup} from '../../app/backup/backupKinds.ts';
 import {today} from '../../app/shared/dates.ts';
@@ -139,7 +140,7 @@ beforeEach(async () => {
   store = await import(`../../app/state/store.ts?drives${++n}`);
 });
 async function open() {
-  const shared = (await import('../../app/state/state.ts')).makeShared(store);
+  const shared = inWords((await import('../../app/state/state.ts')).makeShared(store));
   shared.setPlaces({counties, sites: everywhere, towns: [], trips: [loop]});
   await shared.load();
   return shared;

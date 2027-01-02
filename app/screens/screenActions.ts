@@ -164,17 +164,17 @@ export const tripActions: TripActions = {
   see: openFromList,
   // the form it was in goes away
   async save(name) {
-    const why = await shared.saveTrip(name);
-    if (!why) focus('trip');
-    return why;
+    const saved = await shared.saveTrip(name);
+    if (saved.ok) focus('trip');
+    return saved;
   },
   forget: () => turnTo(shared.startOver),
   rename: shared.renameTrip,
   recalculate: id => redoTrip(shared, finder, id),
   async remove(id) {
-    const why = await shared.removeTrip(id);
-    if (!why && shared.get().showing.what === 'trips') turnTo(() => {});
-    return why;
+    const gone = await shared.removeTrip(id);
+    if (gone.ok && shared.get().showing.what === 'trips') turnTo(() => {});
+    return gone;
   },
 };
 export const routeActions: RouteActions = {

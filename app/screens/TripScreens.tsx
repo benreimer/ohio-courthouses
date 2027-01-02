@@ -20,12 +20,13 @@ import {TripList} from '../trips/TripList.tsx';
 import {CUSTOM, sameEnds} from '../routing/route.ts';
 import {savedTripOf, tripOf, tripsOn} from '../trips/trips.ts';
 import {useOffer, usePlaces, useShared} from '../state/useShared.ts';
+import {troubleSaid} from '../ui/troubleView.ts';
 import type {Showing, Trip} from '../shared/types.ts';
 
 function NotePart() {
   const line = pressing({
     picking: useShared('picking'),
-    trouble: useShared('trouble')?.text ?? '',
+    trouble: troubleSaid(useShared('trouble')),
     ready: useShared('ready'),
     at: useOffer(),
     update: useShared('update'),

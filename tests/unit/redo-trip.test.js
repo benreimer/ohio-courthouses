@@ -48,7 +48,7 @@ function app(trip = TRIP) {
     set: part => (now = {...now, ...part}),
     async driveTrip(id, drive) {
       kept.push([id, drive]);
-      return now.full ?? '';
+      return now.full ? {ok: false, why: 'full'} : {ok: true};
     },
   };
 }
@@ -122,8 +122,8 @@ test('it says why it could not, and leaves the trip alone', async () => {
   const s = app();
   assert.match(await redoTrip(s, finder({ok: false, why: 'offline'}), ID), /^Couldn't reach/);
   assert.deepEqual(s.kept, []);
-  s.set({full: 'The phone is full.'});
-  assert.equal(await redoTrip(s, finder(), ID), 'The phone is full.');
+  s.set({full: true});
+  assert.equal(await redoTrip(s, finder(), ID), "That didn't save: the phone is out of storage.");
 });
 test('an answer is dropped without a word once the trip is closed or removed', async () => {
   for (const change of [{showing: {what: 'trips'}}, {savedTrips: new Map()}]) {

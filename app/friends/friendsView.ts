@@ -1,9 +1,10 @@
 // What the Friends section says: in the list, and after a merge or a removal. No screen in here, so
 // tests/unit can check it directly.
-import {byName, mainVisits} from './friends.ts';
+import {byName, mainVisits, type Merged} from './friends.ts';
 import {leftOut} from '../backup/backupView.ts';
 import {timeInWords} from '../shared/dates.ts';
-import type {Color, Friend} from '../shared/types.ts';
+import {notMerged, notSaved} from '../ui/troubleView.ts';
+import type {Color, Friend, NotSaved, Saved} from '../shared/types.ts';
 
 export const COLOR_NAMES: Record<Color, string> = {
   gold: 'Gold',
@@ -32,16 +33,25 @@ export const OWN_FILE = "That's your own backup. Use Restore for that one.";
 export const nameTakenBy = (name: string) => `You already have a friend called ${name}.`;
 
 /* ---------- afterwards ---------- */
-export const NOTHING_MERGED = 'There are no visits in that file, so nothing was merged.';
-export const GONE = "That friend isn't on this phone any more.";
-export const removedText = (name: string) => `Removed ${name}'s visits. Yours are unchanged.`;
-export function mergedText(
-  name: string,
-  old: Pick<Friend, 'visits'> | undefined,
-  visits: Friend['visits'],
-  missing: number,
-  strangers = 0,
-): string {
+const GONE = "That friend isn't on this phone any more.";
+export const friendNotSaved = (why: NotSaved) => (why === 'gone' ? GONE : notSaved(why));
+export const removeSaid = (answer: Saved<{name: string}>) =>
+  answer.ok ? `Removed ${answer.name}'s visits. Yours are unchanged.` : friendNotSaved(answer.why);
+export function mergeSaid(answer: Merged): string {
+  if (answer.ok) return mergedText(answer);
+  return answer.why === 'empty'
+    ? 'There are no visits in that file, so nothing was merged.'
+    : notMerged(answer.why);
+}
+// a full phone, or a moment of trouble. The same thing can be tried again
+export const canRetry = (answer: Merged | Saved) =>
+  !answer.ok && (answer.why === 'full' || answer.why === 'failed');
+function mergedText({
+  friend: {name, visits},
+  old,
+  missing,
+  strangers,
+}: Extract<Merged, {ok: true}>): string {
   const n = mainVisits(visits).length;
   const added = old ? mainVisits(visits).filter(f => !old.visits[f]).length : n;
   const left = old ? mainVisits(old.visits).filter(f => !visits[f]).length : 0;

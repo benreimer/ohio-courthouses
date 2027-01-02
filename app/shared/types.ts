@@ -155,8 +155,15 @@ export type Choices = {trips: readonly OneWay[]; straight: number; before: Trip 
 export type Picking = '' | 'near' | 'from' | 'to';
 
 /* ---------- what every screen shares. state.ts holds it ---------- */
+// The phone is out of storage, something else went wrong, or what it is about isn't on this phone
+// any more
+export type NotSaved = 'full' | 'failed' | 'gone';
+// What a change answers: the phone has it, with what there is to say about it, or why it doesn't.
+// The View files have the words
+export type Saved<About = unknown> = ({ok: true} & About) | {ok: false; why: NotSaved};
+// no map: the lists that come with the app didn't load. locked: the phone won't open its storage
 // at: the visit that wasn't saved, or null when it is about something else
-export type Trouble = {text: string; at: PlaceId | null};
+export type Trouble = {why: NotSaved | 'no map' | 'locked'; at: PlaceId | null};
 export type Visits = ReadonlyMap<PlaceId, Visit>;
 export type Sites = ReadonlyMap<PlaceId, Site>;
 // the place you are at, and the moment the phone said so

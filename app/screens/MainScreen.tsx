@@ -25,6 +25,7 @@ import {shared} from '../state/state.ts';
 import {notKept} from '../places/visits.ts';
 import {useOffer, usePlaces, useShared} from '../state/useShared.ts';
 import {OHIO} from '../places/ohio.ts';
+import {troubleSaid} from '../ui/troubleView.ts';
 import type {NumbersActions} from './actions.ts';
 import type {ListProps} from '../list/List.tsx';
 
@@ -57,7 +58,7 @@ function TallyPart({openNumbers}: NumbersActions) {
         list={list}
         all={places.length || OHIO.counties}
         picking={useShared('picking')}
-        trouble={trouble?.text ?? ''}
+        trouble={troubleSaid(trouble)}
         ready={useShared('ready')}
         at={useOffer()}
         update={useShared('update')}

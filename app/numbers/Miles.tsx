@@ -18,7 +18,8 @@ import {
 import {useToday} from '../ui/useToday.ts';
 import type {MilesActions} from '../trips/tripActions.ts';
 import type {Place} from '../places/places.ts';
-import type {State} from '../shared/types.ts';
+import {notSaved} from '../ui/troubleView.ts';
+import type {Saved, State} from '../shared/types.ts';
 
 const FEW = 5; // days to show at first
 // day: null is today. typed: null is what that day has already
@@ -41,9 +42,9 @@ export function Miles({drives, places, actions}: MilesProps) {
   const turnTo = (other: string) => set({day: other, typed: null, said: ''});
   const say = (said: string) => set(f => ({...f, said}));
   // By the time the phone has it, the form may be on another day, with something typed
-  const done = (why: string, line: string) =>
+  const done = (saved: Saved, line: string) =>
     set(f => {
-      if (why) return {...f, said: why};
+      if (!saved.ok) return {...f, said: notSaved(saved.why)};
       return (f.day ?? now) === day ? {day, typed: null, said: line} : f;
     });
   async function save(e: FormEvent) {

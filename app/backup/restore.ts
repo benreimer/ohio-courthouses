@@ -25,6 +25,8 @@ export type RestorePlan = {
   drivesHere: number;
   strangers: number; // visits to places this version doesn't have
 };
+// what a restore answers. back: photos the phone had lost
+export type Restored = RestorePlan & {back: number};
 export function planRestore(
   backup: Pick<BackupFile, 'data' | 'zip'>,
   by: Sites,

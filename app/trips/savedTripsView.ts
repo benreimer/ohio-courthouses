@@ -4,7 +4,8 @@ import {monthOf} from '../shared/dates.ts';
 import {freeName, NAME_LENGTH} from '../shared/names.ts';
 import {visitedSince} from './savedTrips.ts';
 import {doneLine, driveLine, nextOf, type OnTrip} from './tripView.ts';
-import type {OneWay, SavedTrip, Trip} from '../shared/types.ts';
+import {NO_TRIP, notSaved} from '../ui/troubleView.ts';
+import type {NotSaved, OneWay, SavedTrip, Trip} from '../shared/types.ts';
 
 export const newestFirst = (trips: readonly SavedTrip[]) =>
   trips.toSorted((a, b) => b.savedAt.localeCompare(a.savedAt));
@@ -38,6 +39,6 @@ type Drive = Pick<OneWay, 'stops' | 'way'>;
 export const recalculated = (before: Pick<Trip, 'stops' | 'way'>, after: Drive) =>
   `Recalculated: ${driveLine(after)}. It was ${driveLine(before)}.`;
 export const stillBest = (drive: Drive) => `This is still the best order: ${driveLine(drive)}.`;
-export const NO_TRIP = "That trip isn't on this phone any more.";
+export const tripNotSaved = (why: NotSaved) => (why === 'gone' ? NO_TRIP : notSaved(why));
 export const nameTaken = (name: string) => `You already have a trip called ${name}.`;
 export const removedTrip = (name: string) => `Removed ${name}. Your visits are unchanged.`;

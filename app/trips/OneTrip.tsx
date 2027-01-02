@@ -26,6 +26,7 @@ import {
   tripLine,
   startName,
 } from './tripView.ts';
+import {notSaved} from '../ui/troubleView.ts';
 import type {TripActions} from './tripActions.ts';
 import type {Place} from '../places/places.ts';
 import type {MapsApp, OpenTrip, Road, Site, State} from '../shared/types.ts';
@@ -69,7 +70,8 @@ export function OneTrip({
   const days = daysLine(trip);
   const offer = offerFor(trip, stops, drives);
   async function addMiles({day, miles}: Offer) {
-    rest.say((await actions.saveDrive(day, miles)) || savedLine({day, miles}));
+    const saved = await actions.saveDrive(day, miles);
+    rest.say(saved.ok ? savedLine({day, miles}) : notSaved(saved.why));
   }
   const added = addedLine(trip, road);
   const done = own ? progress(stops, own) : doneLine(stops);

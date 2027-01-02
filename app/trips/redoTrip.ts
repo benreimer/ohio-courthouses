@@ -4,17 +4,16 @@
 import {placesOf} from '../places/places.ts';
 import {tripFrom} from '../routing/route.ts';
 import {noTrip} from './routeView.ts';
-import {recalculated, stillBest} from './savedTripsView.ts';
+import {recalculated, stillBest, tripNotSaved} from './savedTripsView.ts';
 import type {TripId} from '../shared/ids.ts';
 import type {RouteFinder} from '../routing/routeFinder.ts';
-import type {OneWay, State} from '../shared/types.ts';
+import type {OneWay, Saved, State} from '../shared/types.ts';
 type Shared = {
   get(): Pick<
     State,
     'savedTrips' | 'showing' | 'sites' | 'list' | 'visits' | 'friends' | 'showFriend' | 'goal'
   >;
-  // '' once the phone has it, or else why it doesn't
-  driveTrip(id: TripId, drive: Pick<OneWay, 'stops' | 'way'>): Promise<string>;
+  driveTrip(id: TripId, drive: Pick<OneWay, 'stops' | 'way'>): Promise<Saved>;
 };
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
@@ -34,10 +33,10 @@ export async function redoTrip(shared: Shared, finder: RouteFinder, id: TripId):
   );
   if (!found.ok) return noTrip(found.why);
   const {stops, way} = tripFrom(found.routes[0], trip.name);
-  const why = same([trip.stops, trip.way], [stops, way])
-    ? ''
-    : await shared.driveTrip(id, {stops, way});
-  if (why) return why;
+  if (!same([trip.stops, trip.way], [stops, way])) {
+    const saved = await shared.driveTrip(id, {stops, way});
+    if (!saved.ok) return tripNotSaved(saved.why);
+  }
   return same([trip.stops, trip.way.first], [stops, way.first])
     ? stillBest({stops, way})
     : recalculated(trip, {stops, way});

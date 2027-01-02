@@ -10,7 +10,7 @@ import {
   planMerge,
 } from '../../app/friends/friends.ts';
 import {joinNames, shortName, tidyName} from '../../app/shared/names.ts';
-import {mergedText} from '../../app/friends/friendsView.ts';
+import {mergeSaid} from '../../app/friends/friendsView.ts';
 import {by, file, jpeg, plainFile} from './made-up.js';
 const two = [
   {
@@ -114,6 +114,8 @@ test("a photo a friend's phone has lost stays here, if it came with an earlier f
   assert.equal(planMerge(b, by, 'f-1').missing, 2);
 });
 test('the message after merging', () => {
+  const mergedText = (name, old, visits, missing) =>
+    mergeSaid({ok: true, friend: {name, visits}, old, missing, strangers: 0});
   const v = {39001: {}, 39041: {}, '39041-2': {}};
   assert.equal(mergedText('Sam', undefined, v, 0), "Merged Sam's file: 2 visits.");
   assert.equal(

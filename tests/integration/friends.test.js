@@ -265,7 +265,7 @@ it('when the phone is full, friends stay as they were and the app says so', asyn
   await app.tap('#pallist button[aria-label="Edit Sam"]');
   await app.$('#palname').fill('Kit');
   await app.tap('#palok');
-  await app.see('#met', "That didn't save: the phone is out of storage.");
+  await app.see('#palhint', "That didn't save: the phone is out of storage.");
   await app.see('#pallist', /Sam/);
   await app.tap('#pallist button[aria-label="Remove Sam"]');
   await app.see('#met', '');
@@ -278,7 +278,7 @@ it('when the phone is full, friends stay as they were and the app says so', asyn
   );
   await app.$('#palname').fill('Alex');
   await app.tap('#palok');
-  await app.see('#met', 'The phone is out of storage, so nothing was merged.');
+  await app.see('#palhint', 'The phone is out of storage, so nothing was merged.');
   assert.equal(await app.$('#pallist li').count(), 1);
   assert.deepEqual(await app.stored('friends'), before);
 });
@@ -299,4 +299,61 @@ it('a friend needs a name', async ({phone}) => {
   await app.tap('#palno');
   assert.equal(await app.$('#palform').count(), 0);
   assert.deepEqual(await app.stored('friends'), []);
+});
+// the phone is out of storage for friends, until self.room is called
+const fill = app =>
+  app.page.evaluate(() => {
+    const put = IDBObjectStore.prototype.put;
+    self.room = () => (IDBObjectStore.prototype.put = put);
+    IDBObjectStore.prototype.put = function (...a) {
+      if (this.name === 'friends') throw new DOMException('full', 'QuotaExceededError');
+      return put.apply(this, a);
+    };
+  });
+it('a name that could not be saved is still there to try again', async ({phone}) => {
+  const {me, file} = await pair(phone);
+  await me.merge(file, 'Sam');
+  await fill(me);
+  await me.$('#pallist button').first().tap();
+  await me.$('#palname').fill('Samantha Jones');
+  await me.$('#palform input[value="purple"]').check();
+  await me.tap('#palok');
+  await me.see('#palhint', "That didn't save: the phone is out of storage.");
+  assert.equal(await me.$('#palname').inputValue(), 'Samantha Jones');
+  assert.equal(await me.$('#palform input[value="purple"]').isChecked(), true, 'the color too');
+  assert.match(await me.$('#pallist').innerText(), /^Sam\n/, 'nothing has changed yet');
+  await me.page.evaluate(() => self.room());
+  await me.tap('#palok');
+  await until(() => me.$('#palform').count(), 0);
+  await me.see('#pallist', /^Samantha Jones\n/);
+  const [{name, color}] = await me.stored('friends');
+  assert.deepEqual([name, color], ['Samantha Jones', 'purple']);
+});
+it("a friend's file that could not be merged is still there to try again, with their name", async ({
+  phone,
+}) => {
+  const {me, file} = await pair(phone);
+  await fill(me);
+  await me.give('#pal', file);
+  await me.see('#palask', 'Whose file is this?');
+  await me.$('#palname').fill('Samantha');
+  await me.tap('#palok');
+  await me.see('#palhint', 'The phone is out of storage, so nothing was merged.');
+  assert.equal(await me.$('#palname').inputValue(), 'Samantha');
+  assert.deepEqual(await me.stored('friends'), []);
+  await me.page.evaluate(() => self.room());
+  await me.tap('#palok');
+  await me.see('#met', "Merged Samantha's file: 2 visits.");
+  await until(() => me.$('#palform').count(), 0);
+});
+it('a file without visits is no use to try again, so the form for its name closes', async ({
+  phone,
+}) => {
+  const app = await (await phone()).open();
+  await app.give('#pal', tempFile('empty.json', JSON.stringify({visits: []})));
+  await app.see('#palask', 'Whose file is this?');
+  await app.$('#palname').fill('Kit');
+  await app.tap('#palok');
+  await app.see('#met', 'There are no visits in that file, so nothing was merged.');
+  await until(() => app.$('#palform').count(), 0);
 });

@@ -8,7 +8,17 @@ import {nextColor, whose} from './friends.ts';
 import {named} from '../shared/names.ts';
 import {Ask} from '../ui/Ask.tsx';
 import {askRemoveFriend} from '../ui/askView.ts';
-import {askHint, friendLines, nameTakenBy, OWN_FILE, READING} from './friendsView.ts';
+import {
+  askHint,
+  canRetry,
+  friendLines,
+  friendNotSaved,
+  mergeSaid,
+  nameTakenBy,
+  OWN_FILE,
+  READING,
+  removeSaid,
+} from './friendsView.ts';
 import type {FriendsActions} from './friendsActions.ts';
 import type {BackupFile} from '../backup/backup.ts';
 import type {FriendId} from '../shared/ids.ts';
@@ -18,6 +28,9 @@ export type FriendsProps = {friends: Friend[]; ready: boolean; me: string; actio
 // what the form is for. edit: the friend's id. color: only once one is picked, because until then a
 // friend keeps theirs and a new one gets the next that is free
 type Asking = ({merge: BackupFile} | {edit: FriendId}) & {color?: Color};
+// whether it is still the same form, also if another color has been picked meanwhile
+const sameForm = (a: Asking | null, b: Asking) =>
+  !!a && ('merge' in a ? 'merge' in b && a.merge === b.merge : 'edit' in b && a.edit === b.edit);
 
 // Kept apart from the drawing, because a friend's file can also arrive through Restore.
 export function useFriends({friends, me, actions}: FriendsProps) {
@@ -28,23 +41,28 @@ export function useFriends({friends, me, actions}: FriendsProps) {
   async function meet(b: BackupFile) {
     const who = whose(b.owner, me, friends);
     if (who === 'you') return say(OWN_FILE);
-    if (who) return say(await actions.merge(b, who.id, who.name));
+    if (who) return say(mergeSaid(await actions.merge(b, who.id, who.name)));
     say('');
     setAsking({merge: b});
   }
   async function answer(name: string): Promise<string> {
-    // '' when the name is fine, or else why it isn't
+    // '' when the phone has it, or else why it doesn't, and then the form stays as it is
     if (!asking) return '';
+    const close = () => setAsking(a => (sameForm(a, asking) ? null : a));
     const other = named(friends, name);
     if ('merge' in asking) {
-      setAsking(null);
-      say(await actions.merge(asking.merge, other?.id, name, asking.color));
+      const merged = await actions.merge(asking.merge, other?.id, name, asking.color);
+      if (canRetry(merged)) return mergeSaid(merged);
+      close();
+      say(mergeSaid(merged));
       return '';
     }
     const {edit, color} = asking;
     if (other && other.id !== edit) return nameTakenBy(other.name);
-    setAsking(null);
-    say(await actions.edit(edit, color ? {name, color} : {name}));
+    const saved = await actions.edit(edit, color ? {name, color} : {name});
+    if (!saved.ok && canRetry(saved)) return friendNotSaved(saved.why);
+    close();
+    say(saved.ok ? '' : friendNotSaved(saved.why));
     return '';
   }
   // nothing half done is waiting when the menu is opened again
@@ -69,7 +87,7 @@ export function Friends({
   const pick = (color: Color) => setAsking(a => a && {...a, color});
   async function remove(id: FriendId) {
     setLeaving(null);
-    say(await actions.remove(id));
+    say(removeSaid(await actions.remove(id)));
   }
   return (
     <div id="friends">

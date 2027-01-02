@@ -3,6 +3,7 @@
 import {test, beforeEach} from 'node:test';
 import assert from 'node:assert/strict';
 import {fakeDb} from './fake-db.js';
+import {inWords} from './in-words.js';
 import {EVERYWHERE} from '../../app/places/search.ts';
 import {listView, WHOLE_LIST} from '../../app/list/listView.ts';
 import {placesOf, totals} from '../../app/places/places.ts';
@@ -176,7 +177,7 @@ async function start({settings = {me}, own = [], visits = []} = {}) {
   for (const [id, value] of Object.entries(settings)) await store.setSetting(id, value);
   for (const t of own) await store.saveTrip(t);
   kept.length = 0;
-  const shared = (await import('../../app/state/state.ts')).makeShared(store);
+  const shared = inWords((await import('../../app/state/state.ts')).makeShared(store));
   shared.setPlaces({counties, sites: everywhere, towns: [], trips: [loop]});
   await shared.load();
   return shared;

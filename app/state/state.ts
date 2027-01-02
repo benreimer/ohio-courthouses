@@ -6,7 +6,6 @@
 // What only one screen needs, such as how far the map is zoomed in, stays with that screen.
 import * as phone from './store.ts';
 import {cleanFriends} from '../friends/friends.ts';
-import {NO_MAP, NO_STORAGE} from './troubleView.ts';
 import {cleanVisits} from '../places/visits.ts';
 import {newOwnerId} from '../shared/ids.ts';
 import {cleanDrives} from '../trips/drives.ts';
@@ -62,7 +61,7 @@ export function makeShared(store: typeof phone) {
       set({...come, byId: new Map(come.sites.map(s => [s.id, s]))});
     },
     noPlaces() {
-      set({trouble: {text: NO_MAP, at: null}});
+      set({trouble: {why: 'no map', at: null}});
     },
     async load() {
       // what the phone has kept, with anything odd left out
@@ -96,7 +95,7 @@ export function makeShared(store: typeof phone) {
           ready: true,
         });
       } catch {
-        set({trouble: {text: NO_STORAGE, at: null}});
+        set({trouble: {why: 'locked', at: null}});
       }
     },
 

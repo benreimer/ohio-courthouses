@@ -1,9 +1,11 @@
 // What the Backup section says: about the last backup, while a file is made, about one it can't
 // read, and what a restore did. No screen in here, so tests/unit can check it directly.
 import {NewerFile} from './backup.ts';
-import type {RestorePlan} from './restore.ts';
+import type {Restored} from './restore.ts';
 import {timeInWords} from '../shared/dates.ts';
+import {notRestored} from '../ui/troubleView.ts';
 import type {Lost} from './backupActions.ts';
+import type {Saved} from '../shared/types.ts';
 
 const inDays = (n: number) => (n === 1 ? '1 day' : `${n} days`);
 // changed: visits altered since. tripsLeft: saved trips it doesn't have as they are now
@@ -74,14 +76,14 @@ export const unreadable = (name: string, e: unknown) =>
   (e instanceof NewerFile
     ? `“${name}” was made by a newer version of this app. Close the app and open it again to update it, then try the file again.`
     : `“${name}” isn't a backup this app can read.`) + ' Nothing was changed.';
-type Restored = Pick<RestorePlan, 'added' | 'newer' | 'same' | 'missing'> & {
-  back?: number; // photos the phone had lost
-  trips?: readonly unknown[]; // saved trips that were added
-  tripsHere?: number;
-  drives?: readonly unknown[]; // days whose miles were added
-  drivesHere?: number;
-  strangers?: number;
-};
+// only the counts, and how many trips and days were added
+type Counts = Pick<Restored, 'added' | 'newer' | 'same' | 'missing'> &
+  Partial<Pick<Restored, 'back' | 'tripsHere' | 'drivesHere' | 'strangers'>> & {
+    trips?: readonly unknown[];
+    drives?: readonly unknown[];
+  };
+export const restoreSaid = (answer: Saved<Counts>) =>
+  answer.ok ? restoredText(answer) : notRestored(answer.why);
 // a file from a later version can have visits to places that aren't in this one
 export const leftOut = (n: number) =>
   !n
@@ -90,7 +92,7 @@ export const leftOut = (n: number) =>
         ? "1 visit is to a place this version doesn't have, so it was left out."
         : `${n} visits are to places this version doesn't have, so they were left out.`) +
       ' Update the app and use the file again.';
-export function restoredText({
+function restoredText({
   added,
   newer,
   same,
@@ -101,7 +103,7 @@ export function restoredText({
   drives = [],
   drivesHere = 0,
   strangers = 0,
-}: Restored): string {
+}: Counts): string {
   const list = (parts: (string | false)[]) => parts.filter(Boolean).join(', ');
   const visits = (n: number, w: string) => n > 0 && `${n} ${n === 1 ? 'visit' : 'visits'} ${w}`;
   const named = (n: number) => (n === 1 ? '1 saved trip' : `${n} saved trips`);

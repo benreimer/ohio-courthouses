@@ -5,7 +5,7 @@ import {FORMAT, writeBackup} from '../../app/backup/backupKinds.ts';
 import {planRestore} from '../../app/backup/restore.ts';
 import {csv} from '../../app/backup/spreadsheet.ts';
 import {sitesWithVisits} from '../../app/places/visits.ts';
-import {restoredText, unreadable} from '../../app/backup/backupView.ts';
+import {restoreSaid, unreadable} from '../../app/backup/backupView.ts';
 import {planMerge} from '../../app/friends/friends.ts';
 import {isOwnerId, isPhotoId, newPhotoId, randomHex} from '../../app/shared/ids.ts';
 import {
@@ -169,6 +169,7 @@ test('an owner id that is not ours is ignored', async () => {
   assert.equal((await file([], {}, '<b>')).owner, '');
 });
 
+const restoredText = restored => restoreSaid({ok: true, ...restored});
 const restore = (b, saved = new Map()) => {
   const plan = planRestore(b, by, saved);
   return {...plan, text: restoredText(plan)};

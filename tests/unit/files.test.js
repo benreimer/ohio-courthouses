@@ -127,7 +127,7 @@ test('a backup asked for while a restore is being written has what was restored'
     plainFile([{fips: '39041', visitedOn: '2020-01-02', updatedAt: early}]),
   );
   const {file, at} = await shared.atRest(() => backupFile(shared.get));
-  assert.equal(await restoring, '1 visit added.');
+  assert.equal((await restoring).added, 1);
   assert.ok((await codes(file)).includes('39041'), 'it is in the file');
   shared.backedUp(at);
   assert.equal(left(), 0);
@@ -138,7 +138,7 @@ test('a backup holds the saved trips, and can hold nothing else', async () => {
   const s = makeShared(store);
   s.setPlaces({counties, sites, trips: [loop]});
   s.openTrip(loop.id);
-  assert.equal(await s.saveTrip('Spring loop'), '');
+  assert.deepEqual(await s.saveTrip('Spring loop'), {ok: true});
   const only = readBackup(await (await backupFile(s.get)).file.arrayBuffer());
   assert.deepEqual(only.data.visits, []);
   const [{updatedAt: _, ...own}] = s.get().savedTrips.values();

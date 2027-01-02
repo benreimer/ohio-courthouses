@@ -17,6 +17,7 @@ import {
   removedTrip,
   suggestName,
   TRIP_SAVED,
+  tripNotSaved,
   upNext,
 } from './savedTripsView.ts';
 import {doneLine, stopsOn, tripLine} from './tripView.ts';
@@ -106,9 +107,14 @@ function OwnTrip({
   async function rename(n: string): Promise<string> {
     const other = named(others, n);
     if (other && other.id !== id) return nameTaken(other.name);
-    const why = await actions.rename(id, n);
-    if (!why) close();
-    return why;
+    const saved = await actions.rename(id, n);
+    if (!saved.ok) return tripNotSaved(saved.why);
+    close();
+    return '';
+  }
+  async function remove() {
+    const gone = await actions.remove(id);
+    say(gone.ok ? removedTrip(name) : tripNotSaved(gone.why));
   }
   if (naming)
     return (
@@ -137,11 +143,7 @@ function OwnTrip({
         Rename
       </button>
       {children}
-      <RemoveTrip
-        id={isOpen ? 'untrip' : undefined}
-        {...{name, done}}
-        onRemove={async () => say((await actions.remove(id)) || removedTrip(name))}
-      />
+      <RemoveTrip id={isOpen ? 'untrip' : undefined} {...{name, done}} onRemove={remove} />
     </div>
   );
 }
@@ -253,8 +255,8 @@ export function KeepTrip({
   async function save(n: string): Promise<string> {
     const other = named(others, n);
     if (other) return nameTaken(other.name);
-    const why = await actions.save(n);
-    if (why) return why;
+    const saved = await actions.save(n);
+    if (!saved.ok) return tripNotSaved(saved.why);
     say(TRIP_SAVED);
     setNaming(false);
     return '';

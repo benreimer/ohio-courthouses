@@ -3,7 +3,9 @@
 import {test, beforeEach} from 'node:test';
 import assert from 'node:assert/strict';
 import {fakeDb} from './fake-db.js';
+import {inWords} from './in-words.js';
 import {readBackup} from '../../app/backup/backup.ts';
+import {troubleSaid} from '../../app/ui/troubleView.ts';
 import {
   bytes,
   counties,
@@ -56,7 +58,7 @@ async function start({visits = [], friends = [], settings = {me}, own = []} = {}
   for (const [id, value] of Object.entries(settings)) await store.setSetting(id, value);
   for (const t of own) await store.saveTrip(t);
   kept.length = 0;
-  const shared = (await load()).makeShared(store);
+  const shared = inWords((await load()).makeShared(store));
   shared.setPlaces({counties, sites, towns});
   await shared.load();
   return shared;
@@ -116,7 +118,7 @@ test('opening reads everything the phone has, in one go', async () => {
     0,
     'and stays when it is off',
   );
-  const again = (await load()).makeShared(store);
+  const again = inWords((await load()).makeShared(store));
   again.setPlaces({counties, sites, towns});
   let told = 0;
   again.watch(() => told++);
@@ -148,7 +150,7 @@ test('if the phone cannot be read, the app says so and nothing counts as loaded'
   s.setPlaces({counties, sites, towns});
   await s.load();
   assert.equal(s.get().ready, false);
-  assert.match(s.get().trouble.text, /won't let the app save visits/);
+  assert.match(troubleSaid(s.get().trouble), /won't let the app save visits/);
   assert.equal(s.get().trouble.at, null, 'about no visit in particular');
   assert.equal(s.get().visits.size, 0);
 });
@@ -194,7 +196,7 @@ test('a visit that could not be saved is taken back, with the reason', async () 
   );
   assert.deepEqual(told, [
     ['New', null],
-    ['Old', {text: full, at: '39001'}],
+    ['Old', {why: 'full', at: '39001'}],
   ]);
   assert.deepEqual(s.get().visits.get('39001'), old);
   assert.equal(await s.saveVisit('39041', visit('2026-01-03')), true);
@@ -302,7 +304,7 @@ test('a visit that was restored since the last backup still has to be backed up'
   assert.equal(left(s), 1, 'the last backup does not have it');
   assert.equal(await s.restore(old('39001')), '1 visit already here.');
   assert.equal(left(s), 1, 'this one was left as it was');
-  const again = (await load()).makeShared(store);
+  const again = inWords((await load()).makeShared(store));
   again.setPlaces({counties, sites, towns});
   await again.load();
   assert.equal(left(again), 1, 'also after closing the app');
@@ -755,7 +757,7 @@ async function onTrips(settings = {}) {
   for (const [id, value] of Object.entries({me, list: 'courthouse', ...settings}))
     await store.setSetting(id, value);
   kept.length = 0;
-  const s = (await load()).makeShared(store);
+  const s = inWords((await load()).makeShared(store));
   s.setPlaces({counties, sites, towns, trips});
   await s.load();
   return s;
@@ -1177,7 +1179,7 @@ async function withTrips(own = [], more = {}) {
 }
 const mine = s => [...s.get().savedTrips.values()];
 const again = async () => {
-  const s = (await load()).makeShared(store);
+  const s = inWords((await load()).makeShared(store));
   s.setPlaces({counties, sites, towns, trips});
   await s.load();
   return s;
@@ -1349,7 +1351,7 @@ test('a new starting stop is saved with its trip, and leaves the others alone', 
   s.openTrip(fall.id);
   s.startTripAt('39001');
   await wait(30);
-  assert.deepEqual(s.get().trouble, {text: full, at: null});
+  assert.deepEqual(s.get().trouble, {why: 'full', at: null});
   assert.equal(mine(s)[1].from, '39041', 'not shown as kept');
 });
 test('renaming a saved trip', async () => {
@@ -1545,10 +1547,11 @@ test('every action is in the list above', async () => {
 test('when the map did not load, the app says that, and not that the phone is full', async () => {
   const s = (await load()).makeShared(store);
   s.noPlaces();
-  assert.deepEqual(s.get().trouble, {
-    text: "The map didn't load. Check your signal and open the app again.",
-    at: null,
-  });
+  assert.deepEqual(s.get().trouble, {why: 'no map', at: null});
+  assert.equal(
+    troubleSaid(s.get().trouble),
+    "The map didn't load. Check your signal and open the app again.",
+  );
 });
 test('where the phone was found is used for the offer to check in, and kept nowhere', async () => {
   const s = await start();

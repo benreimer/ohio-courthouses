@@ -12,6 +12,7 @@ import {totals} from '../places/places.ts';
 import {listActions, noteActions} from './screenActions.ts';
 import {EVERYWHERE} from '../places/search.ts';
 import {useOffer, usePlaces, useShared} from '../state/useShared.ts';
+import {troubleSaid} from '../ui/troubleView.ts';
 import type {Chart} from '../map/mapView.ts';
 import type {Place} from '../places/places.ts';
 import type {County} from '../shared/types.ts';
@@ -53,7 +54,7 @@ export function StartScreen() {
   const all = {courthouse: usePlaces('courthouse'), presidential: usePlaces('presidential')};
   const line = pressing({
     picking: '',
-    trouble: useShared('trouble')?.text ?? '',
+    trouble: troubleSaid(useShared('trouble')),
     ready,
     at: useOffer(),
     update: useShared('update'),

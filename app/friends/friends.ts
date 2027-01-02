@@ -2,7 +2,16 @@
 // they sent. Also whose file it is.
 import {readVisits, strangers, withOwn, type BackupFile} from '../backup/backup.ts';
 import {cleanVisits} from '../places/visits.ts';
-import type {Sites, Color, Friend, FriendVisit, Photo, Unchecked, Visit} from '../shared/types.ts';
+import type {
+  Sites,
+  Color,
+  Friend,
+  FriendVisit,
+  Photo,
+  Saved,
+  Unchecked,
+  Visit,
+} from '../shared/types.ts';
 import {counted, placesIn, type FriendId, type PlaceId} from '../shared/ids.ts';
 import {named} from '../shared/names.ts';
 
@@ -63,6 +72,16 @@ export function planMerge(
   }
   return plan;
 }
+// What a merge answers. old: as they were before, if they were here. missing: photos that weren't
+// in the file. strangers: visits to places this version doesn't have. empty: the file has no visits
+export type Merged =
+  | Saved<{
+      friend: Pick<Friend, 'name' | 'visits'>;
+      old: Pick<Friend, 'visits'> | undefined;
+      missing: number;
+      strangers: number;
+    }>
+  | {ok: false; why: 'empty'};
 const photosIn = (visits: Friend['visits']) => Object.values(visits).flatMap(v => v.photoIds);
 // The photos in a friend's old list that their new one no longer has.
 export const oldPhotos = (old: Pick<Friend, 'visits'> | undefined, visits: Friend['visits']) => {

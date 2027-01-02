@@ -4,11 +4,11 @@ import type {Spotting} from '../near/nearActions.ts';
 import type {Ends} from '../routing/route.ts';
 import type {NotFound} from '../routing/routeFinder.ts';
 import type {PlaceId, TripId} from '../shared/ids.ts';
-import type {OneWay, OpenTrip, RouteForm, Showing, Trip} from '../shared/types.ts';
+import type {OneWay, OpenTrip, RouteForm, Saved, Showing, Trip} from '../shared/types.ts';
 import type {TwoEnds} from './findNew.ts';
 import type {NoTrip} from './routeView.ts';
-// null removes them. Answers '' once the phone has it, or else why it doesn't
-export type MilesActions = {saveDrive(day: string, miles: number | null): Promise<string>};
+// null removes them
+export type MilesActions = {saveDrive(day: string, miles: number | null): Promise<Saved>};
 // places not visited yet, by any road
 export type NewActions = {
   // Goes to a few trips to pick from. Asks the route service, and answers with why there are none,
@@ -38,10 +38,9 @@ export type TripActions = Spotting &
     back(): void; // to the screen before this one
     route(ends?: Ends): void; // make a custom one. ends: of the trip whose route is changed
     forget(): void; // the custom one that was never saved, with its route
-    // save is for the open one. These three answer '' once the phone has it, or else why it doesn't
-    save(name: string): Promise<string>;
-    rename(id: TripId, name: string): Promise<string>;
-    remove(id: TripId): Promise<string>;
+    save(name: string): Promise<Saved>; // the one that is open
+    rename(id: TripId, name: string): Promise<Saved>;
+    remove(id: TripId): Promise<Saved>;
     // A saved one, in the best order and with the drive as it is now. Asks the route service, and
     // answers with what to tell the person, or '' if they have closed the trip
     recalculate(id: TripId): Promise<string>;

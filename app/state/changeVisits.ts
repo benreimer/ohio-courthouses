@@ -1,16 +1,14 @@
 // What can change about your visits: saving one, its photos, a restore, and whose card is open.
 import type * as phone from './store.ts';
 import {pictureIn, type BackupFile} from '../backup/backup.ts';
-import {planRestore} from '../backup/restore.ts';
-import {restoredText} from '../backup/backupView.ts';
-import {notRestored, notSaved} from './troubleView.ts';
+import {planRestore, type Restored} from '../backup/restore.ts';
 import {driveId, newPhotoId, type PlaceId} from '../shared/ids.ts';
-import type {Open, State, Visit} from '../shared/types.ts';
-import {swap, type Core} from './core.ts';
+import type {Open, Saved, State, Visit} from '../shared/types.ts';
+import {not, swap, type Core} from './core.ts';
 
 export const NONE: State['adding'] = new Map();
 
-export function visitChanges({store, get, set, inTurn}: Core) {
+export function visitChanges({store, get, set, inTurn, whyNot}: Core) {
   let opened = 0;
   // your visits as the phone has them. The shared ones run ahead while a save is being written
   let kept: State['visits'] = get().visits;
@@ -36,7 +34,7 @@ export function visitChanges({store, get, set, inTurn}: Core) {
       const current = get().visits.get(id) === (v ?? undefined);
       set({
         visits: current ? swap(get().visits, id, kept.get(id)) : get().visits,
-        trouble: {text: notSaved(store.isFull(e)), at: id},
+        trouble: {why: whyNot(e), at: id},
       });
       return false;
     }
@@ -83,7 +81,7 @@ export function visitChanges({store, get, set, inTurn}: Core) {
       return bad;
     },
     restore: (b: BackupFile) =>
-      inTurn(async () => {
+      inTurn(async (): Promise<Saved<Restored>> => {
         try {
           await store.settled();
           const was = get().visits;
@@ -129,9 +127,9 @@ export function visitChanges({store, get, set, inTurn}: Core) {
             // a badge from a backup is no news
             open: open && {...open, n: anew ? ++opened : open.n, had: visits},
           });
-          return restoredText({...plan, back: back.length});
+          return {ok: true, ...plan, back: back.length};
         } catch (e) {
-          return notRestored(store.isFull(e));
+          return not(whyNot(e));
         }
       }),
     backedUp(at: string) {

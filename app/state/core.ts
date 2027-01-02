@@ -4,7 +4,7 @@
 import type * as phone from './store.ts';
 import {nearOf} from '../near/nearView.ts';
 import {onTrips} from '../trips/trips.ts';
-import type {OneWay, Showing, State} from '../shared/types.ts';
+import type {NotSaved, OneWay, Saved, Showing, State} from '../shared/types.ts';
 
 export const WHOLE_MAP: Showing = {what: 'ohio'};
 export const NEAR: Showing = {what: 'near'};
@@ -16,6 +16,9 @@ export const swap = <K, T>(all: ReadonlyMap<K, T>, id: K, x: T | null | undefine
   else next.delete(id);
   return next;
 };
+
+// what a change answers when it couldn't be made
+export const not = (why: NotSaved) => ({ok: false, why}) as const;
 
 export function makeCore(store: typeof phone, first: State) {
   let now = first;
@@ -36,6 +39,16 @@ export function makeCore(store: typeof phone, first: State) {
     const mine = turn.then(job);
     turn = mine.catch(() => {});
     return mine;
+  };
+  const whyNot = (e: unknown): NotSaved => (store.isFull(e) ? 'full' : 'failed');
+  // has the phone write something down, and answers whether it did
+  const write = async (job: Promise<unknown>): Promise<Saved> => {
+    try {
+      await job;
+      return {ok: true};
+    } catch (e) {
+      return not(whyNot(e));
+    }
   };
   const KEEP = {
     near: () => store.setSetting('near', nearOf(now)),
@@ -82,6 +95,8 @@ export function makeCore(store: typeof phone, first: State) {
       };
     },
     inTurn,
+    write,
+    whyNot,
     keep,
     keepSoon,
     keepCustom,

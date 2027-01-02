@@ -406,6 +406,13 @@ test('what people are told is worded in the View files, not where things are kep
       f,
     );
 });
+test('the shared data answers with what happened, and the screens ask a View file for the words', () => {
+  // nearOf is a rule about near me
+  for (const f of STATE)
+    for (const [, view] of code[f].matchAll(/from '\.\/(\w+View)\.ts'/g))
+      assert.match(lineOf(f, view), /^import \{nearOf\} from '\.\/nearView\.ts'/, f);
+  assert.deepEqual(using(/\bisFull\(/).sort(), ['core.ts', 'store.ts']);
+});
 test('no screen file words an answer itself: it asks a View file, however short the answer is', () => {
   const said = (f, end) => {
     const text = code[f].replace(/ aria-label=\{`[^`]*`\}/g, ''); // a name for something on the screen

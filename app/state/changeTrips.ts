@@ -1,20 +1,19 @@
 // What can change about saved trips, and which trip is open.
-import {notSaved} from './troubleView.ts';
 import {isTripId, type TripId} from '../shared/ids.ts';
 import {placesOf} from '../places/places.ts';
 import {newSavedTrip} from '../trips/savedTrips.ts';
-import {NO_TRIP} from '../trips/savedTripsView.ts';
 import {CUSTOM, sameEnds} from '../routing/route.ts';
 import {EMPTY_FORM} from '../trips/routeForm.ts';
 import {cleanTrip, everyTrip, tripOf} from '../trips/trips.ts';
-import type {OneWay, SavedTrip} from '../shared/types.ts';
-import {swap, type Core} from './core.ts';
+import type {OneWay, Saved, SavedTrip} from '../shared/types.ts';
+import {not, swap, type Core} from './core.ts';
 
 export function tripChanges({
   store,
   get,
   set,
   inTurn,
+  write,
   keep,
   keepCustom,
   show,
@@ -23,17 +22,13 @@ export function tripChanges({
 }: Core) {
   type Change = Partial<Pick<SavedTrip, 'name' | 'from'> & Pick<OneWay, 'stops' | 'way'>>;
   const changeTrip = (id: TripId, change: Change) =>
-    inTurn(async () => {
+    inTurn(async (): Promise<Saved> => {
       const was = get().savedTrips.get(id);
-      if (!was) return NO_TRIP;
+      if (!was) return not('gone');
       const trip = {...was, ...change, updatedAt: new Date().toISOString()};
-      try {
-        await store.saveTrip(trip);
-      } catch (e) {
-        return notSaved(store.isFull(e));
-      }
-      set({savedTrips: swap(get().savedTrips, id, trip)});
-      return '';
+      const saved = await write(store.saveTrip(trip));
+      if (saved.ok) set({savedTrips: swap(get().savedTrips, id, trip)});
+      return saved;
     });
 
   const isOpen = (id: string) => {
@@ -42,21 +37,18 @@ export function tripChanges({
   };
 
   return {
-    // Each answers '' once the phone has it, or else why it doesn't. Until then
-    // nothing on the screen changes.
+    // Each answers once the phone has it, or why it doesn't. Until then nothing on the screen
+    // changes.
     saveTrip(name: string) {
       // the trip that is open now, even if another one is by the time its turn comes
       const {showing} = get();
       const trip =
         showing.what === 'trip' && !isTripId(showing.id) ? tripOf(get(), showing.id) : undefined;
-      return inTurn(async () => {
-        if (showing.what !== 'trip' || !trip) return NO_TRIP;
+      return inTurn(async (): Promise<Saved> => {
+        if (showing.what !== 'trip' || !trip) return not('gone');
         const own = newSavedTrip({trip, from: showing.from, name, places: placesOf(get())});
-        try {
-          await store.saveTrip(own);
-        } catch (e) {
-          return notSaved(store.isFull(e));
-        }
+        const saved = await write(store.saveTrip(own));
+        if (!saved.ok) return saved;
         const savedTrips = swap(get().savedTrips, own.id, own);
         // a custom one has a name of its own now, so it isn't kept twice
         const custom = get().custom === trip ? null : get().custom;
@@ -67,7 +59,7 @@ export function tripChanges({
         else set(also);
         if (trip.id === CUSTOM && !custom) keepCustom(null);
         if (done) keep('route');
-        return '';
+        return saved;
       });
     },
     renameTrip: (id: TripId, name: string) => changeTrip(id, {name}),
@@ -75,17 +67,14 @@ export function tripChanges({
     driveTrip: (id: TripId, {stops, way}: Pick<OneWay, 'stops' | 'way'>) =>
       changeTrip(id, {stops, way, from: stops[0]![0]}),
     removeTrip: (id: TripId) =>
-      inTurn(async () => {
-        if (!get().savedTrips.has(id)) return NO_TRIP;
-        try {
-          await store.removeTrip(id);
-        } catch (e) {
-          return notSaved(store.isFull(e));
-        }
+      inTurn(async (): Promise<Saved> => {
+        if (!get().savedTrips.has(id)) return not('gone');
+        const saved = await write(store.removeTrip(id));
+        if (!saved.ok) return saved;
         const savedTrips = swap(get().savedTrips, id, null);
         if (isOpen(id)) goTo({what: 'trips'}, {savedTrips});
         else set({savedTrips});
-        return '';
+        return saved;
       }),
 
     planTrip() {
@@ -116,8 +105,8 @@ export function tripChanges({
       show({what: 'trip', ...trip}, {});
       // a saved trip keeps its start
       if (isTripId(trip.id))
-        changeTrip(trip.id, {from: trip.from}).then(why => {
-          if (why) set({trouble: {text: why, at: null}});
+        changeTrip(trip.id, {from: trip.from}).then(saved => {
+          if (!saved.ok) set({trouble: {why: saved.why, at: null}});
         });
     },
     closeTrip() {

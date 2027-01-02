@@ -9,6 +9,7 @@ import {
   MAKING,
   NOT_MADE,
   NOT_SAVED,
+  restoreSaid,
   RESTORING,
   SHEET_AGAIN,
   sheetMade,
@@ -90,7 +91,7 @@ export function Backup({
   async function restore(b: BackupFile) {
     setAsked(null);
     tell(RESTORING);
-    tell(await actions.restore(b));
+    tell(restoreSaid(await actions.restore(b)));
   }
   function read(b: BackupFile) {
     if (b.owner && b.owner !== me) {

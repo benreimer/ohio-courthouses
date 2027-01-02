@@ -4,6 +4,7 @@ import {buildingFacts} from '../places/directions.ts';
 import {okDate, shortDate} from '../shared/dates.ts';
 import {friendsAt} from '../places/places.ts';
 import {secondBuilding, type PlaceId} from '../shared/ids.ts';
+import {troubleSaid} from '../ui/troubleView.ts';
 import type {Friend, Site, Trouble, Visit} from '../shared/types.ts';
 
 export type Moment = {
@@ -17,7 +18,7 @@ export type Moment = {
 // the visits never loaded, that is about every place.
 export const troubleHere = (trouble: Trouble | null, here: PlaceId, ready: boolean) =>
   trouble && (!ready || [here, secondBuilding(here)].some(id => id === trouble.at))
-    ? trouble.text
+    ? troubleSaid(trouble)
     : '';
 export type Say = {text: string; undo: boolean};
 export function cardSays({ready, trouble, visit, typed, removed}: Moment): Say {
