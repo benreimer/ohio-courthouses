@@ -24,7 +24,7 @@ export type ListEntry = {
   id: ListId; // phones and friends' files have it, so it never changes
   file: string;
   look: 'area' | Shape; // area: its county fills in, and it goes by the name of the county
-  row: string; // one of them in the spreadsheet
+  row: string; // one of them in the spreadsheet, and after the name of a county
   grouped: {by: 'region' | 'president'; title: string} | null;
   badges: boolean;
   about: string; // about a trip that stops at some

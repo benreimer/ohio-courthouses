@@ -60,6 +60,17 @@ test('they come by name, and a courthouse has its full one', () => {
   const last = new Map(real.map(p => [p.name, p]));
   assert.equal(last.size, 106, 'no two places have the same name');
 });
+test('a courthouse is called one in the rows and on trips, whatever the building is named', () => {
+  const real = all({sites: realSites()});
+  const seneca = real.find(p => p.county === 'Seneca' && p.list === COURT);
+  assert.equal(seneca.name, 'Seneca County Courthouse');
+  assert.equal(seneca.called, 'Seneca County Courthouse');
+  for (const p of real.filter(p => p.list === COURT))
+    assert.equal(p.name, `${p.county} County Courthouse`);
+  // its card and its address keep the name that is on the building
+  const site = realSites().find(s => s.id === seneca.id);
+  assert.equal(site.main.name, 'Seneca County Justice Center');
+});
 test('the count, the goal and the search are about what is on', () => {
   const visits = new Map([
     ['39001', visit('2026-01-02')],

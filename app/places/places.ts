@@ -1,7 +1,7 @@
 // What the shared data says about each place, for the map, the list and the counts alike. No
 // screen in here, so tests/unit can check it directly.
 import type {PlaceId} from '../shared/ids.ts';
-import {calledOf, EVERYTHING, listed, listsOn, nameOf} from './lists.ts';
+import {calledOf, EVERYTHING, fullNameOf, listed, listsOn, nameOf} from './lists.ts';
 import type {Friend, ListId, MainBuilding, Site, State, Visit} from '../shared/types.ts';
 type Shown = Pick<State, 'friends' | 'showFriend'>;
 type Known = Shown & Pick<State, 'sites' | 'list' | 'off' | 'visits' | 'goal'>;
@@ -51,9 +51,8 @@ export function placesOf(data: Known): Place[] {
       in: code,
       county,
       town,
-      // a county is no name for a courthouse when there are other places in it
-      name: mixed ? main.name : nameOf(site, list),
-      called: mixed ? main.name : calledOf(site, list),
+      name: (mixed ? fullNameOf : nameOf)(site, list),
+      called: (mixed ? fullNameOf : calledOf)(site, list),
       president: about?.president ?? '',
       at: main.at,
       visit,

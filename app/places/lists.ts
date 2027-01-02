@@ -48,3 +48,7 @@ export const nameOf = ({on, county, main}: Named, list: ListId = on[0]!) =>
   isArea(list) ? county : main.name;
 export const calledOf = ({on, county, main}: Named, list: ListId = on[0]!) =>
   isArea(list) ? `${county} County` : main.name;
+// beside places of other lists, where a county alone could be any of them. A building can have
+// another name of its own, such as a justice center, and its card has that
+export const fullNameOf = ({on, county, main}: Named, list: ListId = on[0]!) =>
+  isArea(list) ? `${county} County ${entryOf(list).row}` : main.name;
