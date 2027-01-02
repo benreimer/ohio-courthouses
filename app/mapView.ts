@@ -123,9 +123,11 @@ export function fitted(points: readonly XY[], H: number, corner: XY = [0, 0]): V
 
 /* ---------- marks in the same town ---------- */
 // Moves the ones that would cover each other apart, half the way each, until they touch. The closer
-// the map is zoomed in, the less they have to move. gap: between two middles, in units of the map
-export function apart(spots: readonly XY[], gap: number): XY[] {
-  const at = spots.map(([x, y]) => ({x, y}));
+// the map is zoomed in, the less they have to move. And all of a mark stays on the map.
+// gap: between two middles, in units of the map
+export function apart(spots: readonly XY[], gap: number, H: number): XY[] {
+  const inside = (n: number, most: number) => Math.min(most - gap / 2, Math.max(gap / 2, n));
+  const at = spots.map(([x, y]) => ({x: inside(x, W), y: inside(y, H)}));
   // a few rounds, because moving one can bring it close to a third
   for (let round = 0; round < 12; round++) {
     let moved = false;
@@ -143,6 +145,7 @@ export function apart(spots: readonly XY[], gap: number): XY[] {
         moved = true;
       }
     });
+    for (const a of at) [a.x, a.y] = [inside(a.x, W), inside(a.y, H)];
     if (!moved) break;
   }
   return at.map(({x, y}) => [x, y]);

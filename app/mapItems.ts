@@ -69,14 +69,20 @@ export const placeItems = (
     number: search.number(p),
     next: p.id === search.map.next,
   }));
-// u: pixels to a map unit. room: how wide each is on the screen
-export const spread = <T extends {spot: XY}>(items: readonly T[], u: number, room: number): T[] => {
+// u: pixels to a map unit. room: how wide each is on the screen. H: how tall the map is
+export function spread<T extends {spot: XY}>(
+  items: readonly T[],
+  u: number,
+  room: number,
+  H: number,
+): T[] {
   const spots = apart(
     items.map(p => p.spot),
     room / u,
+    H,
   );
   return items.map((item, i) => ({...item, spot: spots[i]!}));
-};
+}
 export function nameItems(
   areas: readonly Area[],
   places: readonly Place[],

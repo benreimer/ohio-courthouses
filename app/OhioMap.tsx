@@ -73,6 +73,7 @@ export function OhioMap({counties, places, search, open, picking, fit, actions}:
       drawn.filter(p => p.marked),
       u,
       MARK,
+      H,
     );
     const close = inReach(marks, [x, y], 24 / u).map(p => p.id);
     const inside = places.filter(p => p.in === on.dataset.f).map(p => p.id);
@@ -101,11 +102,11 @@ export function OhioMap({counties, places, search, open, picking, fit, actions}:
         {track && <RoadLine line={track} />}
         {ends.length > 0 && <EndMarks ends={ends} u={u} />}
         {loop.length > 0 ? (
-          <Stops items={onPlaces} u={u} />
+          <Stops items={onPlaces} u={u} H={H} />
         ) : (
           <>
             {marks.length > 0 ? (
-              <MarkLayer {...{marks, u, picked}} />
+              <MarkLayer {...{marks, u, H, picked}} />
             ) : (
               <Dots items={onPlaces} u={u} />
             )}
@@ -116,7 +117,7 @@ export function OhioMap({counties, places, search, open, picking, fit, actions}:
         <Names items={onNames} u={u} start={start} />
       </>
     ),
-    [onCounties, onPlaces, onNames, marks, picked, outline, ring, start, loop, ends, track],
+    [H, onCounties, onPlaces, onNames, marks, picked, outline, ring, start, loop, ends, track],
   );
   return (
     <MapBase
@@ -129,9 +130,9 @@ export function OhioMap({counties, places, search, open, picking, fit, actions}:
     </MapBase>
   );
 }
-type MarkLayerProps = {marks: PlaceItem[]; u: number; picked: PlaceId | null};
-function MarkLayer({marks, u, picked}: MarkLayerProps) {
-  const items = useMemo(() => spread(marks, u, MARK), [marks, u]);
+type MarkLayerProps = {marks: PlaceItem[]; u: number; H: number; picked: PlaceId | null};
+function MarkLayer({marks, u, H, picked}: MarkLayerProps) {
+  const items = useMemo(() => spread(marks, u, MARK, H), [marks, u, H]);
   const one = items.find(p => p.id === picked);
   return (
     <>

@@ -5,9 +5,9 @@ import {Counties, Stripes} from './CountyLayer.tsx';
 import {Note} from './Header.tsx';
 import {pressing} from './headerView.ts';
 import {listLines, SWITCH, WHICH} from './listsView.ts';
-import {countyItems, placeItems} from './mapItems.ts';
+import {countyItems, placeItems, spread} from './mapItems.ts';
 import {chart, W} from './mapView.ts';
-import {Marks} from './PlaceLayer.tsx';
+import {Marks, SMALL} from './PlaceLayer.tsx';
 import {totals} from './places.ts';
 import {listActions, noteActions} from './screenActions.ts';
 import {EVERYWHERE} from './search.ts';
@@ -16,7 +16,7 @@ import type {Chart} from './mapView.ts';
 import type {Place} from './places.ts';
 import type {County} from './types.ts';
 
-const WIDE = 118; // as index.html has it
+const U = 118 / W; // as wide as index.html has it
 // null if it can't be drawn. The main screen says so
 function chartOf(counties: readonly County[]): Chart | null {
   try {
@@ -28,14 +28,20 @@ function chartOf(counties: readonly County[]): Chart | null {
 function SmallMap({ohio, places}: {ohio: Chart; places: Place[]}) {
   const counties = useMemo(() => countyItems(ohio.areas, places, EVERYWHERE), [ohio, places]);
   const marks = useMemo(
-    () => placeItems(places, EVERYWHERE, ohio.toMap).filter(p => p.marked),
+    () =>
+      spread(
+        placeItems(places, EVERYWHERE, ohio.toMap).filter(p => p.marked),
+        U,
+        SMALL,
+        ohio.H,
+      ),
     [ohio, places],
   );
   return (
     <svg viewBox={`0 0 ${W} ${ohio.H}`} aria-hidden="true">
-      <Stripes items={counties} u={WIDE / W} />
+      <Stripes items={counties} u={U} />
       <Counties items={counties} />
-      <Marks items={marks} u={WIDE / W} small />
+      <Marks items={marks} u={U} small />
     </svg>
   );
 }

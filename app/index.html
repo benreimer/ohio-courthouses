@@ -51,7 +51,7 @@ button:disabled,[aria-disabled=true],label:has(:disabled){opacity:.5;cursor:defa
 #map{display:block;width:100%;height:auto;max-height:68vh;overflow:hidden;overflow-anchor:none;touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
 #map path,#map circle{vector-effect:non-scaling-stroke}
 .co{fill:var(--land);stroke:var(--field);stroke-width:1.25;stroke-linejoin:round;cursor:pointer;transition:fill .2s}
-.co.lit,#map rect.lit{fill:var(--lit)}.co.pal,#map rect{fill:var(--pal)}
+.co.lit,pattern rect.lit{fill:var(--lit)}.co.pal,pattern rect{fill:var(--pal)}
 #pick{fill:none;stroke:var(--ring);stroke-width:3.5;stroke-linejoin:round;pointer-events:none}
 #names{pointer-events:none;font-weight:600;text-anchor:middle}
 #names text{fill:#fff;dominant-baseline:central}#names .lit,#names .pal,#names .both{fill:#1b3f95}

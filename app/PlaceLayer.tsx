@@ -7,8 +7,9 @@ import {spread, type PlaceItem} from './mapItems.ts';
 type Props = {items: PlaceItem[]; u: number};
 
 /* ---------- marks ---------- */
-// how wide one is on the screen, with its edge
+// how wide one is on the screen, with its edge, and on the start screen
 export const MARK = 20;
+export const SMALL = 9;
 // White until someone has been, then dark with a check for you, a friend's color for them, and that
 // color with a check for both. small: on the start screen, where there is no room for a check
 type MarkProps = {who: Who; spot: readonly [number, number]; r: number; check?: boolean};
@@ -22,7 +23,7 @@ export const MarkOf = ({who, spot: [x, y], r, check = true}: MarkProps) => {
   );
 };
 export const Marks = memo(function Marks({items, u, small}: Props & {small?: boolean}) {
-  const r = (small ? 4 : 8.5) / u;
+  const r = ((small ? SMALL : MARK) / 2 - (small ? 0.5 : 1.5)) / u;
   return (
     <g className="marks">
       {items.map(({id, spot, who, faint}) => (
@@ -52,13 +53,14 @@ export const Dots = memo(function Dots({items, u}: Props) {
     </>
   );
 });
-export const Stops = memo(function Stops({items, u}: Props) {
+export const Stops = memo(function Stops({items, u, H}: Props & {H: number}) {
   // plain dots until there is room for them
   const roomy = u >= 0.5;
   const stops = spread(
     items.filter(p => p.number),
     u,
     roomy ? 19.5 : 9,
+    H,
   );
   return (
     <g id="stops" fontSize={(11 / u).toFixed(2)}>

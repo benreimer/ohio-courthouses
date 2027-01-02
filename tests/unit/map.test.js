@@ -223,3 +223,61 @@ test('an end that is off the map is marked where the road leaves it', async () =
   const outside = road.slice(0, 2);
   assert.deepEqual(roadEnd([-300, 500], outside, H), [0, 500], 'a road that never comes near');
 });
+
+/* ---------- marks ---------- */
+const gapOf = ([a, b]) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+const pairs = all => all.flatMap((a, i) => all.slice(i + 1).map(b => [a, b]));
+test('marks that would cover each other move apart until they touch, and no others move', async () => {
+  const {apart} = await load();
+  const two = [
+    [500, 500],
+    [510, 500],
+  ];
+  close(apart(two, 40, H).flat(), [485, 500, 525, 500], 0.01, 'half the way each');
+  close(apart([two[0], two[0]], 40, H).flat(), [500, 480, 500, 520], 0.01, 'at the same spot');
+  const alone = [
+    [200, 200],
+    [300, 900],
+  ];
+  assert.deepEqual(apart(alone, 40, H), alone);
+  assert.deepEqual(apart([], 40, H), []);
+  const crowd = Array.from({length: 6}, (_, i) => [600 + i * 3, 400 + ((i * 7) % 5)]);
+  for (const p of pairs(apart(crowd, 40, H))) assert.ok(gapOf(p) > 36, `${gapOf(p)}`);
+});
+test('all of a mark stays on the map, also when it makes way for another', async () => {
+  const {apart, W} = await load();
+  close(apart([[3, 5]], 40, H).flat(), [20, 20]);
+  close(apart([[W, H]], 40, H).flat(), [W - 20, H - 20]);
+  const both = apart(
+    [
+      [8, 700],
+      [22, 700],
+    ],
+    40,
+    H,
+  );
+  assert.ok(both.every(([x]) => x >= 20));
+  assert.ok(gapOf(both) > 39, `${gapOf(both)}`);
+});
+test('the 15 sites can all be told apart on a small phone, and none leaves the map', async () => {
+  const {apart, chart} = await load();
+  const {toMap} = chart(counties);
+  const spots = read('presidential.json').map(s => toMap(...s.main.at));
+  const u = 280 / 1000;
+  const at = apart(spots, 20 / u, H);
+  for (const p of pairs(at)) assert.ok(gapOf(p) * u > 19, `${gapOf(p) * u}`);
+  for (const [x, y] of at) assert.ok(x * u >= 9.9 && y * u >= 9.9 && x * u <= 270.1, `${x} ${y}`);
+  const most = Math.max(...at.map((p, i) => gapOf([p, spots[i]]) * u));
+  assert.ok(most < 20, `and no mark is ${most} away from its place`);
+});
+test('a tap finds every mark in reach, the closest one first', async () => {
+  const {inReach} = await load();
+  const items = [
+    {id: 'far', spot: [200, 100]},
+    {id: 'near', spot: [130, 100]},
+    {id: 'nearest', spot: [90, 100]},
+  ];
+  const found = (at, reach) => inReach(items, at, reach).map(i => i.id);
+  assert.deepEqual(found([100, 100], 40), ['nearest', 'near']);
+  assert.deepEqual(found([100, 100], 5), []);
+});

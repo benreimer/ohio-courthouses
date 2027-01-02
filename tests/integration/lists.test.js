@@ -190,6 +190,15 @@ it('friends show in their color on the marks, and the key has the same marks', a
   await app.tap('#lists');
   await app.see('#go-presidential', /3 of 15/);
   await app.see('#go-courthouse', /1 of 88/);
+  // a county you share has stripes on the small map as well, in colors that are in the app
+  await app.choose('courthouse');
+  await bring(app, fileOf(['39001']));
+  await app.tap('#lists');
+  const stripes = await app
+    .$('#start pattern rect')
+    .evaluateAll(all => all.map(r => getComputedStyle(r).fill));
+  assert.equal(stripes.length, 2);
+  assert.ok(!stripes.includes('rgb(0, 0, 0)'), stripes.join());
 });
 it('near me works on the list that is open, and stays on from one to the other', async ({
   phone,
@@ -320,6 +329,14 @@ it('all of it fits a small phone, sideways, a big one and a dark one', async ({p
     const app = await (await phone(o)).open(true, null);
     await app.look('on the start screen');
     await app.tap('#go-presidential');
+    const cut = await app.page.evaluate(() => {
+      const map = document.querySelector('#map').getBoundingClientRect();
+      return [...document.querySelectorAll('#map .mark')].filter(m => {
+        const b = m.getBoundingClientRect();
+        return b.left < map.left || b.top < map.top || b.right > map.right || b.bottom > map.bottom;
+      }).length;
+    });
+    assert.equal(cut, 0, 'no mark is cut off by the edge of the map');
     await app.county('oh-first-ladies');
     await app.look('with a card');
     await app.tap('#mark');
