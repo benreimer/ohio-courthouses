@@ -6,6 +6,11 @@ export const SHOWN = 5;
 export type Change = {version: string; date: string; notes: string[]};
 export const CHANGES: Change[] = [
   {
+    version: '1.15.0',
+    date: '2027-01-02',
+    notes: ['Nothing looks different. A list of places is described in one place in the code now.'],
+  },
+  {
     version: '1.14.2',
     date: '2027-01-01',
     notes: [

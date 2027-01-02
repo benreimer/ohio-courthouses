@@ -6,7 +6,14 @@ import {redoTrip} from '../../app/trips/redoTrip.ts';
 
 const town = (name, lat) => ({lat, lng: -83, town: name, spot: false});
 const [south, north] = [town('South', 40), town('North', 41)];
-const place = (id, name, at) => ({id, in: id, county: name, town: name, main: {at}});
+const place = (id, name, at) => ({
+  id,
+  on: ['courthouse'],
+  in: id,
+  county: name,
+  town: name,
+  main: {at},
+});
 const sites = [
   place('39003', 'Allen', [40.2, -83.05]),
   place('39001', 'Adams', [40.5, -83]),
@@ -34,6 +41,7 @@ const TRIP = {
 function app(trip = TRIP) {
   let now = {
     sites,
+    list: 'courthouse',
     visits: new Map([['39001', {visitedOn: '2026-01-06', photoIds: []}]]),
     friends: new Map(),
     showFriend: '',

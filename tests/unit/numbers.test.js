@@ -86,7 +86,7 @@ test('the oldest and the newest courthouse so far, where a range counts from its
   assert.equal(yearBuilt({built: '1885–1889'}), 1889);
   assert.equal(yearBuilt({built: '1911'}), 1911);
   assert.equal(yearBuilt({}), null);
-  for (const s of sites.filter(s => s.kind === 'courthouse'))
+  for (const s of sites.filter(s => s.on[0] === 'courthouse'))
     assert.ok(yearBuilt(s.main) > 1800, s.county);
 });
 test('with no visits there is nothing to show but the groups', async () => {
@@ -239,7 +239,7 @@ test('a made-up place that is not a courthouse changes no number and no badge', 
   const {badgesOf} = await badges();
   const house = {
     id: 'oh-test-house',
-    kind: 'presidential',
+    on: ['presidential'],
     in: '39001',
     county: 'Adams',
     town: 'Manchester',

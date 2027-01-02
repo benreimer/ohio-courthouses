@@ -253,15 +253,18 @@ test('a trip that runs one way says so everywhere', async () => {
     nextLine(stopsOn(beside, await placed()), beside.way).drive,
     '1 mile from Columbus, about 3 minutes',
   );
-  const about = aboutLines(t, 'courthouse').join(' ');
+  const about = aboutLines(t, [{list: 'courthouse'}]).join(' ');
   assert.doesNotMatch(about, /loop|two route services|December 2026|ServeOhio/);
   assert.match(about, /main courthouse/);
   assert.match(about, /follows the roads/);
   assert.match(about, /ten at a time.*B comes last.*picks its own roads/);
   assert.match(about, /order that keeps the driving time short/);
-  assert.match(aboutLines({...t, way: undefined}, 'courthouse').join(' '), /the whole loop/);
-  assert.match(aboutLines(t, 'presidential').join(' '), /close for the winter/);
-  assert.doesNotMatch(aboutLines(t, 'presidential').join(' '), /courthouse|court/);
+  assert.match(
+    aboutLines({...t, way: undefined}, [{list: 'courthouse'}]).join(' '),
+    /the whole loop/,
+  );
+  assert.match(aboutLines(t, [{list: 'presidential'}]).join(' '), /close for the winter/);
+  assert.doesNotMatch(aboutLines(t, [{list: 'presidential'}]).join(' '), /courthouse|court/);
 });
 test('what the stops add to driving straight there', async () => {
   const {addedLine, tripLine} = await trip();

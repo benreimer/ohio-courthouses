@@ -37,7 +37,7 @@ const RULES = {
   // what of a trip is private, and stays out of a backup
   'tripBackup.ts': ['backupKinds', 'distance', 'ohio', 'roadLine', 'route', 'types'],
   'restore.ts': ['backup', 'ids', 'names', 'types'],
-  'spreadsheet.ts': ['directions', 'types'],
+  'spreadsheet.ts': ['directions', 'lists', 'types'],
   'names.ts': [],
   'friends.ts': ['backup', 'ids', 'names', 'types', 'visits'],
   // Finding a route: a request goes in and a route comes out. The finder knows no form, no shared
@@ -49,8 +49,8 @@ const RULES = {
   'mostStops.ts': ['bestOrder'],
   'checkIn.ts': ['distance', 'ids', 'types'],
   // worked out from the visits every time, so nothing of it is saved
-  'numbers.ts': ['drives', 'lists', 'types'],
-  'badges.ts': ['lists', 'numbers', 'types'],
+  'numbers.ts': ['drives', 'entries', 'lists', 'types'],
+  'badges.ts': ['entries', 'lists', 'numbers', 'types'],
   // the miles of each day, which are saved
   'drives.ts': ['dates', 'ids', 'trips', 'types'],
   'sites.ts': ['ids', 'types'],
@@ -60,7 +60,7 @@ const RULES = {
   'keptRoads.ts': ['distance', 'route', 'types'],
   'trips.ts': ['distance', 'ids', 'keptRoads', 'types'],
   'savedTrips.ts': ['dates', 'ids', 'names', 'places', 'trips', 'types'],
-  'lists.ts': ['types'],
+  'lists.ts': ['entries', 'types'],
   'savedSettings.ts': [
     'dates',
     'directions',
@@ -181,6 +181,7 @@ test('the rules and the shared data know nothing about the screen', () => {
     'ids.ts',
     'ohio.ts',
     'places.ts',
+    'entries.ts',
     'listView.ts',
     'listsView.ts',
     'friendsView.ts',
@@ -298,6 +299,19 @@ test('what is kept has its own file, so the rules and storage never lean on a fi
     assert.ok(code[f], `${f} is missing`);
     assert.doesNotMatch(code[f], /from '\.\/(\w*View|state|actions|screens)\.tsx?'/, f);
   }
+});
+test('a list is described in one place, and nothing else names one', () => {
+  // what is only about courthouses asks entries.ts which list that is
+  assert.deepEqual(using(/['"`](courthouse|presidential)['"`]|presidential\.json/), [
+    'entries.ts',
+    'sw.js',
+  ]);
+  assert.deepEqual(using(/\bCOURTHOUSES\b/).sort(), [
+    'badges.ts',
+    'entries.ts',
+    'numbers.ts',
+    'screens.tsx',
+  ]);
 });
 test('the size and the edges of Ohio are written down once', () => {
   assert.deepEqual(

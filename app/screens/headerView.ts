@@ -1,12 +1,12 @@
 // What the top of the screen says. No screen in here, so tests/unit can check it directly.
-import {WORDS} from '../places/listsView.ts';
+import {entryOf} from '../places/lists.ts';
 import type {Who} from '../map/mapLook.ts';
 import {shortName} from '../shared/names.ts';
 import {UPDATE_READY} from '../updates/updateView.ts';
 import type {Place} from '../places/places.ts';
-import type {Friend, Kind, Picking} from '../shared/types.ts';
+import type {Friend, ListId, Picking} from '../shared/types.ts';
 export type Top = {
-  list: Kind;
+  list: ListId;
   picking: Picking;
   trouble: string;
   ready: boolean;
@@ -48,7 +48,7 @@ export function topLine({list, loose, seen, all, together, ...top}: Top): TopLin
     return {
       text: together ? 'Together you have visited every one.' : 'You have visited every one.',
     };
-  return {text: seen ? `${all - seen} to go.` : WORDS[list].hint};
+  return {text: seen ? `${all - seen} to go.` : entryOf(list).words.hint};
 }
 
 /* ---------- the key to the map's colors ---------- */

@@ -36,7 +36,7 @@ test('each county carries your visit, the friends who have been, and whether it 
   const [adams, delaware, vanWert] = placesOf(data());
   assert.deepEqual(adams, {
     id: '39001',
-    kind: 'courthouse',
+    list: 'courthouse',
     in: '39001',
     county: 'Adams',
     town: 'West Union',

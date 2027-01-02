@@ -2,6 +2,7 @@
 // count and words, and only one is open at a time.
 import {test, beforeEach} from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import {fakeDb} from './fake-db.js';
 import {inWords} from './in-words.js';
 import {EVERYWHERE} from '../../app/places/search.ts';
@@ -36,7 +37,12 @@ const placesIn = (list, visits = [], more = {}) =>
 
 test('there are two lists, and each place is on one of them', async () => {
   const {LISTS, isList, listed} = await lists();
+  const {ENTRIES} = await import('../../app/places/entries.ts');
   assert.deepEqual(LISTS, ['courthouse', 'presidential']);
+  assert.deepEqual(
+    ENTRIES.map(e => e.id),
+    LISTS,
+  );
   assert.deepEqual(['courthouse', 'presidential', 'x', '', null].map(isList), [
     true,
     true,
@@ -90,9 +96,18 @@ test('the presidential sites can be searched by name, town, county and president
   });
   assert.equal(county.empty, 'No county or county seat matches “zzz”.');
 });
+test('the file of each list comes with the app, and is kept for when there is no signal', async () => {
+  const {ENTRIES} = await import('../../app/places/entries.ts');
+  const sw = fs.readFileSync(new URL('../../app/sw.js', import.meta.url), 'utf8');
+  for (const {id, file} of ENTRIES) {
+    assert.ok(fs.existsSync(new URL(`../../app/public/${file}`, import.meta.url)), id);
+    assert.ok(sw.includes(`'${file}'`), `${file} is not in sw.js`);
+  }
+});
 test('each list has its own words, in the same places', async () => {
-  const {WORDS, wordsOf, many} = await words();
-  const {courthouse, presidential} = WORDS;
+  const {entryOf} = await lists();
+  const {wordsOf, many} = await words();
+  const [courthouse, presidential] = ['courthouse', 'presidential'].map(l => entryOf(l).words);
   assert.deepEqual(Object.keys(courthouse).sort(), Object.keys(presidential).sort());
   assert.deepEqual([courthouse.title, presidential.title], ['Courthouses', 'Presidential sites']);
   assert.deepEqual(
@@ -103,8 +118,9 @@ test('each list has its own words, in the same places', async () => {
   assert.equal(wordsOf(placesIn('presidential')), presidential);
   assert.equal(wordsOf(placesIn('courthouse')), courthouse);
   assert.equal(wordsOf([]), courthouse);
-  for (const [key, say] of Object.entries(presidential))
-    assert.doesNotMatch(String(say), /courthouse|county seat/i, key);
+  const {id, file, look, grouped, badges, ...said} = entryOf('presidential');
+  for (const say of [said.row, said.about, grouped.title, ...Object.values(said.words)])
+    assert.doesNotMatch(say, /courthouse|county seat/i);
 });
 test('on the menu of where to start, a site goes by its name alone, which fills a small phone', async () => {
   const {startName} = await import('../../app/trips/tripView.ts');

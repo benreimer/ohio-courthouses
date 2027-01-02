@@ -2,33 +2,35 @@
 // own. A courthouse goes by the code of its county, and nothing else about a place is read from
 // its ID.
 import {courthouse, type PlaceId} from '../shared/ids.ts';
-import type {About, Building, County, MainBuilding, Site} from '../shared/types.ts';
+import type {About, Building, County, ListId, MainBuilding, Site} from '../shared/types.ts';
 
-// as the files have them
-type CountyRow = County & {seat: string};
+// As the files have them. The building of a county only says which county, and the order is that of
+// the counties. A place that is on an earlier list too only says its ID
+type CountyRow = Pick<County, 'fips' | 'county'> & {seat: string};
 type BuildingRow = Pick<County, 'fips'> & {main: MainBuilding; also?: Building[]};
 type SiteRow = Pick<Site, 'in' | 'town' | 'main'> & {id: PlaceId; about: About};
-// in the order of the counties. One without a building is left out
-export function courthousesOf(
-  counties: readonly CountyRow[],
-  buildings: readonly BuildingRow[],
-): Site[] {
-  const at = new Map(buildings.map(({fips, ...rest}) => [fips, rest]));
-  return counties.flatMap(({fips, county, seat}) => {
-    const building = at.get(fips);
-    return building
-      ? {id: courthouse(fips), kind: 'courthouse', in: fips, county, town: seat, ...building}
-      : [];
-  });
-}
-// in the order they came, which is that of the presidents
-export function presidentialOf(
-  counties: readonly Pick<County, 'fips' | 'county'>[],
-  rows: readonly SiteRow[],
-): Site[] {
+type Row = BuildingRow | SiteRow | Pick<SiteRow, 'id'>;
+export type ListRows = {id: ListId; rows: readonly Row[]};
+
+export function sitesOf(counties: readonly CountyRow[], lists: readonly ListRows[]): Site[] {
   const names = new Map(counties.map(c => [c.fips, c.county]));
-  return rows.flatMap(row => {
-    const county = names.get(row.in);
-    return county ? {...row, kind: 'presidential', county} : [];
-  });
+  const sites = new Map<PlaceId, Site>();
+  for (const {id: list, rows} of lists) {
+    const buildings = new Map(rows.flatMap(r => ('fips' in r ? [[r.fips, r] as const] : [])));
+    for (const {fips, county, seat} of counties) {
+      const building = buildings.get(fips);
+      if (!building) continue;
+      const {main, also} = building;
+      const site: Site = {id: courthouse(fips), on: [list], in: fips, county, town: seat, main};
+      sites.set(site.id, also ? {...site, also} : site);
+    }
+    for (const row of rows) {
+      if ('fips' in row) continue;
+      const before = sites.get(row.id);
+      if (before) sites.set(row.id, {...before, on: [...before.on, list]});
+      else if ('main' in row)
+        sites.set(row.id, {...row, on: [list], county: (row.in && names.get(row.in)) ?? ''});
+    }
+  }
+  return [...sites.values()];
 }

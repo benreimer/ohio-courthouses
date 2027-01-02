@@ -1,5 +1,6 @@
 // The badges: what each one takes, how far it is, and the day it was earned. Like your numbers,
 // they are worked out from your visits every time.
+import {COURTHOUSES} from '../places/entries.ts';
 import {listed} from '../places/lists.ts';
 import {busiestOf, daysOf, regionsOf, seenOf, yearBuilt} from './numbers.ts';
 import type {Counted, Seen} from './numbers.ts';
@@ -37,8 +38,8 @@ function edgesOf(sites: readonly Site[]): Site[] {
 }
 
 export function badgesOf({sites, trips, visits}: Counted): Badge[] {
-  const every = listed(sites, 'courthouse');
-  const seen = seenOf({sites, visits}, 'courthouse');
+  const every = listed(sites, COURTHOUSES);
+  const seen = seenOf({sites, visits}, COURTHOUSES);
   // earned on the day of the visit that made it enough
   const badge = (
     id: string,

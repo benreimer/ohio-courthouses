@@ -12,7 +12,14 @@ const line = [
   [41, -83],
 ];
 const road = {line, miles: 70, minutes: 90};
-const place = (id, name, at) => ({id, in: id, county: name, town: name, main: {at}});
+const place = (id, name, at) => ({
+  id,
+  on: ['courthouse'],
+  in: id,
+  county: name,
+  town: name,
+  main: {at},
+});
 const sites = [
   place('39001', 'Adams', [40.5, -83]),
   place('39003', 'Allen', [40.2, -83.05]),
@@ -23,6 +30,7 @@ const FORM = {from: south, to: north, miles: 10, unseen: false, road: null};
 function app(route = {}, more = {}) {
   let now = {
     sites,
+    list: 'courthouse',
     visits: new Map(),
     friends: new Map(),
     showFriend: '',

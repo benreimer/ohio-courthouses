@@ -4,7 +4,7 @@ import {drivesNotKept} from '../trips/drives.ts';
 import {byName} from '../friends/friends.ts';
 import {Goal, Tally} from './Header.tsx';
 import {keyOf} from './headerView.ts';
-import {WORDS} from '../places/listsView.ts';
+import {entryOf, shapeOf} from '../places/lists.ts';
 import {ListPart, MapPart} from './MapAndList.tsx';
 import {Menu} from './Menu.tsx';
 import {NearMe} from '../near/NearMe.tsx';
@@ -76,7 +76,7 @@ function TallyPart({openNumbers}: NumbersActions) {
           friends={pals}
           showFriend={showFriend}
           keys={keys}
-          marked={list !== 'courthouse'}
+          shape={shapeOf(list)}
           onGoal={shared.setGoal}
           onShow={shared.showOnly}
         />
@@ -86,7 +86,7 @@ function TallyPart({openNumbers}: NumbersActions) {
 }
 function Title() {
   // which list it is isn't known until the visits have loaded
-  const {title} = WORDS[useShared('list')];
+  const {title} = entryOf(useShared('list')).words;
   const ready = useShared('ready');
   const trouble = useShared('trouble');
   return (
@@ -185,7 +185,7 @@ export function MainScreen(look: Pick<ListProps, 'look' | 'onLook'>) {
         </Safe>
         <MapPart />
       </section>
-      <section className="list" aria-label={WORDS[useShared('list')].title}>
+      <section className="list" aria-label={entryOf(useShared('list')).words.title}>
         <div id="near">
           <Safe part="Near me">
             <NearPart />

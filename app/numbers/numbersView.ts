@@ -4,7 +4,6 @@ import {shortDate} from '../shared/dates.ts';
 import {joinNames} from '../shared/names.ts';
 import type {Badge} from './badges.ts';
 import type {Numbers} from './numbers.ts';
-import type {Kind} from '../shared/types.ts';
 
 export const NO_NUMBERS = 'Mark your first visit, and your numbers start here.';
 export const ONLY_YOURS = "Only your own visits count here, and not your friends'.";
@@ -48,10 +47,6 @@ const shortGroup = (name: string) =>
     .replace(/ Ohio$/, '')
     .split(' ')
     .at(-1)!;
-export const GROUPED: Record<Kind, string> = {
-  courthouse: 'By region',
-  presidential: 'By president',
-};
 // part: how much of the bar is filled, from 0 to 1
 export type BarLine = {label: string; part: number; text: string};
 export function barsOf({

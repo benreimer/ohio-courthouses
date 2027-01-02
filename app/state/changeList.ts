@@ -1,6 +1,6 @@
-// What can change about the list that is open: courthouses or presidential sites.
+// What can change about which list is open.
 import {everyTrip, tripsOn} from '../trips/trips.ts';
-import type {Kind, Showing} from '../shared/types.ts';
+import type {ListId, Showing} from '../shared/types.ts';
 import {WHOLE_MAP, START, type Core} from './core.ts';
 
 export function listChanges({store, get, goTo}: Core) {
@@ -8,7 +8,7 @@ export function listChanges({store, get, goTo}: Core) {
   // whether a trip is on that list
   type AllTrips = Parameters<typeof everyTrip>[0];
   const here = (
-    list: Kind,
+    list: ListId,
     all: Partial<AllTrips> & Pick<AllTrips, 'trips' | 'savedTrips'>,
     {id}: {id: string},
   ) => tripsOn(list, everyTrip({custom: null, ...all}), get().byId).some(t => t.id === id);
@@ -22,7 +22,7 @@ export function listChanges({store, get, goTo}: Core) {
       if (get().showing !== START) behind = get().showing;
       goTo(START);
     },
-    chooseList(list: Kind) {
+    chooseList(list: ListId) {
       // near me stays on, because it is about where you are. A trip only if it is on this list
       const trip = behind.what === 'trip' ? behind : null;
       const stays = !trip || here(list, get(), trip);

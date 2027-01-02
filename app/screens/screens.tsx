@@ -10,6 +10,7 @@ import {troubleHere} from '../card/cardView.ts';
 import {InstallHint} from './Header.tsx';
 import {LASTS} from '../near/checkIn.ts';
 import {secondBuilding} from '../shared/ids.ts';
+import {COURTHOUSES} from '../places/entries.ts';
 import {listed} from '../places/lists.ts';
 import {WHOLE_LIST} from '../list/listView.ts';
 import {MainScreen} from './MainScreen.tsx';
@@ -52,7 +53,7 @@ function CardPart() {
       adding={adding.get(site.id) ?? 0}
       fact={place ? search.fact(place) : ''}
       earned={earned}
-      total={listed(sites, 'courthouse').length}
+      total={listed(sites, COURTHOUSES).length}
       friends={pals}
       mapsApp={mapsApp}
       ready={ready}

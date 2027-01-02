@@ -162,7 +162,7 @@ export function OneTrip({
       <details id="about">
         <summary>About this trip</summary>
         <ul>
-          {aboutLines(trip, places[0]?.kind ?? 'courthouse').map(a => (
+          {aboutLines(trip, stops).map(a => (
             <li key={a}>{a}</li>
           ))}
         </ul>

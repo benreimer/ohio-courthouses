@@ -283,7 +283,7 @@ test('the button for several stops says whether it opens the whole trip, the res
 test('what people are told about a trip', async () => {
   const {aboutLines, DRIVING, noStart} = await load();
   assert.equal(DRIVING, "Driving time only. Traffic, stops and breaks aren't included.");
-  const all = aboutLines(loop, 'courthouse').join(' ');
+  const all = aboutLines(loop, [{list: 'courthouse'}]).join(' ');
   for (const [what, words] of Object.entries({
     'the whole loop': /back to your first stop/,
     'getting there': /Getting to the first stop isn't included/,

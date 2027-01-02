@@ -3,7 +3,8 @@
 import {useState} from 'react';
 import {RoadCredit} from '../ui/Credits.tsx';
 import {choiceLines, lookForNew, LOOKING_FOR_NEW, noNew, pickLine} from './choicesView.ts';
-import {wordsOf, type Words} from '../places/listsView.ts';
+import {wordsOf} from '../places/listsView.ts';
+import type {Words} from '../places/entries.ts';
 import {sameEnds, type Ends} from '../routing/route.ts';
 import {DRIVING} from './tripView.ts';
 import type {NewActions} from './tripActions.ts';

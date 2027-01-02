@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Ohio courthouses</title>
 <meta name="description" content="Track your visits to Ohio's 88 county courthouses and 15 presidential sites.">
-<meta name="app-version" content="1.14.2">
+<meta name="app-version" content="1.15.0">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#1b3f95">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -58,7 +58,7 @@ button:disabled,[aria-disabled=true],label:has(:disabled){opacity:.5;cursor:defa
 .co.far{opacity:.38}
 #reachback{fill:none;stroke:#1b3f95;stroke-width:4;opacity:.7;pointer-events:none}
 #reachline{fill:none;stroke:#fff;stroke-width:2;stroke-dasharray:7 5;pointer-events:none}
-.mark{cursor:pointer}.mark circle{fill:#fff;stroke:#1b3f95;stroke-width:2}.mark.lit circle{fill:#1b3f95;stroke:#fff}.mark.pal circle,.mark.both circle{fill:var(--pal)}.mark path{fill:none;stroke:#1b3f95;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}.mark.lit path{stroke:#fff}.marks .far{opacity:.4}
+.mark{cursor:pointer}.mark :is(circle,polygon){fill:#fff;stroke:#1b3f95;stroke-width:2}.mark.lit :is(circle,polygon){fill:#1b3f95;stroke:#fff}.mark:is(.pal,.both) :is(circle,polygon){fill:var(--pal)}.mark path{fill:none;stroke:#1b3f95;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}.mark.lit path{stroke:#fff}.marks .far{opacity:.4}
 .dot{fill:#fff;stroke:#1b3f95;stroke-width:1.5;pointer-events:none}.dot.lit,.dot.pal,.dot.both{fill:#1b3f95;stroke:#fff}
 #triptrack{fill:none;stroke:#1b3f95;stroke-width:5;stroke-linejoin:round;opacity:.75;pointer-events:none}#tripline{fill:none;stroke:#ffd76a;stroke-width:2.25;stroke-linejoin:round;pointer-events:none}
 #stops,#several{pointer-events:none;font-weight:700;text-anchor:middle}#several circle{fill:#1b3f95}#several text{fill:#fff;dominant-baseline:central}#stops circle{fill:#fff;stroke:#1b3f95;stroke-width:1.5}#stops text{fill:#1b3f95;dominant-baseline:central}#stops .been circle{fill:#1b3f95;stroke:#fff}#stops .been text,#stops .next text{fill:#fff}#stops .next circle{fill:var(--red);stroke:#fff}

@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import {EXTRA} from '../../app/trips/findNew.ts';
 import {doneWith} from '../../app/trips/tripView.ts';
 import {choiceLines, noNew} from '../../app/trips/choicesView.ts';
-import {WORDS} from '../../app/places/listsView.ts';
+import {entryOf} from '../../app/places/lists.ts';
 import {sites, visit} from './made-up.js';
 import {placesOf} from '../../app/places/places.ts';
 
@@ -60,11 +60,14 @@ test('one that has been visited since is not new any more', () => {
 test('why there are no new ones, with the most time that was looked at', () => {
   assert.equal(EXTRA.at(-1), 120);
   assert.equal(
-    noNew('nothing close', WORDS.courthouse),
+    noNew('nothing close', entryOf('courthouse').words),
     'No courthouse is left to visit with up to 2 hours of extra driving.',
   );
-  assert.match(noNew('offline', WORDS.courthouse), /^Couldn't reach the route service\./);
-  assert.equal(noNew('dropped', WORDS.courthouse), '');
+  assert.match(
+    noNew('offline', entryOf('courthouse').words),
+    /^Couldn't reach the route service\./,
+  );
+  assert.equal(noNew('dropped', entryOf('courthouse').words), '');
 });
 test('a finished trip only says that you visited every stop if you did', () => {
   const stop = (visit, been = true) => ({visit, been});

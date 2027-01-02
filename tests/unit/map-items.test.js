@@ -84,7 +84,7 @@ test('a place is a spot of its own, with a dot or the number of a stop', async (
     spot: [410, 82],
     who: {you: false, friends: ''},
     been: false,
-    marked: false,
+    mark: null,
     faint: false,
     dotted: false,
     number: '',

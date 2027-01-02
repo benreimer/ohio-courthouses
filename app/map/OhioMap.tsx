@@ -70,7 +70,7 @@ export function OhioMap({counties, places, search, open, picking, fit, actions}:
     }
     const drawn = loop.length ? onPlaces.filter(p => p.number) : onPlaces;
     const marks = spread(
-      drawn.filter(p => p.marked),
+      drawn.filter(p => p.mark),
       u,
       MARK,
       H,
@@ -83,10 +83,7 @@ export function OhioMap({counties, places, search, open, picking, fit, actions}:
   }
   // The open place: a ring around its mark, or else the outline of its county. The stops of a trip
   // are numbers and not marks
-  const marks = useMemo(
-    () => (loop.length ? [] : onPlaces.filter(p => p.marked)),
-    [onPlaces, loop],
-  );
+  const marks = useMemo(() => (loop.length ? [] : onPlaces.filter(p => p.mark)), [onPlaces, loop]);
   const chosen = onPlaces.find(p => p.id === open?.id);
   const code = places.find(p => p.id === open?.id)?.in;
   const area = marks.length ? undefined : areas.find(a => a.id === code);

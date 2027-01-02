@@ -9,7 +9,7 @@ import {CustomTrip} from '../trips/CustomTrip.tsx';
 import {Note} from './Header.tsx';
 import {pressing} from './headerView.ts';
 import {WHOLE_LIST} from '../list/listView.ts';
-import {WORDS} from '../places/listsView.ts';
+import {wordsOf} from '../places/listsView.ts';
 import {ListPart, MapPart} from './MapAndList.tsx';
 import {PickTrip} from '../trips/NewTrips.tsx';
 import {OneTrip} from '../trips/OneTrip.tsx';
@@ -88,7 +88,7 @@ export function TripScreens() {
   return (
     <main id="trip" className={mapped ? 'mapped' : undefined} aria-label="Trips" tabIndex={-1}>
       <Bar
-        title={trip ? trip.name : form ? 'Custom trip' : picks ? newOnes(WORDS[list]) : 'Trips'}
+        title={trip ? trip.name : form ? 'Custom trip' : picks ? newOnes(wordsOf(places)) : 'Trips'}
         closeId="tripoff"
         onClose={tripActions.close}
         onBack={trip || form || picks ? tripActions.back : undefined}

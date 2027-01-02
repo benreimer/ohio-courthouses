@@ -1,11 +1,7 @@
 // The spreadsheet: one row for each place with something to save. It can't be read back.
 import {fullAddress} from '../places/directions.ts';
-import type {Kind, Logged} from '../shared/types.ts';
-
-const KINDS: Record<Kind, string> = {
-  courthouse: 'Courthouse',
-  presidential: 'Presidential site',
-};
+import {entryOf} from '../places/lists.ts';
+import type {Logged} from '../shared/types.ts';
 
 export function csv(list: Logged[]): string {
   const cell = (x: unknown) => {
@@ -30,7 +26,7 @@ export function csv(list: Logged[]): string {
     out.push([
       site.county,
       site.main.name,
-      KINDS[site.kind],
+      site.on.map(list => entryOf(list).row).join(', '),
       fullAddress(site.main),
       v && v.visitedOn,
       v && v.notes,

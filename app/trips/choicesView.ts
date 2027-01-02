@@ -2,7 +2,8 @@
 // pick from takes, and why there are none.
 // No screen in here, so tests/unit can check it directly.
 import {inHours} from '../shared/dates.ts';
-import {wordsOf, type Words} from '../places/listsView.ts';
+import {wordsOf} from '../places/listsView.ts';
+import type {Words} from '../places/entries.ts';
 import {noTrip} from './routeView.ts';
 import {EXTRA} from './findNew.ts';
 import {stopsOn, takesLine} from './tripView.ts';

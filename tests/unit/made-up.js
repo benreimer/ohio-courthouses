@@ -1,19 +1,20 @@
 // Made-up places, visits and backup files for the unit tests.
 import fs from 'node:fs';
-import {courthousesOf, presidentialOf} from '../../app/places/sites.ts';
+import {ENTRIES} from '../../app/places/entries.ts';
+import {sitesOf} from '../../app/places/sites.ts';
 import {makeZip} from '../../app/backup/zip.ts';
 import {readBackup} from '../../app/backup/backup.ts';
 import {makeVisit} from '../../app/places/visits.ts';
 
 const shipped = f =>
   JSON.parse(fs.readFileSync(new URL(`../../app/public/${f}`, import.meta.url), 'utf8'));
-// the 88 courthouses that come with the app, and everywhere there is to visit
-export const realCourthouses = () =>
-  courthousesOf(shipped('counties.json'), shipped('courthouses.json'));
-export const realSites = () => [
-  ...realCourthouses(),
-  ...presidentialOf(shipped('counties.json'), shipped('presidential.json')),
-];
+// everywhere there is to visit, and the 88 courthouses by themselves
+export const realSites = () =>
+  sitesOf(
+    shipped('counties.json'),
+    ENTRIES.map(({id, file}) => ({id, rows: shipped(file)})),
+  );
+export const realCourthouses = () => realSites().filter(s => s.on[0] === 'courthouse');
 const building = (name, city) => ({
   name,
   street: '1 Main St',
@@ -24,7 +25,7 @@ const building = (name, city) => ({
 });
 export const adams = {
   id: '39001',
-  kind: 'courthouse',
+  on: ['courthouse'],
   in: '39001',
   county: 'Adams',
   town: 'West Union',
@@ -32,7 +33,7 @@ export const adams = {
 };
 export const delaware = {
   id: '39041',
-  kind: 'courthouse',
+  on: ['courthouse'],
   in: '39041',
   county: 'Delaware',
   town: 'Delaware',
@@ -49,7 +50,7 @@ export const delaware = {
 };
 export const vanWert = {
   id: '39161',
-  kind: 'courthouse',
+  on: ['courthouse'],
   in: '39161',
   county: 'Van Wert',
   town: 'Van Wert',
@@ -64,7 +65,7 @@ const about = president => ({
 });
 export const home = {
   id: 'oh-test-home',
-  kind: 'presidential',
+  on: ['presidential'],
   in: '39001',
   county: 'Adams',
   town: 'Manchester',

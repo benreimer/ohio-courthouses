@@ -3,7 +3,7 @@
 // from state.ts.
 import type {NoSpot} from '../near/location.ts';
 import type {MapsActions} from '../places/MapsMenu.tsx';
-import type {Kind} from '../shared/types.ts';
+import type {ListId} from '../shared/types.ts';
 import type {UpdateActions} from '../updates/updateActions.ts';
 export type SettingsActions = MapsActions & {
   // the switch. Answers with why the phone wasn't found, or null
@@ -11,7 +11,7 @@ export type SettingsActions = MapsActions & {
 };
 export type ListActions = {
   pick(): void; // leaves for the start screen, where the lists are
-  choose(list: Kind): void;
+  choose(list: ListId): void;
 };
 export type PlanActions = {plan(): void}; // leaves the menu for the trips
 export type NumbersActions = {openNumbers(): void};

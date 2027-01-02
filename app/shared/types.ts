@@ -20,16 +20,16 @@ export type County = {
   center: [number, number];
   rings: [number, number][][];
 };
-// what there is to visit. Each has a list of its own, and lists.ts has them
-export type Kind = 'courthouse' | 'presidential';
+// a list of places to visit. entries.ts has them
+export type ListId = string;
 // what a presidential site says on its card. open: what to expect, without the hours
 export type About = {president: string; text: string; open: string; web: string};
-// somewhere to visit. county: the name of the one it is in. also: the second building of a
-// courthouse
+// Somewhere to visit. on: the lists it is on, and the first is the one that describes it.
+// in, county: the county it is in, if it is in one. also: the second building of a courthouse
 export type Site = {
   id: PlaceId;
-  kind: Kind;
-  in: CountyCode;
+  on: readonly ListId[];
+  in?: CountyCode;
   county: string;
   town: string;
   main: MainBuilding;
@@ -116,7 +116,7 @@ export type SavedTrip = Trip & {
 export type OpenTrip = {id: string; from: PlaceId};
 export type SavedSettings = {
   // savedSettings.ts has them all
-  list: Kind; // the one that is open
+  list: ListId; // the one that is open
   near: Near; // stays on this phone and out of backups, because it can say where someone is
   route: RouteForm; // the last one that was filled in. It stays here for the same reason
   custom: OneWay | null; // the last custom trip, until it is saved or another one is made

@@ -3,13 +3,14 @@
 // worked out in trips.ts.
 // No screen in here, so tests/unit can check it directly.
 import {milesInWords, shortMiles} from '../places/distance.ts';
+import {entryOf, isArea} from '../places/lists.ts';
 import {inHours} from '../shared/dates.ts';
 import {marksOf} from './routeView.ts';
 import {stopsOf, sumOf, type Stop} from './trips.ts';
 import type {Several} from '../places/directions.ts';
 import type {Place} from '../places/places.ts';
 import type {Search} from '../places/search.ts';
-import type {Kind, Road, Trip, Way} from '../shared/types.ts';
+import type {Road, Trip, Way} from '../shared/types.ts';
 import type {NoSpot} from '../near/location.ts';
 import {noSpot} from '../near/locationView.ts';
 export type OnTrip = Place & {stop: Stop};
@@ -23,8 +24,8 @@ export function stopsOn(trip: Trip, places: readonly Place[], from?: string): On
   });
 }
 // On the menu of where to start. The name of a site is long enough without its town
-export const startName = ({kind, name, town}: Pick<Place, 'kind' | 'name' | 'town'>) =>
-  kind === 'courthouse' ? `${name}, ${town}` : name;
+export const startName = ({list, name, town}: Pick<Place, 'list' | 'name' | 'town'>) =>
+  isArea(list) ? `${name}, ${town}` : name;
 export const nextOf = (stops: readonly OnTrip[]) => stops.find(p => !p.been);
 export function tripSearch(stops: readonly OnTrip[], trip: Trip): Search {
   const {way} = trip;
@@ -135,35 +136,29 @@ export function backLine([first]: readonly OnTrip[], {way, stops}: Trip): string
 }
 
 export const DRIVING = "Driving time only. Traffic, stops and breaks aren't included.";
-const WHICH: Record<Kind, string> = {
-  courthouse:
-    "Each stop is the county's main courthouse. Some no longer hold court, so check ahead if you want to go inside.",
-  presidential:
-    'Some sites close for the winter or on some weekdays. The card of each one has its website.',
-};
 const TOGETHER =
   'The button below Directions opens the stops you have left in your maps app, ten at a time and from where you are.';
 const ITS_OWN =
   "That app picks its own roads, so its miles and times differ. If it only takes one stop at a time, the button isn't there.";
 const STAY = "Places you've already visited stay in the trip and in its totals.";
 const ABOUT = {
-  loop: (list: Kind) => [
+  loop: (which: readonly string[]) => [
     "Miles and hours cover the whole loop, back to your first stop. Getting to the first stop isn't included.",
     STAY,
     'Hours are a range because two route services gave different times. The minutes for each stop are from the slower one. Your drive may differ.',
     "Worked out in December 2026. Roadwork, closures and tolls aren't included, so follow your maps app on the day.",
-    WHICH[list],
+    ...which,
     `${TOGETHER} ${ITS_OWN}`,
     "The line on the map joins the stops in order. It doesn't follow the roads.",
     "The order keeps driving time short. It doesn't consider scenery or opening hours.",
     "Regions follow ServeOhio's county list.",
   ],
-  oneWay: (list: Kind) => [
+  oneWay: (which: readonly string[]) => [
     "Miles and hours cover the drive from your start, through every stop, to where you're going.",
     STAY,
     'The times come from one route service. Your drive may differ.',
     "Roadwork, closures and tolls aren't included, so follow your maps app on the day.",
-    WHICH[list],
+    ...which,
     `${TOGETHER} B comes last. ${ITS_OWN}`,
     'The line on the map follows the roads.',
     'The stops are in the order that keeps the driving time short. A trip made before version 1.7.0 has them in the order they lie along the road.',
@@ -172,10 +167,13 @@ const ABOUT = {
 // its own start or end isn't in a backup, so neither is the drive there
 const AFTER_RESTORE =
   'If this trip came back from a backup, your own start or end is the closest town, and the drive there is rounded and drawn as a straight line.';
-export const aboutLines = ({way}: Pick<Trip, 'way'>, list: Kind) =>
-  !way
-    ? ABOUT.loop(list)
-    : [...ABOUT.oneWay(list), ...(way.from.spot || way.to.spot ? [AFTER_RESTORE] : [])];
+// stops: each list they are on has something to say
+export function aboutLines({way}: Pick<Trip, 'way'>, stops: readonly Pick<Place, 'list'>[]) {
+  const which = [...new Set(stops.map(p => entryOf(p.list).about))];
+  return !way
+    ? ABOUT.loop(which)
+    : [...ABOUT.oneWay(which), ...(way.from.spot || way.to.spot ? [AFTER_RESTORE] : [])];
+}
 export const noStart = (why: NoSpot) =>
   noSpot(why, {
     or: 'pick a stop',

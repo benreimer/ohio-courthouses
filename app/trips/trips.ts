@@ -4,7 +4,7 @@ import {milesBetween} from '../places/distance.ts';
 import {isTripId, placeIn, type PlaceId} from '../shared/ids.ts';
 import {amount, cleanWay, isLeg} from '../routing/keptRoads.ts';
 import type {
-  Kind,
+  ListId,
   Loop,
   OneWay,
   OpenTrip,
@@ -25,8 +25,8 @@ export const everyTrip = ({trips, savedTrips, custom}: AllTrips): Trip[] => [
   ...(custom ? [custom] : []),
 ];
 // The ones on a list. A trip only ever stops at places of one
-export const tripsOn = <T extends Trip>(list: Kind, trips: readonly T[], by: Sites): T[] =>
-  trips.filter(t => placeIn(t.stops[0]?.[0], by)?.kind === list);
+export const tripsOn = <T extends Trip>(list: ListId, trips: readonly T[], by: Sites): T[] =>
+  trips.filter(t => placeIn(t.stops[0]?.[0], by)?.on.includes(list));
 export const savedTripOf = (
   {savedTrips}: Pick<AllTrips, 'savedTrips'>,
   id: string,

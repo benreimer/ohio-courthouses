@@ -28,34 +28,39 @@ const seen = (list, ids, friends = []) =>
     goal: 'mine',
   });
 
-test('each county has one courthouse, which goes by the code of the county and comes in the same order', async () => {
-  const {courthousesOf} = await load();
-  const [areas, buildings] = ['counties.json', 'courthouses.json'].map(read);
-  const made = courthousesOf(areas, buildings);
-  assert.deepEqual(
-    made.map(s => [s.id, s.kind, s.in, s.county, s.town]),
-    areas.map(c => [c.fips, 'courthouse', c.fips, c.county, c.seat]),
+const made = () =>
+  load().then(({sitesOf}) =>
+    sitesOf(read('counties.json'), [
+      {id: 'courthouse', rows: read('courthouses.json')},
+      {id: 'presidential', rows: read('presidential.json')},
+    ]),
   );
-  for (const {id, main, also} of made) {
+test('each county has one courthouse, which goes by the code of the county and comes in the same order', async () => {
+  const [areas, buildings] = ['counties.json', 'courthouses.json'].map(read);
+  const houses = (await made()).slice(0, 88);
+  assert.deepEqual(
+    houses.map(s => [s.id, s.on, s.in, s.county, s.town]),
+    areas.map(c => [c.fips, ['courthouse'], c.fips, c.county, c.seat]),
+  );
+  for (const {id, main, also} of houses) {
     const row = buildings.find(b => b.fips === id);
     assert.deepEqual([main, also], [row.main, row.also], id);
   }
-  assert.equal(made.filter(s => s.also).length, 13);
+  assert.equal(houses.filter(s => s.also).length, 13);
   assert.equal(areas.filter(c => c.main).length, 0, 'the counties are left as they were');
 });
 test('the presidential sites know their county by its name, and come in the order of the presidents', async () => {
-  const {presidentialOf} = await load();
   const rows = read('presidential.json');
-  const made = presidentialOf(read('counties.json'), rows);
+  const places = (await made()).slice(88);
   assert.deepEqual(
-    made.map(s => s.id),
+    places.map(s => s.id),
     rows.map(r => r.id),
   );
-  assert.deepEqual(new Set(made.map(s => s.kind)), new Set(['presidential']));
-  const of = id => made.find(s => s.id === id);
+  for (const s of places) assert.deepEqual(s.on, ['presidential']);
+  const of = id => places.find(s => s.id === id);
   assert.equal(of('oh-grant-schoolhouse').county, 'Brown');
   assert.equal(of('oh-first-ladies').county, 'Stark');
-  const presidents = [...new Set(made.map(s => s.about.president))];
+  const presidents = [...new Set(places.map(s => s.about.president))];
   assert.deepEqual(presidents, [
     'William Henry Harrison',
     'Ulysses S. Grant',
@@ -65,6 +70,25 @@ test('the presidential sites know their county by its name, and come in the orde
     'William Howard Taft',
     'Warren G. Harding',
   ]);
+});
+test('a place on two lists is written down once, and the other list only names it', async () => {
+  const {sitesOf} = await load();
+  const spot = {id: 'oh-spot', in: '39001', town: 'West Union', main: home.main, about: home.about};
+  const places = sitesOf(counties, [
+    {id: 'one', rows: [spot]},
+    {id: 'two', rows: [{id: 'oh-spot'}, {id: 'oh-nowhere'}]},
+  ]);
+  assert.deepEqual(
+    places.map(s => [s.id, s.on, s.main.name]),
+    [['oh-spot', ['one', 'two'], 'Test Home']],
+    'and one that no list describes is left out',
+  );
+});
+test('a place in no county is still a place, in a county without a name', async () => {
+  const {sitesOf} = await load();
+  const island = {id: 'oh-island', town: 'Lake Erie', main: home.main, about: home.about};
+  const [s] = sitesOf(counties, [{id: 'one', rows: [island]}]);
+  assert.deepEqual([s.id, s.in, s.county], ['oh-island', undefined, '']);
 });
 test('a place that is not a courthouse needs a backup format that can say it, which is 4 or later', () => {
   // versions up to 1.13.0 write format 3, and would leave its visit out without saying so
@@ -85,11 +109,11 @@ test('a visit belongs to its place, and never colors the county', () => {
   assert.deepEqual(color(seen('courthouse', [adams.id, house.id])), [true, false, false]);
   const [mark] = placeItems(places, EVERYWHERE, (...at) => at);
   assert.deepEqual(
-    [mark.id, mark.spot, mark.who.you, mark.marked, mark.dotted],
-    [house.id, house.main.at, true, true, false],
+    [mark.id, mark.spot, mark.who.you, mark.mark, mark.dotted],
+    [house.id, house.main.at, true, 'circle', false],
   );
   const [county] = placeItems(seen('courthouse', []), EVERYWHERE, (...at) => at);
-  assert.equal(county.marked, false, 'a courthouse has its county');
+  assert.equal(county.mark, null, 'a courthouse has its county');
 });
 test('it has a row, counts, and can be visited by a friend', () => {
   const pal = {id: 'f-1', name: 'Sam', color: 'gold', visits: {[house.id]: visit('2026-01-03')}};

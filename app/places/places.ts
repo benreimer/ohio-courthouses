@@ -2,10 +2,11 @@
 // screen in here, so tests/unit can check it directly.
 import type {PlaceId} from '../shared/ids.ts';
 import {calledOf, listed, nameOf} from './lists.ts';
-import type {Friend, MainBuilding, Site, State, Visit} from '../shared/types.ts';
+import type {Friend, ListId, MainBuilding, Site, State, Visit} from '../shared/types.ts';
 type Shown = Pick<State, 'friends' | 'showFriend'>;
 type Known = Shown & Pick<State, 'sites' | 'list' | 'visits' | 'goal'>;
-export type Place = Pick<Site, 'id' | 'kind' | 'in' | 'county' | 'town'> & {
+export type Place = Pick<Site, 'id' | 'in' | 'county' | 'town'> & {
+  list: ListId; // the one it is on here
   name: string; // in a list
   called: string; // in a sentence
   president: string; // or ''
@@ -33,7 +34,7 @@ export function placesOf(data: Known): Place[] {
   const all = together(data);
   const shown = shownFriends(data);
   return listed(data.sites, data.list).map(site => {
-    const {id, kind, in: code, county, town, main, about} = site;
+    const {id, in: code, county, town, main, about} = site;
     const visit = data.visits.get(id) ?? null;
     const pals = friendsAt(shown, id);
     const days = [
@@ -42,12 +43,12 @@ export function placesOf(data: Known): Place[] {
     ].sort();
     return {
       id,
-      kind,
+      list: data.list,
       in: code,
       county,
       town,
-      name: nameOf(site),
-      called: calledOf(site),
+      name: nameOf(site, data.list),
+      called: calledOf(site, data.list),
       president: about?.president ?? '',
       at: main.at,
       visit,
@@ -56,6 +57,12 @@ export function placesOf(data: Known): Place[] {
       last: days.at(-1) ?? '',
     };
   });
+}
+// of several lists together, where a place on two of them is there once
+export function onceEach(places: readonly Place[]): Place[] {
+  const by = new Map<PlaceId, Place>();
+  for (const p of places) if (!by.has(p.id)) by.set(p.id, p);
+  return [...by.values()];
 }
 export function totals(places: readonly Place[]) {
   // how many places: yours, together, and toward the goal that is switched on

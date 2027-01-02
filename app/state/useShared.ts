@@ -1,27 +1,37 @@
 // How a part of the screen reads the shared data. It is drawn again when what it reads changes.
 import {useMemo, useSyncExternalStore} from 'react';
 import {offerOf} from '../near/checkIn.ts';
+import {LISTS} from '../places/lists.ts';
 import {placesOf, type Place} from '../places/places.ts';
 import {searchOf} from './showing.ts';
 import {shared} from './state.ts';
 import type {Search} from '../places/search.ts';
-import type {Kind, State} from '../shared/types.ts';
+import type {ListId, State} from '../shared/types.ts';
 
 export const useShared = <K extends keyof State>(name: K): State[K] =>
   useSyncExternalStore(shared.watch, () => shared.get()[name]);
-// of the list that is open, or of the one that is asked for
-export function usePlaces(which?: Kind): Place[] {
+// what the places of a list are made of, apart from which list it is
+function useVisited() {
   const sites = useShared('sites');
-  const open = useShared('list');
-  const list = which ?? open;
   const visits = useShared('visits');
   const friends = useShared('friends');
   const showFriend = useShared('showFriend');
   const goal = useShared('goal');
   return useMemo(
-    () => placesOf({sites, list, visits, friends, showFriend, goal}),
-    [sites, list, visits, friends, showFriend, goal],
+    () => ({sites, visits, friends, showFriend, goal}),
+    [sites, visits, friends, showFriend, goal],
   );
+}
+// of the list that is open
+export function usePlaces(): Place[] {
+  const visited = useVisited();
+  const list = useShared('list');
+  return useMemo(() => placesOf({...visited, list}), [visited, list]);
+}
+// of every list
+export function usePlacesByList(): ReadonlyMap<ListId, Place[]> {
+  const visited = useVisited();
+  return useMemo(() => new Map(LISTS.map(list => [list, placesOf({...visited, list})])), [visited]);
 }
 // the place you can check in at, or ''
 export function useOffer(): string {

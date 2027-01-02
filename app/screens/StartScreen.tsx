@@ -11,11 +11,11 @@ import {Marks, SMALL} from '../map/PlaceLayer.tsx';
 import {totals} from '../places/places.ts';
 import {listActions, noteActions} from './screenActions.ts';
 import {EVERYWHERE} from '../places/search.ts';
-import {useOffer, usePlaces, useShared} from '../state/useShared.ts';
+import {useOffer, usePlacesByList, useShared} from '../state/useShared.ts';
 import {troubleSaid} from '../ui/troubleView.ts';
 import type {Chart} from '../map/mapView.ts';
 import type {Place} from '../places/places.ts';
-import type {County} from '../shared/types.ts';
+import type {County, ListId} from '../shared/types.ts';
 
 const U = 118 / W; // as wide as index.html has it
 // null if it can't be drawn. The main screen says so
@@ -31,7 +31,7 @@ function SmallMap({ohio, places}: {ohio: Chart; places: Place[]}) {
   const marks = useMemo(
     () =>
       spread(
-        placeItems(places, EVERYWHERE, ohio.toMap).filter(p => p.marked),
+        placeItems(places, EVERYWHERE, ohio.toMap).filter(p => p.mark),
         U,
         SMALL,
         ohio.H,
@@ -51,7 +51,8 @@ export function StartScreen() {
   const counties = useShared('counties');
   const ready = useShared('ready');
   const ohio = useMemo(() => chartOf(counties), [counties]);
-  const all = {courthouse: usePlaces('courthouse'), presidential: usePlaces('presidential')};
+  const byList = usePlacesByList();
+  const on = (list: ListId) => byList.get(list) ?? [];
   const line = pressing({
     picking: '',
     trouble: troubleSaid(useShared('trouble')),
@@ -60,7 +61,7 @@ export function StartScreen() {
     update: useShared('update'),
   });
   const lines = listLines(list =>
-    ready ? {seen: totals(all[list]).goal, all: all[list].length} : null,
+    ready ? {seen: totals(on(list)).goal, all: on(list).length} : null,
   );
   return (
     <main id="start" aria-labelledby="startwhat" tabIndex={-1}>
@@ -71,7 +72,7 @@ export function StartScreen() {
           {lines.map(({list, title, seen, of, left}) => (
             <li key={list}>
               <button id={`go-${list}`} onClick={() => listActions.choose(list)}>
-                {ohio && <SmallMap ohio={ohio} places={all[list]} />}
+                {ohio && <SmallMap ohio={ohio} places={on(list)} />}
                 <span>
                   <b>{title}</b>
                   <strong>

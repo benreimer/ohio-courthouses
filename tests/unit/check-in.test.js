@@ -46,7 +46,7 @@ test('every real place is found at its own position, and no two courthouses are 
   for (const c of all) {
     assert.equal(placeAt(all, spot(c.main.at)), c.id, c.county);
     for (const other of all)
-      if (other !== c && [c, other].every(s => s.kind === 'courthouse'))
+      if (other !== c && [c, other].every(s => s.on[0] === 'courthouse'))
         assert.ok(milesBetween(...c.main.at, ...other.main.at) > 2 * CLOSE, `${c.county}`);
   }
 });

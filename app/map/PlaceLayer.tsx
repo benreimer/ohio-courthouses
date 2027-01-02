@@ -12,12 +12,35 @@ export const MARK = 20;
 export const SMALL = 9;
 // White until someone has been, then dark with a check for you, a friend's color for them, and that
 // color with a check for both. small: on the start screen, where there is no room for a check
-type MarkProps = {who: Who; spot: readonly [number, number]; r: number; check?: boolean};
-export const MarkOf = ({who, spot: [x, y], r, check = true}: MarkProps) => {
+// shape: which list it is on
+type MarkProps = {
+  shape: NonNullable<PlaceItem['mark']>;
+  who: Who;
+  spot: readonly [number, number];
+  r: number;
+  check?: boolean;
+};
+// how far each corner is from the middle, where a circle has its edge at 1
+const DIAMOND = [
+  [0, -1.2],
+  [1.2, 0],
+  [0, 1.2],
+  [-1.2, 0],
+] as const;
+export const ShapeOf = ({shape, spot: [x, y], r}: Pick<MarkProps, 'shape' | 'spot' | 'r'>) =>
+  shape === 'circle' ? (
+    <circle cx={tenth(x)} cy={tenth(y)} r={r.toFixed(2)} />
+  ) : (
+    <polygon
+      points={DIAMOND.map(([dx, dy]) => `${tenth(x + dx * r)},${tenth(y + dy * r)}`).join(' ')}
+    />
+  );
+export const MarkOf = ({shape, who, spot, r, check = true}: MarkProps) => {
+  const [x, y] = spot;
   const line = `M${tenth(x - 0.47 * r)} ${tenth(y + 0.04 * r)}l${tenth(0.33 * r)} ${tenth(0.35 * r)}l${tenth(0.61 * r)} ${tenth(-0.7 * r)}`;
   return (
     <g className={classes('mark', lookOf(who))}>
-      <circle cx={tenth(x)} cy={tenth(y)} r={r.toFixed(2)} />
+      <ShapeOf {...{shape, spot, r}} />
       {who.you && check && <path d={line} />}
     </g>
   );
@@ -26,9 +49,9 @@ export const Marks = memo(function Marks({items, u, small}: Props & {small?: boo
   const r = ((small ? SMALL : MARK) / 2 - (small ? 0.5 : 1.5)) / u;
   return (
     <g className="marks">
-      {items.map(({id, spot, who, faint}) => (
+      {items.map(({id, mark, spot, who, faint}) => (
         <g key={id} data-p={id} className={classes(faint && 'far')}>
-          <MarkOf who={who} spot={spot} r={r} check={!small} />
+          {mark && <MarkOf shape={mark} {...{who, spot, r}} check={!small} />}
         </g>
       ))}
     </g>

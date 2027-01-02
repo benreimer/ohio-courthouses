@@ -5,6 +5,7 @@ import {keyOf, topLine, type Top, type TopLine} from './headerView.ts';
 import {lookOf, type Who} from '../map/mapLook.ts';
 import {shortName} from '../shared/names.ts';
 import {MarkOf} from '../map/PlaceLayer.tsx';
+import type {Shape} from '../places/entries.ts';
 import type {HeaderActions, NoteActions, NumbersActions} from './actions.ts';
 import type {Friend, State} from '../shared/types.ts';
 
@@ -56,9 +57,9 @@ export function Tally({
   );
 }
 // the same mark as on the map
-const KeyMark = ({who}: {who: Who}) => (
+const KeyMark = ({who, shape}: {who: Who; shape: Shape}) => (
   <svg viewBox="0 0 20 20" aria-hidden="true">
-    <MarkOf who={who} spot={[10, 10]} r={8.5} />
+    <MarkOf {...{shape, who}} spot={[10, 10]} r={8} />
   </svg>
 );
 export function Goal({
@@ -68,7 +69,7 @@ export function Goal({
   friends,
   showFriend,
   keys,
-  marked,
+  shape,
   onGoal,
   onShow,
 }: {
@@ -78,7 +79,7 @@ export function Goal({
   friends: Friend[];
   showFriend: State['showFriend'];
   keys: ReturnType<typeof keyOf>;
-  marked: boolean; // the map has marks, and not counties that fill
+  shape: Shape | null; // of the marks on the map, or null if counties fill in
   onGoal: (goal: State['goal']) => void;
   onShow: (friend: State['showFriend']) => void;
 }) {
@@ -121,7 +122,7 @@ export function Goal({
         <ul id="key" aria-label="Colors on the map">
           {keys.map(({who, text}, i) => (
             <li key={i}>
-              {marked ? <KeyMark who={who} /> : <i className={lookOf(who)} />}
+              {shape ? <KeyMark {...{who, shape}} /> : <i className={lookOf(who)} />}
               {text}
             </li>
           ))}

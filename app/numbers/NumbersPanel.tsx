@@ -9,14 +9,15 @@ import {numbersOf} from './numbers.ts';
 import {
   badgesInOrder,
   barsOf,
-  GROUPED,
   NO_NUMBERS,
   ONLY_YOURS,
   tilesOf,
   type BarLine,
 } from './numbersView.ts';
+import {entryOf} from '../places/lists.ts';
 import {Miles} from './Miles.tsx';
-import {usePlaces, useShared} from '../state/useShared.ts';
+import {onceEach} from '../places/places.ts';
+import {usePlacesByList, useShared} from '../state/useShared.ts';
 import type {MilesActions} from '../trips/tripActions.ts';
 
 function Bars({title, lines}: {title: string; lines: BarLine[]}) {
@@ -46,8 +47,9 @@ export function NumbersPanel({actions, onClose}: NumbersPanelProps) {
   const trips = useShared('trips');
   const visits = useShared('visits');
   const friends = useShared('friends');
-  const [houses, others] = [usePlaces('courthouse'), usePlaces('presidential')];
-  const places = useMemo(() => [...houses, ...others], [houses, others]);
+  const byList = usePlacesByList();
+  const places = useMemo(() => onceEach([...byList.values()].flat()), [byList]);
+  const {grouped, badges: hasBadges} = entryOf(list);
   const numbers = useMemo(
     () => numbersOf({sites, list, trips, visits, drives}),
     [sites, list, trips, visits, drives],
@@ -84,11 +86,11 @@ export function NumbersPanel({actions, onClose}: NumbersPanelProps) {
           </dl>
         )}
         {!numbers.visited && <p id="nonumbers">{NO_NUMBERS}</p>}
-        <Bars title={GROUPED[list]} lines={groups} />
+        {grouped && <Bars title={grouped.title} lines={groups} />}
         <Bars title="By year" lines={years} />
         <Miles drives={drives} places={places} actions={actions} />
         <Bars title="Miles by year" lines={miles} />
-        {list === 'courthouse' && (
+        {hasBadges && (
           <section>
             <h3>Badges</h3>
             <ul id="badges">
