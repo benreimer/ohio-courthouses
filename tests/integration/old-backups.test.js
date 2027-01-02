@@ -184,9 +184,10 @@ it('everything the live version has saved is still there after the update', asyn
   });
   const app = await p.open();
   await app.see('#trip h2', 'Spring break');
-  // which list was chosen is new
   const after = await everything(app);
-  after.settings = after.settings.filter(s => s.id !== 'list');
+  // which list was chosen is new in 1.14.0, so a version before it has nothing to compare
+  if (!before.settings.some(s => s.id === 'list'))
+    after.settings = after.settings.filter(s => s.id !== 'list');
   assert.deepEqual(after, before);
   await app.tap('#tripoff');
   await app.count(87);
