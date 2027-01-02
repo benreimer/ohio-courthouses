@@ -345,3 +345,16 @@ it('all of it fits a small phone, sideways, a big one and a dark one', async ({p
     await app.close();
   }
 });
+it('the start screen also says when the visits could not be read', async ({phone}) => {
+  const p = await phone();
+  await p.addInitScript(() => {
+    IDBFactory.prototype.open = () => {
+      throw new Error('made up');
+    };
+  });
+  const app = await p.open(false);
+  await app.see('#note', /won't let the app save visits/);
+  await app.tap('#lists');
+  await app.see('#startwhat', /./);
+  await app.see('#note', /won't let the app save visits/);
+});
