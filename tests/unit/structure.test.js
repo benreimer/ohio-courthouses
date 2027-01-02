@@ -93,6 +93,8 @@ const FOLDERS = [
   'ui',
   'shared',
 ];
+// the shared data, and every file of what can change in it
+const STATE = Object.keys(code).filter(f => /^(state|core|change[A-Z]\w+)\.ts$/.test(f));
 const lineOf = (f, from) => code[f].match(new RegExp(`^import .*'\\./${from}\\.tsx?'.*$`, 'm'))[0];
 const using = pattern => Object.keys(code).filter(f => pattern.test(code[f]));
 
@@ -140,15 +142,30 @@ test('these rules read an import the same way, on one line or on several', () =>
     "import {a} from './store.ts';",
   );
 });
-test('only state.ts saves, so no screen can change what is kept behind the others', () => {
+test('only the shared data saves, so no screen can change what is kept behind the others', () => {
+  // state.ts hands the phone's storage to the files of what can change, and those to nobody
+  for (const f of STATE.filter(f => f !== 'state.ts')) {
+    if (using(/from '\.\/store\.ts'/).includes(f))
+      assert.match(lineOf(f, 'store'), /^import type /);
+    const makes = code[f].match(/^export function (\w+)\(/m)[1];
+    assert.deepEqual(using(new RegExp(`(?<!function )\\b${makes}\\(`)), ['state.ts'], f);
+  }
   // the others may read a photo, or wait for a save
-  for (const f of using(/from '\.\/store\.ts'/).filter(f => f !== 'state.ts'))
+  for (const f of using(/^import (?!type ).*from '\.\/store\.ts'/m).filter(f => f !== 'state.ts'))
     assert.match(
       code[f],
       /import \{(?:(?:photo|settled|clearPhoneCheck)(?:, )?)+\} from '\.\/store\.ts'/,
       f,
     );
   assert.doesNotMatch(Object.values(code).join(), /import\('/, 'nothing is imported on the side');
+});
+test('the shared data has a file for each subject, and none of them does it all', () => {
+  assert.ok(STATE.length >= 10, 'state.ts puts them together');
+  for (const f of STATE)
+    assert.ok(code[f].split('\n').length < 200, `${f} is long, so it may have a second subject`);
+  // what can change in one subject never changes another behind its back
+  for (const f of STATE.filter(f => f.startsWith('change')))
+    assert.doesNotMatch(code[f], /from '\.\/(state|change\w+)\.ts'/, f);
 });
 test('only store.ts talks to the database', () => {
   assert.deepEqual(using(/\bindexedDB\b/), ['store.ts']);
@@ -192,7 +209,7 @@ test('the rules and the shared data know nothing about the screen', () => {
     'lookout.ts',
     'checkInView.ts',
     'note.ts',
-    'state.ts',
+    ...STATE,
     'store.ts',
     'updates.ts',
     'updateView.ts',
@@ -370,7 +387,7 @@ test('each file of rules has one job, and leans only on what that job needs', ()
 });
 test('what people are told is worded in the View files, not where things are kept or saved', () => {
   for (const f of [
-    'state.ts',
+    ...STATE,
     'store.ts',
     'location.ts',
     'routeService.ts',
@@ -461,7 +478,7 @@ test('one place opens a backup file, for Restore and Merge alike', () => {
   assert.deepEqual(using(/<PickBackup\b/).sort(), ['Backup.tsx', 'Friends.tsx']);
 });
 test('your numbers and the badges are never saved, and one file draws a badge for both places', () => {
-  for (const f of ['state.ts', 'store.ts', 'savedSettings.ts', 'backup.ts', 'files.ts'])
+  for (const f of [...STATE, 'store.ts', 'savedSettings.ts', 'backup.ts', 'files.ts'])
     assert.doesNotMatch(code[f], /from '\.\/(numbers|badges)\.ts'/, f);
   assert.deepEqual(using(/<BadgeRow\b/).sort(), ['Card.tsx', 'NumbersPanel.tsx']);
   assert.deepEqual(using(/<NumbersPanel\b/), ['MainScreen.tsx']);
@@ -526,7 +543,7 @@ test('one place waits for the phone to say where it is, for near me and trips al
   assert.deepEqual(using(/didn't allow it|long way from Ohio/), ['locationView.ts']);
 });
 test('saved settings are checked in one place, which has their starting values too', () => {
-  for (const f of ['state.ts', 'store.ts'])
+  for (const f of [...STATE, 'store.ts'])
     assert.doesNotMatch(code[f], /userAgent|'mine'|isStamp|isOwnerId/, f);
   assert.deepEqual(using(/\breadSettings\(/).sort(), ['savedSettings.ts', 'state.ts']);
 });
