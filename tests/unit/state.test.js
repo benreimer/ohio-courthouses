@@ -202,6 +202,18 @@ test('a visit that could not be saved is taken back, with the reason', async () 
   assert.equal(await s.saveVisit('39041', visit('2026-01-03')), true);
   assert.equal(s.get().trouble, null, 'the next save that works clears it');
 });
+test('a save that fails goes back to the last one that worked, not to how the app was opened', async () => {
+  const old = visit('2026-01-02', 'Old');
+  const s = await start({visits: [['39001', old]]});
+  await s.saveVisit('39001', {...old, notes: 'Newer'});
+  await s.saveVisit('39041', visit('2026-01-03'));
+  for (const id of ['39001', '39041']) {
+    db.full = id;
+    assert.equal(await s.saveVisit(id, {...s.get().visits.get(id), notes: 'Too much'}), false);
+  }
+  assert.equal(s.get().visits.get('39001').notes, 'Newer');
+  assert.equal(s.get().visits.get('39041')?.notes, '');
+});
 test('after two saves in a row that both fail, the screen shows what the phone really has', async () => {
   const old = visit('2026-01-02', 'Old');
   const s = await start({visits: [['39001', old]]});

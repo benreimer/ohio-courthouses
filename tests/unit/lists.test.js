@@ -216,9 +216,12 @@ test('a trip that was open before the update is still open after choosing its li
   assert.deepEqual(s.get().showing, {what: 'trip', ...trip});
   s.closeTrip();
   assert.deepEqual(s.get().showing, {what: 'ohio'}, 'and closing it does not ask again');
-  const other = await start({settings: {me, trip}});
-  other.chooseList('presidential');
-  assert.deepEqual(other.get().showing, {what: 'ohio'});
+});
+test('and choosing the other list closes it', async () => {
+  const s = await start({settings: {me, trip: {id: loop.id, from: '39041'}}});
+  assert.deepEqual(s.get().showing, {what: 'start'});
+  s.chooseList('presidential');
+  assert.deepEqual(s.get().showing, {what: 'ohio'});
   assert.deepEqual(
     kept.filter(([id]) => id === 'trip'),
     [['trip', null]],
