@@ -2,6 +2,7 @@
 // What was typed and which tab is on are kept by whoever draws it, so they can outlast it.
 import {memo} from 'react';
 import {listView, type ListLook, type Row} from './listView.ts';
+import {wordsOf} from './listsView.ts';
 import type {Search, Tab} from './search.ts';
 import type {PlaceId} from './ids.ts';
 import type {Place} from './places.ts';
@@ -22,6 +23,7 @@ export type ListProps = {
 
 export function List({places, search, ready, look, onLook, onOpen}: ListProps) {
   const {tab, text} = look;
+  const words = wordsOf(places);
   const {rows, counts, empty} = listView(places, search, {tab, text, ready});
   return (
     <>
@@ -29,8 +31,8 @@ export function List({places, search, ready, look, onLook, onOpen}: ListProps) {
         <input
           id="q"
           type="search"
-          placeholder="Search county or county seat"
-          aria-label="Search county or county seat"
+          placeholder={words.search}
+          aria-label={words.search}
           autoComplete="off"
           hidden={!search.byName}
           value={text}

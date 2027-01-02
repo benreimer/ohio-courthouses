@@ -1,8 +1,9 @@
-// Courthouses not visited yet: the button that looks for them, on the form and on a finished trip,
+// Places not visited yet: the button that looks for them, on the form and on a finished trip,
 // and the screen with a few trips through them, to pick one from.
 import {useState} from 'react';
 import {RoadCredit} from './Credits.tsx';
-import {choiceLines, LOOK_FOR_NEW, LOOKING_FOR_NEW, noNew, pickLine} from './choicesView.ts';
+import {choiceLines, lookForNew, LOOKING_FOR_NEW, noNew, pickLine} from './choicesView.ts';
+import {wordsOf, type Words} from './listsView.ts';
 import {sameEnds, type Ends} from './route.ts';
 import {DRIVING} from './tripView.ts';
 import type {NewActions} from './actions.ts';
@@ -13,15 +14,16 @@ import type {Choices, Trip} from './types.ts';
 export type LookForNewProps = {
   ends: Ends;
   off: boolean; // it can't look yet
+  words: Words; // of the list that is open
   before?: Trip; // the trip that is open, or else this is the form
   actions: Pick<NewActions, 'findNew'>;
 };
-export function LookForNew({ends, off, before, actions}: LookForNewProps) {
+export function LookForNew({ends, off, words, before, actions}: LookForNewProps) {
   // as on the form: neither says anything about other ends
   const [asked, setAsked] = useState<Ends | null>(null);
   const [failed, setFailed] = useState<{why: NotFound; at: Ends} | null>(null);
   const busy = !!asked && sameEnds(asked, ends);
-  const why = failed && sameEnds(failed.at, ends) ? noNew(failed.why) : '';
+  const why = failed && sameEnds(failed.at, ends) ? noNew(failed.why, words) : '';
   async function go() {
     const {from, to} = ends;
     if (off || busy || !from || !to) return;
@@ -35,7 +37,7 @@ export function LookForNew({ends, off, before, actions}: LookForNewProps) {
   return (
     <>
       <button id="looknew" aria-disabled={off || busy} onClick={go}>
-        {busy ? LOOKING_FOR_NEW : LOOK_FOR_NEW}
+        {busy ? LOOKING_FOR_NEW : lookForNew(words)}
       </button>
       <p id="nonew" role="status" hidden={!why}>
         {why}
@@ -52,7 +54,7 @@ export type PickTripProps = {
 export function PickTrip({choices, places, actions}: PickTripProps) {
   return (
     <div className="panel">
-      <p id="between">{pickLine(choices)}</p>
+      <p id="between">{pickLine(choices, wordsOf(places))}</p>
       <ul id="choices" className="trips">
         {choices.trips.map(trip => {
           const {title, drive, more, where} = choiceLines(trip, choices.straight, places);

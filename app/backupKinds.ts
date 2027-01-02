@@ -5,7 +5,8 @@
 // lose something in it, a new format with a file of its own. README.md has the steps.
 import {toFormat2} from './backupFormat1.ts';
 import {toFormat3} from './backupFormat2.ts';
-import {writeFormat3, type Entry3, type Trip3} from './backupFormat3.ts';
+import {toFormat4} from './backupFormat3.ts';
+import {writeFormat4, type Entry4, type Trip4} from './backupFormat4.ts';
 import type {Unchecked} from './types.ts';
 
 type Kind = {
@@ -25,14 +26,19 @@ export const KINDS: readonly Kind[] = [
   // The saved trips are in it too. A new format, because an older version would leave them out
   // without saying so.
   {format: 3, since: '1.6.0', sample: '3-normal.zip'},
-  {format: 3, since: '1.6.0', sample: '3-lost-photo.zip'},
+  {format: 3, since: '1.6.0', sample: '3-lost-photo.zip', next: toFormat4},
+  // Places that aren't courthouses, and the miles driven. A new format, because an older version
+  // would leave both out without saying so. More places fit in this one: since 1.14.0 the app says
+  // so when a visit is to a place it doesn't have.
+  {format: 4, since: '1.14.0', sample: '4-normal.zip'},
+  {format: 4, since: '1.14.0', sample: '4-lost-photo.zip'},
 ];
 
 /* ---------- the newest ---------- */
-export type Entry = Entry3;
-export type TripEntry = Trip3;
+export type Entry = Entry4;
+export type TripEntry = Trip4;
 export const FORMAT = KINDS.at(-1)!.format;
-export const writeBackup = writeFormat3;
+export const writeBackup = writeFormat4;
 
 // A visit as the newest format says it, from a file of any age. Nothing in it is checked yet.
 export const upToDate = (entry: object, format: number) =>

@@ -12,6 +12,7 @@ import {GONE, mergedText, NOTHING_MERGED, removedText} from './friendsView.ts';
 import {NO_MAP, NO_STORAGE, notMerged, notRestored, notSaved} from './troubleView.ts';
 import {cleanVisits} from './visits.ts';
 import {
+  driveId,
   isTripId,
   newFriendId,
   newOwnerId,
@@ -23,6 +24,7 @@ import {
 import {placeAt} from './checkIn.ts';
 import {isMapsApp} from './directions.ts';
 import {cleanNear} from './distance.ts';
+import {cleanDrives} from './drives.ts';
 import {firstSettings, readSettings} from './savedSettings.ts';
 import {nearOf} from './nearView.ts';
 import {placesOf} from './places.ts';
@@ -30,13 +32,14 @@ import {cleanSavedTrips, newSavedTrip} from './savedTrips.ts';
 import {NO_TRIP} from './savedTripsView.ts';
 import {CUSTOM, sameEnds, type Ends} from './route.ts';
 import {EMPTY_FORM} from './routeForm.ts';
-import {cleanTrip, everyTrip, onTrips, tripOf} from './trips.ts';
+import {cleanTrip, everyTrip, onTrips, tripOf, tripsOn} from './trips.ts';
 import type {
   Choices,
   Color,
   County,
   Site,
   Friend,
+  Kind,
   Near,
   OneWay,
   Open,
@@ -56,6 +59,7 @@ import type {
 const NONE: State['adding'] = new Map();
 const OHIO: Showing = {what: 'ohio'};
 const NEAR: Showing = {what: 'near'};
+const START: Showing = {what: 'start'};
 // where from and how far, without whether it is on
 const reachOf = ({on, ...reach}: Near): Reach => reach;
 
@@ -70,6 +74,7 @@ export function makeShared(store: typeof phone) {
     visits: new Map(),
     friends: new Map(),
     savedTrips: new Map(),
+    drives: new Map(),
     ...choices,
     showing: OHIO,
     choices: null,
@@ -99,6 +104,7 @@ export function makeShared(store: typeof phone) {
   const slow: {near?: ReturnType<typeof setTimeout>; route?: ReturnType<typeof setTimeout>} = {};
   let opened = 0;
   let under = OHIO; // what the trips were opened from, and what closing them goes back to
+  let behind = OHIO; // what the start screen was opened from, and what a list opens on
   // your visits as the phone has them. now.visits runs ahead of this while a save is being written
   let kept: State['visits'] = now.visits;
 
@@ -150,6 +156,13 @@ export function makeShared(store: typeof phone) {
     slow[what] = setTimeout(KEEP[what], 400);
   };
   const keepCustom = (custom: OneWay | null) => store.setSetting('custom', custom);
+  // whether a trip is on that list
+  type AllTrips = Parameters<typeof everyTrip>[0];
+  const here = (
+    list: Kind,
+    all: Partial<AllTrips> & Pick<AllTrips, 'trips' | 'savedTrips'>,
+    {id}: {id: string},
+  ) => tripsOn(list, everyTrip({custom: null, ...all}), now.byId).some(t => t.id === id);
   function show(showing: Showing, also: Partial<State>) {
     // the only way to change what is showing, so the phone always has
     // the trip that is open, or none
@@ -213,17 +226,24 @@ export function makeShared(store: typeof phone) {
         });
         const me = choices.me ?? newOwnerId();
         if (!choices.me) store.setSetting('me', me);
-        const showing: Showing = trip ? {what: 'trip', ...trip} : near?.on ? NEAR : now.showing;
+        const list = choices.list ?? now.list;
+        const open =
+          trip && here(list, {trips: now.trips, savedTrips, custom: choices.custom}, trip);
+        const last: Showing = open ? {what: 'trip', ...trip} : near?.on ? NEAR : now.showing;
+        // asked once, and what was open waits until a list is chosen
+        if (!choices.list) behind = last;
+        const showing = choices.list ? last : START;
         kept = mine; // if both were saved, the app was closed before near me was written as off
         set({
           ...choices,
           me,
           showing,
           near: near ? reachOf(near) : now.near,
-          fit: now.fit + (trip || near?.on ? 1 : 0),
+          fit: now.fit + (showing !== now.showing ? 1 : 0),
           visits: mine,
           friends: cleanFriends(friends, now.byId),
           savedTrips,
+          drives: cleanDrives(rows.drives),
           ready: true,
         });
       } catch {
@@ -281,14 +301,15 @@ export function makeShared(store: typeof phone) {
           await store.settled();
           const was = now.visits;
           const had = kept;
-          const plan = planRestore(b, now.byId, was, now.savedTrips);
+          const plan = planRestore(b, now.byId, was, now.savedTrips, now.drives);
           const back: typeof plan.spare = []; // photos the phone had lost
           for (const x of plan.spare) if (!pictureIn(await store.photo(x.photo.id))) back.push(x);
           const at = new Date().toISOString();
           const trips = plan.trips.map(t => ({...t, updatedAt: at}));
           const changed = [...plan.take.map(([id]) => id), ...back.map(x => x.id)];
-          const restored = changed.length
-            ? {...now.restored, ...Object.fromEntries(changed.map(id => [id, at]))}
+          const put = [...changed, ...plan.drives.map(d => driveId(d.day))];
+          const restored = put.length
+            ? {...now.restored, ...Object.fromEntries(put.map(id => [id, at]))}
             : now.restored;
           const photos = [...plan.photos, ...back.map(x => x.photo)];
           await store.applyRestore({...plan, photos, trips}, restored);
@@ -312,6 +333,9 @@ export function makeShared(store: typeof phone) {
           set({
             visits,
             savedTrips,
+            drives: plan.drives.length
+              ? new Map([...now.drives, ...plan.drives.map(d => [d.day, d] as const)])
+              : now.drives,
             me,
             restored,
             trouble: null,
@@ -338,7 +362,7 @@ export function makeShared(store: typeof phone) {
         const friends = [...now.friends.values()];
         const old = replacedBy(b.owner, friend, name, friends);
         const id = old ? old.id : newFriendId();
-        const {visits, photos, missing} = planMerge(b, now.byId, id, old);
+        const {visits, photos, missing, strangers} = planMerge(b, now.byId, id, old);
         if (!Object.keys(visits).length) return NOTHING_MERGED;
         const p: Friend = {
           id,
@@ -357,7 +381,7 @@ export function makeShared(store: typeof phone) {
         const showFriend = old ? now.showFriend : '';
         if (showFriend !== now.showFriend) store.setSetting('showFriend', showFriend);
         set({friends: swap(now.friends, id, p), showFriend});
-        return mergedText(p.name, old, visits, missing);
+        return mergedText(p.name, old, visits, missing, strangers);
       }),
     edit: (id: FriendId, change: Partial<Pick<Friend, 'name' | 'color'>>) =>
       inTurn(async () => {
@@ -434,7 +458,34 @@ export function makeShared(store: typeof phone) {
         return '';
       }),
 
+    /* ---------- miles driven ---------- */
+    // null removes them. Answers '' once the phone has it, or else why it doesn't
+    saveDrive: (day: string, miles: number | null) =>
+      inTurn(async () => {
+        const drive = miles === null ? null : {day, miles, updatedAt: new Date().toISOString()};
+        try {
+          await (drive ? store.saveDrive(drive) : store.removeDrive(day));
+        } catch (e) {
+          return notSaved(store.isFull(e));
+        }
+        set({drives: swap(now.drives, day, drive)});
+        return '';
+      }),
+
     /* ---------- choices ---------- */
+    pickList() {
+      if (now.showing !== START) behind = now.showing;
+      goTo(START);
+    },
+    chooseList(list: Kind) {
+      // near me stays on, because it is about where you are. A trip only if it is on this list
+      const trip = behind.what === 'trip' ? behind : null;
+      const stays = !trip || here(list, now, trip);
+      if (!stays) store.setSetting('trip', null);
+      if (list !== now.list || now.showing === START) store.setSetting('list', list);
+      goTo(stays ? behind : OHIO, {list});
+      behind = OHIO;
+    },
     setGoal(goal: State['goal']) {
       set({goal});
       store.setSetting('goal', goal);

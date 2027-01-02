@@ -1,8 +1,10 @@
 // The main screen: the count and the menu, the whole map, near me, and the list of places.
 import {useEffect, useMemo, useState} from 'react';
+import {drivesNotKept} from './drives.ts';
 import {byName} from './friends.ts';
 import {Goal, Tally} from './Header.tsx';
 import {keyOf} from './headerView.ts';
+import {WORDS} from './listsView.ts';
 import {ListPart, MapPart} from './MapAndList.tsx';
 import {Menu} from './Menu.tsx';
 import {NearMe} from './NearMe.tsx';
@@ -11,10 +13,11 @@ import {nearOf} from './nearView.ts';
 import {shownFriends, together, totals} from './places.ts';
 import {Safe} from './Safe.tsx';
 import {tripsNotKept} from './savedTrips.ts';
-import {headerActions, menuActions, motion, nearActions} from './screenActions.ts';
+import {headerActions, listActions, menuActions, motion, nearActions} from './screenActions.ts';
 import {shared} from './state.ts';
 import {notKept} from './visits.ts';
 import {useOffer, usePlaces, useShared} from './useShared.ts';
+import {OHIO} from './ohio.ts';
 import type {NumbersActions} from './actions.ts';
 import type {ListProps} from './List.tsx';
 
@@ -22,6 +25,7 @@ const version = document.querySelector<HTMLMetaElement>('meta[name=app-version]'
 
 function TallyPart({openNumbers}: NumbersActions) {
   const places = usePlaces();
+  const list = useShared('list');
   const visits = useShared('visits');
   const friends = useShared('friends');
   const showFriend = useShared('showFriend');
@@ -43,6 +47,8 @@ function TallyPart({openNumbers}: NumbersActions) {
   return (
     <>
       <Tally
+        list={list}
+        all={places.length || OHIO.counties}
         picking={useShared('picking')}
         trouble={trouble?.text ?? ''}
         ready={useShared('ready')}
@@ -62,11 +68,32 @@ function TallyPart({openNumbers}: NumbersActions) {
           friends={pals}
           showFriend={showFriend}
           keys={keys}
+          marked={list !== 'courthouse'}
           onGoal={shared.setGoal}
           onShow={shared.showOnly}
         />
       )}
     </>
+  );
+}
+function Title() {
+  // which list it is isn't known until the visits have loaded
+  const {title} = WORDS[useShared('list')];
+  const ready = useShared('ready');
+  const trouble = useShared('trouble');
+  return (
+    <h1>
+      {ready || trouble ? (
+        <button id="lists" aria-label={`${title}, choose another list`} onClick={listActions.pick}>
+          {title}
+          <svg viewBox="0 0 20 12" aria-hidden="true">
+            <path d="M3 2l7 7 7-7" />
+          </svg>
+        </button>
+      ) : (
+        'Ohio'
+      )}
+    </h1>
   );
 }
 function MenuPart({openNumbers}: NumbersActions) {
@@ -81,12 +108,15 @@ function MenuPart({openNumbers}: NumbersActions) {
   );
   const savedTrips = useShared('savedTrips');
   const tripsBackup = useShared('tripsBackup');
+  const drives = useShared('drives');
   return (
     <Menu
       visits={visits.size}
       trips={savedTrips.size}
       changed={changed}
       tripsLeft={tripsNotKept({savedTrips, tripsBackup})}
+      drives={drives.size}
+      drivesLeft={drivesNotKept({drives, restored, lastBackup})}
       lastBackup={lastBackup}
       ready={useShared('ready')}
       me={useShared('me')}
@@ -135,7 +165,7 @@ export function MainScreen(look: Pick<ListProps, 'look' | 'onLook'>) {
     <main>
       <section className="top" aria-label="Map">
         <header>
-          <h1>Ohio courthouses</h1>
+          <Title />
           <div id="menu">
             <Safe part="The menu">
               <MenuPart openNumbers={openNumbers} />
@@ -147,7 +177,7 @@ export function MainScreen(look: Pick<ListProps, 'look' | 'onLook'>) {
         </Safe>
         <MapPart />
       </section>
-      <section className="list" aria-label="County list">
+      <section className="list" aria-label={WORDS[useShared('list')].title}>
         <div id="near">
           <Safe part="Near me">
             <NearPart />

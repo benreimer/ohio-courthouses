@@ -26,6 +26,7 @@ const route = {from: columbus, to: cleveland, miles: 10, unseen: false, road};
 // Adams is 2 miles off at mile 30, Delaware 9 off at mile 80, and Van Wert is 40 off
 const placed = async (visits = []) =>
   (await import('../../app/places.ts')).placesOf({
+    list: 'courthouse',
     sites: sites.map((c, i) => ({
       ...c,
       main: {...c.main, at: [up(80, -9), up(30, 2), up(50, 40)][[1, 0, 2][i]]},
@@ -227,13 +228,12 @@ test('what is still missing before it can look', async () => {
 /* ---------- the trip, once it is open ---------- */
 const oneWay = () => made();
 test('a trip that runs one way says so everywhere', async () => {
-  const {tripLine, stopsOn, nextLine, backLine, aboutLines, ABOUT} = await trip();
+  const {tripLine, stopsOn, nextLine, backLine, aboutLines} = await trip();
   const t = await oneWay();
   assert.equal(tripLine(t), '2 stops · 140 miles · about 3 h 20 min');
   const stops = stopsOn(t, await placed());
   assert.deepEqual(nextLine(stops, t.way), {
     title: 'Next stop, 1 of 2',
-    county: 'Adams',
     name: 'Adams County, West Union',
     drive: '35 miles from Columbus, about 50 minutes',
   });
@@ -253,13 +253,15 @@ test('a trip that runs one way says so everywhere', async () => {
     nextLine(stopsOn(beside, await placed()), beside.way).drive,
     '1 mile from Columbus, about 3 minutes',
   );
-  const about = aboutLines(t).join(' ');
+  const about = aboutLines(t, 'courthouse').join(' ');
   assert.doesNotMatch(about, /loop|two route services|December 2026|ServeOhio/);
   assert.match(about, /main courthouse/);
   assert.match(about, /follows the roads/);
   assert.match(about, /ten at a time.*B comes last.*picks its own roads/);
   assert.match(about, /order that keeps the driving time short/);
-  assert.deepEqual(aboutLines({...t, way: undefined}), ABOUT);
+  assert.match(aboutLines({...t, way: undefined}, 'courthouse').join(' '), /the whole loop/);
+  assert.match(aboutLines(t, 'presidential').join(' '), /close for the winter/);
+  assert.doesNotMatch(aboutLines(t, 'presidential').join(' '), /courthouse|court/);
 });
 test('what the stops add to driving straight there', async () => {
   const {addedLine, tripLine} = await trip();

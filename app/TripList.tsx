@@ -3,6 +3,7 @@
 import {TripCredit} from './Credits.tsx';
 import {YourTrips, type YourTripsProps} from './SavedTrips.tsx';
 import {doneLine, DRIVING, stopsOn, tripLine} from './tripView.ts';
+import {wordsOf} from './listsView.ts';
 import type {TripActions} from './actions.ts';
 import type {Trip} from './types.ts';
 export type TripListProps = YourTripsProps & {
@@ -21,7 +22,7 @@ export function TripList({trips, ...own}: TripListProps) {
           <li>
             <button id="custom" onClick={() => actions.route()}>
               <b>Custom trip</b>
-              <span>Courthouses along a drive of your own, from A to B</span>
+              <span>{wordsOf(places).each} along a drive of your own, from A to B</span>
             </button>
           </li>
         </ul>

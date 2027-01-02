@@ -29,6 +29,7 @@ export function searchOf(
     }
     case 'route':
       return routeSearch(route);
+    case 'start':
     case 'ohio':
     case 'trips':
     case 'choices':

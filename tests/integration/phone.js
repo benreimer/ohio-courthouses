@@ -30,10 +30,10 @@ const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'courthouses-'));
 let made = 0;
 export const tempFile = (name, data) => {
   const f = path.join(temp, `${++made}-${name}`); // numbered, so one file never overwrites another
-  fs.writeFileSync(
-    f,
-    typeof data === 'object' && !Buffer.isBuffer(data) ? JSON.stringify(data) : data,
-  );
+  // Every real backup has the number of its format. In most tests a visit names its courthouse by
+  // "fips", as format 3 did
+  const said = typeof data === 'object' && !Buffer.isBuffer(data);
+  fs.writeFileSync(f, said ? JSON.stringify(data.visits ? {format: 3, ...data} : data) : data);
   return f;
 };
 export const statehouse = {latitude: 39.9612, longitude: -82.9988, accuracy: 12};
@@ -174,6 +174,11 @@ class App {
     if (this.old) return;
     const {width, height} = this.page.viewportSize();
     for (const p of await look(this.page)) this.wrong.push(`${width} by ${height}, ${when}: ${p}`);
+  }
+  // the answer on the start screen
+  async choose(list = 'courthouse') {
+    await this.$(`#go-${list}`).click();
+    await until(() => this.$('#count,#tripdone').count(), 1, 'the list is open');
   }
   count(n) {
     return until(async () => parseInt(await this.text('#count')), n, 'courthouses counted');
@@ -385,7 +390,8 @@ export function it(name, options, fn = options) {
       await c.route(/fonts\.g/, r => r.abort());
       if (init) await c.addInitScript(init);
       c.setDefaultTimeout(15000);
-      c.open = async (ready = true) => {
+      // list: the one that is chosen if the app asks, or null to leave it at the question
+      c.open = async (ready = true, list = 'courthouse') => {
         const page = await c.newPage();
         page.on('pageerror', e =>
           errors.push(`${e.message} ${String(e.stack ?? '').split('\n')[0]}`.trim()),
@@ -398,9 +404,12 @@ export function it(name, options, fn = options) {
         if (ready) {
           // the count, or how far the trip has got if it opens on one
           const count = () =>
-            page.evaluate(() => document.querySelector('#count,#tripdone')?.innerText);
+            page.evaluate(
+              () => document.querySelector('#start strong,#count,#tripdone')?.innerText,
+            );
           await until(count, /^\d/, 'visits loaded');
           await a.look('once it has opened');
+          if (list && (await a.$('#start').count())) await a.choose(list);
         }
         return a;
       };

@@ -5,8 +5,12 @@ import {EVERYWHERE} from '../../app/search.ts';
 import {visit} from './made-up.js';
 const place = (id, county, town, more = {}) => ({
   id,
+  kind: 'courthouse',
   county,
   town,
+  name: county,
+  called: `${county} County`,
+  president: '',
   at: [40, -83],
   visit: null,
   friends: [],

@@ -1,12 +1,12 @@
 // Writes a new sample backup the way the app does now, and prints its line for samples.js.
 //   npm run sample -- 3-normal
 // First make tests/backups/3-normal.saved.json: a copy of the newest one, with whatever is new
-// added to its visits or its trips. The photos come from the samples that are already there, and a
-// photo that a visit lists and "photos" doesn't is one the phone has lost.
+// added to its visits, its trips or its miles. The photos come from the samples that are already
+// there, and a photo that a visit lists and "photos" doesn't is one the phone has lost.
 import fs from 'node:fs';
 import {writeBackup} from '../app/backupKinds.ts';
 import {tripForBackup} from '../app/tripBackup.ts';
-import {courthousesOf} from '../app/sites.ts';
+import {courthousesOf, presidentialOf} from '../app/sites.ts';
 import {makeVisit, sitesWithVisits} from '../app/visits.ts';
 import {makeZip, readZip} from '../app/zip.ts';
 import {bytesOf, fingerprint, folder, SAMPLES} from './backups/samples.js';
@@ -17,9 +17,12 @@ const file = new URL(`${name}.zip`, folder);
 if (!fs.existsSync(saved)) throw new Error(`make ${name}.saved.json first`);
 if (fs.existsSync(file))
   throw new Error(`${name}.zip is there already, and a sample never changes`);
-const {owner, visits, photos, trips} = JSON.parse(fs.readFileSync(saved, 'utf8'));
+const {owner, visits, photos, trips, drives} = JSON.parse(fs.readFileSync(saved, 'utf8'));
 const app = f => JSON.parse(fs.readFileSync(new URL(`../app/${f}`, import.meta.url), 'utf8'));
-const sites = courthousesOf(app('counties.json'), app('courthouses.json'));
+const sites = [
+  ...courthousesOf(app('counties.json'), app('courthouses.json')),
+  ...presidentialOf(app('counties.json'), app('presidential.json')),
+];
 const byId = new Map(sites.map(s => [s.id, s]));
 
 const pictures = new Map(
@@ -43,6 +46,7 @@ const zip = makeZip(
       })),
     })),
     trips.map(t => tripForBackup(t, {towns: app('towns.json'), byId})),
+    drives,
   ),
 );
 const bytes = new Uint8Array(await zip.arrayBuffer());

@@ -1,6 +1,5 @@
-// The places to visit are a list of their own, apart from the counties on the map. Every one that
-// comes with the app is a courthouse. The made-up house in here isn't, and has to work all the
-// same.
+// The places to visit are apart from the counties on the map. A courthouse fills its county, and a
+// presidential site has a mark of its own.
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -11,27 +10,17 @@ import {countyItems, placeItems} from '../../app/mapItems.ts';
 import {EVERYWHERE} from '../../app/search.ts';
 import {listView, WHOLE_LIST} from '../../app/listView.ts';
 import {placesOf, totals} from '../../app/places.ts';
-import {adams, counties, delaware, north, sites, visit} from './made-up.js';
+import {adams, byAll, counties, everywhere, home, north, tomb, visit} from './made-up.js';
 const load = () => import('../../app/sites.ts');
 const read = f => JSON.parse(fs.readFileSync(new URL('../../app/' + f, import.meta.url)));
 
-const house = {
-  id: 'oh-test-house',
-  in: '39001',
-  county: 'Adams',
-  town: 'Manchester',
-  main: {
-    name: 'Test House',
-    street: '3 River St',
-    city: 'Manchester',
-    zip: '45144',
-    at: north([40, -83], 40),
-  },
-};
-const all = [...sites, house];
-const by = new Map(all.map(s => [s.id, s]));
-const seen = (ids, friends = []) =>
+// two presidential sites in one town, in the county of Adams
+const all = everywhere;
+const by = byAll;
+const house = home;
+const seen = (list, ids, friends = []) =>
   placesOf({
+    list,
     sites: all,
     visits: new Map(ids.map(id => [id, visit('2026-01-02')])),
     friends: new Map(friends),
@@ -44,8 +33,8 @@ test('each county has one courthouse, which goes by the code of the county and c
   const [areas, buildings] = ['counties.json', 'courthouses.json'].map(read);
   const made = courthousesOf(areas, buildings);
   assert.deepEqual(
-    made.map(s => [s.id, s.in, s.county, s.town]),
-    areas.map(c => [c.fips, c.fips, c.county, c.seat]),
+    made.map(s => [s.id, s.kind, s.in, s.county, s.town]),
+    areas.map(c => [c.fips, 'courthouse', c.fips, c.county, c.seat]),
   );
   for (const {id, main, also} of made) {
     const row = buildings.find(b => b.fips === id);
@@ -54,41 +43,67 @@ test('each county has one courthouse, which goes by the code of the county and c
   assert.equal(made.filter(s => s.also).length, 13);
   assert.equal(areas.filter(c => c.main).length, 0, 'the counties are left as they were');
 });
-test('a place that is not a courthouse needs a new backup format, because format 3 cannot say it', async () => {
-  const {courthousesOf} = await load();
-  assert.equal(FORMAT, 3);
-  const made = courthousesOf(read('counties.json'), read('courthouses.json'));
+test('the presidential sites know their county by its name, and come in the order of the presidents', async () => {
+  const {presidentialOf} = await load();
+  const rows = read('presidential.json');
+  const made = presidentialOf(read('counties.json'), rows);
   assert.deepEqual(
-    made.filter(s => s.id !== s.in),
-    [],
+    made.map(s => s.id),
+    rows.map(r => r.id),
   );
+  assert.deepEqual(new Set(made.map(s => s.kind)), new Set(['presidential']));
+  const of = id => made.find(s => s.id === id);
+  assert.equal(of('oh-grant-schoolhouse').county, 'Brown');
+  assert.equal(of('oh-first-ladies').county, 'Stark');
+  const presidents = [...new Set(made.map(s => s.about.president))];
+  assert.deepEqual(presidents, [
+    'William Henry Harrison',
+    'Ulysses S. Grant',
+    'Rutherford B. Hayes',
+    'James A. Garfield',
+    'William McKinley',
+    'William Howard Taft',
+    'Warren G. Harding',
+  ]);
+});
+test('a place that is not a courthouse needs a backup format that can say it, which is 4 or later', () => {
+  // versions up to 1.13.0 write format 3, and would leave its visit out without saying so
+  assert.ok(FORMAT >= 4);
 });
 test('a visit belongs to its place, and never colors the county', () => {
-  const places = seen([house.id]);
+  const places = seen('presidential', [house.id]);
   assert.deepEqual(
     places.map(p => [p.id, !!p.visit]),
     [
-      ['39001', false],
-      ['39041', false],
-      ['39161', false],
       [house.id, true],
+      [tomb.id, false],
     ],
   );
   const areas = counties.map(c => ({id: c.fips, name: c.county}));
   const color = list => countyItems(areas, list, EVERYWHERE).map(c => c.who.you);
   assert.deepEqual(color(places), [false, false, false]);
-  assert.deepEqual(color(seen([adams.id])), [true, false, false]);
-  const dot = placeItems(places, EVERYWHERE, (...at) => at).at(-1);
-  assert.deepEqual([dot.id, dot.spot, dot.who.you], [house.id, house.main.at, true]);
+  assert.deepEqual(color(seen('courthouse', [adams.id, house.id])), [true, false, false]);
+  const [mark] = placeItems(places, EVERYWHERE, (...at) => at);
+  assert.deepEqual(
+    [mark.id, mark.spot, mark.who.you, mark.marked, mark.dotted],
+    [house.id, house.main.at, true, true, false],
+  );
+  const [county] = placeItems(seen('courthouse', []), EVERYWHERE, (...at) => at);
+  assert.equal(county.marked, false, 'a courthouse has its county');
 });
 test('it has a row, counts, and can be visited by a friend', () => {
   const pal = {id: 'f-1', name: 'Sam', color: 'gold', visits: {[house.id]: visit('2026-01-03')}};
-  const places = seen([adams.id], [['f-1', pal]]);
+  const places = seen('presidential', [tomb.id], [['f-1', pal]]);
   const {rows, counts} = listView(places, EVERYWHERE, {...WHOLE_LIST, ready: true});
-  assert.deepEqual(rows.at(-1).id, house.id);
-  assert.match(rows.at(-1).detail, /^Manchester/);
-  assert.equal(rows.at(-1).note, 'Sam');
-  assert.deepEqual(counts, {all: 4, todo: 3, done: 1});
+  assert.deepEqual(
+    rows.map(r => [r.id, r.name, r.note]),
+    [
+      [house.id, 'Test Home', 'Sam'],
+      [tomb.id, 'Test Tomb', 'Jan 2, 2026'],
+    ],
+  );
+  assert.match(rows[0].detail, /^Manchester/);
+  assert.deepEqual(counts, {all: 2, todo: 1, done: 1});
   assert.deepEqual(totals(places), {mine: 1, together: 2, goal: 1});
 });
 test('its visit is kept, and it can be a stop on a trip', () => {
@@ -102,7 +117,7 @@ test('its visit is kept, and it can be a stop on a trip', () => {
     name: 'River',
     hours: [1, 2],
     stops: [
-      [delaware.id, 10, 12],
+      [tomb.id, 10, 12],
       [house.id, 20, 25],
     ],
   };

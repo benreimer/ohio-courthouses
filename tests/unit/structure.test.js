@@ -22,11 +22,12 @@ const RULES = {
   'visits.ts': ['dates', 'ids', 'types'],
   'distance.ts': ['dates', 'ohio', 'types'],
   // how a backup is read. Only the formats know what one looks like, and only the list knows them
-  'backup.ts': ['backupKinds', 'dates', 'ids', 'savedTrips', 'types', 'visits', 'zip'],
-  'backupKinds.ts': ['backupFormat1', 'backupFormat2', 'backupFormat3', 'types'],
+  'backup.ts': ['backupKinds', 'dates', 'drives', 'ids', 'savedTrips', 'types', 'visits', 'zip'],
+  'backupKinds.ts': ['backupFormat1', 'backupFormat2', 'backupFormat3', 'backupFormat4', 'types'],
   'backupFormat1.ts': ['backupFormat2', 'types'],
   'backupFormat2.ts': ['backupFormat3', 'types'],
-  'backupFormat3.ts': ['directions', 'types'],
+  'backupFormat3.ts': ['backupFormat4', 'types'],
+  'backupFormat4.ts': ['directions', 'lists', 'types'],
   // what of a trip is private, and stays out of a backup
   'tripBackup.ts': ['backupKinds', 'distance', 'ohio', 'roadLine', 'route', 'types'],
   'restore.ts': ['backup', 'ids', 'names', 'types'],
@@ -42,8 +43,10 @@ const RULES = {
   'mostStops.ts': ['bestOrder'],
   'checkIn.ts': ['distance', 'ids', 'types'],
   // worked out from the visits every time, so nothing of it is saved
-  'numbers.ts': ['ids', 'types'],
-  'badges.ts': ['numbers', 'types'],
+  'numbers.ts': ['drives', 'lists', 'types'],
+  'badges.ts': ['lists', 'numbers', 'types'],
+  // the miles of each day, which are saved
+  'drives.ts': ['dates', 'ids', 'trips', 'types'],
   'sites.ts': ['ids', 'types'],
   'roadLine.ts': ['types'],
   // the form that a request can come from, and what the phone kept
@@ -51,11 +54,13 @@ const RULES = {
   'keptRoads.ts': ['distance', 'route', 'types'],
   'trips.ts': ['distance', 'ids', 'keptRoads', 'types'],
   'savedTrips.ts': ['dates', 'ids', 'names', 'places', 'trips', 'types'],
+  'lists.ts': ['types'],
   'savedSettings.ts': [
     'dates',
     'directions',
     'distance',
     'ids',
+    'lists',
     'route',
     'routeForm',
     'trips',
@@ -99,6 +104,7 @@ test('the rules and the shared data know nothing about the screen', () => {
     'ohio.ts',
     'places.ts',
     'listView.ts',
+    'listsView.ts',
     'friendsView.ts',
     'backupView.ts',
     'askView.ts',
@@ -115,6 +121,7 @@ test('the rules and the shared data know nothing about the screen', () => {
     'mapLook.ts',
     'headerView.ts',
     'numbersView.ts',
+    'drivesView.ts',
     'badgeSigns.ts',
     'location.ts',
     'routeService.ts',
@@ -188,7 +195,7 @@ test('a route is made in one place, and turned into a trip where one is asked fo
 });
 test('the screens are wired up in one file, and each one is laid out in a file of its own', () => {
   // screens.tsx has the parts that are on every screen, and picks which one is on
-  assert.deepEqual(using(/<(MainScreen|TripScreens)\b/), ['screens.tsx']);
+  assert.deepEqual(using(/<(StartScreen|MainScreen|TripScreens)\b/), ['screens.tsx']);
   assert.deepEqual(using(/<(Menu|Tally|Goal)\b/), ['MainScreen.tsx']);
   assert.deepEqual(using(/\bflushSync\(/).sort(), ['screenActions.ts', 'screens.tsx']);
   assert.deepEqual(using(/\buseSyncExternalStore\b/), ['useShared.ts']);
@@ -265,9 +272,10 @@ test('each layer of the map has a list of its own, and none of them pairs two li
     );
     assert.doesNotMatch(code[f], /\[i\]/, f);
   }
-  // only the map puts them together
+  // only the map puts them together, and the start screen has two small ones to look at
   assert.deepEqual(using(/<(Counties|Dots|Stops|Names|FriendCounts)\b[^>]*items=/), [
     'OhioMap.tsx',
+    'StartScreen.tsx',
   ]);
 });
 test('a look on the map is worked out in one place, from who has been', () => {
@@ -413,6 +421,7 @@ test('whatever covers the page is a box the keyboard cannot leave, made in one p
     'NumbersPanel.tsx',
     'PhotoViews.tsx',
     'WhatsNew.tsx',
+    'WhichPlace.tsx',
   ]);
   // and each row with an × at the top is the same one
   assert.deepEqual(using(/<Bar\b/).sort(), [
@@ -473,7 +482,8 @@ test('one file looks for a new version, and listens before anything loads', () =
   );
 });
 test('one form asks for a name, for a friend and a saved trip alike', () => {
-  assert.deepEqual(using(/<form\b/), ['NameForm.tsx']);
+  // the other form is for the miles of a day
+  assert.deepEqual(using(/<form\b/).sort(), ['Miles.tsx', 'NameForm.tsx']);
   assert.deepEqual(using(/<NameForm\b/).sort(), ['Friends.tsx', 'SavedTrips.tsx']);
   assert.deepEqual(using(/export const (tidyName|named)\b/), ['names.ts']);
 });

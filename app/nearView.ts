@@ -2,6 +2,7 @@
 // here, so tests/unit can check it directly.
 import {milesBetween, milesInWords, nearestTown, shortMiles} from './distance.ts';
 import {timeInWords} from './dates.ts';
+import {many, wordsOf} from './listsView.ts';
 import type {Place} from './places.ts';
 import type {Search} from './search.ts';
 import type {Near, Start, State, Town} from './types.ts';
@@ -40,7 +41,7 @@ export function nearSearch(near: Near & Start, places: readonly Place[]): Search
       const next = list.find(p => !p.been);
       if (tab === 'done') return 'No visits in this range yet.';
       return next
-        ? `Nothing left to visit in this range. The closest one left is ${next.county} County, ${milesInWords(next.miles).toLowerCase()} away.`
+        ? `Nothing left to visit in this range. The closest one left is ${next.called}, ${milesInWords(next.miles).toLowerCase()} away.`
         : '';
     },
     map: {circle: near, dots: true, stops: [], road: [], marks: [], next: null},
@@ -67,14 +68,15 @@ export function foundLine(near: Near, places: Place[], ready: boolean): string {
   const left = n.filter(p => !p.been).length;
   const reach = near.miles === 1 ? '1 mile' : near.miles + ' miles';
   const [closest] = list;
+  const words = wordsOf(places);
   if (!n.length)
     return (
-      `No courthouses within ${reach} of ${near.label}.` +
+      `No ${words.many} within ${reach} of ${near.label}.` +
       (closest
-        ? ` The closest is ${closest.county} County, ${milesInWords(closest.miles).toLowerCase()} away.`
+        ? ` The closest is ${closest.called}, ${milesInWords(closest.miles).toLowerCase()} away.`
         : '')
     );
-  return `${n.length === 1 ? '1 courthouse' : n.length + ' courthouses'} within ${reach} of ${near.label}${visitedPart(n.length, left, ready)}.`;
+  return `${many(words, n.length)} within ${reach} of ${near.label}${visitedPart(n.length, left, ready)}.`;
 }
 export const noSpotNear = (why: NoSpot) =>
   noSpot(why, {

@@ -4,7 +4,7 @@ import {buildingFacts} from './directions.ts';
 import {okDate, shortDate} from './dates.ts';
 import {friendsAt} from './places.ts';
 import {secondBuilding, type PlaceId} from './ids.ts';
-import type {Building, Friend, Trouble, Visit} from './types.ts';
+import type {Friend, Site, Trouble, Visit} from './types.ts';
 
 export type Moment = {
   ready: boolean;
@@ -36,8 +36,10 @@ export const unread = (n: number) =>
     : n === 1
       ? "One photo couldn't be read. Try saving it as a JPEG first."
       : `${n} photos couldn't be read. Try saving them as JPEGs first.`;
-// more: what the search adds
-export const factLine = (b: Building, more: string) => buildingFacts(b) + (more && ' ' + more);
+// What is known about it, and what the search adds: when a courthouse was built, or the president
+export const factLine = ({main, about}: Pick<Site, 'main' | 'about'>, more: string) =>
+  [about ? `${about.president}.` : buildingFacts(main), more].filter(Boolean).join(' ');
+export const WEBSITE = 'See its website';
 
 export const seenBy = (friends: Friend[], id: PlaceId) => {
   const who = friendsAt(friends, id);

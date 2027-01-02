@@ -6,6 +6,7 @@ test('the line at the top, the most pressing first', async () => {
   const {topLine} = await load();
   const say = o => {
     const {text, button} = topLine({
+      list: 'courthouse',
       picking: '',
       trouble: '',
       ready: true,
@@ -64,9 +65,9 @@ test('with one friend the key counts each kind', async () => {
   const {keyOf} = await load();
   const places = [place(seen), place(seen), place(seen, sam), place(null, sam), place(null)];
   assert.deepEqual(keyOf(places, [sam]), [
-    {look: 'lit', text: 'Only you 2'},
-    {look: 'both gold', text: 'Both 1'},
-    {look: 'pal gold', text: 'Only Sam 1'},
+    {who: {you: true, friends: ''}, text: 'Only you 2'},
+    {who: {you: true, friends: 'gold'}, text: 'Both 1'},
+    {who: {you: false, friends: 'gold'}, text: 'Only Sam 1'},
   ]);
   const long = {...sam, name: 'Maximiliana Featherstone-Worthington'};
   assert.equal(keyOf([], [long])[2].text, 'Only Maximiliana Fea… 0');
@@ -74,10 +75,10 @@ test('with one friend the key counts each kind', async () => {
 test('with several, the key says whose color is whose', async () => {
   const {keyOf} = await load();
   assert.deepEqual(keyOf([place(seen, sam, kit)], [kit, sam]), [
-    {look: 'pal pink', text: 'Kit'},
-    {look: 'pal gold', text: 'Sam'},
-    {look: 'pal several', text: 'Several'},
-    {look: 'both several', text: 'You too'},
+    {who: {you: false, friends: 'pink'}, text: 'Kit'},
+    {who: {you: false, friends: 'gold'}, text: 'Sam'},
+    {who: {you: false, friends: 'several'}, text: 'Several'},
+    {who: {you: true, friends: 'several'}, text: 'You too'},
   ]);
   assert.deepEqual(keyOf([], []), []);
 });

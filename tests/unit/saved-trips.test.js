@@ -10,6 +10,7 @@ const view = () => import('../../app/tripView.ts');
 const places = () => import('../../app/places.ts');
 const placed = async (visits = {}, more = {}) =>
   (await places()).placesOf({
+    list: 'courthouse',
     sites,
     visits: new Map(Object.entries(visits).map(([id, day]) => [id, visit(day)])),
     friends: new Map(),
@@ -227,15 +228,7 @@ test('your trips: the newest first, each with what comes next', async () => {
   const {stopsOn} = await view();
   const older = saved();
   const newer = saved({id: 't-ba9876543210', savedAt: '2026-01-06T15:00:00.000Z'});
-  assert.deepEqual(
-    newestFirst(
-      new Map([
-        [older.id, older],
-        [newer.id, newer],
-      ]),
-    ),
-    [newer, older],
-  );
+  assert.deepEqual(newestFirst([older, newer]), [newer, older]);
   const next = async visits => upNext(stopsOn(older, await placed(visits)));
   assert.equal(await next({39001: '2026-01-02'}), 'Next stop: Van Wert County, Van Wert');
   assert.equal(

@@ -7,6 +7,7 @@ const FILES = [
   'main.js',
   'counties.json',
   'courthouses.json',
+  'presidential.json',
   'towns.json',
   'trips.json',
   'manifest.webmanifest',

@@ -3,6 +3,7 @@ import {useEffect, useRef, useState} from 'react';
 import {PickBackup} from './PickBackup.tsx';
 import {
   backupMade,
+  canBackUp,
   keptText,
   type Kept,
   MAKING,
@@ -26,8 +27,10 @@ export type BackupProps = Kept & {
 export function Backup({
   visits,
   trips,
+  drives,
   changed,
   tripsLeft,
+  drivesLeft,
   lastBackup,
   ready,
   me,
@@ -99,12 +102,18 @@ export function Backup({
     <div id="export">
       <h2>Backup</h2>
       <p>
-        Your visits and saved trips are only on this phone. A backup file holds them, with your
-        notes and photos, so keep one somewhere else.
+        Your visits, saved trips and miles are only on this phone. A backup file holds them, with
+        your notes and photos, so keep one somewhere else.
       </p>
-      <p id="kept">{keptText({visits, trips, lastBackup, changed, tripsLeft})}</p>
+      <p id="kept">
+        {keptText({visits, trips, drives, lastBackup, changed, tripsLeft, drivesLeft})}
+      </p>
       <div>
-        <button id="zip" disabled={!visits && !trips} onClick={() => oneAtATime(backUp)}>
+        <button
+          id="zip"
+          disabled={!canBackUp({visits, trips, drives})}
+          onClick={() => oneAtATime(backUp)}
+        >
           {waiting ? 'Save backup file' : 'Back up'}
         </button>
         <PickBackup

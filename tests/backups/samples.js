@@ -5,6 +5,7 @@
 //   missing       photos the file names but doesn't hold
 //   trips         in *.saved.json: the saved trips that version had. tripsBack has them the way a
 //                 restore gives them back, without a start or an end that is someone's own
+//   drives        in *.saved.json: the miles of each day, since format 4
 //   fingerprint   the SHA-256 of the backup, and saved of the file next to it
 // These files never change and are never removed: someone may still have a backup like it. A new
 // kind of backup gets a new file. README.md says how.
@@ -47,6 +48,20 @@ export const SAMPLES = [
     fingerprint: 'd82911b185fdaa47643c499431870bf991070e138770f40f93af95173f6d4da8',
     saved: 'c40e6b5a9d5f6b472a25d0f8baf3a3f227d7c508ce71a1c8ea29f1f4416ca73b',
   },
+  {
+    file: '4-normal.zip',
+    madeBy: '1.14.0',
+    missing: 0,
+    fingerprint: '2ff754a605543cf9faca85c82edc9ed05cbc55a585ed1104e70bb760a3e8d671',
+    saved: '363f601ce03076811a3622c1376bede90fd67b436d244fdbf0d0250e762b78ba',
+  },
+  {
+    file: '4-lost-photo.zip',
+    madeBy: '1.14.0',
+    missing: 2,
+    fingerprint: 'e61402e12e2c83cbcc0122c1fed31b335a9aff3eb49f0d174d4261f692c6c7e3',
+    saved: '77df73f86f91a565dfee120bc39b3e98c2cc1d4d587f5141efc65c4e8872a85b',
+  },
 ];
 export const folder = new URL('./', import.meta.url);
 export const fingerprint = bytes => createHash('sha256').update(bytes).digest('hex');
@@ -56,11 +71,12 @@ export const savedFile = ({file}) => file.replace(/\.\w+$/, '.saved.json');
 // when a visit last changed gives back no moment.
 export function wanted(sample) {
   const saved = JSON.parse(bytesOf({file: savedFile(sample)}));
-  const {trips: tripsHad = [], tripsBack = []} = saved;
+  const {trips: tripsHad = [], tripsBack = [], drives = []} = saved;
   return {
     ...saved,
     tripsHad,
     trips: tripsBack,
+    drives,
     visits: saved.visits.map(v => ({
       ...v,
       photoIds: v.photoIds.filter(id => id in saved.photos),

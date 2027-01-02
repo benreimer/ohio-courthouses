@@ -7,6 +7,8 @@
 !tests/backups/2-lost-photo.zip
 !tests/backups/3-normal.zip
 !tests/backups/3-lost-photo.zip
+!tests/backups/4-normal.zip
+!tests/backups/4-lost-photo.zip
 node_modules/
 dist/
 live/

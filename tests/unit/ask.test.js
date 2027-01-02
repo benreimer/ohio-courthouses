@@ -7,8 +7,8 @@ const pic = n => Array.from({length: n}, (_, i) => `p-abc12${i}`);
 test('removing a visit: says which one, and names everything that goes with it', async () => {
   const {askRemoveVisit} = await load();
   const say = (note, photos) =>
-    askRemoveVisit('Madison', visit('2026-01-02', note, pic(photos))).detail;
-  const {title, about, yes, no} = askRemoveVisit('Madison', visit('2026-01-02'));
+    askRemoveVisit('Madison County', visit('2026-01-02', note, pic(photos))).detail;
+  const {title, about, yes, no} = askRemoveVisit('Madison County', visit('2026-01-02'));
   assert.deepEqual(
     [title, about, yes, no],
     ['Remove this visit?', 'Madison County, Jan 2, 2026', 'Remove visit', 'Keep visit'],
@@ -28,7 +28,7 @@ test('removing a visit: says which one, and names everything that goes with it',
 });
 test('deleting a photo', async () => {
   const {askDeletePhoto} = await load();
-  assert.deepEqual(askDeletePhoto('Madison', 'Photo 1 of 2'), {
+  assert.deepEqual(askDeletePhoto('Madison County', 'Photo 1 of 2'), {
     title: 'Delete this photo?',
     about: 'Photo 1 of 2, Madison County',
     detail: "It will be deleted from this app. This can't be undone.",

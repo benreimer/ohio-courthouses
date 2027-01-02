@@ -5,6 +5,7 @@ import {useEffect, useRef} from 'react';
 import {HowFar} from './HowFar.tsx';
 import {TownBox} from './TownBox.tsx';
 import {capitalized, foundLine, hintLine, moved, nearing, sameStart} from './nearView.ts';
+import {wordsOf} from './listsView.ts';
 import {willNotAsk} from './location.ts';
 import {useComingBack} from './useComingBack.ts';
 import {useLocate} from './useLocate.ts';
@@ -40,6 +41,7 @@ export function NearMe({near, places, towns, picking, ready, actions}: NearProps
     if (on && gps && Date.now() - at > 60000 && (await willNotAsk(at))) locate(true);
   });
   const on = nearing(near);
+  const words = wordsOf(places);
   const hint = hintLine({near, towns, finding, why});
   useToday(); // the hint says today, or which day
   const panel = useRef<HTMLDivElement>(null);
@@ -62,11 +64,11 @@ export function NearMe({near, places, towns, picking, ready, actions}: NearProps
   if (!near.on)
     return (
       <button id="nearon" ref={show} onClick={open}>
-        Show courthouses near me
+        {`Show ${words.many} near me`}
       </button>
     );
   return (
-    <div id="nearin" ref={panel} role="group" aria-label="Courthouses near you" tabIndex={-1}>
+    <div id="nearin" ref={panel} role="group" aria-label={`${words.each} near you`} tabIndex={-1}>
       <header>
         <h2>Near you</h2>
         <button id="nearoff" onClick={close}>

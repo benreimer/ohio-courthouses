@@ -1,6 +1,7 @@
 // Making a custom trip: what its form says, and what the map draws while a spot is picked on it.
 // No screen in here, so tests/unit can check it directly.
 import {inHours} from './dates.ts';
+import {many, wordsOf} from './listsView.ts';
 import {visitedPart} from './nearView.ts';
 import {closeTo, tooClose} from './routeForm.ts';
 import {EVERYWHERE, type Mark, type Search} from './search.ts';
@@ -40,13 +41,13 @@ export function foundOnRoute(route: RouteForm, places: readonly Place[], ready: 
   const all = closeTo({...route, unseen: false}, places);
   const left = all.filter(p => !p.been).length;
   const reach = miles === 1 ? '1 mile' : `${miles} miles`;
-  const many = (n: number) => (n === 1 ? '1 courthouse' : `${n} courthouses`);
-  if (!all.length) return `No courthouses within ${reach} of this road. Try a longer distance.`;
+  const words = wordsOf(places);
+  if (!all.length) return `No ${words.many} within ${reach} of this road. Try a longer distance.`;
   if (!unseen)
-    return `${many(all.length)} within ${reach} of this road${visitedPart(all.length, left, ready)}.`;
+    return `${many(words, all.length)} within ${reach} of this road${visitedPart(all.length, left, ready)}.`;
   return left
-    ? `${many(left)} within ${reach} of this road that you have left to visit.`
-    : `You have visited every courthouse within ${reach} of this road.`;
+    ? `${many(words, left)} within ${reach} of this road that you have left to visit.`
+    : `You have visited every ${words.one} within ${reach} of this road.`;
 }
 // incomplete: the form has no start or no end yet
 export type NoTrip = NotFound | 'incomplete';
@@ -65,6 +66,6 @@ export const noTrip = (why: NoTrip) =>
 export const LOOKING = 'Looking for the road…';
 export const MAKING_TRIP = 'Working out the drive…';
 export const SENT =
-  'Your start, your end and the stops are sent to a free route service, which keeps a log. To look for new courthouses, the ones not visited yet are sent instead of the stops. Nothing else leaves this phone.';
+  'Your start, your end and the stops are sent to a free route service, which keeps a log. To look for new ones, the places not visited yet are sent instead of the stops. Nothing else leaves this phone.';
 export const NOT_SAVED_YET = 'Not saved yet';
 export const NOT_KEPT = 'The next custom trip takes its place.';

@@ -26,7 +26,9 @@ import type {
   CardActions,
   FriendsActions,
   HeaderActions,
+  ListActions,
   MapActions,
+  MilesActions,
   NearActions,
   NewActions,
   NoteActions,
@@ -72,7 +74,7 @@ export const watchForCheckIn = {
   end: () => shared.foundAt(null),
 };
 export const openFromList = (id: PlaceId) => shared.openPlace(id, 'list');
-export const mapActions: MapActions = {
+export const mapActions: Omit<MapActions, 'choose'> = {
   open: id => shared.openPlace(id, 'map'),
   startAt(spot) {
     const {picking, towns} = shared.get();
@@ -119,7 +121,9 @@ export const menuActions: BackupActions &
   spreadsheet: () => spreadsheetFile(shared.get()),
 };
 
-/* ---------- the trip screens ---------- */
+export const milesActions: MilesActions = {saveDrive: shared.saveDrive};
+
+/* ---------- another screen ---------- */
 const focus = (id: string) => document.getElementById(id)?.focus({preventScroll: true});
 // another screen, or another state of the same one, from its top
 function turnTo(change: () => void, id = 'trip') {
@@ -127,6 +131,13 @@ function turnTo(change: () => void, id = 'trip') {
   focus(id);
   scrollTo(0, 0);
 }
+export const listActions: ListActions = {
+  pick: () => turnTo(shared.pickList, 'start'),
+  // to the title, which is the way back
+  choose: list => turnTo(() => shared.chooseList(list), 'lists'),
+};
+
+/* ---------- the trip screens ---------- */
 const finder = routeFinder(routeService());
 const newActions: NewActions = {
   async findNew(ends, before) {
@@ -138,6 +149,7 @@ const newActions: NewActions = {
   pick: trip => turnTo(() => shared.makeTrip(trip, 'choices')),
 };
 export const tripActions: TripActions = {
+  ...milesActions,
   ...newActions,
   showingNow: () => shared.get().showing,
   openNow() {

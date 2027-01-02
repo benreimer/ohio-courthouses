@@ -2,12 +2,12 @@
 // there is one, and friends' visits.
 // It starts over every time a place is opened. A date or an answer that wasn't used is forgotten,
 // and a note is saved on the way out.
-// The courthouse's name and × stay at the top while the rest scrolls.
+// Its name and × stay at the top while the rest scrolls.
 import {useEffect, useLayoutEffect, useRef, useState, type ChangeEvent} from 'react';
 import {makeVisit} from './visits.ts';
 import {buildingFacts, directionsLink} from './directions.ts';
 import {okDate, shortDate, today} from './dates.ts';
-import {cardSays, factLine, friendsSaid, seenBy} from './cardView.ts';
+import {cardSays, factLine, friendsSaid, seenBy, WEBSITE} from './cardView.ts';
 import {askRemoveVisit} from './askView.ts';
 import {Photos, Thumb, Viewer, type OnShow, type Shown} from './PhotoViews.tsx';
 import {useToday} from './useToday.ts';
@@ -16,6 +16,7 @@ import {BadgeRow} from './BadgeRow.tsx';
 import {Bar} from './Bar.tsx';
 import {MapsMenu} from './MapsMenu.tsx';
 import {Safe} from './Safe.tsx';
+import {calledOf} from './lists.ts';
 import type {CardActions} from './actions.ts';
 import type {Badge} from './badges.ts';
 import {secondBuilding, type PlaceId} from './ids.ts';
@@ -82,7 +83,7 @@ export function Card(props: CardProps) {
         <Viewer
           key={shown.id}
           photo={shown}
-          county={site.county}
+          called={calledOf(site)}
           card={card}
           onDelete={erase}
           onClose={() => show(null)}
@@ -107,7 +108,7 @@ function Inside({
   actions,
   onShow,
 }: CardProps & {onShow: OnShow}) {
-  const {id, main, also: [other] = []} = site;
+  const {id, main, about, also: [other] = []} = site;
   const id2 = secondBuilding(id);
   const pals = friendsSaid(friends, id);
   const way = (b: Building) => ({
@@ -121,16 +122,27 @@ function Inside({
       <div className="site">
         <div>
           <p id="where">{`${main.street}, ${main.city}`}</p>
-          <p id="fact">{factLine(main, fact)}</p>
+          <p id="fact">{factLine(site, fact)}</p>
         </div>
         <a id="go" {...way(main)}>
           Directions
         </a>
       </div>
+      {about && (
+        <div id="history">
+          <p>{about.text}</p>
+          <p>
+            {about.open}{' '}
+            <a id="web" href={about.web} target="_blank" rel="noopener">
+              {WEBSITE}
+            </a>
+          </p>
+        </div>
+      )}
       <label className="app" htmlFor="app">
         Directions open in <MapsMenu id="app" mapsApp={mapsApp} actions={actions} />
       </label>
-      <YourVisit {...{id, county: site.county, visit, ready, trouble, actions}} />
+      <YourVisit {...{id, called: calledOf(site), visit, ready, trouble, actions}} />
       <div id="earned" role="status">
         {earned.length > 0 && (
           <>
@@ -202,12 +214,12 @@ function Inside({
 /* ---------- the date, and Mark or Remove ---------- */
 function YourVisit({
   id,
-  county,
+  called,
   visit,
   ready,
   trouble,
   actions,
-}: Pick<CardProps, 'visit' | 'ready' | 'trouble' | 'actions'> & {id: PlaceId; county: string}) {
+}: Pick<CardProps, 'visit' | 'ready' | 'trouble' | 'actions'> & {id: PlaceId; called: string}) {
   // a date that isn't saved yet, and the one it was typed over
   const [typed, setTyped] = useState<{date: string; over?: string} | null>(null);
   const [asking, ask] = useState(false);
@@ -287,7 +299,7 @@ function YourVisit({
         )}
       </p>
       {asking && visit && (
-        <Ask question={askRemoveVisit(county, visit)} onYes={remove} onNo={() => ask(false)} />
+        <Ask question={askRemoveVisit(called, visit)} onYes={remove} onNo={() => ask(false)} />
       )}
     </>
   );

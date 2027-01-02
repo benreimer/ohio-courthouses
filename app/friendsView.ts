@@ -1,6 +1,7 @@
 // What the Friends section says: in the list, and after a merge or a removal. No screen in here, so
 // tests/unit can check it directly.
-import {byName, mainCourthouses} from './friends.ts';
+import {byName, mainVisits} from './friends.ts';
+import {leftOut} from './backupView.ts';
 import {timeInWords} from './dates.ts';
 import type {Color, Friend} from './types.ts';
 
@@ -18,7 +19,7 @@ export const askHint = (friends: Friend[]) =>
     : 'Next time, this app will know the file is theirs.';
 export const friendLines = (friends: Friend[], now = new Date()) =>
   byName(friends).map(friend => {
-    const n = mainCourthouses(friend.visits).length;
+    const n = mainVisits(friend.visits).length;
     return {
       friend,
       detail: `${n === 1 ? '1 visit' : `${n} visits`}, merged ${timeInWords(friend.mergedAt, now)}`,
@@ -39,14 +40,17 @@ export function mergedText(
   old: Pick<Friend, 'visits'> | undefined,
   visits: Friend['visits'],
   missing: number,
+  strangers = 0,
 ): string {
-  const n = mainCourthouses(visits).length;
-  const added = old ? mainCourthouses(visits).filter(f => !old.visits[f]).length : n;
-  const left = old ? mainCourthouses(old.visits).filter(f => !visits[f]).length : 0;
-  return (
+  const n = mainVisits(visits).length;
+  const added = old ? mainVisits(visits).filter(f => !old.visits[f]).length : n;
+  const left = old ? mainVisits(old.visits).filter(f => !visits[f]).length : 0;
+  const said =
     `Merged ${name}'s file: ${n === 1 ? '1 visit' : n + ' visits'}` +
     (old ? `, ${added} new` + (left ? `, ${left} removed` : '') : '') +
     '.' +
-    (missing ? ` ${missing === 1 ? '1 photo was' : missing + ' photos were'} missing from it.` : '')
-  );
+    (missing
+      ? ` ${missing === 1 ? '1 photo was' : missing + ' photos were'} missing from it.`
+      : '');
+  return [said, leftOut(strangers)].filter(Boolean).join(' ');
 }

@@ -1,5 +1,6 @@
-// What is on the screen: the main one or a trip screen, with the card of a place over it. This is
-// also the one place React starts. MainScreen.tsx and TripScreens.tsx lay out the two.
+// What is on the screen: the start screen, the main one or a trip screen, with the card of a place
+// over it. This is also the one place React starts. StartScreen.tsx, MainScreen.tsx and
+// TripScreens.tsx lay out the three.
 import {useEffect, useMemo, useState} from 'react';
 import {flushSync} from 'react-dom';
 import {createRoot} from 'react-dom/client';
@@ -9,9 +10,11 @@ import {troubleHere} from './cardView.ts';
 import {InstallHint} from './Header.tsx';
 import {LASTS} from './checkIn.ts';
 import {secondBuilding} from './ids.ts';
+import {listed} from './lists.ts';
 import {WHOLE_LIST} from './listView.ts';
 import {MainScreen} from './MainScreen.tsx';
 import {Safe} from './Safe.tsx';
+import {StartScreen} from './StartScreen.tsx';
 import {cardActions, motion, watchForCheckIn} from './screenActions.ts';
 import {onTrips} from './trips.ts';
 import {TripScreens} from './TripScreens.tsx';
@@ -49,7 +52,7 @@ function CardPart() {
       adding={adding.get(site.id) ?? 0}
       fact={place ? search.fact(place) : ''}
       earned={earned}
-      total={sites.length}
+      total={listed(sites, 'courthouse').length}
       friends={pals}
       mapsApp={mapsApp}
       ready={ready}
@@ -59,8 +62,8 @@ function CardPart() {
   );
 }
 
-function useCountyInView() {
-  // on a phone the card comes up over the page, so the county that was tapped may need to move up
+function usePickInView() {
+  // on a phone the card comes up over the page, so what was tapped on the map may need to move up
   const open = useShared('open');
   useEffect(() => {
     if (open?.from !== 'map' || innerWidth >= 860) return;
@@ -80,14 +83,18 @@ function useCheckIn() {
   }, [here]);
 }
 function App() {
-  useCountyInView();
+  usePickInView();
   useCheckIn();
-  // the search and the tab of the main list are still there after a look at the trips
+  // the search and the tab of the main list are still there after a look at the trips. Another
+  // list starts over
   const [look, setLook] = useState(WHOLE_LIST);
+  const showing = useShared('showing');
   return (
     <>
       <InstallHint />
-      {onTrips(useShared('showing')) ? (
+      {showing.what === 'start' ? (
+        <StartScreen />
+      ) : onTrips(showing) ? (
         <TripScreens />
       ) : (
         <MainScreen look={look} onLook={setLook} />

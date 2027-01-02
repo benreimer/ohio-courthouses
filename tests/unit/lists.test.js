@@ -1,0 +1,240 @@
+// The lists there are to choose from, courthouses and presidential sites. Each has its own places,
+// count and words, and only one is open at a time.
+import {test, beforeEach} from 'node:test';
+import assert from 'node:assert/strict';
+import {fakeDb} from './fake-db.js';
+import {EVERYWHERE} from '../../app/search.ts';
+import {listView, WHOLE_LIST} from '../../app/listView.ts';
+import {placesOf, totals} from '../../app/places.ts';
+import {
+  adams,
+  byAll,
+  counties,
+  delaware,
+  everywhere,
+  home,
+  loop,
+  me,
+  realSites,
+  saved,
+  tomb,
+  visit,
+} from './made-up.js';
+const lists = () => import('../../app/lists.ts');
+const words = () => import('../../app/listsView.ts');
+const placesIn = (list, visits = [], more = {}) =>
+  placesOf({
+    sites: everywhere,
+    list,
+    visits: new Map(visits.map(id => [id, visit('2026-01-02')])),
+    friends: new Map(),
+    showFriend: '',
+    goal: 'mine',
+    ...more,
+  });
+
+test('there are two lists, and each place is on one of them', async () => {
+  const {LISTS, isList, listed} = await lists();
+  assert.deepEqual(LISTS, ['courthouse', 'presidential']);
+  assert.deepEqual(['courthouse', 'presidential', 'x', '', null].map(isList), [
+    true,
+    true,
+    false,
+    false,
+    false,
+  ]);
+  const all = realSites();
+  assert.deepEqual(
+    LISTS.map(l => listed(all, l).length),
+    [88, 15],
+  );
+});
+test('the map, the list and the count only get the places of the list that is open', () => {
+  const been = ['39001', home.id];
+  assert.deepEqual(
+    placesIn('courthouse', been).map(p => p.id),
+    ['39001', '39041', '39161'],
+  );
+  assert.deepEqual(
+    placesIn('presidential', been).map(p => [p.id, !!p.visit]),
+    [
+      [home.id, true],
+      [tomb.id, false],
+    ],
+  );
+  assert.equal(totals(placesIn('courthouse', been)).mine, 1);
+  assert.equal(totals(placesIn('presidential', been)).mine, 1);
+});
+test('a courthouse goes by its county, and another place by its own name', () => {
+  const [a] = placesIn('courthouse');
+  const [h] = placesIn('presidential');
+  assert.deepEqual([a.name, a.called, a.president], ['Adams', 'Adams County', '']);
+  assert.deepEqual([h.name, h.called, h.president], ['Test Home', 'Test Home', 'Ulysses S. Grant']);
+});
+test('the presidential sites can be searched by name, town, county and president', () => {
+  const find = text =>
+    listView(placesIn('presidential'), EVERYWHERE, {...WHOLE_LIST, text, ready: true});
+  const names = text => find(text).rows.map(r => r.name);
+  assert.deepEqual(names(''), ['Test Home', 'Test Tomb']);
+  assert.deepEqual(names('tomb'), ['Test Tomb']);
+  assert.deepEqual(names('grant'), ['Test Home']);
+  assert.deepEqual(names('manch'), ['Test Home', 'Test Tomb']);
+  assert.deepEqual(names('adams'), ['Test Home', 'Test Tomb']);
+  assert.deepEqual(find('zzz').empty, 'No site, town or president matches “zzz”.');
+  // a county seat is still all there is to find a courthouse by
+  const county = listView(placesIn('courthouse'), EVERYWHERE, {
+    ...WHOLE_LIST,
+    text: 'zzz',
+    ready: true,
+  });
+  assert.equal(county.empty, 'No county or county seat matches “zzz”.');
+});
+test('each list has its own words, in the same places', async () => {
+  const {WORDS, wordsOf, many} = await words();
+  const {courthouse, presidential} = WORDS;
+  assert.deepEqual(Object.keys(courthouse).sort(), Object.keys(presidential).sort());
+  assert.deepEqual([courthouse.title, presidential.title], ['Courthouses', 'Presidential sites']);
+  assert.deepEqual(
+    [many(courthouse, 1), many(courthouse, 2), many(presidential, 1), many(presidential, 2)],
+    ['1 courthouse', '2 courthouses', '1 site', '2 sites'],
+  );
+  // a screen that has the places knows the words
+  assert.equal(wordsOf(placesIn('presidential')), presidential);
+  assert.equal(wordsOf(placesIn('courthouse')), courthouse);
+  assert.equal(wordsOf([]), courthouse);
+  for (const [key, say] of Object.entries(presidential))
+    assert.doesNotMatch(String(say), /courthouse|county seat/i, key);
+});
+test('the line at the top, near me and an empty list say what this list is about', async () => {
+  const {topLine} = await import('../../app/headerView.ts');
+  const {foundLine, nearSearch} = await import('../../app/nearView.ts');
+  const top = {picking: '', trouble: '', ready: true, at: '', update: false, loose: 0};
+  const line = o => topLine({...top, seen: 0, all: 15, together: false, ...o}).text;
+  assert.equal(line({list: 'presidential'}), "Tap a dot once you've been there.");
+  assert.equal(line({list: 'courthouse'}), "Tap a county once you've seen its courthouse.");
+  assert.equal(line({list: 'presidential', seen: 4}), '11 to go.');
+  const near = {on: true, miles: 30, lat: 38.7, lng: -83.6, label: 'Manchester', gps: false};
+  const places = placesIn('presidential');
+  assert.equal(
+    foundLine(near, places, true),
+    '2 sites within 30 miles of Manchester, none visited yet.',
+  );
+  const far = {...near, miles: 1, lat: 40};
+  assert.match(
+    foundLine(far, places, true),
+    /^No sites within 1 mile of Manchester\. The closest is Test Tomb, \d+ miles away\.$/,
+  );
+  assert.match(
+    nearSearch(far, places).empty('todo', true),
+    /^Nothing left to visit in this range\. The closest one left is Test Tomb, \d+ miles away\.$/,
+  );
+  const list = (tab, visits) =>
+    listView(placesIn('presidential', visits), EVERYWHERE, {tab, text: '', ready: true}).empty;
+  assert.equal(list('done', []), 'No visits yet. Tap a site to log your first one.');
+  assert.equal(list('todo', [home.id, tomb.id]), 'Every site is visited.');
+});
+test('a trip is on the list that its stops are on', async () => {
+  const {tripsOn} = await import('../../app/trips.ts');
+  const sightseeing = saved({
+    id: 't-aaaaaaaaaaaa',
+    from: home.id,
+    stops: [
+      [home.id, 1, 2],
+      [tomb.id, 1, 2],
+    ],
+  });
+  const all = [loop, sightseeing];
+  const on = list => tripsOn(list, all, byAll).map(t => t.id);
+  assert.deepEqual(on('courthouse'), [loop.id]);
+  assert.deepEqual(on('presidential'), [sightseeing.id]);
+});
+
+/* ---------- opening one ---------- */
+let store;
+let n = 0;
+const kept = [];
+beforeEach(async () => {
+  globalThis.indexedDB = fakeDb().indexedDB;
+  kept.length = 0;
+  const s = await import(`../../app/store.ts?lists${++n}`);
+  store = {
+    ...s,
+    setSetting: (id, value) => {
+      kept.push([id, value]);
+      return s.setSetting(id, value);
+    },
+  };
+});
+async function start({settings = {me}, own = [], visits = []} = {}) {
+  for (const [id, v] of visits) await store.saveVisit(id, v);
+  for (const [id, value] of Object.entries(settings)) await store.setSetting(id, value);
+  for (const t of own) await store.saveTrip(t);
+  kept.length = 0;
+  const shared = (await import('../../app/state.ts')).makeShared(store);
+  shared.setPlaces({counties, sites: everywhere, towns: [], trips: [loop]});
+  await shared.load();
+  return shared;
+}
+const near = {on: true, miles: 30, lat: 40, lng: -83, label: 'Lima', gps: false, setAt: ''};
+
+test('the first time, the app asks which list, and remembers it from then on', async () => {
+  const s = await start();
+  assert.deepEqual([s.get().showing, s.get().list], [{what: 'start'}, 'courthouse']);
+  assert.deepEqual(kept, [], 'nothing is chosen yet');
+  s.chooseList('presidential');
+  assert.deepEqual([s.get().showing, s.get().list], [{what: 'ohio'}, 'presidential']);
+  assert.deepEqual(kept, [['list', 'presidential']]);
+  const again = await start({settings: {me, list: 'presidential'}});
+  assert.deepEqual([again.get().showing, again.get().list], [{what: 'ohio'}, 'presidential']);
+  const odd = await start({settings: {me, list: 'castles'}});
+  assert.deepEqual([odd.get().showing, odd.get().list], [{what: 'start'}, 'courthouse']);
+});
+test('the title goes back to the two lists, and near me stays on from one to the other', async () => {
+  const s = await start({settings: {me, list: 'courthouse', near}});
+  assert.deepEqual(s.get().showing, {what: 'near'});
+  s.openPlace(adams.id, 'list');
+  s.pickList();
+  assert.deepEqual([s.get().showing, s.get().open], [{what: 'start'}, null]);
+  s.chooseList('presidential');
+  assert.deepEqual(s.get().showing, {what: 'near'});
+  s.pickList();
+  s.chooseList('presidential');
+  assert.deepEqual([s.get().showing, s.get().list], [{what: 'near'}, 'presidential']);
+});
+test('a trip that was open before the update is still open after choosing its list', async () => {
+  const trip = {id: loop.id, from: '39041'};
+  const s = await start({settings: {me, trip}});
+  assert.deepEqual(s.get().showing, {what: 'start'});
+  s.chooseList('courthouse');
+  assert.deepEqual(s.get().showing, {what: 'trip', ...trip});
+  const other = await start({settings: {me, trip}});
+  other.chooseList('presidential');
+  assert.deepEqual(other.get().showing, {what: 'ohio'});
+  assert.deepEqual(
+    kept.filter(([id]) => id === 'trip'),
+    [['trip', null]],
+    'and the phone forgets that it was open',
+  );
+});
+test('a trip of the other list never opens over this one', async () => {
+  const s = await start({settings: {me, list: 'presidential', trip: {id: loop.id, from: '39041'}}});
+  assert.deepEqual(s.get().showing, {what: 'ohio'});
+});
+test('a visit to a presidential site is saved like any other, and shows on its own list', async () => {
+  const s = await start({settings: {me, list: 'presidential'}});
+  assert.equal(await s.saveVisit(home.id, visit('2026-07-04')), true);
+  assert.equal(totals(placesOf(s.get())).mine, 1);
+  s.chooseList('courthouse');
+  assert.equal(totals(placesOf(s.get())).mine, 0);
+  const again = await start({settings: {me, list: 'presidential'}});
+  assert.equal(again.get().visits.get(home.id).visitedOn, '2026-07-04');
+});
+test('a trip that is saved only looks at the stops of its own list', async () => {
+  const s = await start({
+    settings: {me, list: 'courthouse'},
+    visits: [[delaware.id, visit('2026-01-02')]],
+  });
+  s.openTrip(loop.id);
+  assert.equal(await s.saveTrip('Mine'), '');
+  assert.equal(s.get().savedTrips.size, 1);
+});

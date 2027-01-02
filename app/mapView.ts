@@ -61,6 +61,9 @@ export function chart(counties: readonly County[]): Chart {
 }
 const drawn = (points: readonly XY[]) =>
   'M' + points.map(p => tenth(p[0]) + ' ' + tenth(p[1])).join('L');
+// around a mark, far enough out to see it
+export const ringOf = ([x, y]: XY, r: number) =>
+  `M${tenth(x - r)} ${tenth(y)}a${tenth(r)} ${tenth(r)} 0 1 0 ${tenth(2 * r)} 0a${tenth(r)} ${tenth(r)} 0 1 0 ${tenth(-2 * r)} 0Z`;
 // all the way around, and from one end to the other
 export const path = (points: readonly XY[]) => (points.length ? drawn(points) + 'Z' : '');
 export const openPath = (points: readonly XY[]) => (points.length ? drawn(points) : '');
@@ -117,6 +120,44 @@ export function fitted(points: readonly XY[], H: number, corner: XY = [0, 0]): V
   }
   return HOME;
 }
+
+/* ---------- marks in the same town ---------- */
+// Moves the ones that would cover each other apart, half the way each, until they touch. The closer
+// the map is zoomed in, the less they have to move. gap: between two middles, in units of the map
+export function apart(spots: readonly XY[], gap: number): XY[] {
+  const at = spots.map(([x, y]) => ({x, y}));
+  // a few rounds, because moving one can bring it close to a third
+  for (let round = 0; round < 12; round++) {
+    let moved = false;
+    at.forEach((a, i) => {
+      for (const b of at.slice(i + 1)) {
+        const far = Math.hypot(b.x - a.x, b.y - a.y);
+        if (far >= gap - 0.001) continue;
+        // at the very same spot, one goes up and the other down
+        const [dx, dy] = far ? [(b.x - a.x) / far, (b.y - a.y) / far] : [0, 1];
+        const push = (gap - far) / 2;
+        a.x -= dx * push;
+        a.y -= dy * push;
+        b.x += dx * push;
+        b.y += dy * push;
+        moved = true;
+      }
+    });
+    if (!moved) break;
+  }
+  return at.map(({x, y}) => [x, y]);
+}
+// Which of them a finger may have meant: all that are close enough, the closest one first
+export const inReach = <T extends {spot: XY}>(
+  items: readonly T[],
+  [x, y]: XY,
+  reach: number,
+): T[] =>
+  items
+    .map(item => ({item, far: Math.hypot(item.spot[0] - x, item.spot[1] - y)}))
+    .filter(({far}) => far <= reach)
+    .sort((a, b) => a.far - b.far)
+    .map(({item}) => item);
 
 /* ---------- near me ---------- */
 export function circle(

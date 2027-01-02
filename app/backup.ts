@@ -5,7 +5,8 @@ import {isStamp, okDate} from './dates.ts';
 import {makeVisit} from './visits.ts';
 import {FORMAT, upToDate, type Entry} from './backupKinds.ts';
 import {cleanSavedTrips} from './savedTrips.ts';
-import type {Photo, SavedTrip, Site, Sites, Unchecked, Visit} from './types.ts';
+import {cleanDrives} from './drives.ts';
+import type {DayMiles, Photo, SavedTrip, Site, Sites, Unchecked, Visit} from './types.ts';
 import {readZip} from './zip.ts';
 
 /* ---------- opening it ---------- */
@@ -13,7 +14,13 @@ import {readZip} from './zip.ts';
 // this one.
 export class NewerFile extends Error {}
 export type BackupFile = {
-  data: {format?: unknown; owner?: unknown; visits: (object | null)[]; trips?: unknown};
+  data: {
+    format?: unknown;
+    owner?: unknown;
+    visits: (object | null)[];
+    trips?: unknown;
+    drives?: unknown;
+  };
   zip: Map<string, Uint8Array<ArrayBuffer>> | null; // null: a text file, which holds no photos
   owner: string;
 };
@@ -49,12 +56,22 @@ export type ReadVisit = {
 type Zip = BackupFile['zip'];
 type Said = Unchecked<Entry>;
 
+// each one as the newest format says it
+function allSaid({format, visits}: BackupFile['data']): Said[] {
+  const from = typeof format === 'number' ? format : FORMAT;
+  return visits.map(raw => (raw ? upToDate(raw, from) : {}));
+}
+// How many are to a place this version doesn't have. A later one may have more places, and then
+// whoever opens its file has to hear what was left out
+export const strangers = ({data}: Pick<BackupFile, 'data'>, by: Sites): number =>
+  allSaid(data).filter(
+    ({place, visitedOn}) =>
+      typeof place === 'string' && !!place && okDate(visitedOn) && !placeIn(place, by),
+  ).length;
 // The visits in a backup that make sense, for restore and merge alike.
 export function readVisits({data, zip}: Pick<BackupFile, 'data' | 'zip'>, by: Sites): ReadVisit[] {
-  const format = typeof data.format === 'number' ? data.format : FORMAT;
-  return data.visits.flatMap(raw => {
-    const said = raw ? upToDate(raw, format) : {};
-    const site = placeIn(said.fips, by);
+  return allSaid(data).flatMap(said => {
+    const site = placeIn(said.place, by);
     return site ? [...mainVisit(said, site, zip), ...secondVisit(said, site)] : [];
   });
 }
@@ -93,6 +110,11 @@ function readPhotos(said: unknown, zip: Zip): Pick<ReadVisit, 'listed' | 'photos
 // before format 3.
 export const readTrips = ({data: {trips}}: Pick<BackupFile, 'data'>, by: Sites): SavedTrip[] => [
   ...cleanSavedTrips(Array.isArray(trips) ? trips : [], by).values(),
+];
+
+// The miles in a backup, for restore. There are none before format 4.
+export const readDrives = ({data: {drives}}: Pick<BackupFile, 'data'>): DayMiles[] => [
+  ...cleanDrives(Array.isArray(drives) ? drives : []).values(),
 ];
 
 // The same visit on a phone that already has some of its photos. One that is missing from the file

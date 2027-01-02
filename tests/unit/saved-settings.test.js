@@ -65,6 +65,7 @@ test('the settings, and what each one is until someone chooses', async () => {
   const {firstSettings} = await load();
   device('Android');
   assert.deepEqual(firstSettings(), {
+    list: 'courthouse',
     near: {on: false, miles: 50},
     route: {from: null, to: null, miles: 10, unseen: false, road: null},
     custom: null,
@@ -158,6 +159,7 @@ test('whatever the app saves is a setting on the list, and comes back the same',
   const s = await open();
   const wait = ms => new Promise(ok => setTimeout(ok, ms));
   for (const change of [
+    () => s.chooseList('courthouse'),
     () => s.setGoal('all'),
     () => s.showOnly('f-0a1b2c3d'),
     () => s.useMapsApp('waze'),
@@ -182,6 +184,7 @@ test('whatever the app saves is a setting on the list, and comes back the same',
   assert.deepEqual(Object.keys(settings).sort(), Object.keys(firstSettings()).sort());
   assert.deepEqual(readSettings(settings, trips), settings);
   assert.deepEqual(rest, {
+    list: 'courthouse',
     goal: 'all',
     showFriend: 'f-0a1b2c3d',
     mapsApp: 'waze',

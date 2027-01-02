@@ -1,9 +1,40 @@
-// The layer with the places: a dot for each, or the number of a stop.
+// The layer with the places: a dot for each, a mark for the ones that have no county to fill, or
+// the number of a stop.
 import {memo} from 'react';
-import {lookOf} from './mapLook.ts';
+import {lookOf, type Who} from './mapLook.ts';
 import {classes, tenth} from './mapView.ts';
-import type {PlaceItem} from './mapItems.ts';
+import {spread, type PlaceItem} from './mapItems.ts';
 type Props = {items: PlaceItem[]; u: number};
+
+/* ---------- marks ---------- */
+// how wide one is on the screen, with its edge
+export const MARK = 20;
+// White until someone has been, then dark with a check for you, a friend's color for them, and that
+// color with a check for both. small: on the start screen, where there is no room for a check
+type MarkProps = {who: Who; spot: readonly [number, number]; r: number; check?: boolean};
+export const MarkOf = ({who, spot: [x, y], r, check = true}: MarkProps) => {
+  const line = `M${tenth(x - 0.47 * r)} ${tenth(y + 0.04 * r)}l${tenth(0.33 * r)} ${tenth(0.35 * r)}l${tenth(0.61 * r)} ${tenth(-0.7 * r)}`;
+  return (
+    <g className={classes('mark', lookOf(who))}>
+      <circle cx={tenth(x)} cy={tenth(y)} r={r.toFixed(2)} />
+      {who.you && check && <path d={line} />}
+    </g>
+  );
+};
+export const Marks = memo(function Marks({items, u, small}: Props & {small?: boolean}) {
+  const r = (small ? 4 : 8.5) / u;
+  return (
+    <g className="marks">
+      {items.map(({id, spot, who, faint}) => (
+        <g key={id} data-p={id} className={classes(faint && 'far')}>
+          <MarkOf who={who} spot={spot} r={r} check={!small} />
+        </g>
+      ))}
+    </g>
+  );
+});
+
+/* ---------- dots and stops ---------- */
 
 export const Dots = memo(function Dots({items, u}: Props) {
   return (
@@ -24,10 +55,14 @@ export const Dots = memo(function Dots({items, u}: Props) {
 export const Stops = memo(function Stops({items, u}: Props) {
   // plain dots until there is room for them
   const roomy = u >= 0.5;
+  const stops = spread(
+    items.filter(p => p.number),
+    u,
+    roomy ? 19.5 : 9,
+  );
   return (
     <g id="stops" fontSize={(11 / u).toFixed(2)}>
-      {items.map(({id, spot, number, next, been}) => {
-        if (!number) return null;
+      {stops.map(({id, spot, number, next, been}) => {
         const [x, y] = spot.map(tenth);
         return (
           <g key={id} className={classes(next ? 'next' : been && 'been')}>

@@ -11,19 +11,26 @@ const idOf = county => sites.find(s => s.county === county).id;
 // {county: day}
 const been = o => new Map(Object.entries(o).map(([county, day]) => [idOf(county), visit(day)]));
 const some = (n, day = '2026-03-01') => new Map(sites.slice(0, n).map(s => [s.id, visit(day)]));
-const all = (visits, more = {}) => ({sites, trips, visits, ...more});
+const all = (visits, more = {}) => ({
+  sites,
+  list: 'courthouse',
+  drives: new Map(),
+  trips,
+  visits,
+  ...more,
+});
 const find = async (id, visits, more) => {
   const {badgesOf} = await badges();
   return badgesOf(all(visits, more)).find(b => b.id === id);
 };
 
-test('the five regions have every courthouse once, and the trip around all of Ohio is not a region', async () => {
+test('the five groups have every courthouse once, and the trip around all of Ohio is not a region', async () => {
   const {numbersOf} = await numbers();
-  const {regions, visited, total} = numbersOf(
+  const {groups, visited, total} = numbersOf(
     all(been({Franklin: '2026-05-01', Lucas: '2026-05-02'})),
   );
   assert.deepEqual(
-    regions.map(r => [r.name, r.seen, r.all]),
+    groups.map(r => [r.name, r.seen, r.all]),
     [
       ['Central Ohio', 1, 14],
       ['Northeast Ohio', 0, 19],
@@ -58,9 +65,9 @@ test('the busiest day, and the first and the last one, with who was visited', as
       }),
     ),
   );
-  assert.deepEqual(n.busiest, {day: '2026-05-02', counties: ['Adams', 'Brown', 'Clark']});
-  assert.deepEqual(n.first, {day: '2025-04-01', counties: ['Allen']});
-  assert.deepEqual(n.latest, {day: '2026-06-01', counties: ['Darke', 'Erie']});
+  assert.deepEqual(n.busiest, {day: '2026-05-02', names: ['Adams', 'Brown', 'Clark']});
+  assert.deepEqual(n.first, {day: '2025-04-01', names: ['Allen']});
+  assert.deepEqual(n.latest, {day: '2026-06-01', names: ['Darke', 'Erie']});
 });
 test('of two days that are just as busy, the first one counts', async () => {
   const {numbersOf} = await numbers();
@@ -74,14 +81,15 @@ test('the oldest and the newest courthouse so far, where a range counts from its
   const n = numbersOf(
     all(been({Ashtabula: '2026-05-02', Adams: '2026-05-02', Seneca: '2026-05-03'})),
   );
-  assert.deepEqual(n.oldest, {year: 1837, county: 'Ashtabula'});
-  assert.deepEqual(n.newest, {year: 2018, county: 'Seneca'});
+  assert.deepEqual(n.oldest, {year: 1837, name: 'Ashtabula'});
+  assert.deepEqual(n.newest, {year: 2018, name: 'Seneca'});
   assert.equal(yearBuilt({built: '1885–1889'}), 1889);
   assert.equal(yearBuilt({built: '1911'}), 1911);
   assert.equal(yearBuilt({}), null);
-  for (const s of sites) assert.ok(yearBuilt(s.main) > 1800, s.county);
+  for (const s of sites.filter(s => s.kind === 'courthouse'))
+    assert.ok(yearBuilt(s.main) > 1800, s.county);
 });
-test('with no visits there is nothing to show but the regions', async () => {
+test('with no visits there is nothing to show but the groups', async () => {
   const {numbersOf} = await numbers();
   const n = numbersOf(all(new Map()));
   assert.deepEqual(
@@ -95,7 +103,7 @@ test('a second building, or a place the app no longer has, is never counted', as
   visits.set('39041-2', visit('2026-05-01'));
   visits.set('oh-gone', visit('2020-05-01'));
   const n = numbersOf(all(visits));
-  assert.deepEqual([n.visited, n.years.length, n.busiest.counties.length], [1, 1, 1]);
+  assert.deepEqual([n.visited, n.years.length, n.busiest.names.length], [1, 1, 1]);
 });
 
 test('there are 16 badges, each with an ID of its own', async () => {
@@ -157,11 +165,11 @@ test('a region is earned with the last of its courthouses, and says how many are
   assert.deepEqual([short.got, short.on], [13, '']);
   assert.equal((await find('northeast-ohio', visits)).got, 0);
 });
-test('without the trips there are no regions, and the other badges still work', async () => {
+test('without the trips there are no groups, and the other badges still work', async () => {
   const {badgesOf} = await badges();
   assert.equal(badgesOf(all(some(1), {trips: []})).length, 11);
   const {numbersOf} = await numbers();
-  assert.deepEqual(numbersOf(all(some(1), {trips: []})).regions, []);
+  assert.deepEqual(numbersOf(all(some(1), {trips: []})).groups, []);
 });
 test('five in one day: the first day it happened, or else the best so far', async () => {
   const days = (...n) =>
@@ -231,6 +239,7 @@ test('a made-up place that is not a courthouse changes no number and no badge', 
   const {badgesOf} = await badges();
   const house = {
     id: 'oh-test-house',
+    kind: 'presidential',
     in: '39001',
     county: 'Adams',
     town: 'Manchester',
@@ -239,7 +248,13 @@ test('a made-up place that is not a courthouse changes no number and no badge', 
   const visits = some(9);
   const more = new Map([...visits, [house.id, visit('1999-01-01')]]);
   assert.deepEqual(
-    numbersOf({sites: [...sites, house], trips, visits: more}),
+    numbersOf({
+      list: 'courthouse',
+      drives: new Map(),
+      sites: [...sites, house],
+      trips,
+      visits: more,
+    }),
     numbersOf(all(visits)),
   );
   assert.deepEqual(

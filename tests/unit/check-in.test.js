@@ -38,7 +38,7 @@ test('a phone that only knows roughly where it is can be anywhere, so it is at n
   for (const within of [0.3, 2, Infinity, NaN])
     assert.equal(placeAt(apart, spot(at, within)), null, String(within));
 });
-test('every real courthouse is found at its own position, and no two are in reach of one spot', async () => {
+test('every real place is found at its own position, and no two courthouses are in reach of one spot', async () => {
   const {placeAt, CLOSE} = await load();
   const {milesBetween} = await import('../../app/distance.ts');
   const all = realSites();
@@ -46,7 +46,7 @@ test('every real courthouse is found at its own position, and no two are in reac
   for (const c of all) {
     assert.equal(placeAt(all, spot(c.main.at)), c.id, c.county);
     for (const other of all)
-      if (other !== c)
+      if (other !== c && [c, other].every(s => s.kind === 'courthouse'))
         assert.ok(milesBetween(...c.main.at, ...other.main.at) > 2 * CLOSE, `${c.county}`);
   }
 });

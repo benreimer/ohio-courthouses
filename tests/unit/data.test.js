@@ -141,3 +141,66 @@ test('towns are in Ohio, listed once, and include every county seat', () => {
     [],
   );
 });
+
+/* ---------- the presidential sites ---------- */
+const presidential = read('presidential.json');
+test('the 15 presidential sites each have an ID of their own that starts with the state', () => {
+  assert.equal(presidential.length, 15);
+  const ids = presidential.map(s => s.id);
+  assert.equal(new Set(ids).size, 15);
+  for (const id of ids) assert.match(id, /^oh-[a-z]+(-[a-z]+)+$/);
+  // saved visits and backups hold them, so none may ever go away
+  assert.deepEqual(ids, [
+    'oh-harrison-tomb',
+    'oh-grant-birthplace',
+    'oh-grant-boyhood-home',
+    'oh-grant-schoolhouse',
+    'oh-hayes-library',
+    'oh-garfield-home',
+    'oh-garfield-birthplace',
+    'oh-garfield-memorial',
+    'oh-mckinley-museum',
+    'oh-mckinley-memorial',
+    'oh-mckinley-birthplace',
+    'oh-first-ladies',
+    'oh-taft-home',
+    'oh-harding-home',
+    'oh-harding-memorial',
+  ]);
+});
+test('each one has a full address, a Google ID of its own, and is in the county it says', () => {
+  const ids = new Set(presidential.map(s => s.main.google));
+  assert.equal(ids.size, 15);
+  const taken = new Set(sites.flatMap(s => [s.main, ...(s.also ?? [])]).map(b => b.google));
+  for (const {id, in: code, town, main} of presidential) {
+    assert.ok(main.name && main.street && main.city && town, id);
+    assert.match(main.zip, /^4[3-5]\d{3}$/, id);
+    assert.match(main.google, /^ChIJ[\w-]{23}$/, id);
+    assert.ok(!taken.has(main.google), id);
+    const [lat, lng] = main.at;
+    const {rings} = counties.find(c => c.fips === code);
+    assert.ok(
+      rings.some(ring => inside([lng, lat], ring)),
+      `${id} is outside its county`,
+    );
+  }
+});
+test('each says which president, what it is, what to expect and where to look it up', () => {
+  for (const {id, about} of presidential) {
+    assert.match(about.president, /^[A-Z][\w. ]+$/, id);
+    for (const text of [about.text, about.open]) assert.match(text, /^[A-Z].*\.$/, id);
+    // on a small phone that is four lines
+    assert.ok(about.text.length <= 150, `${id}: ${about.text.length} letters`);
+    assert.ok(about.open.length <= 100, id);
+    assert.match(about.web, /^https:\/\/[\w.-]+\/\S*$/, id);
+    // hours change, and the website has them
+    assert.doesNotMatch(about.open, /\d/, id);
+  }
+});
+test('two of them are close to a courthouse, so check in has to take the closest', () => {
+  const at = new Map(presidential.map(s => [s.id, s.main.at]));
+  const far = (id, county) =>
+    milesBetween(...at.get(id), ...site.get(counties.find(c => c.county === county).fips).main.at);
+  assert.ok(far('oh-grant-boyhood-home', 'Brown') < 0.25);
+  assert.ok(far('oh-first-ladies', 'Stark') < 0.25);
+});

@@ -11,6 +11,7 @@ import type {Ends} from './route.ts';
 import type {
   Color,
   Friend,
+  Kind,
   Near,
   OneWay,
   OpenTrip,
@@ -21,8 +22,8 @@ import type {
   Trip,
   Visit,
 } from './types.ts';
-// photos that a visit lists and the phone no longer has, by county
-export type Lost = {county: string; photos: number};
+// photos that a visit lists and the phone no longer has. place: as it is called in a sentence
+export type Lost = {place: string; photos: number};
 // a backup that has been made, the moment it is from, and what couldn't go in it
 export type Finished = {file: File; at: string; lost: Lost[]};
 type Typing = {finishTyping(): void}; // saves a note that is still being typed
@@ -52,8 +53,14 @@ export type UpdateActions = {
   checkForUpdate(): Promise<Found>;
   reload(): void; // opens the new version, once everything typed is saved
 };
+export type ListActions = {
+  pick(): void; // leaves for the start screen, where the lists are
+  choose(list: Kind): void;
+};
 export type PlanActions = {plan(): void}; // leaves the menu for the trips
 export type NumbersActions = {openNumbers(): void};
+// null removes them. Answers '' once the phone has it, or else why it doesn't
+export type MilesActions = {saveDrive(day: string, miles: number | null): Promise<string>};
 export type CardActions = Typing &
   MapsActions & {
     // your visit as it is this moment, with any note still being typed.
@@ -71,7 +78,7 @@ export type NearActions = Spotting & {
   move(part: Partial<Near>, refit?: boolean): void; // refit: bring near me into view on the map
   aim(on: boolean): void; // wait for a tap on the map, or stop waiting
 };
-// courthouses not visited yet, by any road
+// places not visited yet, by any road
 export type NewActions = {
   // Goes to a few trips to pick from. Asks the route service, and answers with why there are none,
   // or null. before: the trip that is open, so back leads to it
@@ -83,12 +90,13 @@ export type RouteActions = Spotting &
     routeNow(): RouteForm; // as it is this moment
     move(part: Partial<Omit<RouteForm, 'road'>>): void;
     aim(end: 'from' | 'to' | ''): void; // wait for a tap on the map, or stop waiting
-    // Goes to the trip through the courthouses along the road. Asks the route service, and answers
+    // Goes to the trip through the places along the road. Asks the route service, and answers
     // with why there is no trip, or null
     find(): Promise<NoTrip | null>;
     clear(): void; // empties it, and forgets the trip that was made from it and not saved
   };
 export type TripActions = Spotting &
+  MilesActions &
   NewActions & {
     showingNow(): Showing; // what is on the screen this moment
     openNow(): OpenTrip | null; // the trip that is open this moment, and the stop it starts at
@@ -110,11 +118,12 @@ export type TripActions = Spotting &
   };
 export type NoteActions = Pick<UpdateActions, 'reload'> & {
   stopPicking(): void;
-  checkIn(): void; // marks a visit today to the courthouse you are at, and opens its card
+  checkIn(): void; // marks a visit today to the place you are at, and opens its card
 };
 export type HeaderActions = NoteActions & {openBackup(): void};
 export type MapActions = {
   open(id: PlaceId): void;
+  choose(among: PlaceId[]): void; // a tap could have meant any of these
   startAt(spot: Pick<Start, 'lat' | 'lng'>): void; // the tap that was waited for
   stopPicking(): void;
 };

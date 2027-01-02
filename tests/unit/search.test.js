@@ -7,6 +7,7 @@ const load = () => import('../../app/showing.ts');
 const plain = () => import('../../app/search.ts');
 const placed = async () =>
   (await import('../../app/places.ts')).placesOf({
+    list: 'courthouse',
     sites: sites.map((c, i) => ({
       ...c,
       main: {...c.main, at: north([40, -83], [30, 5, 90][i])},

@@ -18,6 +18,7 @@ const pal = (id, name, color, ...codes) => [
 ];
 const data = o => ({
   sites,
+  list: 'courthouse',
   visits: new Map([
     ['39001', visit('2026-01-02')],
     ['39041-2', visit('2026-01-03')],
@@ -35,9 +36,13 @@ test('each county carries your visit, the friends who have been, and whether it 
   const [adams, delaware, vanWert] = placesOf(data());
   assert.deepEqual(adams, {
     id: '39001',
+    kind: 'courthouse',
     in: '39001',
     county: 'Adams',
     town: 'West Union',
+    name: 'Adams',
+    called: 'Adams County',
+    president: '',
     at: [40, -83],
     visit: visit('2026-01-02'),
     friends: [{name: 'Sam', color: 'gold'}],

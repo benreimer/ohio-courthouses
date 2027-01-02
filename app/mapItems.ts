@@ -4,18 +4,21 @@
 // No screen in here, so tests/unit can check it directly.
 import {courthouse, type PlaceId} from './ids.ts';
 import type {Who} from './mapLook.ts';
-import type {Area, Chart, XY} from './mapView.ts';
+import {apart, type Area, type Chart, type XY} from './mapView.ts';
 import type {Place} from './places.ts';
 import type {Search} from './search.ts';
 
 type Item = {who: Who; faint: boolean};
 export type CountyItem = Area & Item;
-// number: of a stop, in place of a dot. next: the stop that stands out
+// marked: it has a mark of its own, whatever the search draws. A courthouse has its county for
+// that. number: of a stop, in place of a dot. next: the stop that stands out
 export type PlaceItem = {
   id: PlaceId;
   spot: XY;
   who: Who;
   been: boolean; // counts toward the goal
+  marked: boolean;
+  faint: boolean;
   dotted: boolean;
   number: string;
   next: boolean;
@@ -35,6 +38,8 @@ const dotted = (p: Place, {map, includes}: Search) => map.dots && includes(p);
 const several = (p: Place, {map}: Search) =>
   p.friends.length > 1 && !map.stops.length ? String(p.friends.length) : '';
 
+// A courthouse shows as its county, and any other place as a mark
+const isArea = (p: Place) => p.id === courthouse(p.in);
 const byId = (places: readonly Place[]): ReadonlyMap<PlaceId, Place> =>
   new Map(places.map(p => [p.id, p]));
 export function countyItems(
@@ -58,10 +63,20 @@ export const placeItems = (
     spot: toMap(...p.at),
     who: whoHasBeen(p),
     been: p.been,
-    dotted: dotted(p, search) && !several(p, search),
+    marked: !isArea(p),
+    faint: !search.includes(p),
+    dotted: isArea(p) && dotted(p, search) && !several(p, search),
     number: search.number(p),
     next: p.id === search.map.next,
   }));
+// u: pixels to a map unit. room: how wide each is on the screen
+export const spread = <T extends {spot: XY}>(items: readonly T[], u: number, room: number): T[] => {
+  const spots = apart(
+    items.map(p => p.spot),
+    room / u,
+  );
+  return items.map((item, i) => ({...item, spot: spots[i]!}));
+};
 export function nameItems(
   areas: readonly Area[],
   places: readonly Place[],
@@ -69,6 +84,14 @@ export function nameItems(
   toMap: Chart['toMap'],
 ): NameItem[] {
   const at = byId(places);
+  // with marks on the map, a name makes way for the top one in its county
+  if (places.some(p => !isArea(p)))
+    return areas.map(({id, name, middle}) => {
+      const tops = places.filter(p => p.in === id).map(p => toMap(...p.at));
+      const [top] = tops.sort((a, b) => a[1] - b[1]);
+      const mark = {spot: top ?? middle, dotted: !!top, number: !!top, friends: ''};
+      return {id, name, middle, who: NOBODY, faint: false, ...mark};
+    });
   return areas.flatMap(({id, name, middle}) => {
     const p = at.get(courthouse(id));
     return p

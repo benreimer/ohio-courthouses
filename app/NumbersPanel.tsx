@@ -1,4 +1,5 @@
-// Your numbers and badges, in a panel over the page. The count at the top and the menu open it.
+// Your numbers, the miles driven and the badges, in a panel over the page. The count at the top and
+// the menu open it. It is about the list that is open, and only courthouses have badges.
 import {useMemo} from 'react';
 import {BadgeRow} from './BadgeRow.tsx';
 import {Bar} from './Bar.tsx';
@@ -8,12 +9,15 @@ import {numbersOf} from './numbers.ts';
 import {
   badgesInOrder,
   barsOf,
+  GROUPED,
   NO_NUMBERS,
   ONLY_YOURS,
   tilesOf,
   type BarLine,
 } from './numbersView.ts';
-import {useShared} from './useShared.ts';
+import {Miles} from './Miles.tsx';
+import {milesActions} from './screenActions.ts';
+import {usePlaces, useShared} from './useShared.ts';
 
 function Bars({title, lines}: {title: string; lines: BarLine[]}) {
   if (!lines.length) return null;
@@ -36,16 +40,23 @@ function Bars({title, lines}: {title: string; lines: BarLine[]}) {
 }
 export function NumbersPanel({onClose}: {onClose: () => void}) {
   const sites = useShared('sites');
+  const list = useShared('list');
+  const drives = useShared('drives');
   const trips = useShared('trips');
   const visits = useShared('visits');
   const friends = useShared('friends');
-  const numbers = useMemo(() => numbersOf({sites, trips, visits}), [sites, trips, visits]);
+  const [houses, others] = [usePlaces('courthouse'), usePlaces('presidential')];
+  const places = useMemo(() => [...houses, ...others], [houses, others]);
+  const numbers = useMemo(
+    () => numbersOf({sites, list, trips, visits, drives}),
+    [sites, list, trips, visits, drives],
+  );
   const badges = useMemo(
     () => badgesInOrder(badgesOf({sites, trips, visits})),
     [sites, trips, visits],
   );
   const tiles = tilesOf(numbers);
-  const {regions, years} = barsOf(numbers);
+  const {groups, years, miles} = barsOf(numbers);
   return (
     <Box
       id="numbers"
@@ -58,7 +69,7 @@ export function NumbersPanel({onClose}: {onClose: () => void}) {
       <Bar title="Your numbers" titleId="numberstitle" closeId="numbersoff" onClose={onClose} />
       <div>
         {friends.size > 0 && <p id="onlyyours">{ONLY_YOURS}</p>}
-        {tiles.length ? (
+        {tiles.length > 0 && (
           <dl id="tiles">
             {tiles.map(({label, value, small}) => (
               <div key={label}>
@@ -70,19 +81,22 @@ export function NumbersPanel({onClose}: {onClose: () => void}) {
               </div>
             ))}
           </dl>
-        ) : (
-          <p id="nonumbers">{NO_NUMBERS}</p>
         )}
-        <Bars title="By region" lines={regions} />
+        {!numbers.visited && <p id="nonumbers">{NO_NUMBERS}</p>}
+        <Bars title={GROUPED[list]} lines={groups} />
         <Bars title="By year" lines={years} />
-        <section>
-          <h3>Badges</h3>
-          <ul id="badges">
-            {badges.map(b => (
-              <BadgeRow key={b.id} badge={b} total={numbers.total} />
-            ))}
-          </ul>
-        </section>
+        <Miles drives={drives} places={places} actions={milesActions} />
+        <Bars title="Miles by year" lines={miles} />
+        {list === 'courthouse' && (
+          <section>
+            <h3>Badges</h3>
+            <ul id="badges">
+              {badges.map(b => (
+                <BadgeRow key={b.id} badge={b} total={numbers.total} />
+              ))}
+            </ul>
+          </section>
+        )}
       </div>
     </Box>
   );

@@ -4,6 +4,7 @@ import {milesBetween} from './distance.ts';
 import {isTripId, placeIn, type PlaceId} from './ids.ts';
 import {amount, cleanWay, isLeg} from './keptRoads.ts';
 import type {
+  Kind,
   Loop,
   OneWay,
   OpenTrip,
@@ -23,6 +24,9 @@ export const everyTrip = ({trips, savedTrips, custom}: AllTrips): Trip[] => [
   ...savedTrips.values(),
   ...(custom ? [custom] : []),
 ];
+// The ones on a list. A trip only ever stops at places of one
+export const tripsOn = <T extends Trip>(list: Kind, trips: readonly T[], by: Sites): T[] =>
+  trips.filter(t => placeIn(t.stops[0]?.[0], by)?.kind === list);
 export const savedTripOf = (
   {savedTrips}: Pick<AllTrips, 'savedTrips'>,
   id: string,
@@ -92,6 +96,7 @@ export function readTrip(saved: unknown, by: Sites): Trip | null {
 }
 // whether one of the trip screens is on
 const TRIP_SCREENS: Record<Showing['what'], boolean> = {
+  start: false,
   ohio: false,
   near: false,
   trips: true,

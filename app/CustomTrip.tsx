@@ -1,14 +1,15 @@
-// The form for a custom trip: where it starts and ends, and how far off the road a courthouse may
-// be. Find courthouses goes straight to the trip. Once the road is known, the form says how many
+// The form for a custom trip: where it starts and ends, and how far off the road a place may
+// be. Find goes straight to the trip. Once the road is known, the form says how many
 // there are along it as the distance changes.
-// Look for new courthouses goes to a few trips to pick from, whatever the distance says.
+// Look for new ones goes to a few trips to pick from, whatever the distance says.
 // Only those two buttons ask the route service, so nothing is sent before one is tapped.
 import {useState} from 'react';
 import {RoadCredit} from './Credits.tsx';
-import {OR_NEW} from './choicesView.ts';
+import {orNew} from './choicesView.ts';
 import {HowFar} from './HowFar.tsx';
 import {LookForNew} from './NewTrips.tsx';
 import {TownBox} from './TownBox.tsx';
+import {wordsOf} from './listsView.ts';
 import {noSpotNear} from './nearView.ts';
 import {samePlace} from './route.ts';
 import {closeTo, FARTHEST_OFF, isEmptyForm, sameForm, spotEnd, townEnd} from './routeForm.ts';
@@ -38,6 +39,7 @@ export type RouteProps = {
 
 export function CustomTrip({route, places, towns, picking, ready, actions}: RouteProps) {
   const {road} = route;
+  const words = wordsOf(places);
   // the route that was asked about, until the answer is there, and why it didn't work. Neither
   // says anything about what the route has been changed into since
   const [asked, setAsked] = useState<RouteForm | null>(null);
@@ -96,15 +98,15 @@ export function CustomTrip({route, places, towns, picking, ready, actions}: Rout
         {/* not disabled, because then a keyboard would lose its place while it waits */}
         <div className="go-on">
           <button id="look" aria-disabled={off} onClick={go}>
-            {!busy ? 'Find courthouses' : road ? MAKING_TRIP : LOOKING}
+            {!busy ? `Find ${words.many}` : road ? MAKING_TRIP : LOOKING}
           </button>
           <button id="clear" aria-disabled={empty} onClick={clear}>
             Clear
           </button>
         </div>
         <div className="another">
-          <p>{OR_NEW}</p>
-          <LookForNew ends={route} off={!!lack || !ready} actions={actions} />
+          <p>{orNew(words)}</p>
+          <LookForNew ends={route} off={!!lack || !ready} words={words} actions={actions} />
         </div>
         <p className="small">
           {SENT} <RoadCredit />

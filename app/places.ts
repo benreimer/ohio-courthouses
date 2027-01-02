@@ -1,10 +1,14 @@
 // What the shared data says about each place, for the map, the list and the counts alike. No
 // screen in here, so tests/unit can check it directly.
 import type {PlaceId} from './ids.ts';
+import {calledOf, listed, nameOf} from './lists.ts';
 import type {Friend, MainBuilding, Site, State, Visit} from './types.ts';
 type Shown = Pick<State, 'friends' | 'showFriend'>;
-type Known = Shown & Pick<State, 'sites' | 'visits' | 'goal'>;
-export type Place = Pick<Site, 'id' | 'in' | 'county' | 'town'> & {
+type Known = Shown & Pick<State, 'sites' | 'list' | 'visits' | 'goal'>;
+export type Place = Pick<Site, 'id' | 'kind' | 'in' | 'county' | 'town'> & {
+  name: string; // in a list
+  called: string; // in a sentence
+  president: string; // or ''
   at: MainBuilding['at']; // where it is
   visit: Visit | null; // yours
   friends: Pick<Friend, 'name' | 'color'>[]; // who else has been, of those who are shown
@@ -24,10 +28,12 @@ export const friendsAt = (friends: readonly Friend[], id: PlaceId) =>
 export const together = (data: Shown & Pick<State, 'goal'>) =>
   data.goal === 'all' && shownFriends(data).length > 0;
 
+// the places of the list that is open
 export function placesOf(data: Known): Place[] {
   const all = together(data);
   const shown = shownFriends(data);
-  return data.sites.map(({id, in: code, county, town, main}) => {
+  return listed(data.sites, data.list).map(site => {
+    const {id, kind, in: code, county, town, main, about} = site;
     const visit = data.visits.get(id) ?? null;
     const pals = friendsAt(shown, id);
     const days = [
@@ -36,9 +42,13 @@ export function placesOf(data: Known): Place[] {
     ].sort();
     return {
       id,
+      kind,
       in: code,
       county,
       town,
+      name: nameOf(site),
+      called: calledOf(site),
+      president: about?.president ?? '',
       at: main.at,
       visit,
       friends: pals.map(({name, color}) => ({name, color})),

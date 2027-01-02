@@ -100,13 +100,13 @@ export function Thumb({
 /* ---------- one photo, as big as the screen ---------- */
 export function Viewer({
   photo,
-  county,
+  called,
   card,
   onDelete,
   onClose,
 }: {
   photo: Shown;
-  county: string;
+  called: string;
   card: RefObject<HTMLElement | null>;
   onDelete: (photo: Shown) => void;
   onClose: () => void;
@@ -134,7 +134,7 @@ export function Viewer({
       </div>
       {asking && (
         <Ask
-          question={askDeletePhoto(county, photo.label)}
+          question={askDeletePhoto(called, photo.label)}
           onYes={() => onDelete(photo)}
           onNo={() => ask(false)}
         />

@@ -108,7 +108,7 @@ function CheckIn({checkIn, ready, actions}: Pick<SettingsProps, 'checkIn' | 'rea
           aria-describedby="offerwhat"
           onChange={e => turn(e.target.checked)}
         />
-        Offer to check in at a courthouse
+        Offer to check in when you're there
       </label>
       <p id="offerwhat">{WHAT_IT_DOES}</p>
       <p id="offersaid" role="status">

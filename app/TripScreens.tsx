@@ -4,11 +4,12 @@
 // The map is on an open trip, and on the form while a spot is picked on it.
 import {useEffect, useMemo, useState} from 'react';
 import {Bar} from './Bar.tsx';
-import {NEW} from './choicesView.ts';
+import {newOnes} from './choicesView.ts';
 import {CustomTrip} from './CustomTrip.tsx';
 import {Note} from './Header.tsx';
 import {pressing} from './headerView.ts';
 import {WHOLE_LIST} from './listView.ts';
+import {WORDS} from './listsView.ts';
 import {ListPart, MapPart} from './MapAndList.tsx';
 import {PickTrip} from './NewTrips.tsx';
 import {OneTrip} from './OneTrip.tsx';
@@ -17,9 +18,9 @@ import {Safe} from './Safe.tsx';
 import {noteActions, routeActions, tripActions} from './screenActions.ts';
 import {TripList} from './TripList.tsx';
 import {CUSTOM, sameEnds} from './route.ts';
-import {savedTripOf, tripOf} from './trips.ts';
+import {savedTripOf, tripOf, tripsOn} from './trips.ts';
 import {useOffer, usePlaces, useShared} from './useShared.ts';
-import type {Showing} from './types.ts';
+import type {Showing, Trip} from './types.ts';
 
 function NotePart() {
   const line = pressing({
@@ -63,7 +64,10 @@ export function TripScreens() {
     savedTrips: useShared('savedTrips'),
     custom: useShared('custom'),
   };
+  const list = useShared('list');
+  const byId = useShared('byId');
   const sites = useShared('sites');
+  const drives = useShared('drives');
   const mapsApp = useShared('mapsApp');
   const ready = useShared('ready');
   const places = usePlaces();
@@ -78,11 +82,12 @@ export function TripScreens() {
   const [said, setSaid] = useState<{text: string; at: Showing | null}>({text: '', at: null});
   const say = (text: string) => setSaid({text, at: tripActions.showingNow()});
   const common = {places, ready, say, actions: tripActions, savedTrips: all.savedTrips};
+  const on = <T extends Trip>(trips: readonly T[]) => tripsOn(list, trips, byId);
   const mapped = !!trip || (form && !!picking);
   return (
     <main id="trip" className={mapped ? 'mapped' : undefined} aria-label="Trips" tabIndex={-1}>
       <Bar
-        title={trip ? trip.name : form ? 'Custom trip' : picks ? NEW : 'Trips'}
+        title={trip ? trip.name : form ? 'Custom trip' : picks ? newOnes(WORDS[list]) : 'Trips'}
         closeId="tripoff"
         onClose={tripActions.close}
         onBack={trip || form || picks ? tripActions.back : undefined}
@@ -107,6 +112,7 @@ export function TripScreens() {
               from={open.from}
               road={madeFrom ? route.road : null}
               sites={sites}
+              drives={drives}
               mapsApp={mapsApp}
             />
           ) : form ? (
@@ -114,7 +120,12 @@ export function TripScreens() {
           ) : picks ? (
             <PickTrip choices={picks} places={places} actions={tripActions} />
           ) : (
-            <TripList {...common} trips={all.trips} custom={all.custom} />
+            <TripList
+              {...common}
+              mine={on([...all.savedTrips.values()])}
+              trips={on(all.trips)}
+              custom={on(all.custom ? [all.custom] : [])[0] ?? null}
+            />
           )}
         </Safe>
         {trip && <StopsPart />}

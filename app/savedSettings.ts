@@ -6,6 +6,7 @@ import {isStamp} from './dates.ts';
 import {isMapsApp} from './directions.ts';
 import {cleanNear} from './distance.ts';
 import {isFriendId, isOwnerId, type FriendId} from './ids.ts';
+import {isList} from './lists.ts';
 import {CUSTOM} from './route.ts';
 import {cleanForm, EMPTY_FORM} from './routeForm.ts';
 import {cleanTrip, readTrip} from './trips.ts';
@@ -27,6 +28,7 @@ const moments = (x: unknown): SavedSettings['restored'] | null =>
     ? Object.fromEntries(Object.entries(x).filter(([, at]) => isStamp(at)))
     : null;
 const SETTINGS: {[K in keyof SavedSettings]: Setting<SavedSettings[K]>} = {
+  list: {first: () => 'courthouse', read: only(isList)},
   near: {first: () => ({on: false, miles: 50}), read: cleanNear},
   route: {first: () => EMPTY_FORM, read: cleanForm},
   custom: {first: () => null, read: (saved, {by}) => customOnly(readTrip(saved, by))},

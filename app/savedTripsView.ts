@@ -4,10 +4,10 @@ import {monthOf} from './dates.ts';
 import {freeName, NAME_LENGTH} from './names.ts';
 import {visitedSince} from './savedTrips.ts';
 import {doneLine, driveLine, nextOf, type OnTrip} from './tripView.ts';
-import type {OneWay, SavedTrip, State, Trip} from './types.ts';
+import type {OneWay, SavedTrip, Trip} from './types.ts';
 
-export const newestFirst = (savedTrips: State['savedTrips']) =>
-  [...savedTrips.values()].sort((a, b) => b.savedAt.localeCompare(a.savedAt));
+export const newestFirst = (trips: readonly SavedTrip[]) =>
+  trips.toSorted((a, b) => b.savedAt.localeCompare(a.savedAt));
 export function suggestName(
   {name}: Pick<Trip, 'name'>,
   taken: readonly {name: string}[],
@@ -24,7 +24,7 @@ export function progress(stops: readonly OnTrip[], trip: SavedTrip): string {
 }
 export function upNext(stops: readonly OnTrip[]): string {
   const next = nextOf(stops);
-  return next ? `Next stop: ${next.county} County, ${next.town}` : 'Every stop visited';
+  return next ? `Next stop: ${next.called}, ${next.town}` : 'Every stop visited';
 }
 
 export const IN_BACKUPS =

@@ -1,10 +1,13 @@
 // The trip that is open: how far it has got, what it takes, which stop is next and where it starts.
 // The map above it and the list below it show the stops themselves.
 import {RoadCredit, TripCredit} from './Credits.tsx';
-import {SENT_NEW} from './choicesView.ts';
+import {sentNew} from './choicesView.ts';
+import {wordsOf} from './listsView.ts';
 import {LookForNew} from './NewTrips.tsx';
 import {KeepTrip, type KeepTripProps} from './SavedTrips.tsx';
 import {directionsLink, severalLink} from './directions.ts';
+import {offerFor, type Offer} from './drives.ts';
+import {offerLines, savedLine} from './drivesView.ts';
 import {useLocate} from './useLocate.ts';
 import {progress, SENT_AGAIN} from './savedTripsView.ts';
 import {closestStop, sameTrip} from './trips.ts';
@@ -24,17 +27,28 @@ import {
 } from './tripView.ts';
 import type {TripActions} from './actions.ts';
 import type {Place} from './places.ts';
-import type {MapsApp, OpenTrip, Road, Site} from './types.ts';
+import type {MapsApp, OpenTrip, Road, Site, State} from './types.ts';
 export type OneTripProps = Omit<KeepTripProps, 'done'> & {
   from: OpenTrip['from'];
   road: Road | null; // straight there, if the trip was just made from it
   places: Place[];
   sites: readonly Site[];
+  drives: State['drives'];
   mapsApp: MapsApp;
-  actions: Pick<TripActions, 'openNow' | 'startAt' | 'see' | 'foundAt' | 'findNew'>;
+  actions: Pick<TripActions, 'openNow' | 'startAt' | 'see' | 'foundAt' | 'findNew' | 'saveDrive'>;
 };
 
-export function OneTrip({trip, own, from, road, places, sites, mapsApp, ...rest}: OneTripProps) {
+export function OneTrip({
+  trip,
+  own,
+  from,
+  road,
+  places,
+  sites,
+  drives,
+  mapsApp,
+  ...rest
+}: OneTripProps) {
   const {ready, actions} = rest;
   const {finding, why, locate} = useLocate<OpenTrip | null>({
     chosen: {id: trip.id, from},
@@ -43,6 +57,7 @@ export function OneTrip({trip, own, from, road, places, sites, mapsApp, ...rest}
     found: spot => actions.startAt(closestStop(trip, sites, spot)),
     heard: actions.foundAt,
   });
+  const words = wordsOf(places);
   const stops = stopsOn(trip, places, from);
   const next = nextOf(stops);
   const line = nextLine(stops, trip.way);
@@ -51,6 +66,10 @@ export function OneTrip({trip, own, from, road, places, sites, mapsApp, ...rest}
   const [building] = buildings;
   const several = severalLink(mapsApp, buildings, trip.way?.to ?? null);
   const days = daysLine(trip);
+  const offer = offerFor(trip, stops, drives);
+  async function addMiles({day, miles}: Offer) {
+    rest.say((await actions.saveDrive(day, miles)) || savedLine({day, miles}));
+  }
   const added = addedLine(trip, road);
   const done = own ? progress(stops, own) : doneLine(stops);
   return (
@@ -87,10 +106,26 @@ export function OneTrip({trip, own, from, road, places, sites, mapsApp, ...rest}
           ) : (
             <>
               <p>{doneWith(stops)}</p>
+              {offer && (
+                <div id="tripmiles">
+                  <p>{offerLines(offer).text}</p>
+                  {offer.has === null && (
+                    <button id="addmiles" onClick={() => addMiles(offer)}>
+                      {offerLines(offer).button}
+                    </button>
+                  )}
+                </div>
+              )}
               {trip.way && (
                 <div className="another">
-                  <LookForNew ends={trip.way} off={false} before={trip} actions={actions} />
-                  <p className="small">{SENT_NEW}</p>
+                  <LookForNew
+                    ends={trip.way}
+                    off={false}
+                    words={words}
+                    before={trip}
+                    actions={actions}
+                  />
+                  <p className="small">{sentNew(words)}</p>
                 </div>
               )}
             </>
@@ -105,7 +140,7 @@ export function OneTrip({trip, own, from, road, places, sites, mapsApp, ...rest}
               .filter(p => stops.some(s => s.id === p.id))
               .map(p => (
                 <option key={p.id} value={p.id}>
-                  {p.county}, {p.town}
+                  {p.name}, {p.town}
                 </option>
               ))}
           </select>
@@ -124,7 +159,7 @@ export function OneTrip({trip, own, from, road, places, sites, mapsApp, ...rest}
       <details id="about">
         <summary>About this trip</summary>
         <ul>
-          {aboutLines(trip).map(a => (
+          {aboutLines(trip, places[0]?.kind ?? 'courthouse').map(a => (
             <li key={a}>{a}</li>
           ))}
         </ul>

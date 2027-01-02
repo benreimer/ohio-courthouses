@@ -5,19 +5,22 @@ import {placesOf, type Place} from './places.ts';
 import {searchOf} from './showing.ts';
 import {shared} from './state.ts';
 import type {Search} from './search.ts';
-import type {State} from './types.ts';
+import type {Kind, State} from './types.ts';
 
 export const useShared = <K extends keyof State>(name: K): State[K] =>
   useSyncExternalStore(shared.watch, () => shared.get()[name]);
-export function usePlaces(): Place[] {
+// of the list that is open, or of the one that is asked for
+export function usePlaces(which?: Kind): Place[] {
   const sites = useShared('sites');
+  const open = useShared('list');
+  const list = which ?? open;
   const visits = useShared('visits');
   const friends = useShared('friends');
   const showFriend = useShared('showFriend');
   const goal = useShared('goal');
   return useMemo(
-    () => placesOf({sites, visits, friends, showFriend, goal}),
-    [sites, visits, friends, showFriend, goal],
+    () => placesOf({sites, list, visits, friends, showFriend, goal}),
+    [sites, list, visits, friends, showFriend, goal],
   );
 }
 // the place you can check in at, or ''

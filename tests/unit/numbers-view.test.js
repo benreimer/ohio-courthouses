@@ -75,20 +75,38 @@ test('the numbers at the top: what they are, and where or when', async () => {
     ...some(3, '2026-05-02'),
     [sites.find(s => s.county === 'Seneca').id, visit('2026-07-04')],
   ]);
-  assert.deepEqual(tilesOf(numbersOf({sites, trips, visits})), [
-    {label: 'Visited', value: '4 of 88', small: '84 to go'},
-    {label: 'Most in one day', value: '3', small: 'May 2, 2026'},
-    {label: 'First visit', value: 'May 2, 2026', small: 'Adams and 2 others'},
-    {label: 'Latest visit', value: 'Jul 4, 2026', small: 'Seneca'},
-    {label: 'Oldest so far', value: '1882', small: 'Allen'},
-    {label: 'Newest so far', value: '2018', small: 'Seneca'},
-  ]);
-  assert.deepEqual(tilesOf(numbersOf({sites, trips, visits: new Map()})), []);
-  assert.equal(tilesOf(numbersOf({sites, trips, visits: some(88)}))[0].small, 'Every one');
+  assert.deepEqual(
+    tilesOf(numbersOf({sites, list: 'courthouse', drives: new Map(), trips, visits})),
+    [
+      {label: 'Visited', value: '4 of 88', small: '84 to go'},
+      {label: 'Most in one day', value: '3', small: 'May 2, 2026'},
+      {label: 'First visit', value: 'May 2, 2026', small: 'Adams and 2 others'},
+      {label: 'Latest visit', value: 'Jul 4, 2026', small: 'Seneca'},
+      {label: 'Oldest so far', value: '1882', small: 'Allen'},
+      {label: 'Newest so far', value: '2018', small: 'Seneca'},
+    ],
+  );
+  assert.deepEqual(
+    tilesOf(numbersOf({sites, list: 'courthouse', drives: new Map(), trips, visits: new Map()})),
+    [],
+  );
+  assert.equal(
+    tilesOf(numbersOf({sites, list: 'courthouse', drives: new Map(), trips, visits: some(88)}))[0]
+      .small,
+    'Every one',
+  );
 });
 test('a region goes by its short name beside its bar', async () => {
   const {barsOf} = await view();
-  const {regions, years} = barsOf(numbersOf({sites, trips, visits: some(88, '2026-05-02')}));
-  assert.deepEqual(regions[0], {label: 'Central', part: 1, text: '14 of 14'});
+  const {groups, years} = barsOf(
+    numbersOf({
+      sites,
+      list: 'courthouse',
+      drives: new Map(),
+      trips,
+      visits: some(88, '2026-05-02'),
+    }),
+  );
+  assert.deepEqual(groups[0], {label: 'Central', part: 1, text: '14 of 14'});
   assert.deepEqual(years, [{label: '2026', part: 1, text: '88'}]);
 });

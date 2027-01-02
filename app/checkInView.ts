@@ -2,7 +2,7 @@
 import {noSpot} from './locationView.ts';
 import type {NoSpot} from './location.ts';
 export const WHAT_IT_DOES =
-  "The app looks for where you are when you open it or come back to it. At a courthouse you haven't visited, one tap marks the visit. Your location stays on this phone.";
+  "The app looks for where you are when you open it or come back to it. At a place you haven't visited, one tap marks the visit. Your location stays on this phone.";
 const AGAIN = 'The app looks again each time you come back to it.';
 // the switch goes back off after the first two, because it could never work
 export const notFoundNow = (why: NoSpot) =>

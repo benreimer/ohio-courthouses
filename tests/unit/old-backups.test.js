@@ -36,6 +36,8 @@ for (const sample of SAMPLES) {
       plan.trips.map(({updatedAt, ...trip}) => trip),
       want.trips,
     );
+    assert.deepEqual(plan.drives, want.drives);
+    assert.equal(plan.strangers, 0);
   });
   test(`${sample.file} is merged as a friend's in full`, () => {
     const want = wanted(sample);
@@ -72,7 +74,7 @@ test('the samples hold the hard cases', () => {
   const seconds = [...by.values()].filter(c => c.also).map(c => c.id + '-2');
   for (const all of visits) {
     const ids = all.map(v => v.id);
-    assert.equal(ids.filter(id => !id.endsWith('-2')).length, 87);
+    assert.equal(ids.filter(id => /^39\d+$/.test(id)).length, 87);
     assert.deepEqual(
       seconds.filter(id => !ids.includes(id)),
       [],
@@ -82,6 +84,17 @@ test('the samples hold the hard cases', () => {
     assert.equal(Math.max(...all.map(v => v.notes.length)), 5000, 'the longest note');
     for (const date of ['1900-01-01', '2024-02-29']) assert.ok(all.some(v => v.visitedOn === date));
   }
+});
+test('since format 4 a sample has presidential sites, one with a photo, a trip along them, and miles', () => {
+  const {visits, tripsHad, drives} = wanted(SAMPLES.find(s => s.file === '4-normal.zip'));
+  const there = visits.filter(v => v.id.startsWith('oh-'));
+  assert.equal(there.length, 4);
+  assert.ok(there.some(v => v.photoIds.length));
+  assert.ok(tripsHad.some(t => t.stops.every(([id]) => id.startsWith('oh-'))));
+  assert.deepEqual(
+    drives.map(d => d.miles),
+    [188, 212.5],
+  );
 });
 test('the samples never change: people may still have files like them', () => {
   for (const sample of SAMPLES)

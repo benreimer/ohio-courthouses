@@ -1,17 +1,19 @@
 // Made-up places, visits and backup files for the unit tests.
 import fs from 'node:fs';
-import {courthousesOf} from '../../app/sites.ts';
+import {courthousesOf, presidentialOf} from '../../app/sites.ts';
 import {makeZip} from '../../app/zip.ts';
 import {readBackup} from '../../app/backup.ts';
 import {makeVisit} from '../../app/visits.ts';
 
-// the 88 that come with the app
-export const realSites = () =>
-  courthousesOf(
-    ...['counties.json', 'courthouses.json'].map(f =>
-      JSON.parse(fs.readFileSync(new URL(`../../app/${f}`, import.meta.url), 'utf8')),
-    ),
-  );
+const shipped = f =>
+  JSON.parse(fs.readFileSync(new URL(`../../app/${f}`, import.meta.url), 'utf8'));
+// the 88 courthouses that come with the app, and everywhere there is to visit
+export const realCourthouses = () =>
+  courthousesOf(shipped('counties.json'), shipped('courthouses.json'));
+export const realSites = () => [
+  ...realCourthouses(),
+  ...presidentialOf(shipped('counties.json'), shipped('presidential.json')),
+];
 const building = (name, city) => ({
   name,
   street: '1 Main St',
@@ -22,6 +24,7 @@ const building = (name, city) => ({
 });
 export const adams = {
   id: '39001',
+  kind: 'courthouse',
   in: '39001',
   county: 'Adams',
   town: 'West Union',
@@ -29,6 +32,7 @@ export const adams = {
 };
 export const delaware = {
   id: '39041',
+  kind: 'courthouse',
   in: '39041',
   county: 'Delaware',
   town: 'Delaware',
@@ -45,12 +49,45 @@ export const delaware = {
 };
 export const vanWert = {
   id: '39161',
+  kind: 'courthouse',
   in: '39161',
   county: 'Van Wert',
   town: 'Van Wert',
   main: building('Van Wert County Courthouse', 'Van Wert'),
 };
+// two presidential sites, in the same county as Adams
+const about = president => ({
+  president,
+  text: 'It has a history.',
+  open: 'Open all year.',
+  web: 'https://example.org/',
+});
+export const home = {
+  id: 'oh-test-home',
+  kind: 'presidential',
+  in: '39001',
+  county: 'Adams',
+  town: 'Manchester',
+  main: {
+    name: 'Test Home',
+    street: '3 River St',
+    city: 'Manchester',
+    zip: '45144',
+    google: 'ChIJ0000000000000000000000x',
+    at: [38.7, -83.6],
+  },
+  about: about('Ulysses S. Grant'),
+};
+export const tomb = {
+  ...home,
+  id: 'oh-test-tomb',
+  main: {...home.main, name: 'Test Tomb', street: '9 River St', at: [38.8, -83.6]},
+  about: about('William McKinley'),
+};
 export const sites = [adams, delaware, vanWert];
+// with the presidential ones
+export const everywhere = [...sites, home, tomb];
+export const byAll = new Map(everywhere.map(s => [s.id, s]));
 export const by = new Map(sites.map(s => [s.id, s]));
 // as they are on the map, which nothing but the map looks at
 export const counties = sites.map(s => ({fips: s.in, county: s.county}));

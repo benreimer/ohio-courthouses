@@ -5,6 +5,7 @@ import type {RestorePlan} from './restore.ts';
 import {timeInWords} from './dates.ts';
 import type {Lost} from './actions.ts';
 
+const inDays = (n: number) => (n === 1 ? '1 day' : `${n} days`);
 // changed: visits altered since. tripsLeft: saved trips it doesn't have as they are now
 export type Kept = {
   visits: number;
@@ -12,9 +13,16 @@ export type Kept = {
   lastBackup: string;
   changed: number;
   tripsLeft: number;
+  drives: number; // days with miles
+  drivesLeft: number;
 };
-export function keptText({visits, trips, lastBackup, changed, tripsLeft}: Kept, now = new Date()) {
-  if (!visits && !trips) return '';
+export const canBackUp = ({visits, trips, drives}: Pick<Kept, 'visits' | 'trips' | 'drives'>) =>
+  visits + trips + drives > 0;
+export function keptText(
+  {lastBackup, changed, tripsLeft, drivesLeft, ...has}: Kept,
+  now = new Date(),
+) {
+  if (!canBackUp(has)) return '';
   if (!lastBackup) return 'No backup yet.';
   const since = [
     changed && `${changed === 1 ? '1 visit has' : `${changed} visits have`} changed since.`,
@@ -22,6 +30,7 @@ export function keptText({visits, trips, lastBackup, changed, tripsLeft}: Kept, 
       (tripsLeft === 1
         ? "1 saved trip isn't in it yet."
         : `${tripsLeft} saved trips aren't in it yet.`),
+    drivesLeft && `The miles of ${inDays(drivesLeft)} aren't in it yet.`,
   ].filter(Boolean);
   return [
     `Last backup ${timeInWords(lastBackup, now)}.`,
@@ -38,12 +47,12 @@ export const NOT_MADE = "The backup couldn't be made. Close the app, open it aga
 // the card says “Photo not available” where one of these was
 function lostText(lost: Lost[]): string {
   const n = lost.reduce((sum, x) => sum + x.photos, 0);
-  const [first, second, ...more] = lost.map(x => x.county);
+  const [first, second, ...more] = lost.map(x => x.place);
   const where = !second
-    ? `${first} County`
+    ? first
     : more.length
-      ? `${first} County and ${more.length + 1} others`
-      : `${first} and ${second} counties`;
+      ? `${first} and ${more.length + 1} others`
+      : `${first} and ${second}`;
   return (
     (n === 1
       ? "1 photo isn't in it, because this phone no longer has it."
@@ -69,7 +78,18 @@ type Restored = Pick<RestorePlan, 'added' | 'newer' | 'same' | 'missing'> & {
   back?: number; // photos the phone had lost
   trips?: readonly unknown[]; // saved trips that were added
   tripsHere?: number;
+  drives?: readonly unknown[]; // days whose miles were added
+  drivesHere?: number;
+  strangers?: number;
 };
+// a file from a later version can have visits to places that aren't in this one
+export const leftOut = (n: number) =>
+  !n
+    ? ''
+    : (n === 1
+        ? "1 visit is to a place this version doesn't have, so it was left out."
+        : `${n} visits are to places this version doesn't have, so they were left out.`) +
+      ' Update the app and use the file again.';
 export function restoredText({
   added,
   newer,
@@ -78,23 +98,33 @@ export function restoredText({
   back = 0,
   trips = [],
   tripsHere = 0,
+  drives = [],
+  drivesHere = 0,
+  strangers = 0,
 }: Restored): string {
   const list = (parts: (string | false)[]) => parts.filter(Boolean).join(', ');
   const visits = (n: number, w: string) => n > 0 && `${n} ${n === 1 ? 'visit' : 'visits'} ${w}`;
   const named = (n: number) => (n === 1 ? '1 saved trip' : `${n} saved trips`);
   const some = trips.length;
-  return [
+  const driven = drives.length;
+  const others = some + tripsHere + driven + drivesHere + strangers;
+  const said = [
     list([visits(added, 'added'), visits(newer, 'updated'), visits(same, 'already here')]) ||
-      (some || tripsHere ? '' : 'No visits in that file'),
+      (others ? '' : 'No visits in that file'),
     back && `${back === 1 ? '1 lost photo is' : `${back} lost photos are`} back`,
     list([
       some > 0 && `${named(some)} added`,
       tripsHere > 0 && `${some ? tripsHere : named(tripsHere)} already here`,
     ]),
+    list([
+      driven > 0 && `Miles of ${inDays(driven)} added`,
+      drivesHere > 0 &&
+        `${driven ? inDays(drivesHere) : `Miles of ${inDays(drivesHere)}`} already here`,
+    ]),
     missing &&
       `${missing === 1 ? '1 photo wasn’t' : missing + ' photos weren’t'} in the file, so add ${missing === 1 ? 'it' : 'them'} again`,
   ]
     .filter(Boolean)
-    .map(part => `${part}.`)
-    .join(' ');
+    .map(part => `${part}.`);
+  return [...said, leftOut(strangers)].filter(Boolean).join(' ');
 }

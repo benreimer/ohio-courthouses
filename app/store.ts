@@ -6,12 +6,13 @@
 //             a copy of what a friend's last file said; their photos are in
 //             photos, with the friend's id in front
 //   settings: {id: its name, value}. The list of them is in savedSettings.ts
-//             and {id, value} for each saved trip, so writing one never touches another
+//             and {id, value} for each saved trip and for the miles of each day, so writing one
+//             never touches another
 // Each action settles only once the phone has written everything, or nothing.
 import type {RestorePlan} from './restore.ts';
 import {visitRow} from './visits.ts';
-import {isTripId, type PlaceId, type TripId} from './ids.ts';
-import type {Friend, Photo, SavedSettings, SavedTrip, Unchecked, Visit} from './types.ts';
+import {driveId, isDriveId, isTripId, type PlaceId, type TripId} from './ids.ts';
+import type {DayMiles, Friend, Photo, SavedSettings, SavedTrip, Unchecked, Visit} from './types.ts';
 // photos to write with a save, and ids of photos to delete
 export type Pictures = {add?: Photo[]; drop?: string[]};
 const NAME = 'courthouses';
@@ -80,12 +81,13 @@ export async function loadAll() {
     all<{id: string; value: unknown}>('settings'),
     all<unknown>('friends'),
   ]);
-  const settings = rows.filter(s => !isTripId(s.id));
+  const settings = rows.filter(s => !isTripId(s.id) && !isDriveId(s.id));
   return {
     visits,
     friends,
     settings: Object.fromEntries(settings.map(s => [s.id, s.value])) as Record<string, unknown>,
     savedTrips: rows.filter(s => isTripId(s.id)).map(s => s.value),
+    drives: rows.filter(s => isDriveId(s.id)).map(s => s.value),
   };
 }
 // after anything still being saved, so a photo just added is found. undefined if it isn't there
@@ -114,9 +116,16 @@ export function saveVisit(
   return job;
 }
 const tripRow = (trip: SavedTrip) => ({id: trip.id, value: trip});
+const driveRow = (drive: DayMiles) => ({id: driveId(drive.day), value: drive});
 // with the moments the visits were restored, so the phone never has one without the other
 export const applyRestore = (
-  {take, photos, drop, trips}: Pick<RestorePlan, 'take' | 'photos' | 'drop' | 'trips'>,
+  {
+    take,
+    photos,
+    drop,
+    trips,
+    drives,
+  }: Pick<RestorePlan, 'take' | 'photos' | 'drop' | 'trips' | 'drives'>,
   restored: SavedSettings['restored'],
 ) =>
   write(['visits', 'photos', 'settings'], (vs, ps, ss) => {
@@ -124,7 +133,8 @@ export const applyRestore = (
     for (const p of photos) ps.put(p);
     for (const id of drop) ps.delete(id);
     for (const trip of trips) ss.put(tripRow(trip));
-    if (take.length || photos.length)
+    for (const drive of drives) ss.put(driveRow(drive));
+    if (take.length || photos.length || drives.length)
       ss.put({id: 'restored' satisfies keyof SavedSettings, value: restored});
   });
 export const saveFriend = (friend: Friend, {add = [], drop = []}: Pictures = {}) =>
@@ -140,6 +150,8 @@ export const removeFriend = (friend: Friend) =>
   });
 export const saveTrip = (trip: SavedTrip) => write(['settings'], s => s.put(tripRow(trip)));
 export const removeTrip = (id: TripId) => write(['settings'], s => s.delete(id));
+export const saveDrive = (drive: DayMiles) => write(['settings'], s => s.put(driveRow(drive)));
+export const removeDrive = (day: string) => write(['settings'], s => s.delete(driveId(day)));
 // losing a setting isn't worth a message
 export const setSetting = <K extends keyof SavedSettings>(id: K, value: SavedSettings[K]) =>
   write(['settings'], s => s.put({id, value})).catch(() => {});

@@ -15,7 +15,9 @@ import {
   sites,
   delaware,
   early,
+  everywhere,
   file,
+  home,
   jpeg,
   late,
   me,
@@ -32,19 +34,24 @@ test('ids', () => {
   for (const bad of ['u-123', me + '0', 'x', null])
     assert.equal(isOwnerId(bad), false, String(bad));
 });
-test('the spreadsheet has one row for each county, in county order', () => {
+test('the spreadsheet has one row for each place, in the order of the lists, and says which kind it is', () => {
   const saved = new Map([
     ['39161', visit('2026-03-01')],
     ['39001', visit('2026-01-02', 'Nice', ['p-abc123'])],
     ['39041-2', visit('2026-02-01')],
   ]);
   assert.deepEqual(csv(sitesWithVisits(sites, saved)).split('\r\n'), [
-    '\ufeffCounty,Courthouse,Address,Date visited,Notes,Photos,Second building,Second building seen',
-    'Adams,Adams County Courthouse,"1 Main St, West Union, OH 43000",2026-01-02,Nice,1,,',
-    'Delaware,Delaware County Courthouse,"1 Main St, Delaware, OH 43000",,,0,Current courthouse,2026-02-01',
-    'Van Wert,Van Wert County Courthouse,"1 Main St, Van Wert, OH 43000",2026-03-01,,0,,',
+    '\ufeffCounty,Place,Kind,Address,Date visited,Notes,Photos,Second building,Second building seen',
+    'Adams,Adams County Courthouse,Courthouse,"1 Main St, West Union, OH 43000",2026-01-02,Nice,1,,',
+    'Delaware,Delaware County Courthouse,Courthouse,"1 Main St, Delaware, OH 43000",,,0,Current courthouse,2026-02-01',
+    'Van Wert,Van Wert County Courthouse,Courthouse,"1 Main St, Van Wert, OH 43000",2026-03-01,,0,,',
     '',
   ]);
+  const site = csv(sitesWithVisits(everywhere, new Map([[home.id, visit('2026-07-04')]])));
+  assert.equal(
+    site.split('\r\n')[1],
+    'Adams,Test Home,Presidential site,"3 River St, Manchester, OH 45144",2026-07-04,,0,,',
+  );
 });
 test('notes with commas, quotes and new lines stay in one cell, and are never run as a formula', () => {
   const cell = n =>
@@ -256,7 +263,10 @@ test('restore skips anything that makes no sense', async () => {
     ]),
   );
   assert.deepEqual(r.take, []);
-  assert.equal(r.text, 'No visits in that file.');
+  assert.equal(
+    r.text,
+    "1 visit is to a place this version doesn't have, so it was left out. Update the app and use the file again.",
+  );
 });
 test('restore handles second buildings, without counting them', async () => {
   const r = restore(
@@ -338,5 +348,5 @@ test('a damaged saved trip in a backup is skipped, and so is a list that is not 
 });
 test("a friend's saved trips are not merged", () => {
   const plan = planMerge(tripsFile([saved()]), by, 'f-0a1b2c3d');
-  assert.deepEqual(plan, {visits: {}, photos: [], missing: 0});
+  assert.deepEqual(plan, {visits: {}, photos: [], missing: 0, strangers: 0});
 });

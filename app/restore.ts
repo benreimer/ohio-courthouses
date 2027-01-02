@@ -1,12 +1,13 @@
 // What restoring a backup changes on this phone.
-import {readTrips, readVisits, withOwn, type BackupFile} from './backup.ts';
+import {readDrives, readTrips, readVisits, strangers, withOwn, type BackupFile} from './backup.ts';
 import {counted, type PlaceId} from './ids.ts';
 import {freeName} from './names.ts';
-import type {Sites, Photo, SavedTrip, State, Visit, Visits} from './types.ts';
+import type {DayMiles, Sites, Photo, SavedTrip, State, Visit, Visits} from './types.ts';
 
 // Decides what a backup changes on this phone. Nothing already here is lost: a visit in the file is
 // used only if this phone doesn't have it, or if the file's copy is newer. A saved trip is used
-// only if this phone doesn't have it, because the one that is here knows its own start and end.
+// only if this phone doesn't have it, because the one that is here knows its own start and end. The
+// miles of a day go by the same rule as a visit.
 // take and photos are written, and drop is deleted. spare: photos of visits that stay as they are.
 // They are only needed if the phone has lost its own
 export type RestorePlan = {
@@ -20,12 +21,16 @@ export type RestorePlan = {
   missing: number;
   trips: SavedTrip[];
   tripsHere: number;
+  drives: DayMiles[];
+  drivesHere: number;
+  strangers: number; // visits to places this version doesn't have
 };
 export function planRestore(
   backup: Pick<BackupFile, 'data' | 'zip'>,
   by: Sites,
   saved: Visits,
   savedTrips: State['savedTrips'] = new Map(),
+  drives: State['drives'] = new Map(),
 ): RestorePlan {
   const plan: RestorePlan = {
     take: [],
@@ -38,6 +43,9 @@ export function planRestore(
     missing: 0,
     trips: [],
     tripsHere: 0,
+    drives: [],
+    drivesHere: 0,
+    strangers: strangers(backup, by),
   };
   for (const read of readVisits(backup, by)) {
     const {id, photos} = read;
@@ -62,6 +70,11 @@ export function planRestore(
       const name = freeName(trip.name, [...savedTrips.values(), ...plan.trips]);
       plan.trips.push({...trip, name});
     }
+  }
+  for (const drive of readDrives(backup)) {
+    const old = drives.get(drive.day);
+    if (old && !(drive.updatedAt > old.updatedAt)) plan.drivesHere++;
+    else plan.drives.push(drive);
   }
   return plan;
 }

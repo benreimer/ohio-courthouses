@@ -43,14 +43,14 @@ test('each older format becomes the next one, and the newest stays as it is', ()
   for (let format = 1; format < FORMAT; format++)
     assert.equal(KINDS.filter(k => k.format === format && k.next).length, 1, `format ${format}`);
   assert.equal(KINDS.filter(k => k.format === FORMAT && k.next).length, 0);
-  const entry = {fips: '39001', visitedOn: '2026-01-02', somethingElse: 1};
+  const entry = {place: '39001', visitedOn: '2026-01-02', somethingElse: 1};
   assert.equal(upToDate(entry, FORMAT), entry);
 });
 
 /* ---------- the alarm ---------- */
 // The app writes the newest samples again, from what the version that made them had saved. The
 // words about a building may differ, because an address can be put right.
-const PLACE = ['county', 'courthouse', 'address', 'name'];
+const PLACE = ['county', 'address', 'name'];
 const comparable = files =>
   files.map(([name, bytes]) =>
     name === 'visits.json'
@@ -62,7 +62,7 @@ const comparable = files =>
   );
 for (const {sample} of KINDS.filter(k => k.format === FORMAT))
   test(`a backup is still what it was when ${sample} was made`, () => {
-    const {owner, visits, trips} = JSON.parse(bytesOf({file: savedFile({file: sample})}));
+    const {owner, visits, trips, drives} = JSON.parse(bytesOf({file: savedFile({file: sample})}));
     const zip = readZip(new Uint8Array(bytesOf({file: sample})).buffer);
     const saved = new Map(visits.map(({id, ...v}) => [id, v]));
     const pictures = new Map(
@@ -79,6 +79,7 @@ for (const {sample} of KINDS.filter(k => k.format === FORMAT))
         photos: (x.v?.photoIds ?? []).map(id => ({id, bytes: pictures.get(id) ?? null})),
       })),
       trips.map(t => tripForBackup(t, {towns, byId})),
+      drives,
     );
     assert.deepEqual(
       comparable(now),
@@ -109,11 +110,22 @@ test('a backup holds everything a saved trip says, apart from when it last chang
   );
 });
 
+test('a backup holds everything the miles of a day say', async () => {
+  const {cleanDrives} = await import('../../app/drives.ts');
+  const [day] = cleanDrives([{day: '2026-01-02', miles: 5, more: 1}]).values();
+  assert.deepEqual(
+    Object.keys(day),
+    ['day', 'miles', 'updatedAt'],
+    `The miles say something new, and backups leave it out until a new format has it. ${HOW}`,
+  );
+});
+
 /* ---------- the freeze ---------- */
 // Formats that are finished, by what is in their file apart from spaces and line breaks.
 const FINISHED = {
   'backupFormat1.ts': '2609246c40acc8f7030e9aaf7fff9aeb028664eb0cc95fc207eabd473f31c629',
   'backupFormat2.ts': '33902fc99900f67d0fd347136be685596026e218254472f64863c8c75244f462',
+  'backupFormat3.ts': '62fa85b49ec11d08fc069efdb34ac38fed66cc9fc18140775eec0c21c462aee5',
 };
 test('a finished format never changes: people may still have files like it', () => {
   const now = Object.fromEntries(

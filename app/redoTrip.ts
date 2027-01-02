@@ -11,7 +11,7 @@ import type {OneWay, State} from './types.ts';
 type Shared = {
   get(): Pick<
     State,
-    'savedTrips' | 'showing' | 'sites' | 'visits' | 'friends' | 'showFriend' | 'goal'
+    'savedTrips' | 'showing' | 'sites' | 'list' | 'visits' | 'friends' | 'showFriend' | 'goal'
   >;
   // '' once the phone has it, or else why it doesn't
   driveTrip(id: TripId, drive: Pick<OneWay, 'stops' | 'way'>): Promise<string>;

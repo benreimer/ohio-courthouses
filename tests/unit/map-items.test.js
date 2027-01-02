@@ -14,8 +14,7 @@ const area = (id, name, x) => ({
 });
 const place = (id, o) => ({
   id,
-  county: '',
-  seat: '',
+  in: id,
   at: [40, -83],
   visit: null,
   friends: [],
@@ -85,6 +84,8 @@ test('a place is a spot of its own, with a dot or the number of a stop', async (
     spot: [410, 82],
     who: {you: false, friends: ''},
     been: false,
+    marked: false,
+    faint: false,
     dotted: false,
     number: '',
     next: false,

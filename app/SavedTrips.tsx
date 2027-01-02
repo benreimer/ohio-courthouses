@@ -148,16 +148,18 @@ function OwnTrip({
 
 /* ---------- the list ---------- */
 export type YourTripsProps = {
-  savedTrips: State['savedTrips'];
+  mine: readonly SavedTrip[]; // the ones on the list that is open
+  savedTrips: State['savedTrips']; // all of them, because no two have the same name
   custom: OneWay | null; // the last custom one, until it is saved
   places: readonly Place[];
   ready: boolean;
   say: (text: string) => void;
   actions: Pick<TripActions, 'open' | 'rename' | 'remove' | 'forget'>;
 };
-export function YourTrips({savedTrips, custom, places, ready, say, actions}: YourTripsProps) {
+export function YourTrips({mine, savedTrips, custom, places, ready, say, actions}: YourTripsProps) {
   const [naming, setNaming] = useState<TripId | null>(null); // one at a time
-  const all = newestFirst(savedTrips);
+  const all = newestFirst(mine);
+  const others = [...savedTrips.values()];
   if (!custom && !all.length) return null;
   return (
     <section aria-labelledby="yours">
@@ -180,7 +182,7 @@ export function YourTrips({savedTrips, custom, places, ready, say, actions}: You
               <OwnTrip
                 trip={t}
                 done={progress(stops, t)}
-                others={all}
+                others={others}
                 naming={naming === t.id}
                 onNaming={on => setNaming(on ? t.id : null)}
                 {...{say, actions}}

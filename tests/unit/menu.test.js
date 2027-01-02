@@ -72,7 +72,16 @@ test('the friends list is in name order, and second buildings are not counted', 
 test('what is said about the last backup', () => {
   const say = o =>
     keptText(
-      {visits: 3, trips: 0, lastBackup: sam.mergedAt, changed: 0, tripsLeft: 0, ...o},
+      {
+        visits: 3,
+        trips: 0,
+        drives: 0,
+        lastBackup: sam.mergedAt,
+        changed: 0,
+        tripsLeft: 0,
+        drivesLeft: 0,
+        ...o,
+      },
       now,
     ).replace(/\s/g, ' ');
   assert.equal(say({visits: 0}), '');
@@ -87,6 +96,9 @@ test('what is said about the last backup', () => {
     say({trips: 3, tripsLeft: 2, changed: 1}),
     `${last} 1 visit has changed since. 2 saved trips aren't in it yet.`,
   );
+  assert.equal(say({visits: 0, drives: 1, lastBackup: ''}), 'No backup yet.');
+  assert.equal(say({drives: 4, drivesLeft: 1}), `${last} The miles of 1 day aren't in it yet.`);
+  assert.equal(say({drives: 4, drivesLeft: 2}), `${last} The miles of 2 days aren't in it yet.`);
 });
 
 const real = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
@@ -180,25 +192,25 @@ test('a backup says which photos the phone no longer has, and where to look', ()
   const said = (...lost) =>
     backupMade(
       'a.zip',
-      lost.map(([county, photos]) => ({county, photos})),
+      lost.map(([place, photos]) => ({place, photos})),
     );
   assert.equal(
-    said(['Adams', 1]),
+    said(['Adams County', 1]),
     "Backup made. 1 photo isn't in it, because this phone no longer has it. Look for “Photo not available” in Adams County. Suggested name: a.zip.",
   );
   assert.equal(
-    said(['Adams', 3]),
+    said(['Adams County', 3]),
     "Backup made. 3 photos aren't in it, because this phone no longer has them. Look for “Photo not available” in Adams County. Suggested name: a.zip.",
   );
   assert.match(
-    said(['Adams', 1], ['Van Wert', 2]),
-    /^Backup made\. 3 photos aren't in it.* in Adams and Van Wert counties\. S/,
+    said(['Adams County', 1], ['Grant Birthplace', 2]),
+    /^Backup made\. 3 photos aren't in it.* in Adams County and Grant Birthplace\. S/,
   );
   assert.match(
-    said(['Adams', 1], ['Allen', 1], ['Van Wert', 1]),
+    said(['Adams County', 1], ['Allen County', 1], ['Van Wert County', 1]),
     / in Adams County and 2 others\. S/,
   );
-  assert.match(said(['A', 1], ['B', 1], ['C', 1], ['D', 1]), / in A County and 3 others\. S/);
+  assert.match(said(['A', 1], ['B', 1], ['C', 1], ['D', 1]), / in A and 3 others\. S/);
 });
 test("the answers about a friend's file and name", () => {
   assert.equal(OWN_FILE, "That's your own backup. Use Restore for that one.");

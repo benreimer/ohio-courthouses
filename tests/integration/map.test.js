@@ -351,6 +351,7 @@ it('nothing is claimed before the visits have loaded', async ({phone}) => {
     [await app.text('#note'), (await app.text('#count')).replace(/\s+/g, ' ')],
     ['Loading your visits…', '– of 88'],
   );
+  await app.choose();
   await app.count(0);
 });
 it('if the county list cannot be reached, the app says so', async ({phone}) => {
@@ -358,7 +359,7 @@ it('if the county list cannot be reached, the app says so', async ({phone}) => {
   await p.route('**/counties.json*', r => r.abort());
   const app = await p.open(false);
   await app.see('#note', "The map didn't load. Check your signal and open the app again.");
-  await app.see('h1', 'Ohio courthouses');
+  await app.see('h1', 'Courthouses');
 });
 it('if the map cannot be drawn, it says so, and the rest keeps going', async ({phone}) => {
   const p = await phone();
@@ -367,7 +368,7 @@ it('if the map cannot be drawn, it says so, and the rest keeps going', async ({p
     delete j[24].center;
     await r.fulfill({json: j});
   });
-  const app = await p.open(false);
+  const app = await p.open();
   await app.see('.map .failed', /^The map stopped working\. Your visits are safe on this phone\./);
   await app.count(0);
   await app.mark('39001');
@@ -376,7 +377,7 @@ it('if the map cannot be drawn, it says so, and the rest keeps going', async ({p
 });
 it('the header is there before the app has started', async ({phone}) => {
   const app = await (await phone({javaScriptEnabled: false}, null)).open(false);
-  await app.see('h1', 'Ohio courthouses');
+  await app.see('h1', 'Ohio');
   await app.see('#screen', /Loading your visits…/);
 });
 it('zooming the map never moves the page', async ({phone}) => {

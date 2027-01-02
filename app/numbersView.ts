@@ -4,6 +4,7 @@ import {shortDate} from './dates.ts';
 import {joinNames} from './friends.ts';
 import type {Badge} from './badges.ts';
 import type {Numbers} from './numbers.ts';
+import type {Kind} from './types.ts';
 
 export const NO_NUMBERS = 'Mark your first visit, and your numbers start here.';
 export const ONLY_YOURS = "Only your own visits count here, and not your friends'.";
@@ -12,8 +13,17 @@ export const NO_PICTURE = "This phone couldn't make the picture.";
 
 export type Tile = {label: string; value: string; small: string};
 export function tilesOf(n: Numbers): Tile[] {
-  const {visited, total, busiest, first, latest, oldest, newest} = n;
-  if (!busiest || !first || !latest) return [];
+  const {visited, total, busiest, first, latest, oldest, newest, driven} = n;
+  const miles = driven.days
+    ? [
+        {
+          label: 'Miles driven',
+          value: Math.round(driven.miles).toLocaleString('en-US'),
+          small: driven.days === 1 ? 'on 1 day' : `on ${driven.days} days`,
+        },
+      ]
+    : [];
+  if (!busiest || !first || !latest) return miles;
   return [
     {
       label: 'Visited',
@@ -22,22 +32,38 @@ export function tilesOf(n: Numbers): Tile[] {
     },
     {
       label: 'Most in one day',
-      value: String(busiest.counties.length),
+      value: String(busiest.names.length),
       small: shortDate(busiest.day),
     },
-    {label: 'First visit', value: shortDate(first.day), small: joinNames(first.counties)},
-    {label: 'Latest visit', value: shortDate(latest.day), small: joinNames(latest.counties)},
-    ...(oldest ? [{label: 'Oldest so far', value: String(oldest.year), small: oldest.county}] : []),
-    ...(newest ? [{label: 'Newest so far', value: String(newest.year), small: newest.county}] : []),
+    {label: 'First visit', value: shortDate(first.day), small: joinNames(first.names)},
+    {label: 'Latest visit', value: shortDate(latest.day), small: joinNames(latest.names)},
+    ...(oldest ? [{label: 'Oldest so far', value: String(oldest.year), small: oldest.name}] : []),
+    ...(newest ? [{label: 'Newest so far', value: String(newest.year), small: newest.name}] : []),
+    ...miles,
   ];
 }
+// Central Ohio is Central, and a president goes by the last name
+const shortGroup = (name: string) =>
+  name
+    .replace(/ Ohio$/, '')
+    .split(' ')
+    .at(-1)!;
+export const GROUPED: Record<Kind, string> = {
+  courthouse: 'By region',
+  presidential: 'By president',
+};
 // part: how much of the bar is filled, from 0 to 1
 export type BarLine = {label: string; part: number; text: string};
-export function barsOf({regions, years}: Numbers): {regions: BarLine[]; years: BarLine[]} {
+export function barsOf({
+  groups,
+  years,
+  driven,
+}: Numbers): Record<'groups' | 'years' | 'miles', BarLine[]> {
   const most = Math.max(...years.map(y => y.visits));
+  const farthest = Math.max(...driven.years.map(y => y.miles));
   return {
-    regions: regions.map(({name, seen, all}) => ({
-      label: name.replace(/ Ohio$/, ''),
+    groups: groups.map(({name, seen, all}) => ({
+      label: shortGroup(name),
       part: seen / all,
       text: `${seen} of ${all}`,
     })),
@@ -46,6 +72,15 @@ export function barsOf({regions, years}: Numbers): {regions: BarLine[]; years: B
       part: visits / most,
       text: String(visits),
     })),
+    // one year is the same as the number above
+    miles:
+      driven.years.length < 2
+        ? []
+        : driven.years.map(({year, miles}) => ({
+            label: year,
+            part: miles / farthest,
+            text: Math.round(miles).toLocaleString('en-US'),
+          })),
   };
 }
 

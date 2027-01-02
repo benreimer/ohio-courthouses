@@ -1,7 +1,7 @@
 // What the county card says.
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {adams, visit} from './made-up.js';
+import {adams, home, visit} from './made-up.js';
 const load = () => import('../../app/cardView.ts');
 const one = visit('2026-01-02');
 
@@ -48,8 +48,11 @@ test('a failed save is told on the card it is about, and on no other', async () 
 });
 test('the facts line, with what the search adds when there is anything', async () => {
   const {factLine} = await load();
-  assert.equal(factLine(adams.main, ''), 'Built 1900.');
-  assert.equal(factLine(adams.main, '24 miles from Lima.'), 'Built 1900. 24 miles from Lima.');
+  assert.equal(factLine(adams, ''), 'Built 1900.');
+  assert.equal(factLine(adams, '24 miles from Lima.'), 'Built 1900. 24 miles from Lima.');
+  // a presidential site says which president
+  assert.equal(factLine(home, ''), 'Ulysses S. Grant.');
+  assert.equal(factLine(home, '3 miles from Lima.'), 'Ulysses S. Grant. 3 miles from Lima.');
 });
 test('friends who have been, with labels for their photos', async () => {
   const {friendsSaid, seenBy} = await load();

@@ -1,4 +1,4 @@
-// From two ends to a few trips through courthouses not visited yet, whatever the road. The distance
+// From two ends to a few trips through places not visited yet, whatever the road. The distance
 // on the form has nothing to do with it: how much longer the drive gets decides.
 // No screen in here, so tests/unit can check it with a pretend route finder.
 import {placesOf} from './places.ts';
@@ -9,7 +9,7 @@ import type {Choices, State} from './types.ts';
 type Shared = {
   get(): Pick<
     State,
-    'route' | 'showing' | 'open' | 'sites' | 'visits' | 'friends' | 'showFriend' | 'goal'
+    'route' | 'showing' | 'open' | 'sites' | 'list' | 'visits' | 'friends' | 'showFriend' | 'goal'
   >;
 };
 export type TwoEnds = Pick<RouteRequest, 'from' | 'to'>;

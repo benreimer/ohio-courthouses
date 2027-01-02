@@ -5,7 +5,7 @@ import {
   cleanFriends,
   COLORS,
   joinNames,
-  mainCourthouses,
+  mainVisits,
   nextColor,
   oldPhotos,
   planMerge,
@@ -31,7 +31,7 @@ test("a friend's file becomes a list of its own", async () => {
     '39041-2': {visitedOn: '2026-01-04', notes: '', photoIds: []},
   });
   assert.equal(p.missing, 0);
-  assert.deepEqual(mainCourthouses(p.visits), ['39001', '39041']);
+  assert.deepEqual(mainVisits(p.visits), ['39001', '39041']);
 });
 test("a friend's photo can never replace one of yours", async () => {
   const {photos} = planMerge(await file(two, {'photos/a.jpg': jpeg(1)}), by, 'f-1234');

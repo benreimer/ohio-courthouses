@@ -1,19 +1,21 @@
 // What the top of the screen says. No screen in here, so tests/unit can check it directly.
-import {lookOf} from './mapLook.ts';
+import {WORDS} from './listsView.ts';
+import type {Who} from './mapLook.ts';
 import {shortName} from './names.ts';
 import {UPDATE_READY} from './updateView.ts';
 import type {Place} from './places.ts';
-import type {Friend, Picking} from './types.ts';
+import type {Friend, Kind, Picking} from './types.ts';
 export type Top = {
+  list: Kind;
   picking: Picking;
   trouble: string;
   ready: boolean;
-  at: string; // the courthouse you can check in at, or ''
+  at: string; // the place you can check in at, or ''
   update: boolean;
   loose: number; // visits that aren't in a backup yet
   seen: number;
   all: number;
-  together: boolean; // counties that count toward the goal, and whose goal it is
+  together: boolean; // places that count toward the goal, and whose goal it is
 };
 export type TopLine = {
   text: string;
@@ -38,7 +40,7 @@ export function pressing({
   if (at) return {text: `You're at the ${at}.`, button: ['checkin', 'Mark visited']};
   return update ? {text: UPDATE_READY, button: ['fresh', 'Reload']} : null;
 }
-export function topLine({loose, seen, all, together, ...top}: Top): TopLine {
+export function topLine({list, loose, seen, all, together, ...top}: Top): TopLine {
   const first = pressing(top);
   if (first) return first;
   if (loose >= 5) return {text: `${loose} visits aren't backed up.`, button: ['backup', 'Back up']};
@@ -46,11 +48,11 @@ export function topLine({loose, seen, all, together, ...top}: Top): TopLine {
     return {
       text: together ? 'Together you have visited every one.' : 'You have visited every one.',
     };
-  return {text: seen ? `${all - seen} to go.` : "Tap a county once you've seen its courthouse."};
+  return {text: seen ? `${all - seen} to go.` : WORDS[list].hint};
 }
 
 /* ---------- the key to the map's colors ---------- */
-type Look = {look: string; text: string};
+type Look = {who: Who; text: string};
 export function keyOf(
   places: readonly Pick<Place, 'visit' | 'friends'>[],
   friends: readonly Pick<Friend, 'name' | 'color'>[],
@@ -61,19 +63,19 @@ export function keyOf(
   if (second)
     return [
       ...friends.map(p => ({
-        look: lookOf({you: false, friends: p.color}),
+        who: {you: false, friends: p.color},
         text: shortName(p.name, 18),
       })),
-      {look: lookOf({you: false, friends: 'several'}), text: 'Several'},
-      {look: lookOf({you: true, friends: 'several'}), text: 'You too'},
+      {who: {you: false, friends: 'several'}, text: 'Several'},
+      {who: {you: true, friends: 'several'}, text: 'You too'},
     ];
   const count = (yours: boolean, theirs: boolean) =>
     places.filter(p => !!p.visit === yours && p.friends.length > 0 === theirs).length;
   return [
-    {look: lookOf({you: true, friends: ''}), text: `Only you ${count(true, false)}`},
-    {look: lookOf({you: true, friends: one.color}), text: `Both ${count(true, true)}`},
+    {who: {you: true, friends: ''}, text: `Only you ${count(true, false)}`},
+    {who: {you: true, friends: one.color}, text: `Both ${count(true, true)}`},
     {
-      look: lookOf({you: false, friends: one.color}),
+      who: {you: false, friends: one.color},
       text: `Only ${shortName(one.name, 16)} ${count(false, true)}`,
     },
   ];

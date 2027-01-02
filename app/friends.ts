@@ -1,6 +1,6 @@
 // What is kept of a friend: a list of their own, read from the file
 // they sent. Also whose file it is.
-import {readVisits, withOwn, type BackupFile} from './backup.ts';
+import {readVisits, strangers, withOwn, type BackupFile} from './backup.ts';
 import {cleanVisits} from './visits.ts';
 import type {Sites, Color, Friend, FriendVisit, Photo, Unchecked, Visit} from './types.ts';
 import {counted, placesIn, type FriendId, type PlaceId} from './ids.ts';
@@ -12,7 +12,7 @@ export const joinNames = (a: readonly string[]) =>
     : a.length === 2
       ? a.join(' and ')
       : `${a[0]} and ${a.length - 1} others`;
-export const mainCourthouses = (visits: Readonly<Record<PlaceId, unknown>>) =>
+export const mainVisits = (visits: Readonly<Record<PlaceId, unknown>>) =>
   placesIn(visits).filter(counted);
 export const byName = <T extends {name: string}>(friends: readonly T[]) =>
   [...friends].sort((a, b) => a.name.localeCompare(b.name));
@@ -51,10 +51,11 @@ export function planMerge(
   id: string,
   old?: Pick<Friend, 'visits'>,
 ) {
-  const plan: {visits: Friend['visits']; photos: Photo[]; missing: number} = {
+  const plan: {visits: Friend['visits']; photos: Photo[]; missing: number; strangers: number} = {
     visits: {},
     photos: [],
     missing: 0,
+    strangers: strangers(backup, by),
   };
   const theirs = (photo: string) => id + '-' + photo;
   const fits = (photo: string) => photo.length < 60; // both ids together have to stay a valid id

@@ -1,8 +1,7 @@
-// Format 3: format 2 with the saved trips next to the visits. Since 1.6.0. The newest one, so
-// writing it is in here too. Whoever adds a format 4 moves the writing there, and leaves only what
-// one looks like.
-import {fullAddress} from './directions.ts';
-import type {Logged, ToBackUp} from './types.ts';
+// Format 3: format 2 with the saved trips next to the visits. From 1.6.0 to 1.13.0.
+// Finished. Someone may still have one, so this file never changes again, and a test checks that.
+import type {Entry4} from './backupFormat4.ts';
+import type {Unchecked} from './types.ts';
 
 export type Entry3 = {
   fips: string;
@@ -37,50 +36,10 @@ export type Trip3 = {
       };
     }
 );
-
-// a name people can read when they open the ZIP themselves
-const photoFile = ({site, v}: Logged, id: string) =>
-  `photos/${site.county.replace(/ /g, '-')}-${v?.visitedOn}-${id}.jpg`;
-const entry = ({site, ...x}: ToBackUp): Entry3 => ({
-  fips: site.id,
-  county: site.county,
-  courthouse: site.main.name,
-  address: fullAddress(site.main),
-  visitedOn: x.v?.visitedOn ?? null,
-  notes: x.v?.notes ?? '',
-  updatedAt: x.v?.updatedAt ?? '',
-  photos: x.photos.map(({id, bytes}) => (bytes ? {id, file: photoFile({site, ...x}, id)} : {id})),
-  ...(site.also?.[0]
-    ? {
-        secondBuilding: {
-          name: site.also[0].name,
-          address: fullAddress(site.also[0]),
-          seenOn: x.w?.visitedOn ?? null,
-          updatedAt: x.w?.updatedAt ?? '',
-        },
-      }
-    : {}),
+// Format 4 says which place it is in place of which county, because there are other places too. A
+// courthouse goes by the code of its county, so the ID is the same
+export const toFormat4 = ({fips, courthouse, ...rest}: Unchecked<Entry3>): Unchecked<Entry4> => ({
+  place: fips,
+  name: courthouse,
+  ...rest,
 });
-// the files that go in the ZIP. trips: from tripBackup.ts, which leaves out what is private
-export const writeFormat3 = (
-  owner: string,
-  madeAt: string,
-  visits: readonly ToBackUp[],
-  trips: readonly Trip3[],
-): [name: string, bytes: Uint8Array<ArrayBuffer>][] => [
-  [
-    'visits.json',
-    new TextEncoder().encode(
-      JSON.stringify(
-        {from: 'Ohio courthouses', format: 3, owner, madeAt, visits: visits.map(entry), trips},
-        null,
-        2,
-      ),
-    ),
-  ],
-  ...visits.flatMap(x =>
-    x.photos.flatMap(({id, bytes}): [string, Uint8Array<ArrayBuffer>][] =>
-      bytes ? [[photoFile(x, id), bytes]] : [],
-    ),
-  ),
-];

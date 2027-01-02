@@ -1,9 +1,10 @@
 // The line and the count at the top, whose visits count, whose are shown, the key to the map's
 // colors, and the reminder to add the app to the home screen.
 import {useState} from 'react';
-import {OHIO} from './ohio.ts';
 import {keyOf, topLine, type Top, type TopLine} from './headerView.ts';
+import {lookOf, type Who} from './mapLook.ts';
 import {shortName} from './names.ts';
+import {MarkOf} from './PlaceLayer.tsx';
 import type {HeaderActions, NoteActions, NumbersActions} from './actions.ts';
 import type {Friend, State} from './types.ts';
 
@@ -39,13 +40,13 @@ export function Tally({
   actions,
   openNumbers,
   ...top
-}: Omit<Top, 'all'> & {actions: HeaderActions} & NumbersActions) {
+}: Top & {actions: HeaderActions} & NumbersActions) {
   return (
     <div className="tally">
-      <Note line={topLine({...top, all: OHIO.counties})} actions={actions} />
+      <Note line={topLine(top)} actions={actions} />
       <p id="count" aria-live="polite">
         <button title="Your numbers" disabled={!top.ready} onClick={openNumbers}>
-          {top.ready ? top.seen : '–'} <small>of {OHIO.counties}</small>
+          {top.ready ? top.seen : '–'} <small>of {top.all}</small>
           <svg viewBox="0 0 12 20" aria-hidden="true">
             <path d="M3 4l6 6-6 6" />
           </svg>
@@ -54,6 +55,12 @@ export function Tally({
     </div>
   );
 }
+// the same mark as on the map
+const KeyMark = ({who}: {who: Who}) => (
+  <svg viewBox="0 0 20 20" aria-hidden="true">
+    <MarkOf who={who} spot={[10, 10]} r={8.5} />
+  </svg>
+);
 export function Goal({
   mine,
   together,
@@ -61,6 +68,7 @@ export function Goal({
   friends,
   showFriend,
   keys,
+  marked,
   onGoal,
   onShow,
 }: {
@@ -70,6 +78,7 @@ export function Goal({
   friends: Friend[];
   showFriend: State['showFriend'];
   keys: ReturnType<typeof keyOf>;
+  marked: boolean; // the map has marks, and not counties that fill
   onGoal: (goal: State['goal']) => void;
   onShow: (friend: State['showFriend']) => void;
 }) {
@@ -110,9 +119,9 @@ export function Goal({
       </label>
       {!alone && (
         <ul id="key" aria-label="Colors on the map">
-          {keys.map(({look, text}, i) => (
+          {keys.map(({who, text}, i) => (
             <li key={i}>
-              <i className={look} />
+              {marked ? <KeyMark who={who} /> : <i className={lookOf(who)} />}
               {text}
             </li>
           ))}

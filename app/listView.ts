@@ -2,6 +2,7 @@
 // and the tabs. No screen in here, so tests/unit can check it directly.
 import {joinNames} from './friends.ts';
 import {shortDate} from './dates.ts';
+import {wordsOf} from './listsView.ts';
 import type {PlaceId} from './ids.ts';
 import type {Place} from './places.ts';
 import type {Search, Tab} from './search.ts';
@@ -23,13 +24,13 @@ export const WHOLE_LIST: ListLook = {tab: 'all', text: ''};
 export type Look = ListLook & {ready: boolean};
 
 export function rowOf(place: Place, search: Search): Row {
-  const {id, county, town, visit, friends} = place;
+  const {id, name, town, visit, friends} = place;
   const photos = visit ? visit.photoIds.length : 0;
   const label = search.label(place);
   const who = joinNames(friends.map(p => p.name));
   return {
     id,
-    name: county,
+    name,
     label,
     number: search.number(place),
     detail: [
@@ -56,7 +57,7 @@ export function listView(
     .filter(
       p =>
         search.includes(p) &&
-        (!q || p.county.toLowerCase().includes(q) || p.town.toLowerCase().includes(q)),
+        (!q || [p.name, p.town, p.county, p.president].some(x => x.toLowerCase().includes(q))),
     )
     .sort(search.order);
   const tabs: Record<Tab, Place[]> = {
@@ -77,11 +78,9 @@ export function listView(
   };
 
   function usual() {
-    if (q) return `No county or county seat matches “${text.trim()}”.`;
-    if (tab === 'done')
-      return ready
-        ? 'No visits yet. Tap a county to log your first one.'
-        : 'Your visits have not loaded yet.';
-    return 'Every courthouse is visited.';
+    const {noMatch, noVisits, one} = wordsOf(places);
+    if (q) return `${noMatch} “${text.trim()}”.`;
+    if (tab === 'done') return ready ? noVisits : 'Your visits have not loaded yet.';
+    return `Every ${one} is visited.`;
   }
 }

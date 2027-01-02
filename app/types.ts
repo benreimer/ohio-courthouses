@@ -1,5 +1,5 @@
 // What the app keeps and passes around. Only shapes, so nothing in here runs.
-import type {CountyCode, FriendId, PlaceId, TripId} from './ids.ts';
+import type {CountyCode, DriveId, FriendId, PlaceId, TripId} from './ids.ts';
 
 /* ---------- what comes with the app ---------- */
 export type Building = {
@@ -20,15 +20,21 @@ export type County = {
   center: [number, number];
   rings: [number, number][][];
 };
+// what there is to visit. Each has a list of its own, and lists.ts has them
+export type Kind = 'courthouse' | 'presidential';
+// what a presidential site says on its card. open: what to expect, without the hours
+export type About = {president: string; text: string; open: string; web: string};
 // somewhere to visit. county: the name of the one it is in. also: the second building of a
 // courthouse
 export type Site = {
   id: PlaceId;
+  kind: Kind;
   in: CountyCode;
   county: string;
   town: string;
   main: MainBuilding;
   also?: Building[];
+  about?: About;
 };
 export type Town = [name: string, lat: number, lng: number];
 // from: the stop it starts at, or left out for the first one
@@ -70,6 +76,8 @@ export type RouteForm = {
 // updatedAt: the moment of the last change
 export type Visit = {visitedOn: string; notes: string; photoIds: string[]; updatedAt: string};
 export type FriendVisit = Omit<Visit, 'updatedAt'>;
+// the miles of one day
+export type DayMiles = {day: string; miles: number; updatedAt: string};
 export type Photo = {id: string; type: string; data: ArrayBuffer}; // data: the JPEG's bytes
 // one visit's photo on its way into a backup. bytes: null if the phone has lost it
 export type Picture = {id: string; bytes: Uint8Array<ArrayBuffer> | null};
@@ -107,7 +115,8 @@ export type SavedTrip = Trip & {
 // id: any trip, pre-built, saved or custom. from: the stop it starts at
 export type OpenTrip = {id: string; from: PlaceId};
 export type SavedSettings = {
-  // savedSettings.ts has the list
+  // savedSettings.ts has them all
+  list: Kind; // the one that is open
   near: Near; // stays on this phone and out of backups, because it can say where someone is
   route: RouteForm; // the last one that was filled in. It stays here for the same reason
   custom: OneWay | null; // the last custom trip, until it is saved or another one is made
@@ -119,17 +128,20 @@ export type SavedSettings = {
   lastBackup: string; // the moment it is from
   tripsBackup: string; // the same, for the last one with the saved trips in it. Since 1.6.0
   me: string; // a random id that marks this phone's backups, so a friend's app knows whose they are
-  // the moment a backup file last put a visit here. Its own date stays as old as the file says
-  restored: Readonly<Record<PlaceId, string>>;
+  // the moment a backup file last put a visit or the miles of a day here. Their own date stays as
+  // old as the file says
+  restored: Readonly<Record<PlaceId | DriveId, string>>;
   checkIn: boolean; // offer to check in, which means looking for the phone without a tap
 };
 
 /* ---------- what is on the screen ---------- */
-// One at a time. The first two are the whole map and the list below it. The others are the trip
-// screens. trips: they are listed, and none is chosen yet. route: the form for a custom one.
+// One at a time. Ohio and near are the whole map and the list below it. The ones after them are the
+// trip screens. trips: they are listed, and none is chosen yet. route: the form for a custom one.
 // choices: a few trips through new courthouses, to pick one from.
 // made: it was just made with that form or picked there, so that is where back goes
+// start: which list, asked the first time and after a tap on the title
 export type Showing =
+  | {what: 'start'}
   | {what: 'ohio'}
   | {what: 'near'}
   | {what: 'trips'}
@@ -155,6 +167,7 @@ export type Open = {id: PlaceId; from: 'list' | 'map'; n: number; had: Visits};
 export type State = Readonly<
   Pick<
     SavedSettings,
+    | 'list'
     | 'goal'
     | 'showFriend'
     | 'mapsApp'
@@ -167,13 +180,14 @@ export type State = Readonly<
     | 'checkIn'
   > & {
     counties: readonly County[]; // only for the map
-    sites: readonly Site[]; // everywhere there is to visit
+    sites: readonly Site[]; // everywhere there is to visit, on every list
     byId: Sites;
     towns: readonly Town[];
     trips: readonly Trip[]; // these come with the app
     visits: Visits; // yours
     friends: ReadonlyMap<FriendId, Friend>;
     savedTrips: ReadonlyMap<TripId, SavedTrip>;
+    drives: ReadonlyMap<string, DayMiles>; // by the day
     ready: boolean; // the visits have loaded
     trouble: Trouble | null; // why the last save didn't work
     open: Open | null; // the place whose card is open

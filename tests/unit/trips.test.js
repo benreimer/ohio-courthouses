@@ -30,6 +30,7 @@ const trips = [loop, big];
 const ids = stops => stops.map(s => s.id);
 const every = async (visits = [], more = {}) =>
   (await places()).placesOf({
+    list: 'courthouse',
     sites,
     visits: new Map(visits.map(id => [id, visit('2026-01-02')])),
     friends: new Map(),
@@ -140,13 +141,11 @@ test('the next stop, in words', async () => {
   const {nextLine} = await load();
   assert.deepEqual(nextLine(await seen()), {
     title: 'Next stop, 1 of 3',
-    county: 'Adams',
     name: 'Adams County, West Union',
     drive: 'Your first stop',
   });
   assert.deepEqual(nextLine(await seen(['39001'])), {
     title: 'Next stop, 2 of 3',
-    county: 'Van Wert',
     name: 'Van Wert County, Van Wert',
     drive: '60 miles from Adams, about 70 minutes',
   });
@@ -278,9 +277,9 @@ test('the button for several stops says how many, and whether the end comes too'
   assert.equal(says(1, true, 1, 6), 'Last stop and B in Apple Maps');
 });
 test('what people are told about a trip', async () => {
-  const {ABOUT, DRIVING, noStart} = await load();
+  const {aboutLines, DRIVING, noStart} = await load();
   assert.equal(DRIVING, "Driving time only. Traffic, stops and breaks aren't included.");
-  const all = ABOUT.join(' ');
+  const all = aboutLines(loop, 'courthouse').join(' ');
   for (const [what, words] of Object.entries({
     'the whole loop': /back to your first stop/,
     'getting there': /Getting to the first stop isn't included/,

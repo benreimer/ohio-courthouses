@@ -11,7 +11,7 @@ const {backupFile, spreadsheetFile} = await import('../../app/files.ts');
 const {readBackup} = await import('../../app/backup.ts');
 const {notKept} = await import('../../app/visits.ts');
 const pause = () => new Promise(ok => setTimeout(ok, 5));
-const codes = async f => readBackup(await f.arrayBuffer()).data.visits.map(v => v.fips);
+const codes = async f => readBackup(await f.arrayBuffer()).data.visits.map(v => v.place);
 const left = () => notKept(shared.get());
 shared.setPlaces({counties, sites});
 await shared.load();
@@ -24,7 +24,7 @@ test('a backup holds every visit and its photos, and then nothing is left to bac
   const {file, at} = await backupFile(shared.get);
   const {zip, data} = readBackup(await file.arrayBuffer());
   assert.deepEqual(
-    [data.visits.map(v => v.fips), data.visits[0].photos.length, zip.size],
+    [data.visits.map(v => v.place), data.visits[0].photos.length, zip.size],
     [['39001'], 1, 2],
   );
   assert.match(file.name, /^ohio-courthouse-backup-\d{4}-\d\d-\d\d-\d{4}\.zip$/);
@@ -80,8 +80,8 @@ test('a photo the phone no longer has, or cannot read, is not in the backup, and
   await shared.saveVisit('39001', visit('2026-01-02', 'Hi', ['p-abc123', 'p-gonedd']));
   const {file, lost} = await backupFile(shared.get);
   assert.deepEqual(lost, [
-    {county: 'Adams', photos: 1},
-    {county: 'Van Wert', photos: 4},
+    {place: 'Adams County', photos: 1},
+    {place: 'Van Wert County', photos: 4},
   ]);
   const {data, zip} = readBackup(await file.arrayBuffer());
   assert.deepEqual(
@@ -113,7 +113,7 @@ test('a photo deleted while the file is being made was not lost: you deleted it'
   await deleting;
   const {data} = readBackup(await file.arrayBuffer());
   assert.deepEqual(
-    data.visits.find(x => x.fips === '39161').photos.map(p => p.id),
+    data.visits.find(x => x.place === '39161').photos.map(p => p.id),
     ['p-first1'],
     'it was gone before it was read',
   );

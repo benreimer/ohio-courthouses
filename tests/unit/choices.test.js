@@ -5,11 +5,13 @@ import assert from 'node:assert/strict';
 import {EXTRA} from '../../app/findNew.ts';
 import {doneWith} from '../../app/tripView.ts';
 import {choiceLines, noNew} from '../../app/choicesView.ts';
+import {WORDS} from '../../app/listsView.ts';
 import {sites, visit} from './made-up.js';
 import {placesOf} from '../../app/places.ts';
 
 const places = (...been) =>
   placesOf({
+    list: 'courthouse',
     sites,
     visits: new Map(been.map(id => [id, visit('2026-01-02')])),
     friends: new Map(),
@@ -58,11 +60,11 @@ test('one that has been visited since is not new any more', () => {
 test('why there are no new ones, with the most time that was looked at', () => {
   assert.equal(EXTRA.at(-1), 120);
   assert.equal(
-    noNew('nothing close'),
+    noNew('nothing close', WORDS.courthouse),
     'No courthouse is left to visit with up to 2 hours of extra driving.',
   );
-  assert.match(noNew('offline'), /^Couldn't reach the route service\./);
-  assert.equal(noNew('dropped'), '');
+  assert.match(noNew('offline', WORDS.courthouse), /^Couldn't reach the route service\./);
+  assert.equal(noNew('dropped', WORDS.courthouse), '');
 });
 test('a finished trip only says that you visited every stop if you did', () => {
   const stop = (visit, been = true) => ({visit, been});

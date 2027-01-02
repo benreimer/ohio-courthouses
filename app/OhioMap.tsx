@@ -5,21 +5,23 @@ import {
   chart,
   circle,
   fitted,
+  inReach,
   onEdge,
   openPath,
   path,
+  ringOf,
   roadEnd,
   type View,
   type XY,
 } from './mapView.ts';
-import {countyItems, nameItems, placeItems} from './mapItems.ts';
+import {type PlaceId} from './ids.ts';
+import {type PlaceItem, countyItems, nameItems, placeItems, spread} from './mapItems.ts';
 import {MapBase} from './MapBase.tsx';
 import {Counties, Picked, Stripes} from './CountyLayer.tsx';
 import {Circle, EndMarks, Middle, RoadLine} from './LineLayer.tsx';
-import {Dots, Stops} from './PlaceLayer.tsx';
+import {Dots, MARK, Marks, Stops} from './PlaceLayer.tsx';
 import {FriendCounts, Names} from './NameLayer.tsx';
-import {courthouse} from './ids.ts';
-import {OHIO} from './ohio.ts';
+import {wordsOf} from './listsView.ts';
 import type {MapActions} from './actions.ts';
 import type {County, Open} from './types.ts';
 import type {Place} from './places.ts';
@@ -58,25 +60,43 @@ export function OhioMap({counties, places, search, open, picking, fit, actions}:
       ? fitted([...drawn, ...sides], H, [53 / scale, 103 / scale])
       : fitted(ring, H);
   }
-  function tap([x, y]: XY, on: SVGElement) {
+  // A finger is wider than a mark, so a tap between two asks which one was meant. A tap in a county
+  // also finds the marks in it, and a courthouse is in every county
+  function tap([x, y]: XY, on: SVGElement, u: number) {
     if (picking) {
       const [lat, lng] = ohio.toPlace(x, y).map(n => +n.toFixed(4)) as [number, number];
       actions.startAt({lat, lng});
       return;
     }
-    const hit = areas.find(a => a.id === on.dataset.f);
-    if (hit) actions.open(courthouse(hit.id));
+    const drawn = loop.length ? onPlaces.filter(p => p.number) : onPlaces;
+    const marks = spread(
+      drawn.filter(p => p.marked),
+      u,
+      MARK,
+    );
+    const close = inReach(marks, [x, y], 24 / u).map(p => p.id);
+    const inside = places.filter(p => p.in === on.dataset.f).map(p => p.id);
+    const meant = close.length ? close : inside;
+    if (meant.length > 1) actions.choose(meant);
+    else if (meant[0]) actions.open(meant[0]);
   }
-  // the county that the open place is in
+  // The open place: a ring around its mark, or else the outline of its county. The stops of a trip
+  // are numbers and not marks
+  const marks = useMemo(
+    () => (loop.length ? [] : onPlaces.filter(p => p.marked)),
+    [onPlaces, loop],
+  );
+  const chosen = onPlaces.find(p => p.id === open?.id);
   const code = places.find(p => p.id === open?.id)?.in;
-  const chosen = areas.find(a => a.id === code);
-  const outline = chosen?.outline ?? '';
+  const area = marks.length ? undefined : areas.find(a => a.id === code);
+  const outline = area?.outline ?? '';
+  const picked = chosen && marks.length ? chosen.id : null;
   const layers = useCallback(
     (u: number) => (
       <>
         <Stripes items={onCounties} u={u} />
         <Counties items={onCounties} />
-        <Picked outline={outline} />
+        {marks.length === 0 && <Picked outline={outline} />}
         {start && <Circle outline={path(ring)} />}
         {track && <RoadLine line={track} />}
         {ends.length > 0 && <EndMarks ends={ends} u={u} />}
@@ -84,7 +104,11 @@ export function OhioMap({counties, places, search, open, picking, fit, actions}:
           <Stops items={onPlaces} u={u} />
         ) : (
           <>
-            <Dots items={onPlaces} u={u} />
+            {marks.length > 0 ? (
+              <MarkLayer {...{marks, u, picked}} />
+            ) : (
+              <Dots items={onPlaces} u={u} />
+            )}
             <FriendCounts items={onNames} u={u} />
           </>
         )}
@@ -92,17 +116,28 @@ export function OhioMap({counties, places, search, open, picking, fit, actions}:
         <Names items={onNames} u={u} start={start} />
       </>
     ),
-    [onCounties, onPlaces, onNames, outline, ring, start, loop, ends, track],
+    [onCounties, onPlaces, onNames, marks, picked, outline, ring, start, loop, ends, track],
   );
   return (
     <MapBase
       {...{H, fit, toSee}}
-      aria-label={`Map of Ohio's ${OHIO.counties} counties. The list below has the same counties.`}
-      aim={chosen?.centre ?? null}
+      aria-label={wordsOf(places).map}
+      aim={area?.centre ?? chosen?.spot ?? null}
       onTap={tap}
     >
       {layers}
     </MapBase>
+  );
+}
+type MarkLayerProps = {marks: PlaceItem[]; u: number; picked: PlaceId | null};
+function MarkLayer({marks, u, picked}: MarkLayerProps) {
+  const items = useMemo(() => spread(marks, u, MARK), [marks, u]);
+  const one = items.find(p => p.id === picked);
+  return (
+    <>
+      <Picked outline={one ? ringOf(one.spot, 13 / u) : ''} />
+      <Marks items={items} u={u} />
+    </>
   );
 }
 function useLines(map: Search['map'], ohio: ReturnType<typeof chart>, places: Place[]) {

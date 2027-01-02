@@ -11,7 +11,8 @@ export type MapBaseProps = {
   fit: number; // when this changes, what there is to see is brought into view
   toSee: (scale: number) => View; // scale: pixels to a map unit, before any zoom
   aim: XY | null; // what the button for zooming in goes toward, or the middle
-  onTap: (spot: XY, on: SVGElement) => void; // on: what is drawn there
+  // on: what is drawn there. u: pixels to a map unit at that moment
+  onTap: (spot: XY, on: SVGElement, u: number) => void;
   children: (u: number) => ReactNode; // the layers, from the bottom up. u: pixels to a map unit
 };
 
@@ -30,7 +31,7 @@ export function MapBase({H, fit, toSee, aim, onTap, children, 'aria-label': name
     const {
       at: [x, y],
     } = onMap(svg.current!, H, e.clientX, e.clientY);
-    onTap([(x - view.x) / view.k, (y - view.y) / view.k], e.target as SVGElement);
+    onTap([(x - view.x) / view.k, (y - view.y) / view.k], e.target as SVGElement, u);
   }
   const closer = () => {
     setView(v =>

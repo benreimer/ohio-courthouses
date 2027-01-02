@@ -1,11 +1,12 @@
 // What the box says before something is deleted: which thing it is, everything that goes with it,
 // and whether it can come back. No screen in here, so tests/unit can check it directly.
 import {shortDate} from './dates.ts';
+import {milesSaid} from './drivesView.ts';
 import type {Visit} from './types.ts';
 // yes and no: what each button does, in its own words
 export type Question = {title: string; about: string; detail: string; yes: string; no: string};
 
-export function askRemoveVisit(county: string, visit: Visit): Question {
+export function askRemoveVisit(called: string, visit: Visit): Question {
   const photos = visit.photoIds.length;
   const note = visit.notes.trim() ? ['note'] : [];
   const undo = 'You can undo this right after.';
@@ -16,15 +17,15 @@ export function askRemoveVisit(county: string, visit: Visit): Question {
       : undo;
   return {
     title: 'Remove this visit?',
-    about: `${county} County, ${shortDate(visit.visitedOn)}`,
+    about: `${called}, ${shortDate(visit.visitedOn)}`,
     detail,
     yes: 'Remove visit',
     no: 'Keep visit',
   };
 }
-export const askDeletePhoto = (county: string, label: string): Question => ({
+export const askDeletePhoto = (called: string, label: string): Question => ({
   title: 'Delete this photo?',
-  about: `${label}, ${county} County`,
+  about: `${label}, ${called}`,
   detail: "It will be deleted from this app. This can't be undone.",
   yes: 'Delete photo',
   no: 'Keep photo',
@@ -42,4 +43,11 @@ export const askRemoveTrip = (name: string, about: string): Question => ({
   detail: "Your visits won't change. The trip can't be brought back.",
   yes: 'Remove trip',
   no: 'Keep trip',
+});
+export const askRemoveMiles = (day: string, miles: number): Question => ({
+  title: 'Remove these miles?',
+  about: `${milesSaid(miles)}, ${shortDate(day)}`,
+  detail: 'Your visits that day stay.',
+  yes: 'Remove miles',
+  no: 'Keep miles',
 });

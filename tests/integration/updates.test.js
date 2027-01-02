@@ -379,7 +379,7 @@ it('a phone that still has the first test page gets the app', async ({phone}) =>
   await kept(app, VERSION);
   await app.close();
   app = await p.open();
-  await app.see('h1', 'Ohio courthouses');
+  await app.see('h1', 'Courthouses');
   await app.count(0);
 });
 it('everything saved by app-6 opens in this version', async ({phone, url}) => {

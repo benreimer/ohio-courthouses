@@ -49,6 +49,7 @@ const sam = {
   visits: {39001: {visitedOn: '2026-01-05', notes: '', photoIds: ['f-1-p-abc123']}},
 };
 async function start({visits = [], friends = [], settings = {me}, own = []} = {}) {
+  settings = {list: 'courthouse', ...settings};
   // the app, opened on a phone that already holds these
   for (const [id, v] of visits) await store.saveVisit(id, v);
   for (const f of friends) await store.saveFriend(f, {add: [pic('f-1-p-abc123')]});
@@ -751,7 +752,8 @@ test('waiting for a tap on the map closes the card, and ends with a starting poi
 
 const trips = [loop];
 async function onTrips(settings = {}) {
-  for (const [id, value] of Object.entries({me, ...settings})) await store.setSetting(id, value);
+  for (const [id, value] of Object.entries({me, list: 'courthouse', ...settings}))
+    await store.setSetting(id, value);
   kept.length = 0;
   const s = (await load()).makeShared(store);
   s.setPlaces({counties, sites, towns, trips});
@@ -1432,6 +1434,9 @@ const opened = s => {
   s.openTrip(loop.id);
 };
 const ACTIONS = {
+  'the miles of a day': s => s.saveDrive('2026-01-02', 120),
+  'the lists to choose from': s => s.pickList(),
+  'another list': s => s.chooseList('presidential'),
   'planning a trip': s => s.planTrip(),
   'a trip opened': s => s.openTrip(loop.id),
   'a trip started somewhere else': s => s.startTripAt('39161'),

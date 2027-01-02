@@ -14,6 +14,11 @@ const [NORMAL, LOST] = ['2-normal.zip', '2-lost-photo.zip'].map(f =>
 );
 const fileOf = sample => tempFile(sample.file, bytesOf(sample));
 const counted = visits => visits.filter(v => !v.id.endsWith('-2')).length;
+const isSite = id => id.startsWith('oh-');
+const courthouses = visits => visits.filter(v => !isSite(v.id));
+// the miles of each day
+const drivesOf = async app =>
+  (await app.stored('settings')).filter(s => s.id.startsWith('m-')).map(s => s.value);
 
 async function restore(app, file) {
   await app.give('#old', file);
@@ -49,19 +54,28 @@ for (const sample of SAMPLES)
     const app = await (await phone()).open();
     const said = await restore(app, fileOf(sample));
     assert.match(said, new RegExp(`^${counted(want.visits)} visits added\\.`));
-    if (want.trips.length) assert.match(said, / 3 saved trips added\./);
+    if (want.trips.length)
+      assert.match(said, new RegExp(` ${want.trips.length} saved trips added\\.`));
     else assert.doesNotMatch(said, /trip/);
     if (sample.missing) assert.match(said, new RegExp(`${sample.missing} photos weren’t in the`));
     else assert.doesNotMatch(said, /photo/);
-    await app.count(counted(want.visits));
+    if (want.drives.length) assert.match(said, / Miles of 2 days added\./);
+    else assert.doesNotMatch(said, /Miles/);
+    await app.count(counted(courthouses(want.visits)));
     const got = await kept(app);
     assert.deepEqual(asSaved(got.visits, want), want.visits);
     assert.deepEqual(got.photos.map(p => p.id).sort(), Object.keys(want.photos).sort());
     for (const p of got.photos) assert.deepEqual(p.start, [0xff, 0xd8]);
     assert.deepEqual(await tripsOf(app), want.trips);
+    assert.deepEqual(await drivesOf(app), want.drives);
     if (!want.trips.length) return;
     // and each one opens
     for (const {name, stops} of want.trips) {
+      if (stops.some(([id]) => isSite(id))) {
+        await app.tap('#lists');
+        await app.choose('presidential');
+        await app.count(counted(want.visits) - counted(courthouses(want.visits)));
+      }
       await app.tap('#plan');
       await app.$('#mytrips li > button').filter({hasText: name}).tap();
       await app.see('#trip h2', name);
@@ -168,7 +182,10 @@ it('everything the live version has saved is still there after the update', asyn
   });
   const app = await p.open();
   await app.see('#trip h2', 'Spring break');
-  assert.deepEqual(await everything(app), before);
+  // which list was chosen is new
+  const after = await everything(app);
+  after.settings = after.settings.filter(s => s.id !== 'list');
+  assert.deepEqual(after, before);
   await app.tap('#tripoff');
   await app.count(87);
   await app.see('#whose option:checked', 'Sam');

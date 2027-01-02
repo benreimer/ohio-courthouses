@@ -1,6 +1,7 @@
 // The badges: what each one takes, how far it is, and the day it was earned. Like your numbers,
 // they are worked out from your visits every time.
-import {busiestOf, courthouses, daysOf, regionsOf, seenOf, yearBuilt} from './numbers.ts';
+import {listed} from './lists.ts';
+import {busiestOf, daysOf, regionsOf, seenOf, yearBuilt} from './numbers.ts';
 import type {Counted, Seen} from './numbers.ts';
 import type {Site, State} from './types.ts';
 
@@ -36,8 +37,8 @@ function edgesOf(sites: readonly Site[]): Site[] {
 }
 
 export function badgesOf({sites, trips, visits}: Counted): Badge[] {
-  const every = courthouses(sites);
-  const seen = seenOf({sites, visits});
+  const every = listed(sites, 'courthouse');
+  const seen = seenOf({sites, visits}, 'courthouse');
   // earned on the day of the visit that made it enough
   const badge = (
     id: string,
@@ -62,7 +63,7 @@ export function badgesOf({sites, trips, visits}: Counted): Badge[] {
   };
   const count = (id: string, of: number) => badge(id, 'count', Math.ceil(of), seen);
   const days = daysOf(seen);
-  const day = days.find(d => d.counties.length >= IN_ONE_DAY) ?? busiestOf(days);
+  const day = days.find(d => d.names.length >= IN_ONE_DAY) ?? busiestOf(days);
   const built = (good: (year: number) => boolean) =>
     every.filter(s => good(yearBuilt(s.main) ?? NaN));
   return [
