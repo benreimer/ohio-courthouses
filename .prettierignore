@@ -1,4 +1,4 @@
-# written by the scripts in src/
+# written by the scripts in data/
 app/*.json
 
 # sent to phones just as it is
