@@ -4,6 +4,7 @@ name: Tests
 on: [push, pull_request, workflow_dispatch]
 permissions:
   contents: read
+  deployments: read
 concurrency:
   group: tests-${{ github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }} # never stop halfway through publishing
@@ -26,6 +27,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         with: {name: site, path: dist}
       - run: npm run live
+        env: {GH_TOKEN: '${{ github.token }}'} # to ask which commit was published last
       - uses: actions/upload-artifact@v7
         with: {name: live, path: live}
   tests:

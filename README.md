@@ -79,7 +79,7 @@ npm run types             # TypeScript's checks
 npm run lint              # ESLint: likely mistakes, React's own rules, and lines that are too long
 npm run format            # Prettier lays out every file the same way. "npm run style" only checks
 npm run test:unit
-npm run live              # builds the version people have now, which test:integration needs
+npm run live              # builds the version people have now, which test:integration needs. GitHub says which
 npm run test:integration  # BROWSER=webkit for Safari's engine
 ```
 

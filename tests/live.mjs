@@ -1,6 +1,8 @@
 // Builds the version people have now into live/, so the tests can check that it and this one read
 // each other's backups. "npm run live" runs it, and it takes about a second.
-//   LIVE=<commit>   which one that is, if it isn't the newest on main with another version number
+// GitHub says which one that is. Without it, or without a signal, it is the newest commit on main
+// with another version number.
+//   LIVE=<commit>   another one
 import {execFileSync} from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -12,12 +14,35 @@ const git = (...args) => execFileSync('git', args, {cwd: root, encoding: 'utf8'}
 const version = text => text.match(/VERSION = '([^']+)'/)[1];
 const here = version(fs.readFileSync(path.join(root, 'app/sw.js'), 'utf8'));
 
-// On main itself the newest commit is this version, so it goes back to the one before
+// On main itself the newest one is this version, so it goes back to the one before
+const other = commits => commits.find(c => version(git('show', `${c}:app/sw.js`)) !== here);
+// main also has the commits that led up to a release. They can still have the number of the version
+// before, and nobody ever had one of those, so only GitHub knows for certain
+function published() {
+  const repo = process.env.GITHUB_REPOSITORY || 'benreimer/ohio-courthouses';
+  const ask = (what, pick) =>
+    execFileSync('gh', ['api', `repos/${repo}/deployments${what}`, '-q', pick], {
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+    }).trim();
+  try {
+    const all = ask('?environment=github-pages&per_page=10', '.[] | "\\(.id) \\(.sha)"');
+    // inactive: a newer one took its place. Any other answer means that it never got there
+    return other(
+      all
+        .split('\n')
+        .map(line => line.split(' '))
+        .filter(([id]) => /^(success|inactive)$/.test(ask(`/${id}/statuses`, '.[0].state')))
+        .map(([, sha]) => sha),
+    );
+  } catch {
+    return undefined;
+  }
+}
 const commit =
   process.env.LIVE ||
-  git('log', '--format=%H', '-200', 'origin/main')
-    .split('\n')
-    .find(c => version(git('show', `${c}:app/sw.js`)) !== here);
+  published() ||
+  other(git('log', '--format=%H', '-200', 'origin/main').split('\n'));
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'live-'));
 execFileSync('tar', ['-x', '-C', dir], {
   cwd: root,
