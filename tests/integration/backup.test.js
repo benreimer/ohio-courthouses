@@ -33,10 +33,10 @@ it('a backup holds visits, notes, second buildings and photos, but no location',
   await app.tap('#nearoff');
   await app.see('#kept', 'No backup yet.');
   const {data, zip, owner} = open(await app.backup());
-  const v = f => data.visits.find(v => v.fips === f);
+  const v = f => data.visits.find(v => v.place === f);
   assert.match(owner, /^u-/);
   assert.deepEqual(
-    data.visits.map(v => v.fips),
+    data.visits.map(v => v.place),
     ['39041', '39049', '39097'],
   );
   assert.equal(v('39097').notes, 'Clock tower, "Lady Justice"\n=great');
@@ -114,7 +114,7 @@ it('the second tap saves the file that was already made, and the app knows what 
   await app.tap('#zip');
   await app.see('#told', /^Backup made\./);
   assert.deepEqual(
-    open(tempFile('second.zip', await app.shared())).data.visits.map(v => v.fips),
+    open(tempFile('second.zip', await app.shared())).data.visits.map(v => v.place),
     ['39049'],
   );
   await app.see('#kept', /1 visit has changed since\.$/);
@@ -253,10 +253,10 @@ it('the spreadsheet', async ({phone}) => {
   await app.tap('#csv');
   await app.see('#told', told('Spreadsheet made.', 'visits', 'csv'));
   const t = (await app.shared()).toString();
-  assert.match(t, /^\ufeffCounty,Courthouse,/);
+  assert.match(t, /^\ufeffCounty,Place,Kind,/);
   assert.ok(
     t.includes(
-      `Madison,Madison County Courthouse,"1 N Main St, London, OH 43140",${day},"Clock tower, ""Lady Justice""\n=great",0,,`,
+      `Madison,Madison County Courthouse,Courthouse,"1 N Main St, London, OH 43140",${day},"Clock tower, ""Lady Justice""\n=great",0,,`,
     ),
     t,
   );
@@ -364,7 +364,7 @@ it('files from the Claude version work, and the newer copy of a visit wins', asy
   );
   await app.see(
     '#told',
-    '1 visit added, 1 visit already here. 1 photo wasn’t in the file, so add it again.',
+    "1 visit added, 1 visit already here. 1 photo wasn’t in the file, so add it again. 1 visit is to a place this version doesn't have, so it was left out. Update the app and use the file again.",
   );
   assert.equal((await app.visit('39097')).notes, 'Mine');
   assert.deepEqual(
@@ -510,7 +510,7 @@ it('a backup says so when the phone has lost a photo, and stops when it is dealt
   app = await p.open();
   const {data, zip} = open(await app.backup());
   assert.deepEqual(
-    data.visits.find(v => v.fips === '39097').photos.map(p => !!p.file),
+    data.visits.find(v => v.place === '39097').photos.map(p => !!p.file),
     [false, true],
   );
   assert.equal(zip.size, 2);

@@ -213,3 +213,24 @@ test('the maps apps to choose from: each has a name to show and a link that open
   }
   for (const x of ['', 'bing', 'toString', null, 1]) assert.equal(isMapsApp(x), false, String(x));
 });
+
+// "Spiegel Grove, Fremont, OH 43420" is all the address the Hayes site has, and Apple Maps took it
+// for the middle of the ZIP code
+test('Apple Maps gets the position of a place whose address has no house number', () => {
+  const list = JSON.parse(
+    fs.readFileSync(new URL('../../app/presidential.json', import.meta.url), 'utf8'),
+  );
+  const [hayes, taft] = ['oh-hayes-library', 'oh-taft-home'].map(
+    id => list.find(s => s.id === id).main,
+  );
+  assert.equal(
+    directionsLink('apple', hayes),
+    'https://maps.apple.com/?daddr=' + encodeURIComponent(hayes.at.join()),
+  );
+  assert.match(directionsLink('apple', taft), /daddr=2038%20Auburn/);
+  assert.match(
+    directions.severalLink('apple', [taft, hayes], null).href,
+    /&destination=41\.34155%2C-83\.12863&waypoint=2038%20Auburn/,
+  );
+  assert.match(directionsLink('google', hayes), /destination=Spiegel%20Grove%2C%20Fremont/);
+});

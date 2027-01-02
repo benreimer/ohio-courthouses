@@ -1,4 +1,4 @@
-// Where a courthouse is, in words, and the links that open one in a maps app, or several in a row.
+// Where a place is, in words, and the links that open one in a maps app, or several in a row.
 import type {Building, End, MapsApp} from './types.ts';
 
 export const fullAddress = (b: Building) => `${b.street}, ${b.city}, OH ${b.zip}`;
@@ -6,11 +6,13 @@ export const buildingFacts = (b: Building) =>
   [b.built && 'Built ' + b.built, b.use].filter(Boolean).join('. ') + '.';
 // A place to send to a maps app: in words, where it is, and the ID that Google Maps has for it. The
 // words are read anew each time, and now and then as another place. The ID is that one building
-type Place = {words: string; at?: readonly [number, number]; google?: string};
+type Place = {words: string; at?: readonly [number, number]; google?: string; apple?: string};
 const place = ({at, google, ...b}: Building & Pick<Place, 'at'>): Place => ({
   words: fullAddress(b),
   at,
   google,
+  // without a house number, Apple Maps only reads the ZIP code
+  apple: at && !/^\d/.test(b.street) ? at.join() : undefined,
 });
 // A town at the end goes by its name, because its middle can be a place nobody can drive to. The
 // ones around Ohio have their state in it. Two towns share a name, and those go by position, as a
@@ -40,17 +42,18 @@ function googleThrough(places: Place[]) {
     param('waypoint_place_ids', ids.length === places.length ? ids.join('|') : '')
   );
 }
+const forApple = ({apple, words}: Place) => apple ?? words;
 const GOOGLE = 'https://www.google.com/maps/dir/?api=1';
 const APPS: Record<MapsApp, App> = {
   // several stops need a newer kind of link, for iOS 18.4 and later. One place keeps the older
   // kind. It has IDs too, but often of an office in the building, and an office can move
   apple: {
     name: 'Apple Maps',
-    one: to => 'https://maps.apple.com/?daddr=' + encodeURIComponent(to.words),
+    one: to => 'https://maps.apple.com/?daddr=' + encodeURIComponent(forApple(to)),
     several: (through, last) =>
       'https://maps.apple.com/directions?mode=driving' +
-      param('destination', last.words) +
-      through.map(p => param('waypoint', p.words)).join(''),
+      param('destination', forApple(last)) +
+      through.map(p => param('waypoint', forApple(p))).join(''),
   },
   google: {
     name: 'Google Maps',

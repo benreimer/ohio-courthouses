@@ -1124,7 +1124,7 @@ it('a loop does not look for others, because it has no start and end', async ({p
     counties.map(c => c.fips),
   );
   await app.trip('Central Ohio');
-  await app.see('#next', "You've visited every stop on this trip.");
+  await app.see('#next', /^You've visited every stop on this trip\./);
   assert.equal(await app.$('#looknew').count(), 0);
 });
 it('it fits a small phone, in dark mode too, with the longest names, and everything to tap is big enough', async ({

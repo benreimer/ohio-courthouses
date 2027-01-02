@@ -45,8 +45,10 @@ export function sumOfDrives(drives: State['drives']): Driven {
     years: years.map(year => ({year, miles: sum(all.filter(d => d.day.startsWith(year)))})),
   };
 }
-// Once you have been to every stop of a trip, its miles can go to the day of the last one. has:
-// what that day has already
+// Once you have been to every stop of a trip, its miles can go to the day of the last one. Not if
+// it took longer than this: then it was never one drive. has: what that day has already
+const MOST_DAYS = 7;
+const daysApart = (a: string, b: string) => (Date.parse(b) - Date.parse(a)) / 86_400_000;
 export type Offer = {day: string; miles: number; has: number | null};
 export function offerFor(
   trip: Pick<Trip, 'stops' | 'way'>,
@@ -54,7 +56,8 @@ export function offerFor(
   drives: State['drives'],
 ): Offer | null {
   const days = stops.flatMap(s => s.visit?.visitedOn ?? []).sort();
-  const day = days.at(-1);
-  if (!day || days.length < stops.length) return null;
+  const [first, day] = [days[0], days.at(-1)];
+  if (!first || !day || days.length < stops.length) return null;
+  if (daysApart(first, day) > MOST_DAYS) return null;
   return {day, miles: Math.max(1, Math.round(sumOf(trip)[0])), has: drives.get(day)?.miles ?? null};
 }

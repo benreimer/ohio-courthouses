@@ -93,6 +93,10 @@ test('a finished trip offers its miles for the day of its last visit, until that
   });
   assert.equal(offerFor(loop, on('2026-05-01', null, '2026-05-02'), new Map()), null);
   assert.equal(offerFor(loop, [], new Map()), null);
+  // seen one by one over the years, it was never driven as one trip
+  const weekLater = on('2026-05-01', '2026-05-03', '2026-05-08');
+  assert.equal(offerFor(loop, weekLater, new Map()).day, '2026-05-08');
+  assert.equal(offerFor(loop, on('2026-05-01', '2026-05-03', '2026-05-09'), new Map()), null);
 });
 test('what is said about them', async () => {
   const w = await words();

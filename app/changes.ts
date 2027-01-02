@@ -6,6 +6,16 @@ export const SHOWN = 5;
 export type Change = {version: string; date: string; notes: string[]};
 export const CHANGES: Change[] = [
   {
+    version: '1.14.0',
+    date: '2027-01-01',
+    notes: [
+      'New: 15 presidential sites, from the Grant Birthplace to the Harding Memorial. Tap the title at the top to switch lists.',
+      'Each site has a dot on the map, with a check once you have been there. Its card says what it is and links to its website.',
+      'New: Miles driven, in Your numbers. Type the miles of a day, or take them from a trip you have finished.',
+      'Backups hold all of it. A friend needs this version to open a backup that you make with it.',
+    ],
+  },
+  {
     version: '1.13.0',
     date: '2027-01-01',
     notes: [

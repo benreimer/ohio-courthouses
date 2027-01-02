@@ -23,7 +23,7 @@ it('a visit that turns out not to fit on the phone is not in a backup made at th
   const b = await app.shared();
   const {data} = readBackup(b.buffer.slice(b.byteOffset, b.byteOffset + b.length));
   assert.deepEqual(
-    data.visits.map(v => v.fips),
+    data.visits.map(v => v.place),
     ['39001'],
   );
 });

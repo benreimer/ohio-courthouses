@@ -6,7 +6,8 @@ import type {PlaceId} from './ids.ts';
 import type {Site, Spotted, State} from './types.ts';
 
 // How close counts as being there, in miles. The positions come from street addresses and can be a
-// block off, and people park a block or two away. No two courthouses are within ten miles
+// block off, and people park a block or two away. A few presidential sites are in reach of a
+// courthouse or of each other, and then it is the closest one
 export const CLOSE = 0.25;
 export const LASTS = 15 * 60_000; // how long an offer stays, in milliseconds
 

@@ -423,7 +423,7 @@ it('when every stop is visited the trip says so', async ({phone}) => {
   const app = await (await phone()).open();
   await restore(app, CODES);
   await app.trip('Central Ohio');
-  await app.see('#next', "You've visited every stop on this trip.");
+  await app.see('#next', /^You've visited every stop on this trip\./);
   await app.see('#tripdone', '14 of 14 visited');
   await app.tap('#t-todo');
   await app.see('#none', 'Every stop on this trip is visited.');

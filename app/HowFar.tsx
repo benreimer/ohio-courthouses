@@ -1,4 +1,4 @@
-// How many miles away a courthouse may be: a slider, and a box to type it in.
+// How many miles away a place may be: a slider, and a box to type it in.
 import {useRef, useState} from 'react';
 
 export function HowFar({
