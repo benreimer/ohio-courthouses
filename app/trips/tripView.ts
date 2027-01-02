@@ -96,15 +96,12 @@ export const daysLine = (trip: Trip) =>
 export const doneLine = (stops: readonly OnTrip[]) =>
   `${stops.filter(p => p.been).length} of ${stops.length} visited`;
 // The button that opens several stops in the maps app. left: all there are, also if not all fit.
-// B is the mark that the end has on the map
+// It is the trip only if its end comes too. A loop has none, and the way back isn't in the link
 export function severalLine({stops, end, name}: Several, left: number, all: number): string {
-  const many =
-    stops < left
-      ? `Next ${stops} stops`
-      : stops === 1
-        ? 'Last stop'
-        : `${left < all ? 'Last' : 'All'} ${stops} stops`;
-  return `${many}${end ? ' and B' : ''} in ${name}`;
+  const started = left < all;
+  const trip = started ? 'Rest of the trip' : 'Whole trip';
+  const some = `${stops < left ? 'Next' : started ? 'Last' : 'All'} ${stops} stops`;
+  return `${end ? trip : some} in ${name}`;
 }
 // when nothing on it is left. A friend's visits can count too
 export const doneWith = (stops: readonly Pick<Place, 'visit'>[]) =>
