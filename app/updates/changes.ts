@@ -8,7 +8,9 @@ export const CHANGES: Change[] = [
   {
     version: '1.15.0',
     date: '2027-01-02',
-    notes: ['Nothing looks different. A list of places is described in one place in the code now.'],
+    notes: [
+      'New: 3 more presidential sites, where only a marker is left: the birthplaces of Hayes, Benjamin Harrison and Harding.',
+    ],
   },
   {
     version: '1.14.2',

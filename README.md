@@ -1,6 +1,6 @@
 # Ohio courthouses
 
-A home-screen web app for tracking visits to Ohio's 88 county courthouses and its 15 presidential sites: https://benreimer.github.io/ohio-courthouses/
+A home-screen web app for tracking visits to Ohio's 88 county courthouses and its 18 presidential sites: https://benreimer.github.io/ohio-courthouses/
 
 Open the address on a phone, add it to the home screen, and use it from the icon. It works with no signal once it has been opened.
 
@@ -151,7 +151,7 @@ Addresses, and what the maps apps make of them, change without anyone telling th
 - **The presidential sites:** open each website, which the card links to. A site can close, move or change its name.
 - **The age of the IDs:** `data/google-ids.txt` has the date. Google says to look them up again after 12 months.
 
-Last done on January 1, 2027. All 116 IDs worked. Apple Maps was only tried for Fairfield, Greene, Guernsey and Jackson, and for the presidential sites around Cincinnati, Georgetown, Marion and Fremont, and was right but for Spiegel Grove.
+Last done on January 2, 2027. All 119 IDs worked. Apple Maps was only tried for Fairfield, Greene, Guernsey and Jackson, and for the presidential sites around Cincinnati, Georgetown, Marion and Fremont, and was right but for Spiegel Grove.
 
 ## Releasing
 

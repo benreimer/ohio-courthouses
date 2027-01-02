@@ -66,6 +66,7 @@ test('the presidential sites know their county by its name, and come in the orde
     'Ulysses S. Grant',
     'Rutherford B. Hayes',
     'James A. Garfield',
+    'Benjamin Harrison',
     'William McKinley',
     'William Howard Taft',
     'Warren G. Harding',

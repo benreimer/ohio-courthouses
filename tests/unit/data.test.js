@@ -144,10 +144,10 @@ test('towns are in Ohio, listed once, and include every county seat', () => {
 
 /* ---------- the presidential sites ---------- */
 const presidential = read('presidential.json');
-test('the 15 presidential sites each have an ID of their own that starts with the state', () => {
-  assert.equal(presidential.length, 15);
+test('the 18 presidential sites each have an ID of their own that starts with the state', () => {
+  assert.equal(presidential.length, 18);
   const ids = presidential.map(s => s.id);
-  assert.equal(new Set(ids).size, 15);
+  assert.equal(new Set(ids).size, 18);
   for (const id of ids) assert.match(id, /^oh-[a-z]+(-[a-z]+)+$/);
   // saved visits and backups hold them, so none may ever go away
   assert.deepEqual(ids, [
@@ -155,22 +155,25 @@ test('the 15 presidential sites each have an ID of their own that starts with th
     'oh-grant-birthplace',
     'oh-grant-boyhood-home',
     'oh-grant-schoolhouse',
+    'oh-hayes-birthplace',
     'oh-hayes-library',
     'oh-garfield-home',
     'oh-garfield-birthplace',
     'oh-garfield-memorial',
+    'oh-b-harrison-birthplace',
     'oh-mckinley-museum',
     'oh-mckinley-memorial',
     'oh-mckinley-birthplace',
     'oh-first-ladies',
     'oh-taft-home',
+    'oh-harding-birthplace',
     'oh-harding-home',
     'oh-harding-memorial',
   ]);
 });
 test('each one has a full address, a Google ID of its own, and is in the county it says', () => {
   const ids = new Set(presidential.map(s => s.main.google));
-  assert.equal(ids.size, 15);
+  assert.equal(ids.size, 18);
   const taken = new Set(sites.flatMap(s => [s.main, ...(s.also ?? [])]).map(b => b.google));
   for (const {id, in: code, town, main} of presidential) {
     assert.ok(main.name && main.street && main.city && town, id);
@@ -197,12 +200,21 @@ test('each says which president, what it is, what to expect and where to look it
     assert.doesNotMatch(about.open, /\d/, id);
   }
 });
-test('two of them are close to a courthouse, so check in has to take the closest', () => {
+test('a place where only a marker is left says so first, and can be seen at any time', () => {
+  const marker = presidential.filter(s => s.about.text.startsWith('Only a marker is left.'));
+  assert.deepEqual(
+    marker.map(s => s.id),
+    ['oh-hayes-birthplace', 'oh-b-harrison-birthplace', 'oh-harding-birthplace'],
+  );
+  for (const {id, about} of marker) assert.match(about.open, /^Outdoors, any time\./, id);
+});
+test('three of them are close to a courthouse, so check in has to take the closest', () => {
   const at = new Map(presidential.map(s => [s.id, s.main.at]));
   const far = (id, county) =>
     milesBetween(...at.get(id), ...site.get(counties.find(c => c.county === county).fips).main.at);
   assert.ok(far('oh-grant-boyhood-home', 'Brown') < 0.25);
   assert.ok(far('oh-first-ladies', 'Stark') < 0.25);
+  assert.ok(far('oh-hayes-birthplace', 'Delaware') < 0.25);
 });
 test('the scripts that write these files, and read them, know which folder they are in', () => {
   const data = new URL('../../data/', import.meta.url);

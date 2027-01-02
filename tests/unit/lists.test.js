@@ -53,7 +53,7 @@ test('there are two lists, and each place is on one of them', async () => {
   const all = realSites();
   assert.deepEqual(
     LISTS.map(l => listed(all, l).length),
-    [88, 15],
+    [88, 18],
   );
 });
 test('the map, the list and the count only get the places of the list that is open', () => {

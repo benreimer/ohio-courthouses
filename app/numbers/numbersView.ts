@@ -41,12 +41,17 @@ export function tilesOf(n: Numbers): Tile[] {
     ...miles,
   ];
 }
-// Central Ohio is Central, and a president goes by the last name
-const shortGroup = (name: string) =>
-  name
-    .replace(/ Ohio$/, '')
-    .split(' ')
-    .at(-1)!;
+// Central Ohio is Central, and a president goes by the last name. Two with the same one have their
+// initials too
+function shortGroups(names: readonly string[]): string[] {
+  const words = names.map(n => n.replace(/ Ohio$/, '').split(' '));
+  const lasts = words.map(w => w.at(-1)!);
+  return words.map(w => {
+    const last = w.at(-1)!;
+    const shared = lasts.filter(x => x === last).length > 1;
+    return shared ? [...w.slice(0, -1).map(x => `${x[0]}.`), last].join(' ') : last;
+  });
+}
 // part: how much of the bar is filled, from 0 to 1
 export type BarLine = {label: string; part: number; text: string};
 export function barsOf({
@@ -56,9 +61,10 @@ export function barsOf({
 }: Numbers): Record<'groups' | 'years' | 'miles', BarLine[]> {
   const most = Math.max(...years.map(y => y.visits));
   const farthest = Math.max(...driven.years.map(y => y.miles));
+  const labels = shortGroups(groups.map(g => g.name));
   return {
-    groups: groups.map(({name, seen, all}) => ({
-      label: shortGroup(name),
+    groups: groups.map(({seen, all}, i) => ({
+      label: labels[i]!,
       part: seen / all,
       text: `${seen} of ${all}`,
     })),

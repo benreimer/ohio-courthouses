@@ -40,12 +40,12 @@ it('the first time it asks which list, and from then on it opens the last one', 
   let app = await p.open(true, null);
   await app.see('#start h1', 'What are you visiting?');
   await app.see('#go-courthouse', /^Courthouses\s+0 of 88\s+88 to go$/);
-  await app.see('#go-presidential', /^Presidential sites\s+0 of 15\s+15 to go$/);
+  await app.see('#go-presidential', /^Presidential sites\s+0 of 18\s+18 to go$/);
   assert.equal(await app.$('#start svg .co').count(), 2 * 88, 'a small map on each');
   await app.tap('#go-presidential');
   await title(app, 'Presidential sites');
   await app.count(0);
-  await app.see('#count', /of 15/);
+  await app.see('#count', /of 18/);
   await app.see('#note', "Tap a dot once you've been there.");
   assert.equal(await app.page.evaluate(() => document.activeElement.id), 'lists');
   await until(() => setting(app, 'list'), 'presidential');
@@ -65,10 +65,10 @@ it('each list has its own map, count, rows and search, and the title leads from 
   await app.tap('#lists');
   await app.see('#go-courthouse', /1 of 88/);
   await app.choose('presidential');
-  assert.equal(await app.$('#map .mark').count(), 15);
-  assert.equal(await app.$('#rows li').count(), 15);
+  assert.equal(await app.$('#map .mark').count(), 18);
+  assert.equal(await app.$('#rows li').count(), 18);
   await app.see('#rows li >> nth=0', /^William Henry Harrison Tomb\s+North Bend/);
-  await app.see('#tabs', /All 15\s*Not visited 15\s*Visited 0/);
+  await app.see('#tabs', /All 18\s*Not visited 18\s*Visited 0/);
   assert.equal(await app.$('.co.lit').count(), 0, 'no county is filled');
   await app.$('#q').fill('mckinley');
   await until(() => app.$('#rows li').count(), 4);
@@ -105,7 +105,7 @@ it('a site has a card with its president, its story and its website, and a visit
   await app.addPhotos('pic1.jpg');
   await app.tap('#x');
   await app.count(1);
-  await app.see('#note', '14 to go.');
+  await app.see('#note', '17 to go.');
   assert.equal(await look(app, 'oh-grant-birthplace'), 'mark lit');
   assert.equal(await app.$('[data-p="oh-grant-birthplace"] path').count(), 1, 'with a check');
   await app.close();
@@ -188,7 +188,7 @@ it('friends show in their color on the marks, and the key has the same marks', a
   await app.tap('#g-all');
   await app.count(3);
   await app.tap('#lists');
-  await app.see('#go-presidential', /3 of 15/);
+  await app.see('#go-presidential', /3 of 18/);
   await app.see('#go-courthouse', /1 of 88/);
   // a county you share has stripes on the small map as well, in colors that are in the app
   await app.choose('courthouse');
@@ -214,7 +214,7 @@ it('near me works on the list that is open, and stays on from one to the other',
     (await app.rows()).slice(0, 2).map(r => r.replace(/ Under 1 mi$/, '')),
     ['Harding Memorial', 'Harding Home & Museum'],
   );
-  assert.equal(await app.$('#map .marks .far').count(), 13, 'the others are faint');
+  assert.equal(await app.$('#map .marks .far').count(), 16, 'the others are faint');
   await app.tap('#lists');
   await app.choose('courthouse');
   await app.see('#found', /^\d+ courthouses within 50 miles of where you are/);
@@ -242,7 +242,20 @@ it('check in looks at both lists, whichever is open, and takes the closest place
   await app.tap('#x');
   await app.count(0);
   await app.tap('#lists');
-  await app.see('#go-presidential', /1 of 15/);
+  await app.see('#go-presidential', /1 of 18/);
+});
+it('a place with only a marker says so on its card, and its address can be two streets', async ({
+  phone,
+}) => {
+  const app = await (await phone()).open(true, 'presidential');
+  await app.county('oh-b-harrison-birthplace');
+  await app.see('#who', 'Benjamin Harrison Birthplace');
+  await app.see('#where', 'Symmes Ave & Washington Ave, North Bend');
+  await app.see('#history', /^Only a marker is left\./);
+  await app.$('#app').selectOption('apple');
+  assert.match(await app.$('#go').getAttribute('href'), /daddr=39\.15045%2C-84\.74558$/);
+  await app.$('#app').selectOption('google');
+  assert.match(await app.$('#go').getAttribute('href'), /destination_place_id=ChIJ4Q-rTrfNQYgR/);
 });
 it('a custom trip belongs to the list it was made on', async ({phone}) => {
   const p = await phone({userAgent: ANDROID});
@@ -289,9 +302,12 @@ it('your numbers are about the list that is open', async ({phone}) => {
   const app = await (await phone()).open(true, 'presidential');
   await bring(app, fileOf([...ids.slice(0, 5), '39001']));
   await app.tap('#count button');
-  await app.see('#tiles', /^Visited\s+5 of 15\s+10 to go/);
+  await app.see('#tiles', /^Visited\s+5 of 18\s+13 to go/);
   const bars = (await app.text('#numbers')).replace(/\s+/g, ' ');
-  assert.match(bars, /By president Harrison 1 of 1 Grant 3 of 3 Hayes 1 of 1 Garfield 0 of 3/);
+  assert.match(
+    bars,
+    /By president W\. H\. Harrison 1 of 1 Grant 3 of 3 Hayes 1 of 2 Garfield 0 of 3 B\. Harrison 0 of 1/,
+  );
   assert.equal(await app.$('#badges').count(), 0);
   await app.$('#numbersoff').tap();
   await app.tap('#lists');

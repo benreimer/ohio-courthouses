@@ -110,3 +110,19 @@ test('a region goes by its short name beside its bar', async () => {
   assert.deepEqual(groups[0], {label: 'Central', part: 1, text: '14 of 14'});
   assert.deepEqual(years, [{label: '2026', part: 1, text: '88'}]);
 });
+test('a president goes by the last name, and two with the same one also by their initials', async () => {
+  const {barsOf} = await view();
+  const counted = {sites, drives: new Map(), trips, visits: new Map()};
+  const labels = list => barsOf(numbersOf({...counted, list})).groups.map(g => g.label);
+  assert.deepEqual(labels('presidential'), [
+    'W. H. Harrison',
+    'Grant',
+    'Hayes',
+    'Garfield',
+    'B. Harrison',
+    'McKinley',
+    'Taft',
+    'Harding',
+  ]);
+  assert.deepEqual(labels('courthouse').slice(0, 2), ['Central', 'Northeast']);
+});
