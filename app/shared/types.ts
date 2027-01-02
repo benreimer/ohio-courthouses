@@ -202,3 +202,6 @@ export type State = Readonly<
     here: Here | null; // never written down
   }
 >;
+// what several parts of the screen ask for before they do anything: a note that is still being
+// typed is saved
+export type Typing = {finishTyping(): void};

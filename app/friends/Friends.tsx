@@ -9,7 +9,7 @@ import {named} from '../shared/names.ts';
 import {Ask} from '../ui/Ask.tsx';
 import {askRemoveFriend} from '../ui/askView.ts';
 import {askHint, friendLines, nameTakenBy, OWN_FILE, READING} from './friendsView.ts';
-import type {FriendsActions} from '../screens/actions.ts';
+import type {FriendsActions} from './friendsActions.ts';
 import type {BackupFile} from '../backup/backup.ts';
 import type {FriendId} from '../shared/ids.ts';
 import type {Color, Friend} from '../shared/types.ts';

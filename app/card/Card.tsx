@@ -17,7 +17,7 @@ import {Bar} from '../ui/Bar.tsx';
 import {MapsMenu} from '../places/MapsMenu.tsx';
 import {Safe} from '../ui/Safe.tsx';
 import {calledOf} from '../places/lists.ts';
-import type {CardActions} from '../screens/actions.ts';
+import type {CardActions} from './cardActions.ts';
 import type {Badge} from '../numbers/badges.ts';
 import {secondBuilding, type PlaceId} from '../shared/ids.ts';
 import type {Building, Friend, MapsApp, Open, Site, Visit} from '../shared/types.ts';

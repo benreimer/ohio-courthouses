@@ -6,12 +6,6 @@ import type {Sites, Color, Friend, FriendVisit, Photo, Unchecked, Visit} from '.
 import {counted, placesIn, type FriendId, type PlaceId} from '../shared/ids.ts';
 import {named} from '../shared/names.ts';
 
-export const joinNames = (a: readonly string[]) =>
-  a.length < 2
-    ? a.join('')
-    : a.length === 2
-      ? a.join(' and ')
-      : `${a[0]} and ${a.length - 1} others`;
 export const mainVisits = (visits: Readonly<Record<PlaceId, unknown>>) =>
   placesIn(visits).filter(counted);
 export const byName = <T extends {name: string}>(friends: readonly T[]) =>

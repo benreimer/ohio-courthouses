@@ -1,7 +1,7 @@
 // What is said about miles driven. No screen in here, so tests/unit can check it directly.
 import {shortDate} from '../shared/dates.ts';
 import {MOST_MILES, type Offer} from './drives.ts';
-import {joinNames} from '../friends/friends.ts';
+import {joinNames} from '../shared/names.ts';
 import type {Place} from '../places/places.ts';
 import type {DayMiles, State} from '../shared/types.ts';
 
@@ -13,6 +13,8 @@ export const BAD_MILES = `Type the miles of that day, between 0.1 and ${inWords(
 export const BAD_DAY = "Pick a day that isn't in the future.";
 export const savedLine = ({day, miles}: Pick<DayMiles, 'day' | 'miles'>) =>
   `Saved: ${milesSaid(miles)} on ${shortDate(day)}.`;
+export const milesOn = ({day, miles}: Pick<DayMiles, 'day' | 'miles'>) =>
+  `${milesSaid(miles)}, ${shortDate(day)}`;
 export const removedLine = (day: string) => `Removed the miles of ${shortDate(day)}.`;
 export const daysInOrder = (drives: State['drives']) =>
   [...drives.values()]

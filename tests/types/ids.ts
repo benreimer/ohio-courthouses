@@ -14,12 +14,10 @@ import {friendsAt} from '../../app/places/places.ts';
 import {planRestore} from '../../app/backup/restore.ts';
 import {saveVisit} from '../../app/state/store.ts';
 import {shared} from '../../app/state/state.ts';
-import type {
-  CardActions,
-  FriendsActions,
-  MapActions,
-  TripActions,
-} from '../../app/screens/actions.ts';
+import type {CardActions} from '../../app/card/cardActions.ts';
+import type {FriendsActions} from '../../app/friends/friendsActions.ts';
+import type {MapActions} from '../../app/map/mapActions.ts';
+import type {TripActions} from '../../app/trips/tripActions.ts';
 import type {Friend, Visit} from '../../app/shared/types.ts';
 declare const friendId: FriendId;
 declare const name: string;

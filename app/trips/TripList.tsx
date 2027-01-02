@@ -4,7 +4,7 @@ import {TripCredit} from '../ui/Credits.tsx';
 import {YourTrips, type YourTripsProps} from './SavedTrips.tsx';
 import {doneLine, DRIVING, stopsOn, tripLine} from './tripView.ts';
 import {wordsOf} from '../places/listsView.ts';
-import type {TripActions} from '../screens/actions.ts';
+import type {TripActions} from './tripActions.ts';
 import type {Trip} from '../shared/types.ts';
 export type TripListProps = YourTripsProps & {
   trips: readonly Trip[]; // these come with the app

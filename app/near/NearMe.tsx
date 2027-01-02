@@ -10,7 +10,7 @@ import {willNotAsk} from './location.ts';
 import {useComingBack} from '../ui/useComingBack.ts';
 import {useLocate} from './useLocate.ts';
 import {useToday} from '../ui/useToday.ts';
-import type {NearActions} from '../screens/actions.ts';
+import type {NearActions} from './nearActions.ts';
 import type {Near, Town} from '../shared/types.ts';
 import type {Place} from '../places/places.ts';
 export type NearProps = {

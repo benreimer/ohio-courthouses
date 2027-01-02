@@ -26,7 +26,7 @@ import {
   tripLine,
   startName,
 } from './tripView.ts';
-import type {TripActions} from '../screens/actions.ts';
+import type {TripActions} from './tripActions.ts';
 import type {Place} from '../places/places.ts';
 import type {MapsApp, OpenTrip, Road, Site, State} from '../shared/types.ts';
 export type OneTripProps = Omit<KeepTripProps, 'done'> & {

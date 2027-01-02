@@ -20,7 +20,7 @@ import {
   upNext,
 } from './savedTripsView.ts';
 import {doneLine, stopsOn, tripLine} from './tripView.ts';
-import type {TripActions} from '../screens/actions.ts';
+import type {TripActions} from './tripActions.ts';
 import type {Place} from '../places/places.ts';
 import type {OneWay, SavedTrip, State, Trip} from '../shared/types.ts';
 

@@ -13,7 +13,14 @@ import {nearOf} from '../near/nearView.ts';
 import {shownFriends, together, totals} from '../places/places.ts';
 import {Safe} from '../ui/Safe.tsx';
 import {tripsNotKept} from '../trips/savedTrips.ts';
-import {headerActions, listActions, menuActions, motion, nearActions} from './screenActions.ts';
+import {
+  headerActions,
+  listActions,
+  menuActions,
+  milesActions,
+  motion,
+  nearActions,
+} from './screenActions.ts';
 import {shared} from '../state/state.ts';
 import {notKept} from '../places/visits.ts';
 import {useOffer, usePlaces, useShared} from '../state/useShared.ts';
@@ -185,7 +192,7 @@ export function MainScreen(look: Pick<ListProps, 'look' | 'onLook'>) {
         </div>
         <ListPart {...look} />
       </section>
-      {numbers && <NumbersPanel onClose={() => setNumbers(false)} />}
+      {numbers && <NumbersPanel actions={milesActions} onClose={() => setNumbers(false)} />}
     </main>
   );
 }

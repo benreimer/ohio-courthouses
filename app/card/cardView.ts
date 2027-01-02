@@ -1,5 +1,5 @@
 // What the card of a place says. No screen in here, so tests/unit can check it directly.
-import {joinNames} from '../friends/friends.ts';
+import {joinNames} from '../shared/names.ts';
 import {buildingFacts} from '../places/directions.ts';
 import {okDate, shortDate} from '../shared/dates.ts';
 import {friendsAt} from '../places/places.ts';

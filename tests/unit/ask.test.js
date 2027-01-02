@@ -57,3 +57,11 @@ test('removing a saved trip: says how far it got, and that visits stay', async (
     no: 'Keep trip',
   });
 });
+test('removing the miles of a day: says how many, and that visits stay', async () => {
+  const {askRemoveMiles} = await load();
+  const {milesOn} = await import('../../app/trips/drivesView.ts');
+  const {title, about, detail} = askRemoveMiles(milesOn({day: '2026-01-02', miles: 1}));
+  assert.equal(title, 'Remove these miles?');
+  assert.equal(about, '1 mile, Jan 2, 2026');
+  assert.equal(detail, 'Your visits that day stay.');
+});

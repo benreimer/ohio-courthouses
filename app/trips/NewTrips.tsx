@@ -6,7 +6,7 @@ import {choiceLines, lookForNew, LOOKING_FOR_NEW, noNew, pickLine} from './choic
 import {wordsOf, type Words} from '../places/listsView.ts';
 import {sameEnds, type Ends} from '../routing/route.ts';
 import {DRIVING} from './tripView.ts';
-import type {NewActions} from '../screens/actions.ts';
+import type {NewActions} from './tripActions.ts';
 import type {NotFound} from '../routing/routeFinder.ts';
 import type {Place} from '../places/places.ts';
 import type {Choices, Trip} from '../shared/types.ts';

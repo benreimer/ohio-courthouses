@@ -1,7 +1,6 @@
 // What the box says before something is deleted: which thing it is, everything that goes with it,
 // and whether it can come back. No screen in here, so tests/unit can check it directly.
 import {shortDate} from '../shared/dates.ts';
-import {milesSaid} from '../trips/drivesView.ts';
 import type {Visit} from '../shared/types.ts';
 // yes and no: what each button does, in its own words
 export type Question = {title: string; about: string; detail: string; yes: string; no: string};
@@ -44,9 +43,9 @@ export const askRemoveTrip = (name: string, about: string): Question => ({
   yes: 'Remove trip',
   no: 'Keep trip',
 });
-export const askRemoveMiles = (day: string, miles: number): Question => ({
+export const askRemoveMiles = (about: string): Question => ({
   title: 'Remove these miles?',
-  about: `${milesSaid(miles)}, ${shortDate(day)}`,
+  about,
   detail: 'Your visits that day stay.',
   yes: 'Remove miles',
   no: 'Keep miles',

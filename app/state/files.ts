@@ -9,7 +9,7 @@ import {dayAndTime} from '../shared/dates.ts';
 import {makeZip} from '../backup/zip.ts';
 import {photo} from './store.ts';
 import type {Picture, State, ToBackUp} from '../shared/types.ts';
-import type {Finished, Lost} from '../screens/actions.ts';
+import type {Finished, Lost} from '../backup/backupActions.ts';
 
 export async function backupFile(now: () => State): Promise<Finished> {
   const {sites, visits, savedTrips, drives, me, ...places} = now();

@@ -16,8 +16,8 @@ import {
   type BarLine,
 } from './numbersView.ts';
 import {Miles} from './Miles.tsx';
-import {milesActions} from '../screens/screenActions.ts';
 import {usePlaces, useShared} from '../state/useShared.ts';
+import type {MilesActions} from '../trips/tripActions.ts';
 
 function Bars({title, lines}: {title: string; lines: BarLine[]}) {
   if (!lines.length) return null;
@@ -38,7 +38,8 @@ function Bars({title, lines}: {title: string; lines: BarLine[]}) {
     </section>
   );
 }
-export function NumbersPanel({onClose}: {onClose: () => void}) {
+export type NumbersPanelProps = {actions: MilesActions; onClose: () => void};
+export function NumbersPanel({actions, onClose}: NumbersPanelProps) {
   const sites = useShared('sites');
   const list = useShared('list');
   const drives = useShared('drives');
@@ -85,7 +86,7 @@ export function NumbersPanel({onClose}: {onClose: () => void}) {
         {!numbers.visited && <p id="nonumbers">{NO_NUMBERS}</p>}
         <Bars title={GROUPED[list]} lines={groups} />
         <Bars title="By year" lines={years} />
-        <Miles drives={drives} places={places} actions={milesActions} />
+        <Miles drives={drives} places={places} actions={actions} />
         <Bars title="Miles by year" lines={miles} />
         {list === 'courthouse' && (
           <section>

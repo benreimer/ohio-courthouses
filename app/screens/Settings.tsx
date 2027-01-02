@@ -5,7 +5,8 @@ import {MapsMenu} from '../places/MapsMenu.tsx';
 import {WhatsNew} from '../updates/WhatsNew.tsx';
 import {notFoundNow, WHAT_IT_DOES} from '../near/checkInView.ts';
 import {checkedText, UPDATE_READY, type Checked} from '../updates/updateView.ts';
-import type {SettingsActions, UpdateActions} from './actions.ts';
+import type {SettingsActions} from './actions.ts';
+import type {UpdateActions} from '../updates/updateActions.ts';
 import type {NoSpot} from '../near/location.ts';
 import type {MapsApp} from '../shared/types.ts';
 export type SettingsProps = {

@@ -1,7 +1,7 @@
 // What your numbers and the badges say, on the screen and on the picture of a badge. No screen in
 // here, so tests/unit can check it directly.
 import {shortDate} from '../shared/dates.ts';
-import {joinNames} from '../friends/friends.ts';
+import {joinNames} from '../shared/names.ts';
 import type {Badge} from './badges.ts';
 import type {Numbers} from './numbers.ts';
 import type {Kind} from '../shared/types.ts';

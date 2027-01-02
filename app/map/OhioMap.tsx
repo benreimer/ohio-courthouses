@@ -22,7 +22,7 @@ import {Circle, EndMarks, Middle, RoadLine} from './LineLayer.tsx';
 import {Dots, MARK, Marks, Stops} from './PlaceLayer.tsx';
 import {FriendCounts, Names} from './NameLayer.tsx';
 import {wordsOf} from '../places/listsView.ts';
-import type {MapActions} from '../screens/actions.ts';
+import type {MapActions} from './mapActions.ts';
 import type {County, Open} from '../shared/types.ts';
 import type {Place} from '../places/places.ts';
 import type {Search} from '../places/search.ts';

@@ -1,6 +1,6 @@
 // What the list shows: the search decides which places and in what order, and this makes the rows
 // and the tabs. No screen in here, so tests/unit can check it directly.
-import {joinNames} from '../friends/friends.ts';
+import {joinNames} from '../shared/names.ts';
 import {shortDate} from '../shared/dates.ts';
 import {wordsOf} from '../places/listsView.ts';
 import type {PlaceId} from '../shared/ids.ts';

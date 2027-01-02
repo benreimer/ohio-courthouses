@@ -21,23 +21,20 @@ import {shared} from '../state/state.ts';
 import {settled} from '../state/store.ts';
 import {updates} from '../updates/updates.ts';
 import {makeVisit} from '../places/visits.ts';
+import type {BackupActions} from '../backup/backupActions.ts';
+import type {CardActions} from '../card/cardActions.ts';
+import type {FriendsActions} from '../friends/friendsActions.ts';
+import type {MapActions} from '../map/mapActions.ts';
+import type {NearActions} from '../near/nearActions.ts';
 import type {
-  BackupActions,
-  CardActions,
-  FriendsActions,
   HeaderActions,
   ListActions,
-  MapActions,
-  MilesActions,
-  NearActions,
-  NewActions,
   NoteActions,
   PlanActions,
-  RouteActions,
   SettingsActions,
-  TripActions,
-  UpdateActions,
 } from './actions.ts';
+import type {MilesActions, NewActions, RouteActions, TripActions} from '../trips/tripActions.ts';
+import type {UpdateActions} from '../updates/updateActions.ts';
 import type {PlaceId} from '../shared/ids.ts';
 
 export const motion = () =>

@@ -6,7 +6,7 @@ import {askDeletePhoto} from '../ui/askView.ts';
 import {usePicture} from './photos.ts';
 import {Ask} from '../ui/Ask.tsx';
 import {Box} from '../ui/Box.tsx';
-import type {CardActions} from '../screens/actions.ts';
+import type {CardActions} from './cardActions.ts';
 import type {PlaceId} from '../shared/ids.ts';
 import type {Visit} from '../shared/types.ts';
 // a photo that was tapped, and what to go back to

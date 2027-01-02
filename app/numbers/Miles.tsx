@@ -9,13 +9,14 @@ import {
   BAD_DAY,
   BAD_MILES,
   daysInOrder,
+  milesOn,
   removedLine,
   savedLine,
   visitedOn,
   WHERE_FROM,
 } from '../trips/drivesView.ts';
 import {useToday} from '../ui/useToday.ts';
-import type {MilesActions} from '../screens/actions.ts';
+import type {MilesActions} from '../trips/tripActions.ts';
 import type {Place} from '../places/places.ts';
 import type {State} from '../shared/types.ts';
 
@@ -122,7 +123,11 @@ export function Miles({drives, places, actions}: MilesProps) {
         </button>
       )}
       {asking && (
-        <Ask question={askRemoveMiles(day, has ?? 0)} onYes={remove} onNo={() => ask(false)} />
+        <Ask
+          question={askRemoveMiles(milesOn({day, miles: has ?? 0}))}
+          onYes={remove}
+          onNo={() => ask(false)}
+        />
       )}
     </section>
   );

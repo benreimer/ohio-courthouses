@@ -1,7 +1,8 @@
 // Which maps app opens directions. The card and Settings both show it.
 import {MAPS_APPS} from './directions.ts';
-import type {MapsActions} from '../screens/actions.ts';
 import type {MapsApp} from '../shared/types.ts';
+
+export type MapsActions = {useMapsApp(app: string): void};
 export const MapsMenu = ({
   id,
   mapsApp,

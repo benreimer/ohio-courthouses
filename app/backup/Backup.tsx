@@ -16,7 +16,7 @@ import {
   WHOSE,
 } from './backupView.ts';
 import {hand} from '../shared/share.ts';
-import type {BackupActions, Finished} from '../screens/actions.ts';
+import type {BackupActions, Finished} from './backupActions.ts';
 import type {BackupFile} from './backup.ts';
 
 export type BackupProps = Kept & {

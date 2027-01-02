@@ -3,7 +3,7 @@
 import {NewerFile} from './backup.ts';
 import type {RestorePlan} from './restore.ts';
 import {timeInWords} from '../shared/dates.ts';
-import type {Lost} from '../screens/actions.ts';
+import type {Lost} from './backupActions.ts';
 
 const inDays = (n: number) => (n === 1 ? '1 day' : `${n} days`);
 // changed: visits altered since. tripsLeft: saved trips it doesn't have as they are now

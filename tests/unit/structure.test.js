@@ -73,6 +73,26 @@ const RULES = {
     'types',
   ],
 };
+// The folders of the app, highest first. A file may use the ones in its own folder and in those
+// below it. So two folders never lean on each other, and each can be read without those above it.
+const FOLDERS = [
+  '.', // what a phone starts with
+  'screens',
+  'card',
+  'numbers',
+  'state',
+  'list',
+  'friends',
+  'backup',
+  'trips',
+  'near',
+  'routing',
+  'map',
+  'updates',
+  'places',
+  'ui',
+  'shared',
+];
 const lineOf = (f, from) => code[f].match(new RegExp(`^import .*'\\./${from}\\.tsx?'.*$`, 'm'))[0];
 const using = pattern => Object.keys(code).filter(f => pattern.test(code[f]));
 
@@ -87,6 +107,23 @@ test('every file is in a folder, except the three that a phone starts with', () 
   );
   // the rules below go by a file's name alone
   assert.equal(Object.keys(code).length, paths.length, 'two files have the same name');
+});
+test('a folder only uses the ones below it, counting types too', () => {
+  const folders = [...new Set(paths.map(f => path.dirname(f)))];
+  assert.deepEqual(
+    folders.toSorted(),
+    FOLDERS.toSorted(),
+    'a new folder needs its place in FOLDERS',
+  );
+  const up = paths.flatMap(f => {
+    const from = path.dirname(f);
+    const text = fs.readFileSync(new URL(f, app), 'utf8');
+    return [...text.matchAll(/\bfrom '(\.[^']+)'/g)]
+      .map(([, to]) => path.join(from, to))
+      .filter(to => FOLDERS.indexOf(path.dirname(to)) < FOLDERS.indexOf(from))
+      .map(to => `${f} uses ${to}`);
+  });
+  assert.deepEqual(up, []);
 });
 test('these rules read an import the same way, on one line or on several', () => {
   const lines =

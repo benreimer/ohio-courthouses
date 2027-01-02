@@ -25,7 +25,7 @@ import {
   SENT,
 } from './routeView.ts';
 import {useLocate} from '../near/useLocate.ts';
-import type {RouteActions} from '../screens/actions.ts';
+import type {RouteActions} from './tripActions.ts';
 import type {Place} from '../places/places.ts';
 import type {End, Picking, RouteForm, Town} from '../shared/types.ts';
 export type RouteProps = {
