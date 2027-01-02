@@ -306,6 +306,13 @@ test('the size and the edges of Ohio are written down once', () => {
   );
   assert.deepEqual(using(/-90\b.*-75\b/), ['ohio.ts']);
 });
+test('how long a note can be is written down once, for the card and for whatever reads one', () => {
+  assert.deepEqual(
+    using(/\b5_?000\b/).filter(f => f !== 'changes.ts'),
+    ['visits.ts'],
+  );
+  assert.match(code['Card.tsx'], /maxLength=\{NOTE_LENGTH\}/);
+});
 test('the list, the map and the card only ask the search, so they never know which kind it is', () => {
   // the ids are names on the page, and the tests of the whole app go by them
   for (const f of [

@@ -4,6 +4,7 @@ import {isDate} from '../shared/dates.ts';
 import {isPhotoId, known, secondBuilding, type PlaceId} from '../shared/ids.ts';
 import type {Logged, Site, Sites, State, Unchecked, Visit, Visits} from '../shared/types.ts';
 
+export const NOTE_LENGTH = 5000;
 // Every visit is made here: a new one, and one read from the phone or a file. Whoever asks has
 // checked the date.
 export const makeVisit = (
@@ -11,7 +12,7 @@ export const makeVisit = (
   {notes, photoIds, updatedAt}: Unchecked<Visit> = {},
 ): Visit => ({
   visitedOn,
-  notes: typeof notes === 'string' ? notes.slice(0, 5000) : '',
+  notes: typeof notes === 'string' ? notes.slice(0, NOTE_LENGTH) : '',
   photoIds: Array.isArray(photoIds) ? photoIds.filter(isPhotoId) : [],
   updatedAt: typeof updatedAt === 'string' ? updatedAt : '',
 });

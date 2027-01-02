@@ -4,7 +4,7 @@
 // and a note is saved on the way out.
 // Its name and × stay at the top while the rest scrolls.
 import {useEffect, useLayoutEffect, useRef, useState, type ChangeEvent} from 'react';
-import {makeVisit} from '../places/visits.ts';
+import {makeVisit, NOTE_LENGTH} from '../places/visits.ts';
 import {buildingFacts, directionsLink} from '../places/directions.ts';
 import {okDate, shortDate, today} from '../shared/dates.ts';
 import {cardSays, factLine, friendsSaid, seenBy, WEBSITE} from './cardView.ts';
@@ -333,7 +333,7 @@ function Notes({id, visit, actions}: {id: PlaceId; visit: Visit; actions: CardAc
         id="notes"
         ref={box}
         rows={2}
-        maxLength={5000}
+        maxLength={NOTE_LENGTH}
         placeholder="What stood out?"
         value={text}
         onChange={type}
