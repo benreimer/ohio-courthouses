@@ -6,6 +6,14 @@ export const SHOWN = 5;
 export type Change = {version: string; date: string; notes: string[]};
 export const CHANGES: Change[] = [
   {
+    version: '1.14.1',
+    date: '2027-01-01',
+    notes: [
+      "If a friend's name or file can't be saved because the phone is full, what you typed stays there to try again.",
+      'Nothing else looks different. The code is in folders by subject now.',
+    ],
+  },
+  {
     version: '1.14.0',
     date: '2027-01-01',
     notes: [
