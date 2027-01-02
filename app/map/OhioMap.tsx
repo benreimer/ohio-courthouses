@@ -17,7 +17,6 @@ import {
 import {type PlaceId} from '../shared/ids.ts';
 import {
   countyItems,
-  laidNames,
   laidOut,
   nameItems,
   placeItems,
@@ -28,7 +27,7 @@ import {isArea} from '../places/lists.ts';
 import {MapBase} from './MapBase.tsx';
 import {Counties, Picked, Stripes} from './CountyLayer.tsx';
 import {Circle, EndMarks, Middle, RoadLine} from './LineLayer.tsx';
-import {Dots, MARK, Marks, Stops} from './PlaceLayer.tsx';
+import {Dots, MARK, Marks, Stops, stopRoom} from './PlaceLayer.tsx';
 import {FriendCounts, Names} from './NameLayer.tsx';
 import {wordsOf} from '../places/listsView.ts';
 import type {MapActions} from './mapActions.ts';
@@ -55,6 +54,11 @@ export function OhioMap({counties, places, search, open, picking, fit, actions}:
     [areas, places, search, toMap],
   );
   const {ring, start, loop, along, ends, track} = useLines(search.map, ohio, places);
+  // on a trip only its stops are at a spot, with their numbers
+  const atSpots = useMemo(
+    () => (loop.length ? onPlaces.filter(p => p.number) : onPlaces),
+    [onPlaces, loop],
+  );
   useEscape(picking, actions);
   function toSee(scale: number): View {
     // the zoom buttons are in that corner, and would hide a number
@@ -78,8 +82,7 @@ export function OhioMap({counties, places, search, open, picking, fit, actions}:
       actions.startAt({lat, lng});
       return;
     }
-    const drawn = loop.length ? onPlaces.filter(p => p.number) : onPlaces;
-    const {places: laid} = laidOut(drawn, onNames, u, MARK, H);
+    const {places: laid} = laidOut(atSpots, onNames, u, loop.length ? stopRoom(u) : MARK, H);
     const marks = laid.filter(p => p.mark);
     const close = inReach(marks, at, 24 / u).map(p => p.id);
     const inside = places.filter(p => p.in === on.dataset.f);
@@ -108,12 +111,12 @@ export function OhioMap({counties, places, search, open, picking, fit, actions}:
         <SpotLayer
           {...{u, H, ringed, start}}
           stops={loop.length > 0}
-          places={onPlaces}
+          places={atSpots}
           names={onNames}
         />
       </>
     ),
-    [H, onCounties, onPlaces, onNames, ringed, outline, ring, start, loop, ends, track],
+    [H, onCounties, atSpots, onNames, ringed, outline, ring, start, loop, ends, track],
   );
   return (
     <MapBase
@@ -138,20 +141,15 @@ type SpotLayerProps = {
   H: number;
 };
 function SpotLayer({stops, places, names, ringed, start, u, H}: SpotLayerProps) {
-  const laid = useMemo(
-    () =>
-      stops
-        ? {places, counts: [], names: laidNames(names, places, [], u)}
-        : laidOut(places, names, u, MARK, H),
-    [stops, places, names, u, H],
-  );
+  const room = stops ? stopRoom(u) : MARK;
+  const laid = useMemo(() => laidOut(places, names, u, room, H), [places, names, u, room, H]);
   const marks = useMemo(() => laid.places.filter(p => p.mark), [laid]);
   const dots = useMemo(() => laid.places.filter(p => !p.mark), [laid]);
   const one = marks.find(p => p.id === ringed);
   return (
     <>
       {stops ? (
-        <Stops items={places} u={u} H={H} />
+        <Stops items={laid.places} u={u} />
       ) : (
         <>
           <Dots items={dots} u={u} />

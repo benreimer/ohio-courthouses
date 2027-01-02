@@ -154,9 +154,10 @@ export function laidNames(
     return {...name, above};
   });
 }
-// What is drawn at a spot for this size of the map: the marks, the dots and the numbers of friends,
-// moved apart so that none covers another, and the names above them. Without marks there is room
-// for the others, because every county has a single courthouse
+// What is drawn at a spot for this size of the map, moved apart so that nothing covers anything
+// else, and the names above it. That is the stops of a trip, or else the marks, the dots and the
+// numbers of friends. Dots and friends alone have room, because every county has a single
+// courthouse
 export function laidOut(
   places: readonly PlaceItem[],
   names: readonly NameItem[],
@@ -165,9 +166,9 @@ export function laidOut(
   H: number,
 ): {places: readonly PlaceItem[]; counts: readonly CountItem[]; names: readonly LaidName[]} {
   const counts = countItems(names, u);
-  if (!places.some(p => p.mark))
+  if (!places.some(p => p.mark || p.number))
     return {places, counts, names: laidNames(names, places, counts, u)};
-  const drawn = places.filter(p => p.mark || p.dotted);
+  const drawn = places.filter(p => p.mark || p.dotted || p.number);
   const spots = apart(
     [...drawn, ...counts].map(p => p.spot),
     room / u,

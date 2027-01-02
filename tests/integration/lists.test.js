@@ -41,7 +41,7 @@ it('the first time it asks which list, and from then on it opens the last one', 
   await app.see('#start h1', 'What are you visiting?');
   await app.see('#go-courthouse', /^Courthouses\s+0 of 88\s+88 to go$/);
   await app.see('#go-presidential', /^Presidential sites\s+0 of 18\s+18 to go$/);
-  assert.equal(await app.$('#start svg .co').count(), 2 * 88, 'a small map on each');
+  assert.equal(await app.$('#start svg .co').count(), 3 * 88, 'a small map on each');
   await app.tap('#go-presidential');
   await title(app, 'Presidential sites');
   await app.count(0);
@@ -197,7 +197,7 @@ it('friends show in their color on the marks, and the key has the same marks', a
   const stripes = await app
     .$('#start pattern rect')
     .evaluateAll(all => all.map(r => getComputedStyle(r).fill));
-  assert.equal(stripes.length, 2);
+  assert.equal(stripes.length, 2 * 2, 'two on each of the maps that have it');
   assert.ok(!stripes.includes('rgb(0, 0, 0)'), stripes.join());
 });
 it('near me works on the list that is open, and stays on from one to the other', async ({
@@ -209,12 +209,12 @@ it('near me works on the list that is open, and stays on from one to the other',
   const app = await p.open(true, 'presidential');
   await app.see('#nearon', 'Show sites near me');
   await app.tap('#nearon');
-  await app.see('#found', /^2 sites within 50 miles of where you are, none visited yet\.$/);
+  await app.see('#found', /^4 sites within 50 miles of where you are, none visited yet\.$/);
   assert.deepEqual(
     (await app.rows()).slice(0, 2).map(r => r.replace(/ Under 1 mi$/, '')),
     ['Harding Memorial', 'Harding Home & Museum'],
   );
-  assert.equal(await app.$('#map .marks .far').count(), 16, 'the others are faint');
+  assert.equal(await app.$('#map .marks .far').count(), 14, 'the others are faint');
   await app.tap('#lists');
   await app.choose('courthouse');
   await app.see('#found', /^\d+ courthouses within 50 miles of where you are/);

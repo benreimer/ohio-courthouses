@@ -145,6 +145,18 @@ it('a trip can stop at both, and has all its stops when one list is switched off
   const stops = await app.stops();
   assert.ok(stops.some(isSite) && !stops.every(isSite), stops.join());
   assert.equal(await app.$('#stops circle').count(), stops.length);
+  // no name of a county is on a number, whatever the size
+  for (let zoom = 0; zoom < 2; zoom++) {
+    const names = (await spots(app, '#names text')).filter(n => n.wide);
+    for (const n of names)
+      for (const s of await spots(app, '#stops circle'))
+        assert.ok(
+          Math.abs(n.x - s.x) > (n.wide + s.wide) / 2 - 3 ||
+            Math.abs(n.y - s.y) > (n.high + s.high) / 2 - 5,
+          `zoomed in ${zoom} times, a name is on a number`,
+        );
+    await app.tap('#zin');
+  }
   await app.tap('#keep');
   await app.$('#ownname').fill('Both');
   await app.tap('#ownok');

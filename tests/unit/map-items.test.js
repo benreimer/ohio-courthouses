@@ -196,6 +196,21 @@ test('a name keeps the color of its county and makes way for the highest thing i
   const trip = {...near({stops: ['39001', 'oh-low']}), number: p => (p.id === 'oh-top' ? '' : '1')};
   assert.deepEqual(named(trip)[0].above, [90, 5]);
 });
+test('the stops of a trip move apart too, and the name goes above the one that went up', async () => {
+  const {laidOut, nameItems, placeItems} = await load();
+  const places = [place('39001', {at: [10, -12]}), site('oh-a', '39001', [10, -10])];
+  const search = {...near({stops: ['39001', 'oh-a']}), number: p => (p.id === 'oh-a' ? '1' : '2')};
+  const laid = laidOut(
+    placeItems(places, search, toMap),
+    nameItems(areas, places, search, toMap),
+    1,
+    20,
+    400,
+  );
+  const [house, other] = laid.places.map(p => p.spot);
+  assert.ok(house[1] - other[1] > 19.9);
+  assert.deepEqual(laid.names[0].above, other);
+});
 test('a name stays in the middle of its county while no mark is in its way', async () => {
   const {laidNames, nameItems, placeItems} = await load();
   // the middle is at 100, 5

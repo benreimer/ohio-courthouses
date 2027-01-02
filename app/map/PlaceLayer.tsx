@@ -3,7 +3,7 @@
 import {memo} from 'react';
 import {lookOf, type Who} from './mapLook.ts';
 import {classes, tenth} from './mapView.ts';
-import {spread, type PlaceItem} from './mapItems.ts';
+import type {PlaceItem} from './mapItems.ts';
 type Props = {items: readonly PlaceItem[]; u: number};
 
 /* ---------- marks ---------- */
@@ -76,23 +76,18 @@ export const Dots = memo(function Dots({items, u}: Props) {
     </>
   );
 });
-export const Stops = memo(function Stops({items, u, H}: Props & {H: number}) {
-  // plain dots until there is room for them
-  const roomy = u >= 0.5;
-  const stops = spread(
-    items.filter(p => p.number),
-    u,
-    roomy ? 19.5 : 9,
-    H,
-  );
+// plain dots until there is room for numbers
+const roomy = (u: number) => u >= 0.5;
+export const stopRoom = (u: number) => (roomy(u) ? 19.5 : 9);
+export const Stops = memo(function Stops({items, u}: Props) {
   return (
     <g id="stops" fontSize={(11 / u).toFixed(2)}>
-      {stops.map(({id, spot, number, next, been}) => {
+      {items.map(({id, spot, number, next, been}) => {
         const [x, y] = spot.map(tenth);
         return (
           <g key={id} className={classes(next ? 'next' : been && 'been')}>
-            <circle cx={x} cy={y} r={((roomy ? 9 : 4.5) / u).toFixed(2)} />
-            {roomy && (
+            <circle cx={x} cy={y} r={((roomy(u) ? 9 : 4.5) / u).toFixed(2)} />
+            {roomy(u) && (
               <text x={x} y={y}>
                 {number}
               </text>
