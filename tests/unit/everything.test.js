@@ -50,6 +50,8 @@ test('they come by name, and a courthouse has its full one', () => {
     'Van Wert County Courthouse',
   ]);
   assert.deepEqual(names(all({off: [COURT]})), ['Test Home', 'Test Tomb']);
+  // in a sentence too, because a county can have another place in it
+  assert.equal(all()[0].called, 'Adams County Courthouse');
   // with the switch of the others off, they don't change their names
   assert.equal(names(all({off: [PRES]}))[0], 'Adams County Courthouse');
   const real = all({sites: realSites()});

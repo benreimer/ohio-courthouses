@@ -53,7 +53,7 @@ export function placesOf(data: Known): Place[] {
       town,
       // a county is no name for a courthouse when there are other places in it
       name: mixed ? main.name : nameOf(site, list),
-      called: calledOf(site, list),
+      called: mixed ? main.name : calledOf(site, list),
       president: about?.president ?? '',
       at: main.at,
       visit,
