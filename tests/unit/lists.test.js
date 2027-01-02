@@ -105,6 +105,12 @@ test('each list has its own words, in the same places', async () => {
   for (const [key, say] of Object.entries(presidential))
     assert.doesNotMatch(String(say), /courthouse|county seat/i, key);
 });
+test('on the menu of where to start, a site goes by its name alone, which fills a small phone', async () => {
+  const {startName} = await import('../../app/tripView.ts');
+  const first = kind => startName(placesIn(kind)[0]);
+  assert.equal(first('courthouse'), 'Adams, West Union');
+  assert.equal(first('presidential'), home.main.name);
+});
 test('the line at the top, near me and an empty list say what this list is about', async () => {
   const {topLine} = await import('../../app/headerView.ts');
   const {foundLine, nearSearch} = await import('../../app/nearView.ts');
@@ -207,6 +213,8 @@ test('a trip that was open before the update is still open after choosing its li
   assert.deepEqual(s.get().showing, {what: 'start'});
   s.chooseList('courthouse');
   assert.deepEqual(s.get().showing, {what: 'trip', ...trip});
+  s.closeTrip();
+  assert.deepEqual(s.get().showing, {what: 'ohio'}, 'and closing it does not ask again');
   const other = await start({settings: {me, trip}});
   other.chooseList('presidential');
   assert.deepEqual(other.get().showing, {what: 'ohio'});

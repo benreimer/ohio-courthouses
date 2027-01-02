@@ -22,6 +22,9 @@ export function stopsOn(trip: Trip, places: readonly Place[], from?: string): On
     return place ? [{...place, stop}] : [];
   });
 }
+// On the menu of where to start. The name of a site is long enough without its town
+export const startName = ({kind, name, town}: Pick<Place, 'kind' | 'name' | 'town'>) =>
+  kind === 'courthouse' ? `${name}, ${town}` : name;
 export const nextOf = (stops: readonly OnTrip[]) => stops.find(p => !p.been);
 export function tripSearch(stops: readonly OnTrip[], trip: Trip): Search {
   const {way} = trip;

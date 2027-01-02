@@ -176,7 +176,9 @@ export function makeShared(store: typeof phone) {
     // Another screen: the card closes, and the map goes to what comes next.
     // showing is new each time, so an answer for the time before can be told apart
     const was = nearOf(now).on;
-    if (onTrips(showing) && !onTrips(now.showing)) under = now.showing;
+    // a list can open on a trip, and the start screen is not behind it
+    if (onTrips(showing) && !onTrips(now.showing))
+      under = now.showing === START ? OHIO : now.showing;
     show(showing, {open: null, picking: '', fit: now.fit + 1, ...also});
     if (nearOf(now).on !== was) keep('near'); // near me has gone off, or is on again
   }

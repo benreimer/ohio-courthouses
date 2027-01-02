@@ -24,6 +24,7 @@ import {
   severalLine,
   stopsOn,
   tripLine,
+  startName,
 } from './tripView.ts';
 import type {TripActions} from './actions.ts';
 import type {Place} from './places.ts';
@@ -140,7 +141,7 @@ export function OneTrip({
               .filter(p => stops.some(s => s.id === p.id))
               .map(p => (
                 <option key={p.id} value={p.id}>
-                  {p.name}, {p.town}
+                  {startName(p)}
                 </option>
               ))}
           </select>

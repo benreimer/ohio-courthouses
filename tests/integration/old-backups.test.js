@@ -72,6 +72,7 @@ for (const sample of SAMPLES)
     // and each one opens
     for (const {name, stops} of want.trips) {
       if (stops.some(([id]) => isSite(id))) {
+        await app.$('#tripoff').tap();
         await app.tap('#lists');
         await app.choose('presidential');
         await app.count(counted(want.visits) - counted(courthouses(want.visits)));
