@@ -265,16 +265,20 @@ test('the stop closest to you', async () => {
     '39001',
   );
 });
-test('the button for several stops says how many, and whether the end comes too', async () => {
+test('the button for several stops says whether it opens the whole trip, the rest or a part', async () => {
   const {severalLine} = await load();
   const says = (stops, end, left, all) =>
-    severalLine({stops, end, name: 'Apple Maps', href: ''}, left, all);
-  assert.equal(says(10, false, 13, 14), 'Next 10 stops in Apple Maps');
-  assert.equal(says(9, false, 10, 10), 'Next 9 stops in Apple Maps');
-  assert.equal(says(5, false, 5, 14), 'Last 5 stops in Apple Maps');
-  assert.equal(says(5, true, 5, 6), 'Last 5 stops and B in Apple Maps');
-  assert.equal(says(6, true, 6, 6), 'All 6 stops and B in Apple Maps');
-  assert.equal(says(1, true, 1, 6), 'Last stop and B in Apple Maps');
+    severalLine({stops, end, name: 'Google Maps', href: ''}, left, all);
+  // as far as the end, which needs no name of its own here
+  assert.equal(says(3, true, 3, 3), 'Whole trip in Google Maps');
+  assert.equal(says(2, true, 2, 3), 'Rest of the trip in Google Maps');
+  assert.equal(says(1, true, 1, 3), 'Rest of the trip in Google Maps');
+  // more than fits in one link
+  assert.equal(says(10, false, 13, 14), 'Next 10 stops in Google Maps');
+  assert.equal(says(9, false, 10, 10), 'Next 9 stops in Google Maps');
+  // a loop has no end, and the way back to its first stop is not in the link
+  assert.equal(says(5, false, 5, 14), 'Last 5 stops in Google Maps');
+  assert.equal(says(10, false, 10, 10), 'All 10 stops in Google Maps');
 });
 test('what people are told about a trip', async () => {
   const {aboutLines, DRIVING, noStart} = await load();

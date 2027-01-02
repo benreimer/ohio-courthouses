@@ -937,9 +937,13 @@ it('a backup never says where you start: only the closest town, and nothing of t
 });
 it('the stops of a trip from A to B open together, with B after the last one', async ({phone}) => {
   const {app} = await start(phone);
-  await restore(app, ['39049']);
   await make(app);
-  await app.see('#nextstops', 'Last 5 stops and B in Apple Maps');
+  await app.see('#nextstops', 'Whole trip in Apple Maps');
+  await app.tap('#nextopen');
+  await app.tap('#mark');
+  await app.see('#say', 'Saved.');
+  await app.tap('#x');
+  await app.see('#nextstops', 'Rest of the trip in Apple Maps');
   const q = new URL(await app.$('#nextstops').getAttribute('href')).searchParams;
   assert.equal(q.getAll('waypoint').length, 5);
   assert.equal(q.get('destination'), 'Cleveland, OH');
