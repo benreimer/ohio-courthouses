@@ -357,3 +357,31 @@ it('a file without visits is no use to try again, so the form for its name close
   await app.see('#met', 'There are no visits in that file, so nothing was merged.');
   await until(() => app.$('#palform').count(), 0);
 });
+it('a form that is opened while another name is still being saved stays open', async ({phone}) => {
+  const app = await (await phone()).open();
+  const file = (name, fips) => tempFile(name, {visits: [{fips, visitedOn: '2026-01-05'}]});
+  await app.merge(file('sam.json', '39007'), 'Sam');
+  await app.merge(file('kit.json', '39009'), 'Kit');
+  await app.page.evaluate(() => {
+    // the phone takes its time, until self.done
+    const put = IDBObjectStore.prototype.put;
+    IDBObjectStore.prototype.put = function (...a) {
+      const wait = () => {
+        if (!self.done) this.get('nobody').onsuccess = wait;
+      };
+      if (this.name === 'friends') wait();
+      return put.apply(this, a);
+    };
+  });
+  await app.tap('#pallist button[aria-label="Edit Sam"]');
+  await app.$('#palname').fill('Samuel');
+  await app.tap('#palok');
+  await app.tap('#pallist button[aria-label="Edit Kit"]');
+  await app.$('#palname').fill('Kitty');
+  await app.page.evaluate(() => (self.done = true));
+  await app.see('#pallist', /Samuel/);
+  assert.equal(await app.$('#palname').inputValue(), 'Kitty');
+  await app.tap('#palok');
+  await app.see('#pallist', /Kitty/);
+  await until(() => app.$('#palform').count(), 0);
+});

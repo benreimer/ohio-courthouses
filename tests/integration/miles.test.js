@@ -122,6 +122,17 @@ it('a trip you have finished offers its miles for the day of its last stop', asy
   await app.tap('#menuoff');
   await app.trip('Central Ohio');
   await app.see('#tripmiles', /^Did you drive it as planned\?\s+Add 347 miles to Oct 12, 2026$/);
+  await app.page.evaluate(() => {
+    const put = IDBObjectStore.prototype.put;
+    self.room = () => (IDBObjectStore.prototype.put = put);
+    IDBObjectStore.prototype.put = () => {
+      throw new DOMException('full', 'QuotaExceededError');
+    };
+  });
+  await app.tap('#addmiles');
+  await app.see('#tripsaid', "That didn't save: the phone is out of storage.");
+  assert.deepEqual(await miles(app), []);
+  await app.page.evaluate(() => self.room());
   await app.tap('#addmiles');
   await app.see('#tripsaid', 'Saved: 347 miles on Oct 12, 2026.');
   await app.see('#tripmiles', 'Your numbers have 347 miles on Oct 12, 2026.');

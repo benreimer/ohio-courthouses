@@ -197,6 +197,33 @@ it('the trip screens say what cannot wait, and leave out what can', async ({phon
   const [note, map] = [await app.$('#note').boundingBox(), await app.$('#map').boundingBox()];
   assert.ok(note.y + note.height <= map.y, 'above the map');
 });
+it('a saved trip stays as it is when a phone that is full cannot rename or remove it', async ({
+  phone,
+}) => {
+  const app = await (await phone()).open();
+  await app.trip('Central Ohio');
+  await save(app, 'Spring loop');
+  await fill(app);
+  await app.page.evaluate(() => {
+    IDBObjectStore.prototype.delete = () => {
+      throw new DOMException('full', 'QuotaExceededError');
+    };
+  });
+  await app.tap('#retitle');
+  await app.$('#ownname').fill('Fall loop');
+  await app.tap('#ownok');
+  await app.see('#ownhint', "That didn't save: the phone is out of storage.");
+  assert.equal(await app.$('#ownname').inputValue(), 'Fall loop', 'the name is still there');
+  await app.tap('#ownno');
+  await app.tap('#untrip');
+  await app.yes();
+  await app.see('#tripsaid', "That didn't save: the phone is out of storage.");
+  await app.see('#trip h2', 'Spring loop');
+  assert.deepEqual(
+    (await kept(app)).map(t => t.name),
+    ['Spring loop'],
+  );
+});
 it('removing a saved trip asks first, and leaves visits alone', async ({phone}) => {
   const app = await (await phone()).open();
   await app.mark('39049', 'Clock tower');
