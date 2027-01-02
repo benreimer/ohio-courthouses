@@ -198,6 +198,19 @@ it('your numbers have a bar for each list, and the badges', async ({phone}) => {
   assert.match(said, /By type Courthouses 2 of 88 Presidential 2 of 18/);
   assert.equal(await app.$('#badges li').count(), 16);
   await app.look('with your numbers');
+  // the picture of a badge says how many courthouses there are, and not how many places
+  const picture = async nth => {
+    await app.$('#badges').getByRole('button', {name: 'Share First courthouse'}).tap();
+    await until(() => app.page.evaluate(() => self.shared.length), nth);
+    return app.shared();
+  };
+  const here = await picture(1);
+  await app.$('#numbersoff').tap();
+  await app.tap('#lists');
+  await app.choose('courthouse');
+  await app.tap('#count button');
+  assert.ok(here.equals(await picture(2)), 'the same picture as with only the courthouses');
+  await app.$('#numbersoff').tap();
 });
 it('near me, friends and every size of map: no mark, dot or number of friends covers another', async ({
   phone,

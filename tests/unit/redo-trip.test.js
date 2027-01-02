@@ -108,6 +108,18 @@ test('it asks for the same ends and the same stops, visited or not, and keeps wh
     ],
   ]);
 });
+test('it has all the stops of a mixed trip, also the ones that are switched off on the map', async () => {
+  const s = app({...TRIP, stops: [...TRIP.stops, ['oh-a', 5, 6]]});
+  const named = s => ({...s, main: {...s.main, name: s.id}});
+  const site = {...sites[0], id: 'oh-a', on: ['presidential']};
+  s.set({sites: [...sites, site].map(named), list: 'everything', off: ['presidential']});
+  const f = finder();
+  await redoTrip(s, f, ID);
+  assert.deepEqual(
+    f.asked[0].among.map(p => p.id),
+    ['39001', '39003', 'oh-a'],
+  );
+});
 test('if it is the best one already it says so, and nothing is kept', async () => {
   const best = {
     ...TRIP,
