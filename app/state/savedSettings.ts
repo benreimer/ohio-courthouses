@@ -6,7 +6,7 @@ import {isStamp} from '../shared/dates.ts';
 import {isMapsApp} from '../places/directions.ts';
 import {cleanNear} from '../places/distance.ts';
 import {isFriendId, isOwnerId, type FriendId} from '../shared/ids.ts';
-import {isList, LISTS} from '../places/lists.ts';
+import {isList, LISTS, readOff} from '../places/lists.ts';
 import {CUSTOM} from '../routing/route.ts';
 import {cleanForm, EMPTY_FORM} from '../trips/routeForm.ts';
 import {cleanTrip, readTrip} from '../trips/trips.ts';
@@ -29,6 +29,7 @@ const moments = (x: unknown): SavedSettings['restored'] | null =>
     : null;
 const SETTINGS: {[K in keyof SavedSettings]: Setting<SavedSettings[K]>} = {
   list: {first: () => LISTS[0]!, read: only(isList)},
+  off: {first: () => [], read: readOff},
   near: {first: () => ({on: false, miles: 50}), read: cleanNear},
   route: {first: () => EMPTY_FORM, read: cleanForm},
   custom: {first: () => null, read: (saved, {by}) => customOnly(readTrip(saved, by))},

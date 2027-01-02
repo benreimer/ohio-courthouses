@@ -1,10 +1,10 @@
 // What the shared data says about each place, for the map, the list and the counts alike. No
 // screen in here, so tests/unit can check it directly.
 import type {PlaceId} from '../shared/ids.ts';
-import {calledOf, listed, nameOf} from './lists.ts';
+import {calledOf, EVERYTHING, listed, listsOn, nameOf} from './lists.ts';
 import type {Friend, ListId, MainBuilding, Site, State, Visit} from '../shared/types.ts';
 type Shown = Pick<State, 'friends' | 'showFriend'>;
-type Known = Shown & Pick<State, 'sites' | 'list' | 'visits' | 'goal'>;
+type Known = Shown & Pick<State, 'sites' | 'list' | 'off' | 'visits' | 'goal'>;
 export type Place = Pick<Site, 'id' | 'in' | 'county' | 'town'> & {
   list: ListId; // the one it is on here
   name: string; // in a list
@@ -33,7 +33,11 @@ export const together = (data: Shown & Pick<State, 'goal'>) =>
 export function placesOf(data: Known): Place[] {
   const all = together(data);
   const shown = shownFriends(data);
-  return listed(data.sites, data.list).map(site => {
+  const lists = listsOn(data);
+  const mixed = data.list === EVERYTHING;
+  const places = listed(data.sites, ...lists).map(site => {
+    // the first of the ones that are on
+    const list = site.on.find(l => lists.includes(l))!;
     const {id, in: code, county, town, main, about} = site;
     const visit = data.visits.get(id) ?? null;
     const pals = friendsAt(shown, id);
@@ -43,12 +47,13 @@ export function placesOf(data: Known): Place[] {
     ].sort();
     return {
       id,
-      list: data.list,
+      list,
       in: code,
       county,
       town,
-      name: nameOf(site, data.list),
-      called: calledOf(site, data.list),
+      // a county is no name for a courthouse when there are other places in it
+      name: mixed ? main.name : nameOf(site, list),
+      called: calledOf(site, list),
       president: about?.president ?? '',
       at: main.at,
       visit,
@@ -57,13 +62,20 @@ export function placesOf(data: Known): Place[] {
       last: days.at(-1) ?? '',
     };
   });
+  // each list has an order of its own, and together they go by name
+  return mixed ? places.sort((a, b) => a.name.localeCompare(b.name)) : places;
 }
+// for what is about all of them, such as the stops of a trip
+export const allPlacesOf = (data: Omit<Known, 'off'>) => placesOf({...data, off: []});
 // of several lists together, where a place on two of them is there once
 export function onceEach(places: readonly Place[]): Place[] {
   const by = new Map<PlaceId, Place>();
   for (const p of places) if (!by.has(p.id)) by.set(p.id, p);
   return [...by.values()];
 }
+// of one list, or null until the visits have loaded
+export const tallyOf = (places: readonly Place[] = [], ready: boolean) =>
+  ready ? {seen: totals(places).goal, all: places.length} : null;
 export function totals(places: readonly Place[]) {
   // how many places: yours, together, and toward the goal that is switched on
   const count = (yes: (p: Place) => boolean) => places.filter(yes).length;

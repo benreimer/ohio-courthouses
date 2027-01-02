@@ -1,5 +1,6 @@
 // The rules of a trip: finding one, the order of its stops, the stop to start from, whether a trip
 // is one the app has, and whether trips are on the screen at all.
+import {EVERYTHING} from '../places/lists.ts';
 import {milesBetween} from '../places/distance.ts';
 import {isTripId, placeIn, type PlaceId} from '../shared/ids.ts';
 import {amount, cleanWay, isLeg} from '../routing/keptRoads.ts';
@@ -24,9 +25,13 @@ export const everyTrip = ({trips, savedTrips, custom}: AllTrips): Trip[] => [
   ...savedTrips.values(),
   ...(custom ? [custom] : []),
 ];
-// The ones on a list. A trip only ever stops at places of one
+// The ones on a list: every stop is. So a trip with places of two lists is only in Everything,
+// which has them all
 export const tripsOn = <T extends Trip>(list: ListId, trips: readonly T[], by: Sites): T[] =>
-  trips.filter(t => placeIn(t.stops[0]?.[0], by)?.on.includes(list));
+  trips.filter(({stops}) => {
+    const known = stops.flatMap(([id]) => placeIn(id, by) ?? []);
+    return known.length && (list === EVERYTHING || known.every(s => s.on.includes(list)));
+  });
 export const savedTripOf = (
   {savedTrips}: Pick<AllTrips, 'savedTrips'>,
   id: string,

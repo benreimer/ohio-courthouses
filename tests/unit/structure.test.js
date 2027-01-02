@@ -58,7 +58,7 @@ const RULES = {
   // the form that a request can come from, and what the phone kept
   'routeForm.ts': ['chooseStops', 'distance', 'keptRoads', 'places', 'route', 'types'],
   'keptRoads.ts': ['distance', 'route', 'types'],
-  'trips.ts': ['distance', 'ids', 'keptRoads', 'types'],
+  'trips.ts': ['distance', 'ids', 'keptRoads', 'lists', 'types'],
   'savedTrips.ts': ['dates', 'ids', 'names', 'places', 'trips', 'types'],
   'lists.ts': ['entries', 'types'],
   'savedSettings.ts': [
@@ -307,11 +307,13 @@ test('a list is described in one place, and nothing else names one', () => {
     'sw.js',
   ]);
   assert.deepEqual(using(/\bCOURTHOUSES\b/).sort(), [
+    'NumbersPanel.tsx',
     'badges.ts',
     'entries.ts',
     'numbers.ts',
     'screens.tsx',
   ]);
+  assert.deepEqual(using(/['"`]everything['"`]/), ['lists.ts']);
 });
 test('the size and the edges of Ohio are written down once', () => {
   assert.deepEqual(

@@ -132,6 +132,7 @@ export const listActions: ListActions = {
   pick: () => turnTo(shared.pickList, 'start'),
   // to the title, which is the way back
   choose: list => turnTo(() => shared.chooseList(list), 'lists'),
+  flip: shared.switchList,
 };
 
 /* ---------- the trip screens ---------- */

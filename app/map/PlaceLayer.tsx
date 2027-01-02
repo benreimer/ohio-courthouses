@@ -4,7 +4,7 @@ import {memo} from 'react';
 import {lookOf, type Who} from './mapLook.ts';
 import {classes, tenth} from './mapView.ts';
 import {spread, type PlaceItem} from './mapItems.ts';
-type Props = {items: PlaceItem[]; u: number};
+type Props = {items: readonly PlaceItem[]; u: number};
 
 /* ---------- marks ---------- */
 // how wide one is on the screen, with its edge, and on the start screen

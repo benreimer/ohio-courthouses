@@ -1451,6 +1451,7 @@ const ACTIONS = {
   'the miles of a day': s => s.saveDrive('2026-01-02', 120),
   'the lists to choose from': s => s.pickList(),
   'another list': s => s.chooseList('presidential'),
+  'a switch in Everything': s => s.switchList('presidential'),
   'planning a trip': s => s.planTrip(),
   'a trip opened': s => s.openTrip(loop.id),
   'a trip started somewhere else': s => s.startTripAt('39161'),

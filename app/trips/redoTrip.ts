@@ -1,7 +1,7 @@
 // Works out a saved trip again: the same ends and the same stops, in the best order and with the
 // drive as it is now. Its name, the day it was saved and what was visited before stay.
 // No screen in here, so tests/unit can check it with a pretend route finder.
-import {placesOf} from '../places/places.ts';
+import {allPlacesOf} from '../places/places.ts';
 import {tripFrom} from '../routing/route.ts';
 import {noTrip} from './routeView.ts';
 import {recalculated, stillBest, tripNotSaved} from './savedTripsView.ts';
@@ -23,8 +23,9 @@ export async function redoTrip(shared: Shared, finder: RouteFinder, id: TripId):
   const {savedTrips, showing, ...data} = shared.get();
   const trip = savedTrips.get(id);
   if (!trip?.way) return '';
+  // all its stops, whatever is switched off on the map, and
   // in the order it has, because what comes out is never longer than what goes in
-  const by = new Map(placesOf(data).map(p => [p.id, p]));
+  const by = new Map(allPlacesOf(data).map(p => [p.id, p]));
   const among = trip.stops.flatMap(([stop]) => by.get(stop) ?? []);
   const {from, to} = trip.way;
   const found = await finder.find(

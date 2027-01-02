@@ -1,9 +1,10 @@
-// Your numbers: what your visits to the places of one list add up to, and the miles you drove.
+// Your numbers: what your visits to the places that are on the map add up to, and the miles you
+// drove.
 // Worked out every time, so nothing of it is saved, and a visit that is removed doesn't count any
 // more.
 import {sumOfDrives, type Driven} from '../trips/drives.ts';
 import {COURTHOUSES} from '../places/entries.ts';
-import {entryOf, listed, nameOf} from '../places/lists.ts';
+import {entryOf, listed, listsOn, nameOf} from '../places/lists.ts';
 import type {Building, ListId, Site, State, Visit} from '../shared/types.ts';
 
 export type Counted = Pick<State, 'sites' | 'trips' | 'visits'>;
@@ -13,7 +14,8 @@ export type Built = {year: number; name: string};
 export type Numbers = {
   visited: number;
   total: number;
-  // the regions of Ohio for the courthouses, the presidents for their sites, or none
+  // the regions of Ohio for the courthouses, the presidents for their sites, or none. With more
+  // than one list, each is a group
   groups: {name: string; seen: number; all: number}[];
   years: {year: string; visits: number}[]; // newest first, without the ones that have none
   busiest: Day | null;
@@ -24,9 +26,12 @@ export type Numbers = {
   driven: Driven; // for every list, because a day can have places of several
 };
 
-// your visits to the places of a list, in the order of the days
-export const seenOf = ({sites, visits}: Pick<Counted, 'sites' | 'visits'>, list: ListId): Seen[] =>
-  listed(sites, list)
+// your visits to the places of these lists, in the order of the days
+export const seenOf = (
+  {sites, visits}: Pick<Counted, 'sites' | 'visits'>,
+  ...lists: readonly ListId[]
+): Seen[] =>
+  listed(sites, ...lists)
     .flatMap(site => {
       const visit = visits.get(site.id);
       return visit ? [{site, visit}] : [];
@@ -38,15 +43,25 @@ export const regionsOf = ({sites, trips}: Pick<Counted, 'sites' | 'trips'>) =>
   trips
     .filter(t => t.stops.length < listed(sites, COURTHOUSES).length)
     .map(({name, stops}) => ({name, places: new Set(stops.map(([id]) => id))}));
+const idsOf = (sites: readonly Site[]) => new Set(sites.map(s => s.id));
 const presidentsOf = (sites: readonly Site[]) =>
   [...new Set(sites.map(s => s.about?.president ?? ''))].map(name => ({
     name,
-    places: new Set(sites.filter(s => s.about?.president === name).map(s => s.id)),
+    places: idsOf(sites.filter(s => s.about?.president === name)),
   }));
-function groupsOf({sites, trips}: Pick<Counted, 'sites' | 'trips'>, list: ListId) {
-  const by = entryOf(list).grouped?.by;
+function groupsOf(
+  {sites, trips}: Pick<Counted, 'sites' | 'trips'>,
+  [first, ...more]: readonly ListId[],
+) {
+  if (!first) return [];
+  if (more.length)
+    return [first, ...more].map(list => ({
+      name: entryOf(list).words.short,
+      places: idsOf(listed(sites, list)),
+    }));
+  const by = entryOf(first).grouped?.by;
   if (by === 'region') return regionsOf({sites, trips});
-  return by === 'president' ? presidentsOf(listed(sites, list)) : [];
+  return by === 'president' ? presidentsOf(listed(sites, first)) : [];
 }
 // one that took years counts from when it was done
 export const yearBuilt = ({built}: Pick<Building, 'built'>) =>
@@ -69,10 +84,11 @@ export const busiestOf = (days: readonly Day[]) =>
     null,
   );
 
-type Asked = Counted & Pick<State, 'list' | 'drives'>;
-export function numbersOf({sites, list, trips, visits, drives}: Asked): Numbers {
-  const seen = seenOf({sites, visits}, list);
-  const groups = groupsOf({sites, trips}, list);
+type Asked = Counted & Pick<State, 'list' | 'off' | 'drives'>;
+export function numbersOf({sites, list, off, trips, visits, drives}: Asked): Numbers {
+  const lists = listsOn({list, off});
+  const seen = seenOf({sites, visits}, ...lists);
+  const groups = groupsOf({sites, trips}, lists);
   const days = daysOf(seen);
   const ages = seen
     .flatMap(({site}) => {
@@ -82,7 +98,7 @@ export function numbersOf({sites, list, trips, visits, drives}: Asked): Numbers 
     .sort((a, b) => a.year - b.year);
   return {
     visited: seen.length,
-    total: listed(sites, list).length,
+    total: listed(sites, ...lists).length,
     groups: groups.map(({name, places}) => ({
       name,
       seen: seen.filter(s => places.has(s.site.id)).length,

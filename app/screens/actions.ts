@@ -12,6 +12,7 @@ export type SettingsActions = MapsActions & {
 export type ListActions = {
   pick(): void; // leaves for the start screen, where the lists are
   choose(list: ListId): void;
+  flip(list: ListId): void; // its switch in Everything
 };
 export type PlanActions = {plan(): void}; // leaves the menu for the trips
 export type NumbersActions = {openNumbers(): void};

@@ -185,6 +185,8 @@ export function circle(
     return [+tenth(x), +tenth(y)]; // as drawn
   });
 }
+// there is room for the names of the counties. u: pixels to a map unit
+export const namesFit = (u: number) => u >= 0.8;
 // middle: of a county. spot: its courthouse
 type Spots = Readonly<{middle: XY; spot: XY}>;
 export function nameSpot(

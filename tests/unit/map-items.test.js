@@ -134,6 +134,7 @@ test("a county's name knows where its courthouse is, and whether something is dr
     dotted: false,
     number: false,
     friends: '',
+    stands: [],
   });
   const [adams, delaware] = names({
     ...near({stops: ['39001']}),
@@ -149,5 +150,103 @@ test("a county's name knows where its courthouse is, and whether something is dr
     names(some).map(n => n.faint),
     [false, true],
     'it is as faint as its county',
+  );
+});
+
+/* ---------- counties and marks together ---------- */
+const site = (id, code, at, o) =>
+  place(id, {in: code, list: 'presidential', town: '', at, name: id, ...o});
+test('with both on the map, a county still looks like its courthouse, and a mark like itself', async () => {
+  const {countyItems, placeItems} = await load();
+  const places = [place('39001', {visit}), site('oh-a', '39001', [30, -90], {friends: [sam]})];
+  const [adams, delaware] = countyItems(areas, places, EVERYWHERE);
+  assert.deepEqual([adams.who.you, delaware.who.you], [true, false]);
+  assert.deepEqual(
+    placeItems(places, EVERYWHERE, toMap).map(p => [p.mark, p.who.friends]),
+    [
+      [null, ''],
+      ['circle', 'gold'],
+    ],
+  );
+});
+test('a name keeps the color of its county and makes way for the highest thing in it', async () => {
+  const {laidNames, nameItems, placeItems} = await load();
+  const places = [
+    place('39001', {at: [9, -5], visit, friends: [sam]}),
+    site('oh-low', '39001', [9, -20]),
+    site('oh-top', '39001', [9, -4]),
+    place('39041', {at: [21, -3]}),
+  ];
+  const named = search => {
+    const names = nameItems(areas, places, search, toMap);
+    return laidNames(names, placeItems(places, search, toMap), [], 1);
+  };
+  const [adams, delaware] = named(EVERYWHERE);
+  assert.deepEqual(
+    [adams.stands, adams.above],
+    [
+      ['oh-low', 'oh-top'],
+      [90, 4],
+    ],
+  );
+  assert.deepEqual(adams.who, {you: true, friends: 'gold'});
+  assert.deepEqual([delaware.stands, delaware.above], [[], null]);
+  assert.deepEqual(named(near({dots: true}))[1].above, [210, 3], 'a dot');
+  // on a trip, a mark that is no stop isn't drawn
+  const trip = {...near({stops: ['39001', 'oh-low']}), number: p => (p.id === 'oh-top' ? '' : '1')};
+  assert.deepEqual(named(trip)[0].above, [90, 5]);
+});
+test('a name stays in the middle of its county while no mark is in its way', async () => {
+  const {laidNames, nameItems, placeItems} = await load();
+  // the middle is at 100, 5
+  const above = (at, u) => {
+    const places = [site('oh-edge', '39001', at)];
+    const names = nameItems(areas, places, EVERYWHERE, toMap);
+    return laidNames(names, placeItems(places, EVERYWHERE, toMap), [], u)[0].above;
+  };
+  assert.deepEqual(above([10, -30], 1), [100, 30]);
+  assert.equal(above([10, -40], 1), null);
+  assert.equal(above([10, -30], 2), null, 'there is more room on a bigger map');
+  assert.equal(above([16, -5], 1), null);
+});
+test('a dot, a mark and a number of friends never cover each other, and the name goes above them', async () => {
+  const {laidOut, nameItems, placeItems} = await load();
+  const places = [
+    place('39001', {at: [10.05, -10], friends: [sam, kit]}),
+    site('oh-a', '39001', [10, -6]),
+    place('39041', {at: [21, -30]}),
+    site('oh-b', '39041', [21, -31]),
+  ];
+  const search = near({dots: true});
+  const laid = (places, u = 1) =>
+    laidOut(placeItems(places, search, toMap), nameItems(areas, places, search, toMap), u, 20, 400);
+  const {places: there, counts, names} = laid(places);
+  assert.deepEqual(
+    counts.map(c => [c.id, c.friends]),
+    [['39001', '2']],
+  );
+  const drawn = [...there, ...counts];
+  assert.deepEqual(
+    drawn.map(p => p.id),
+    ['oh-a', '39041', 'oh-b', '39001'],
+  );
+  for (const [i, a] of drawn.entries())
+    for (const b of drawn.slice(i + 1))
+      assert.ok(Math.hypot(a.spot[0] - b.spot[0], a.spot[1] - b.spot[1]) > 19.9, `${a.id} ${b.id}`);
+  const top = code =>
+    Math.min(
+      ...drawn
+        .filter(p => p.id === code || p.id === {39001: 'oh-a', 39041: 'oh-b'}[code])
+        .map(p => p.spot[1]),
+    );
+  for (const {id, above} of names) assert.equal(above[1], top(id), id);
+  // without marks everything stays where it is
+  const alone = laid(places.filter(p => !p.list));
+  assert.deepEqual(
+    [alone.counts[0].spot, alone.places.find(p => p.dotted).spot],
+    [
+      [100.5, 10],
+      [210, 30],
+    ],
   );
 });

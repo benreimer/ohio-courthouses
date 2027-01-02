@@ -4,9 +4,15 @@ import {EVERYWHERE, type Search} from '../places/search.ts';
 import {routeSearch} from '../trips/routeView.ts';
 import {nearing, nearOf, nearSearch} from '../near/nearView.ts';
 import {stopsOn, tripSearch} from '../trips/tripView.ts';
-import {tripOf} from '../trips/trips.ts';
+import {onTrips, tripOf} from '../trips/trips.ts';
 import type {Place} from '../places/places.ts';
 import type {State} from '../shared/types.ts';
+
+// The lists that are switched off on this screen. A trip has all its stops, so there it is none.
+// The form looks for stops, so there it is the same as on the map
+export const offNow = ({showing, off}: Pick<State, 'showing' | 'off'>): State['off'] =>
+  onTrips(showing) && showing.what !== 'route' ? NONE : off;
+const NONE: State['off'] = [];
 
 export function searchOf(
   {

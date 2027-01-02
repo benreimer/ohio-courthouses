@@ -1,5 +1,5 @@
 // Your numbers, the miles driven and the badges, in a panel over the page. The count at the top and
-// the menu open it. It is about the list that is open, and only courthouses have badges.
+// the menu open it. It is about what is on the map, and only courthouses have badges.
 import {useMemo} from 'react';
 import {BadgeRow} from './BadgeRow.tsx';
 import {Bar} from '../ui/Bar.tsx';
@@ -9,12 +9,14 @@ import {numbersOf} from './numbers.ts';
 import {
   badgesInOrder,
   barsOf,
+  groupedBy,
   NO_NUMBERS,
   ONLY_YOURS,
   tilesOf,
   type BarLine,
 } from './numbersView.ts';
-import {entryOf} from '../places/lists.ts';
+import {COURTHOUSES} from '../places/entries.ts';
+import {entryOf, listed, listsOn} from '../places/lists.ts';
 import {Miles} from './Miles.tsx';
 import {onceEach} from '../places/places.ts';
 import {usePlacesByList, useShared} from '../state/useShared.ts';
@@ -43,16 +45,19 @@ export type NumbersPanelProps = {actions: MilesActions; onClose: () => void};
 export function NumbersPanel({actions, onClose}: NumbersPanelProps) {
   const sites = useShared('sites');
   const list = useShared('list');
+  const off = useShared('off');
   const drives = useShared('drives');
   const trips = useShared('trips');
   const visits = useShared('visits');
   const friends = useShared('friends');
   const byList = usePlacesByList();
   const places = useMemo(() => onceEach([...byList.values()].flat()), [byList]);
-  const {grouped, badges: hasBadges} = entryOf(list);
+  const lists = listsOn({list, off});
+  const grouped = groupedBy(lists);
+  const hasBadges = lists.some(l => entryOf(l).badges);
   const numbers = useMemo(
-    () => numbersOf({sites, list, trips, visits, drives}),
-    [sites, list, trips, visits, drives],
+    () => numbersOf({sites, list, off, trips, visits, drives}),
+    [sites, list, off, trips, visits, drives],
   );
   const badges = useMemo(
     () => badgesInOrder(badgesOf({sites, trips, visits})),
@@ -86,7 +91,7 @@ export function NumbersPanel({actions, onClose}: NumbersPanelProps) {
           </dl>
         )}
         {!numbers.visited && <p id="nonumbers">{NO_NUMBERS}</p>}
-        {grouped && <Bars title={grouped.title} lines={groups} />}
+        {grouped && <Bars title={grouped} lines={groups} />}
         <Bars title="By year" lines={years} />
         <Miles drives={drives} places={places} actions={actions} />
         <Bars title="Miles by year" lines={miles} />
@@ -95,7 +100,7 @@ export function NumbersPanel({actions, onClose}: NumbersPanelProps) {
             <h3>Badges</h3>
             <ul id="badges">
               {badges.map(b => (
-                <BadgeRow key={b.id} badge={b} total={numbers.total} />
+                <BadgeRow key={b.id} badge={b} total={listed(sites, COURTHOUSES).length} />
               ))}
             </ul>
           </section>

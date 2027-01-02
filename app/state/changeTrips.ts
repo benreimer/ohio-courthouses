@@ -1,6 +1,6 @@
 // What can change about saved trips, and which trip is open.
 import {isTripId, type TripId} from '../shared/ids.ts';
-import {placesOf} from '../places/places.ts';
+import {allPlacesOf} from '../places/places.ts';
 import {newSavedTrip} from '../trips/savedTrips.ts';
 import {CUSTOM, sameEnds} from '../routing/route.ts';
 import {EMPTY_FORM} from '../trips/routeForm.ts';
@@ -46,7 +46,7 @@ export function tripChanges({
         showing.what === 'trip' && !isTripId(showing.id) ? tripOf(get(), showing.id) : undefined;
       return inTurn(async (): Promise<Saved> => {
         if (showing.what !== 'trip' || !trip) return not('gone');
-        const own = newSavedTrip({trip, from: showing.from, name, places: placesOf(get())});
+        const own = newSavedTrip({trip, from: showing.from, name, places: allPlacesOf(get())});
         const saved = await write(store.saveTrip(own));
         if (!saved.ok) return saved;
         const savedTrips = swap(get().savedTrips, own.id, own);

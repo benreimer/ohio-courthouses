@@ -2,8 +2,8 @@
 import {useMemo, useSyncExternalStore} from 'react';
 import {offerOf} from '../near/checkIn.ts';
 import {LISTS} from '../places/lists.ts';
-import {placesOf, type Place} from '../places/places.ts';
-import {searchOf} from './showing.ts';
+import {allPlacesOf, placesOf, type Place} from '../places/places.ts';
+import {offNow, searchOf} from './showing.ts';
 import {shared} from './state.ts';
 import type {Search} from '../places/search.ts';
 import type {ListId, State} from '../shared/types.ts';
@@ -22,16 +22,20 @@ function useVisited() {
     [sites, visits, friends, showFriend, goal],
   );
 }
-// of the list that is open
+// of the list that is open, without what is switched off
 export function usePlaces(): Place[] {
   const visited = useVisited();
   const list = useShared('list');
-  return useMemo(() => placesOf({...visited, list}), [visited, list]);
+  const off = offNow({showing: useShared('showing'), off: useShared('off')});
+  return useMemo(() => placesOf({...visited, list, off}), [visited, list, off]);
 }
-// of every list
+// of every list, with nothing switched off
 export function usePlacesByList(): ReadonlyMap<ListId, Place[]> {
   const visited = useVisited();
-  return useMemo(() => new Map(LISTS.map(list => [list, placesOf({...visited, list})])), [visited]);
+  return useMemo(
+    () => new Map(LISTS.map(list => [list, allPlacesOf({...visited, list})])),
+    [visited],
+  );
 }
 // the place you can check in at, or ''
 export function useOffer(): string {

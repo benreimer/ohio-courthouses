@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {fakeDb} from './fake-db.js';
 import {inWords} from './in-words.js';
+import {today} from '../../app/shared/dates.ts';
 import {EVERYWHERE} from '../../app/places/search.ts';
 import {listView, WHOLE_LIST} from '../../app/list/listView.ts';
 import {placesOf, totals} from '../../app/places/places.ts';
@@ -38,10 +39,10 @@ const placesIn = (list, visits = [], more = {}) =>
 test('there are two lists, and each place is on one of them', async () => {
   const {LISTS, isList, listed} = await lists();
   const {ENTRIES} = await import('../../app/places/entries.ts');
-  assert.deepEqual(LISTS, ['courthouse', 'presidential']);
+  assert.deepEqual(LISTS, ['courthouse', 'presidential', 'everything']);
   assert.deepEqual(
     ENTRIES.map(e => e.id),
-    LISTS,
+    LISTS.slice(0, 2),
   );
   assert.deepEqual(['courthouse', 'presidential', 'x', '', null].map(isList), [
     true,
@@ -52,7 +53,7 @@ test('there are two lists, and each place is on one of them', async () => {
   ]);
   const all = realSites();
   assert.deepEqual(
-    LISTS.map(l => listed(all, l).length),
+    ENTRIES.map(e => listed(all, e.id).length),
     [88, 18],
   );
 });
@@ -131,11 +132,13 @@ test('on the menu of where to start, a site goes by its name alone, which fills 
 test('the line at the top, near me and an empty list say what this list is about', async () => {
   const {topLine} = await import('../../app/screens/headerView.ts');
   const {foundLine, nearSearch} = await import('../../app/near/nearView.ts');
+  const {wordsOf} = await words();
   const top = {picking: '', trouble: '', ready: true, at: '', update: false, loose: 0};
-  const line = o => topLine({...top, seen: 0, all: 15, together: false, ...o}).text;
-  assert.equal(line({list: 'presidential'}), "Tap a dot once you've been there.");
-  assert.equal(line({list: 'courthouse'}), "Tap a county once you've seen its courthouse.");
-  assert.equal(line({list: 'presidential', seen: 4}), '11 to go.');
+  const line = (list, seen = 0) =>
+    topLine({...top, hint: wordsOf(placesIn(list)).hint, seen, all: 15, together: false}).text;
+  assert.equal(line('presidential'), "Tap a dot once you've been there.");
+  assert.equal(line('courthouse'), "Tap a county once you've seen its courthouse.");
+  assert.equal(line('presidential', 4), '11 to go.');
   const near = {on: true, miles: 30, lat: 38.7, lng: -83.6, label: 'Manchester', gps: false};
   const places = placesIn('presidential');
   assert.equal(
@@ -246,6 +249,58 @@ test('and choosing the other list closes it', async () => {
 });
 test('a trip of the other list never opens over this one', async () => {
   const s = await start({settings: {me, list: 'presidential', trip: {id: loop.id, from: '39041'}}});
+  assert.deepEqual(s.get().showing, {what: 'ohio'});
+});
+test('a list can be switched off in Everything, which the phone remembers', async () => {
+  const s = await start({settings: {me, list: 'everything'}});
+  assert.equal(placesOf(s.get()).length, 5);
+  s.openPlace(home.id, 'list');
+  const {showing, open, fit} = s.get();
+  s.switchList('presidential');
+  assert.deepEqual([s.get().off, placesOf(s.get()).length], [['presidential'], 3]);
+  assert.deepEqual(kept, [['off', ['presidential']]]);
+  const now = s.get();
+  assert.ok(now.showing === showing && now.open === open && now.fit === fit, 'the map stays put');
+  s.switchList('courthouse');
+  assert.deepEqual(s.get().off, ['courthouse'], 'the last one turns the others on');
+  const again = await start({settings: {me, list: 'everything', off: ['presidential']}});
+  assert.deepEqual(again.get().off, ['presidential']);
+  assert.deepEqual(again.get().showing, {what: 'ohio'});
+});
+test('a trip stays open on the way to Everything, and a mixed one closes on the way back', async () => {
+  const s = await start({
+    settings: {me, list: 'courthouse'},
+    visits: [[home.id, visit(today())]],
+  });
+  s.openTrip(loop.id);
+  s.pickList();
+  s.chooseList('everything');
+  assert.equal(s.get().showing.id, loop.id);
+  const end = (town, lat) => ({town, lat, lng: -83, spot: false});
+  s.makeTrip({
+    id: 'custom',
+    name: 'Both ways',
+    stops: [
+      [adams.id, 1, 1],
+      [home.id, 1, 1],
+    ],
+    way: {
+      from: end('Columbus', 40),
+      to: end('Marion', 41),
+      first: [1, 1],
+      line: [
+        [40, -83],
+        [41, -83],
+      ],
+    },
+  });
+  assert.equal(s.get().showing.id, 'custom');
+  s.switchList('presidential');
+  assert.equal(await s.saveTrip('Both'), '');
+  const [saved] = s.get().savedTrips.values();
+  assert.deepEqual([saved.stops.length, saved.already], [2, [home.id]], 'also what is off');
+  s.pickList();
+  s.chooseList('courthouse');
   assert.deepEqual(s.get().showing, {what: 'ohio'});
 });
 test('a visit to a presidential site is saved like any other, and shows on its own list', async () => {

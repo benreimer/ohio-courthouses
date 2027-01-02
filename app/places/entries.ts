@@ -8,6 +8,7 @@ import type {ListId} from '../shared/types.ts';
 // what a list is called, and its own words for what every list says
 export type Words = {
   title: string;
+  short: string; // on its switch in Everything, and beside its bar in your numbers
   one: string;
   many: string;
   each: string; // in a heading or on a button, for the ones along a drive
@@ -42,6 +43,7 @@ export const ENTRIES: readonly ListEntry[] = [
       "Each stop is the county's main courthouse. Some no longer hold court, so check ahead if you want to go inside.",
     words: {
       title: 'Courthouses',
+      short: 'Courthouses',
       one: 'courthouse',
       many: 'courthouses',
       each: 'Courthouses',
@@ -63,6 +65,7 @@ export const ENTRIES: readonly ListEntry[] = [
       'Some sites close for the winter or on some weekdays. The card of each one has its website.',
     words: {
       title: 'Presidential sites',
+      short: 'Presidential',
       one: 'site',
       many: 'sites',
       each: 'Sites',

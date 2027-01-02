@@ -4,13 +4,14 @@ import {drivesNotKept} from '../trips/drives.ts';
 import {byName} from '../friends/friends.ts';
 import {Goal, Tally} from './Header.tsx';
 import {keyOf} from './headerView.ts';
-import {entryOf, shapeOf} from '../places/lists.ts';
+import {EVERYTHING, keyShape, listsOn} from '../places/lists.ts';
+import {switchLines, titleOf, wordsOf} from '../places/listsView.ts';
 import {ListPart, MapPart} from './MapAndList.tsx';
 import {Menu} from './Menu.tsx';
 import {NearMe} from '../near/NearMe.tsx';
 import {NumbersPanel} from '../numbers/NumbersPanel.tsx';
 import {nearOf} from '../near/nearView.ts';
-import {shownFriends, together, totals} from '../places/places.ts';
+import {shownFriends, tallyOf, together, totals} from '../places/places.ts';
 import {Safe} from '../ui/Safe.tsx';
 import {tripsNotKept} from '../trips/savedTrips.ts';
 import {
@@ -23,7 +24,8 @@ import {
 } from './screenActions.ts';
 import {shared} from '../state/state.ts';
 import {notKept} from '../places/visits.ts';
-import {useOffer, usePlaces, useShared} from '../state/useShared.ts';
+import {Switches} from './Switches.tsx';
+import {useOffer, usePlaces, usePlacesByList, useShared} from '../state/useShared.ts';
 import {OHIO} from '../places/ohio.ts';
 import {troubleSaid} from '../ui/troubleView.ts';
 import type {NumbersActions} from './actions.ts';
@@ -33,7 +35,7 @@ const version = document.querySelector<HTMLMetaElement>('meta[name=app-version]'
 
 function TallyPart({openNumbers}: NumbersActions) {
   const places = usePlaces();
-  const list = useShared('list');
+  const lists = listsOn({list: useShared('list'), off: useShared('off')});
   const visits = useShared('visits');
   const friends = useShared('friends');
   const showFriend = useShared('showFriend');
@@ -55,7 +57,7 @@ function TallyPart({openNumbers}: NumbersActions) {
   return (
     <>
       <Tally
-        list={list}
+        hint={wordsOf(places).hint}
         all={places.length || OHIO.counties}
         picking={useShared('picking')}
         trouble={troubleSaid(trouble)}
@@ -76,7 +78,7 @@ function TallyPart({openNumbers}: NumbersActions) {
           friends={pals}
           showFriend={showFriend}
           keys={keys}
-          shape={shapeOf(list)}
+          shape={keyShape(lists)}
           onGoal={shared.setGoal}
           onShow={shared.showOnly}
         />
@@ -86,7 +88,7 @@ function TallyPart({openNumbers}: NumbersActions) {
 }
 function Title() {
   // which list it is isn't known until the visits have loaded
-  const {title} = entryOf(useShared('list')).words;
+  const title = titleOf(useShared('list'));
   const ready = useShared('ready');
   const trouble = useShared('trouble');
   return (
@@ -103,6 +105,14 @@ function Title() {
       )}
     </h1>
   );
+}
+// only in Everything, where each list can be switched off
+function SwitchPart() {
+  const byList = usePlacesByList();
+  const off = useShared('off');
+  const ready = useShared('ready');
+  const lines = switchLines(off, list => tallyOf(byList.get(list), ready));
+  return <Switches lines={lines} onSwitch={listActions.flip} />;
 }
 function MenuPart({openNumbers}: NumbersActions) {
   const visits = useShared('visits');
@@ -163,6 +173,7 @@ function NearPart() {
 
 export function MainScreen(look: Pick<ListProps, 'look' | 'onLook'>) {
   const picking = useShared('picking');
+  const list = useShared('list');
   const [numbers, setNumbers] = useState(false);
   const openNumbers = () => setNumbers(true);
   // up to the map, for the tap that is waited for
@@ -183,9 +194,14 @@ export function MainScreen(look: Pick<ListProps, 'look' | 'onLook'>) {
         <Safe part="The count">
           <TallyPart openNumbers={openNumbers} />
         </Safe>
+        {list === EVERYTHING && (
+          <Safe part="The switches">
+            <SwitchPart />
+          </Safe>
+        )}
         <MapPart />
       </section>
-      <section className="list" aria-label={entryOf(useShared('list')).words.title}>
+      <section className="list" aria-label={titleOf(list)}>
         <div id="near">
           <Safe part="Near me">
             <NearPart />

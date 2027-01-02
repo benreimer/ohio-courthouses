@@ -10,7 +10,7 @@ import type {OneWay, Road, State} from '../shared/types.ts';
 type Shared = {
   get(): Pick<
     State,
-    'route' | 'showing' | 'sites' | 'list' | 'visits' | 'friends' | 'showFriend' | 'goal'
+    'route' | 'showing' | 'sites' | 'list' | 'off' | 'visits' | 'friends' | 'showFriend' | 'goal'
   >;
   foundRoad(ends: Ends, road: Road): void; // it is kept, whatever comes of the trip
 };

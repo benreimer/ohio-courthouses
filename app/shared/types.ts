@@ -116,7 +116,8 @@ export type SavedTrip = Trip & {
 export type OpenTrip = {id: string; from: PlaceId};
 export type SavedSettings = {
   // savedSettings.ts has them all
-  list: ListId; // the one that is open
+  list: ListId; // the one that is open, or Everything
+  off: readonly ListId[]; // the ones that are switched off in Everything
   near: Near; // stays on this phone and out of backups, because it can say where someone is
   route: RouteForm; // the last one that was filled in. It stays here for the same reason
   custom: OneWay | null; // the last custom trip, until it is saved or another one is made
@@ -175,6 +176,7 @@ export type State = Readonly<
   Pick<
     SavedSettings,
     | 'list'
+    | 'off'
     | 'goal'
     | 'showFriend'
     | 'mapsApp'

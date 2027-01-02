@@ -106,3 +106,14 @@ test('a trip along it says what its stops are', async () => {
   const way = {from: {spot: false}, to: {spot: false}};
   assert.ok(aboutLines({way}, await placesIn('bridge')).includes('Each stop is a bridge.'));
 });
+test('Everything has it too, and a place on two lists is there once, in the shape of the first that is on', async () => {
+  const {placesOf} = await from('places/places.ts');
+  const {shapeOf} = await from('places/lists.ts');
+  const data = {sites: all.sites, list: 'everything', visits: new Map(), friends: new Map()};
+  const places = off => placesOf({...data, showFriend: '', goal: 'mine', off});
+  const shapes = off => places(off).flatMap(p => (p.id === both.id ? [shapeOf(p.list)] : []));
+  assert.deepEqual(shapes([]), ['circle']);
+  assert.deepEqual(shapes(['presidential']), ['diamond']);
+  assert.deepEqual(shapes(['presidential', 'bridge']), []);
+  assert.ok(places(['courthouse', 'presidential']).some(p => p.id === border.id));
+});

@@ -9,7 +9,16 @@ import type {Choices, State} from '../shared/types.ts';
 type Shared = {
   get(): Pick<
     State,
-    'route' | 'showing' | 'open' | 'sites' | 'list' | 'visits' | 'friends' | 'showFriend' | 'goal'
+    | 'route'
+    | 'showing'
+    | 'open'
+    | 'sites'
+    | 'list'
+    | 'off'
+    | 'visits'
+    | 'friends'
+    | 'showFriend'
+    | 'goal'
   >;
 };
 export type TwoEnds = Pick<RouteRequest, 'from' | 'to'>;

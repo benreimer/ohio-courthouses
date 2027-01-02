@@ -2,14 +2,19 @@
 // here, so tests/unit can check it directly.
 import {shortDate} from '../shared/dates.ts';
 import {joinNames} from '../shared/names.ts';
+import {entryOf} from '../places/lists.ts';
 import type {Badge} from './badges.ts';
 import type {Numbers} from './numbers.ts';
+import type {ListId} from '../shared/types.ts';
 
 export const NO_NUMBERS = 'Mark your first visit, and your numbers start here.';
 export const ONLY_YOURS = "Only your own visits count here, and not your friends'.";
 export const SHARE_AGAIN = 'The picture is ready. Tap Share once more.';
 export const NO_PICTURE = "This phone couldn't make the picture.";
 
+// above the bars of the groups, or '' if there are none
+export const groupedBy = (lists: readonly ListId[]) =>
+  lists.length > 1 ? 'By type' : (entryOf(lists[0]!).grouped?.title ?? '');
 export type Tile = {label: string; value: string; small: string};
 export function tilesOf(n: Numbers): Tile[] {
   const {visited, total, busiest, first, latest, oldest, newest, driven} = n;

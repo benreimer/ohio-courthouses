@@ -6,7 +6,7 @@ test('the line at the top, the most pressing first', async () => {
   const {topLine} = await load();
   const say = o => {
     const {text, button} = topLine({
-      list: 'courthouse',
+      hint: 'Tap a county.',
       picking: '',
       trouble: '',
       ready: true,
@@ -21,7 +21,7 @@ test('the line at the top, the most pressing first', async () => {
     return button ? `${text} | ${button.join(':')}` : text;
   };
   assert.equal(say({}), '85 to go.');
-  assert.equal(say({seen: 0}), "Tap a county once you've seen its courthouse.");
+  assert.equal(say({seen: 0}), 'Tap a county.');
   assert.equal(say({seen: 88}), 'You have visited every one.');
   assert.equal(say({seen: 88, together: true}), 'Together you have visited every one.');
   assert.equal(say({loose: 4}), '85 to go.');

@@ -8,7 +8,7 @@ import {listLines, SWITCH, WHICH} from '../places/listsView.ts';
 import {countyItems, placeItems, spread} from '../map/mapItems.ts';
 import {chart, W} from '../map/mapView.ts';
 import {Marks, SMALL} from '../map/PlaceLayer.tsx';
-import {totals} from '../places/places.ts';
+import {tallyOf} from '../places/places.ts';
 import {listActions, noteActions} from './screenActions.ts';
 import {EVERYWHERE} from '../places/search.ts';
 import {useOffer, usePlacesByList, useShared} from '../state/useShared.ts';
@@ -60,9 +60,7 @@ export function StartScreen() {
     at: useOffer(),
     update: useShared('update'),
   });
-  const lines = listLines(list =>
-    ready ? {seen: totals(on(list)).goal, all: on(list).length} : null,
-  );
+  const lines = listLines(list => tallyOf(on(list), ready));
   return (
     <main id="start" aria-labelledby="startwhat" tabIndex={-1}>
       <section>

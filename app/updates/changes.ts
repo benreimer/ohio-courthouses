@@ -9,6 +9,9 @@ export const CHANGES: Change[] = [
     version: '1.15.0',
     date: '2027-01-02',
     notes: [
+      'New: Everything. It has the courthouses and the presidential sites on one map, with one count. Tap the title at the top to open it.',
+      'In Everything, a switch above the map turns each of the two off or on. The count, the list and near me follow it.',
+      'A custom trip that you plan in Everything can stop at both.',
       'New: 3 more presidential sites, where only a marker is left: the birthplaces of Hayes, Benjamin Harrison and Harding.',
     ],
   },

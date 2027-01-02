@@ -1,12 +1,11 @@
 // What the top of the screen says. No screen in here, so tests/unit can check it directly.
-import {entryOf} from '../places/lists.ts';
 import type {Who} from '../map/mapLook.ts';
 import {shortName} from '../shared/names.ts';
 import {UPDATE_READY} from '../updates/updateView.ts';
 import type {Place} from '../places/places.ts';
-import type {Friend, ListId, Picking} from '../shared/types.ts';
+import type {Friend, Picking} from '../shared/types.ts';
 export type Top = {
-  list: ListId;
+  hint: string; // before the first visit
   picking: Picking;
   trouble: string;
   ready: boolean;
@@ -40,7 +39,7 @@ export function pressing({
   if (at) return {text: `You're at the ${at}.`, button: ['checkin', 'Mark visited']};
   return update ? {text: UPDATE_READY, button: ['fresh', 'Reload']} : null;
 }
-export function topLine({list, loose, seen, all, together, ...top}: Top): TopLine {
+export function topLine({hint, loose, seen, all, together, ...top}: Top): TopLine {
   const first = pressing(top);
   if (first) return first;
   if (loose >= 5) return {text: `${loose} visits aren't backed up.`, button: ['backup', 'Back up']};
@@ -48,7 +47,7 @@ export function topLine({list, loose, seen, all, together, ...top}: Top): TopLin
     return {
       text: together ? 'Together you have visited every one.' : 'You have visited every one.',
     };
-  return {text: seen ? `${all - seen} to go.` : entryOf(list).words.hint};
+  return {text: seen ? `${all - seen} to go.` : hint};
 }
 
 /* ---------- the key to the map's colors ---------- */

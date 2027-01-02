@@ -6,7 +6,7 @@ import type {PlaceId} from '../shared/ids.ts';
 import {isArea, shapeOf} from '../places/lists.ts';
 import type {Shape} from '../places/entries.ts';
 import type {Who} from './mapLook.ts';
-import {apart, type Area, type Chart, type XY} from './mapView.ts';
+import {apart, friendsSpot, namesFit, type Area, type Chart, type XY} from './mapView.ts';
 import type {Place} from '../places/places.ts';
 import type {Search} from '../places/search.ts';
 
@@ -25,10 +25,14 @@ export type PlaceItem = {
   number: string;
   next: boolean;
 };
-// A county's name, with what it has to make way for: a dot or a number at its courthouse, and the
-// number of friends, if several have been
+// A county's name, with what it has to make way for. stands: what is drawn in the county at a spot
+// of its own, which is its marks, and the dot or the number of its courthouse. friends: how many
+// have been to the courthouse, if it is several
 export type NameItem = Pick<Area, 'id' | 'name' | 'middle'> &
-  Item & {spot: XY; dotted: boolean; number: boolean; friends: string};
+  Item & {spot: XY; dotted: boolean; number: boolean; friends: string; stands: readonly PlaceId[]};
+// above: the spot it goes above, or null for the middle of the county
+export type LaidName = NameItem & {above: XY | null};
+export type CountItem = Pick<NameItem, 'id' | 'spot' | 'friends' | 'faint'>;
 
 export function whoHasBeen({visit, friends}: Pick<Place, 'visit' | 'friends'>): Who {
   const [first, second] = friends;
@@ -91,28 +95,86 @@ export function nameItems(
   toMap: Chart['toMap'],
 ): NameItem[] {
   const at = byCounty(places);
-  // with marks on the map, a name makes way for the top one in its county
-  if (places.some(p => !isArea(p.list)))
-    return areas.map(({id, name, middle}) => {
-      const tops = places.filter(p => p.in === id).map(p => toMap(...p.at));
-      const [top] = tops.sort((a, b) => a[1] - b[1]);
-      const mark = {spot: top ?? middle, dotted: !!top, number: !!top, friends: ''};
-      return {id, name, middle, who: NOBODY, faint: false, ...mark};
-    });
+  // on a trip only its stops are drawn
+  const marks = places.filter(
+    p => !isArea(p.list) && (!search.map.stops.length || search.number(p)),
+  );
   return areas.flatMap(({id, name, middle}) => {
     const p = at.get(id);
-    return p
-      ? {
-          id,
-          name,
-          middle,
-          spot: toMap(...p.at),
-          who: whoHasBeen(p),
-          faint: !search.includes(p),
-          dotted: dotted(p, search),
-          number: !!search.number(p),
-          friends: several(p, search),
-        }
-      : [];
+    if (!p && at.size) return [];
+    const here = {
+      dotted: !!p && dotted(p, search),
+      number: !!p && !!search.number(p),
+      friends: p ? several(p, search) : '',
+    };
+    // the number of friends is in place of the dot
+    const own = p && (here.number || (here.dotted && !here.friends)) ? [p] : [];
+    return {
+      id,
+      name,
+      middle,
+      spot: p ? toMap(...p.at) : middle,
+      who: p ? whoHasBeen(p) : NOBODY,
+      faint: !!p && !search.includes(p),
+      ...here,
+      stands: [...own, ...marks.filter(m => m.in === id)].map(x => x.id),
+    };
   });
+}
+const countItems = (names: readonly NameItem[], u: number): CountItem[] =>
+  names
+    .filter(n => n.friends)
+    .map(({id, middle, spot, dotted, friends, faint}) => ({
+      id,
+      friends,
+      faint,
+      spot: friendsSpot({middle, spot}, {dotted, named: namesFit(u)}, u),
+    }));
+// Each name goes above the highest thing in its county. With marks in it, only if one is in its
+// way, because a mark can be at the edge, and then the name would be in the next county
+export function laidNames(
+  names: readonly NameItem[],
+  places: readonly PlaceItem[],
+  counts: readonly CountItem[],
+  u: number,
+): LaidName[] {
+  const at = new Map(places.map(p => [p.id, p]));
+  const count = new Map(counts.map(c => [c.id, c.spot]));
+  return names.map(name => {
+    const {middle, dotted, stands} = name;
+    const here = stands.map(id => at.get(id)!);
+    const spots = here.map(p => p.spot);
+    const clear = ([x, y]: XY) =>
+      Math.abs(x - middle[0]) > 48 / u || Math.abs(y - middle[1]) > 28 / u;
+    if (here.some(p => p.mark) && spots.every(clear)) return {...name, above: null};
+    const friends = count.get(name.id);
+    // alone in the middle, the number of friends goes below the name
+    if (friends && (dotted || spots.length)) spots.push(friends);
+    const [above = null] = spots.sort((a, b) => a[1] - b[1]);
+    return {...name, above};
+  });
+}
+// What is drawn at a spot for this size of the map: the marks, the dots and the numbers of friends,
+// moved apart so that none covers another, and the names above them. Without marks there is room
+// for the others, because every county has a single courthouse
+export function laidOut(
+  places: readonly PlaceItem[],
+  names: readonly NameItem[],
+  u: number,
+  room: number,
+  H: number,
+): {places: readonly PlaceItem[]; counts: readonly CountItem[]; names: readonly LaidName[]} {
+  const counts = countItems(names, u);
+  if (!places.some(p => p.mark))
+    return {places, counts, names: laidNames(names, places, counts, u)};
+  const drawn = places.filter(p => p.mark || p.dotted);
+  const spots = apart(
+    [...drawn, ...counts].map(p => p.spot),
+    room / u,
+    H,
+  );
+  const moved = <T extends {spot: XY}>(items: readonly T[], from: number) =>
+    items.map((item, i) => ({...item, spot: spots[from + i]!}));
+  const [there, friends] = [moved(drawn, 0), moved(counts, drawn.length)];
+  return {places: there, counts: friends, names: laidNames(names, there, friends, u)};
 }

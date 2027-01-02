@@ -15,7 +15,16 @@ import {
   type XY,
 } from './mapView.ts';
 import {type PlaceId} from '../shared/ids.ts';
-import {type PlaceItem, countyItems, nameItems, placeItems, spread} from './mapItems.ts';
+import {
+  countyItems,
+  laidNames,
+  laidOut,
+  nameItems,
+  placeItems,
+  type NameItem,
+  type PlaceItem,
+} from './mapItems.ts';
+import {isArea} from '../places/lists.ts';
 import {MapBase} from './MapBase.tsx';
 import {Counties, Picked, Stripes} from './CountyLayer.tsx';
 import {Circle, EndMarks, Middle, RoadLine} from './LineLayer.tsx';
@@ -60,61 +69,51 @@ export function OhioMap({counties, places, search, open, picking, fit, actions}:
       ? fitted([...drawn, ...sides], H, [53 / scale, 103 / scale])
       : fitted(ring, H);
   }
-  // A finger is wider than a mark, so a tap between two asks which one was meant. A tap in a county
-  // also finds the marks in it, and a courthouse is in every county
-  function tap([x, y]: XY, on: SVGElement, u: number) {
+  // A finger is wider than a mark, so a tap beside one asks what was meant: another mark that is
+  // close, or the courthouse of the county. Anywhere else in a county is its courthouse, or the
+  // other places in it if there are no courthouses on the map
+  function tap(at: XY, on: SVGElement, u: number) {
     if (picking) {
-      const [lat, lng] = ohio.toPlace(x, y).map(n => +n.toFixed(4)) as [number, number];
+      const [lat, lng] = ohio.toPlace(...at).map(n => +n.toFixed(4)) as [number, number];
       actions.startAt({lat, lng});
       return;
     }
     const drawn = loop.length ? onPlaces.filter(p => p.number) : onPlaces;
-    const marks = spread(
-      drawn.filter(p => p.mark),
-      u,
-      MARK,
-      H,
-    );
-    const close = inReach(marks, [x, y], 24 / u).map(p => p.id);
-    const inside = places.filter(p => p.in === on.dataset.f).map(p => p.id);
-    const meant = close.length ? close : inside;
+    const {places: laid} = laidOut(drawn, onNames, u, MARK, H);
+    const marks = laid.filter(p => p.mark);
+    const close = inReach(marks, at, 24 / u).map(p => p.id);
+    const inside = places.filter(p => p.in === on.dataset.f);
+    const house = inside.filter(p => isArea(p.list));
+    const county = (house.length || close.length ? house : inside).map(p => p.id);
+    const meant = [...close, ...county];
     if (meant.length > 1) actions.choose(meant);
     else if (meant[0]) actions.open(meant[0]);
   }
   // The open place: a ring around its mark, or else the outline of its county. The stops of a trip
   // are numbers and not marks
-  const marks = useMemo(() => (loop.length ? [] : onPlaces.filter(p => p.mark)), [onPlaces, loop]);
   const chosen = onPlaces.find(p => p.id === open?.id);
   const code = places.find(p => p.id === open?.id)?.in;
-  const area = marks.length ? undefined : areas.find(a => a.id === code);
+  const ringed = chosen?.mark && !loop.length ? chosen.id : null;
+  const area = ringed ? undefined : areas.find(a => a.id === code);
   const outline = area?.outline ?? '';
-  const picked = chosen && marks.length ? chosen.id : null;
   const layers = useCallback(
     (u: number) => (
       <>
         <Stripes items={onCounties} u={u} />
         <Counties items={onCounties} />
-        {marks.length === 0 && <Picked outline={outline} />}
+        {!ringed && <Picked outline={outline} />}
         {start && <Circle outline={path(ring)} />}
         {track && <RoadLine line={track} />}
         {ends.length > 0 && <EndMarks ends={ends} u={u} />}
-        {loop.length > 0 ? (
-          <Stops items={onPlaces} u={u} H={H} />
-        ) : (
-          <>
-            {marks.length > 0 ? (
-              <MarkLayer {...{marks, u, H, picked}} />
-            ) : (
-              <Dots items={onPlaces} u={u} />
-            )}
-            <FriendCounts items={onNames} u={u} />
-          </>
-        )}
-        {start && <Middle spot={start} u={u} />}
-        <Names items={onNames} u={u} start={start} />
+        <SpotLayer
+          {...{u, H, ringed, start}}
+          stops={loop.length > 0}
+          places={onPlaces}
+          names={onNames}
+        />
       </>
     ),
-    [H, onCounties, onPlaces, onNames, marks, picked, outline, ring, start, loop, ends, track],
+    [H, onCounties, onPlaces, onNames, ringed, outline, ring, start, loop, ends, track],
   );
   return (
     <MapBase
@@ -127,14 +126,42 @@ export function OhioMap({counties, places, search, open, picking, fit, actions}:
     </MapBase>
   );
 }
-type MarkLayerProps = {marks: PlaceItem[]; u: number; H: number; picked: PlaceId | null};
-function MarkLayer({marks, u, H, picked}: MarkLayerProps) {
-  const items = useMemo(() => spread(marks, u, MARK, H), [marks, u, H]);
-  const one = items.find(p => p.id === picked);
+// What is drawn at a spot, and the names on top: the stops of a trip, or else the dots, the marks
+// and the numbers of friends, which make way for each other
+type SpotLayerProps = {
+  stops: boolean;
+  places: readonly PlaceItem[];
+  names: readonly NameItem[];
+  ringed: PlaceId | null; // the one with a ring around its mark
+  start: XY | null;
+  u: number;
+  H: number;
+};
+function SpotLayer({stops, places, names, ringed, start, u, H}: SpotLayerProps) {
+  const laid = useMemo(
+    () =>
+      stops
+        ? {places, counts: [], names: laidNames(names, places, [], u)}
+        : laidOut(places, names, u, MARK, H),
+    [stops, places, names, u, H],
+  );
+  const marks = useMemo(() => laid.places.filter(p => p.mark), [laid]);
+  const dots = useMemo(() => laid.places.filter(p => !p.mark), [laid]);
+  const one = marks.find(p => p.id === ringed);
   return (
     <>
-      <Picked outline={one ? ringOf(one.spot, 13 / u) : ''} />
-      <Marks items={items} u={u} />
+      {stops ? (
+        <Stops items={places} u={u} H={H} />
+      ) : (
+        <>
+          <Dots items={dots} u={u} />
+          {one && <Picked outline={ringOf(one.spot, 13 / u)} />}
+          {marks.length > 0 && <Marks items={marks} u={u} />}
+          <FriendCounts items={laid.counts} u={u} />
+        </>
+      )}
+      {start && <Middle spot={start} u={u} />}
+      <Names items={laid.names} u={u} start={start} />
     </>
   );
 }

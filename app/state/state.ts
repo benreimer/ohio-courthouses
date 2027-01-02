@@ -52,7 +52,7 @@ export function makeShared(store: typeof phone) {
   // begin is for load alone: it says what the phone had
   const {begin, ...visits} = visitChanges(core);
   const lists = listChanges(core);
-  const {pickList, chooseList} = lists;
+  const {pickList, chooseList, switchList} = lists;
   return {
     get,
     watch,
@@ -115,6 +115,7 @@ export function makeShared(store: typeof phone) {
     ...nearChanges(core),
     pickList,
     chooseList,
+    switchList,
     ...choiceChanges(core),
     updateReady() {
       set({update: true});
