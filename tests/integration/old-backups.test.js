@@ -164,7 +164,8 @@ it('everything the live version has saved is still there after the update', asyn
     await app.tap('#palok');
     await until(() => app.$('#palform').count(), 0);
     await app.merge(
-      tempFile('pat.json', {visits: [{fips: '39175', visitedOn: '2026-01-05'}]}),
+      // a format that much older versions can read as well, to try the update from one of those
+      tempFile('pat.json', {format: 2, visits: [{fips: '39175', visitedOn: '2026-01-05'}]}),
       'Pat',
     );
     await app.$('#app2').selectOption('waze');
