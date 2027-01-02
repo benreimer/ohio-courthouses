@@ -2,9 +2,9 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {readBackup} from '../../app/backup.ts';
-import {planRestore} from '../../app/restore.ts';
-import {planMerge} from '../../app/friends.ts';
+import {readBackup} from '../../app/backup/backup.ts';
+import {planRestore} from '../../app/backup/restore.ts';
+import {planMerge} from '../../app/friends/friends.ts';
 import {
   asSaved,
   bytesOf,

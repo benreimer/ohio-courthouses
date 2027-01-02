@@ -3,7 +3,7 @@
 import {test, beforeEach} from 'node:test';
 import assert from 'node:assert/strict';
 import {fakeDb} from './fake-db.js';
-import {readBackup} from '../../app/backup.ts';
+import {readBackup} from '../../app/backup/backup.ts';
 import {
   bytes,
   counties,
@@ -18,7 +18,7 @@ import {
   saved,
   visit,
 } from './made-up.js';
-const load = () => import('../../app/state.ts');
+const load = () => import('../../app/state/state.ts');
 let db;
 let store;
 let n = 0;
@@ -29,7 +29,7 @@ beforeEach(async () => {
   db = fakeDb();
   globalThis.indexedDB = db.indexedDB;
   kept.length = 0;
-  const s = await import(`../../app/store.ts?state${++n}`);
+  const s = await import(`../../app/state/store.ts?state${++n}`);
   store = {
     ...s,
     setSetting: (id, value) => {
@@ -271,7 +271,7 @@ test('a new phone carries on as the same person, and a phone with a backup of it
   assert.deepEqual(kept, [['me', other]]);
   db = fakeDb();
   globalThis.indexedDB = db.indexedDB;
-  store = {...(await import(`../../app/store.ts?state${++n}`))};
+  store = {...(await import(`../../app/state/store.ts?state${++n}`))};
   s = await start({settings: {me, lastBackup: late}});
   await s.restore(await theirs());
   assert.equal(s.get().me, me);
@@ -291,7 +291,7 @@ test('a restore that does not fit changes nothing', async () => {
 });
 
 test('a visit that was restored since the last backup still has to be backed up', async () => {
-  const {notKept} = await import('../../app/visits.ts');
+  const {notKept} = await import('../../app/places/visits.ts');
   const left = s => notKept(s.get());
   const old = fips => plainFile([{fips, visitedOn: '2020-01-02', updatedAt: early}]);
   const s = await start({visits: [['39001', visit('2026-01-02')]]});
@@ -314,7 +314,7 @@ test('a visit that was restored since the last backup still has to be backed up'
   assert.equal(left(again), 0, 'a restore that did not fit leaves the count alone');
 });
 test('a lost photo comes back from an older backup, and its visit has to be backed up again', async () => {
-  const {notKept} = await import('../../app/visits.ts');
+  const {notKept} = await import('../../app/places/visits.ts');
   const mine = visit('2026-01-02', 'Mine', ['p-lost11', 'p-broken', 'p-here11'], early);
   const s = await start({visits: [['39001', mine]]});
   await store.saveVisit('39001', mine, {
@@ -533,7 +533,7 @@ test('two backups restored at the same moment: the newer visit is kept, on the s
   ]) {
     db = fakeDb();
     globalThis.indexedDB = db.indexedDB;
-    store = await import(`../../app/store.ts?state${++n}`);
+    store = await import(`../../app/state/store.ts?state${++n}`);
     const s = await start();
     const said = await Promise.all(files.map(b => s.restore(b)));
     assert.equal(said[0], '1 visit added.');
@@ -1242,7 +1242,7 @@ test('the trip that was open when Save was tapped is the one that is saved, and 
 const tripsFile = (trips, visits = []) =>
   readBackup(bytes({format: 3, owner: me, visits, trips}).buffer);
 test('restore brings saved trips back, and one that is here stays as it is', async () => {
-  const {tripsNotKept} = await import('../../app/savedTrips.ts');
+  const {tripsNotKept} = await import('../../app/trips/savedTrips.ts');
   const s = await withTrips([spring]);
   s.openTrip(spring.id);
   s.backedUp(new Date().toISOString());
@@ -1289,7 +1289,7 @@ test('a trip that is saved while a restore is being written is kept, under a nam
   assert.equal((await onPhone()).length, 2);
 });
 test('a saved trip counts as not backed up until a backup has it as it is now', async () => {
-  const {tripsNotKept} = await import('../../app/savedTrips.ts');
+  const {tripsNotKept} = await import('../../app/trips/savedTrips.ts');
   const left = s => tripsNotKept(s.get());
   // a backup from before 1.6.0 had no trips in it
   const s = await withTrips([spring], {settings: {me, lastBackup: late}});

@@ -3,16 +3,16 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {FORMAT} from '../../app/backupKinds.ts';
-import {cleanVisits} from '../../app/visits.ts';
-import {closestStop, readTrip} from '../../app/trips.ts';
-import {countyItems, placeItems} from '../../app/mapItems.ts';
-import {EVERYWHERE} from '../../app/search.ts';
-import {listView, WHOLE_LIST} from '../../app/listView.ts';
-import {placesOf, totals} from '../../app/places.ts';
+import {FORMAT} from '../../app/backup/backupKinds.ts';
+import {cleanVisits} from '../../app/places/visits.ts';
+import {closestStop, readTrip} from '../../app/trips/trips.ts';
+import {countyItems, placeItems} from '../../app/map/mapItems.ts';
+import {EVERYWHERE} from '../../app/places/search.ts';
+import {listView, WHOLE_LIST} from '../../app/list/listView.ts';
+import {placesOf, totals} from '../../app/places/places.ts';
 import {adams, byAll, counties, everywhere, home, north, tomb, visit} from './made-up.js';
-const load = () => import('../../app/sites.ts');
-const read = f => JSON.parse(fs.readFileSync(new URL('../../app/' + f, import.meta.url)));
+const load = () => import('../../app/places/sites.ts');
+const read = f => JSON.parse(fs.readFileSync(new URL('../../app/public/' + f, import.meta.url)));
 
 // two presidential sites in one town, in the county of Adams
 const all = everywhere;

@@ -2,9 +2,9 @@
 // list of its own.
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {EVERYWHERE} from '../../app/search.ts';
-const load = () => import('../../app/mapItems.ts');
-const loadLook = () => import('../../app/mapLook.ts');
+import {EVERYWHERE} from '../../app/places/search.ts';
+const load = () => import('../../app/map/mapItems.ts');
+const loadLook = () => import('../../app/map/mapLook.ts');
 const area = (id, name, x) => ({
   id,
   name,

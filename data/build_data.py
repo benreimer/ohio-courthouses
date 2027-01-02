@@ -56,6 +56,5 @@ if len(rows) != 88:
     sys.exit("expected 88 counties")
 
 out = "[\n" + ",\n".join(json.dumps(r, separators=(",", ":")) for r in rows) + "\n]\n"
-(here.parent / "app").mkdir(exist_ok=True)
-(here.parent / "app" / "counties.json").write_text(out)
+(here.parent / "app/public/counties.json").write_text(out)
 print("counties.json", len(out), "bytes")

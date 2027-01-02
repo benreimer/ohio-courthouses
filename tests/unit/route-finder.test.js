@@ -2,8 +2,8 @@
 // a pretend route service. The finder knows no form and no screen, so neither do these.
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {routeFinder} from '../../app/routeFinder.ts';
-import {CUSTOM, tripFrom} from '../../app/route.ts';
+import {routeFinder} from '../../app/routing/routeFinder.ts';
+import {CUSTOM, tripFrom} from '../../app/routing/route.ts';
 
 const town = (name, lat, lng = -83) => ({lat, lng, town: name, spot: false});
 const [south, north] = [town('South', 40), town('North', 41)];

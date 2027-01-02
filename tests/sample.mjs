@@ -4,11 +4,11 @@
 // added to its visits, its trips or its miles. The photos come from the samples that are already
 // there, and a photo that a visit lists and "photos" doesn't is one the phone has lost.
 import fs from 'node:fs';
-import {writeBackup} from '../app/backupKinds.ts';
-import {tripForBackup} from '../app/tripBackup.ts';
-import {courthousesOf, presidentialOf} from '../app/sites.ts';
-import {makeVisit, sitesWithVisits} from '../app/visits.ts';
-import {makeZip, readZip} from '../app/zip.ts';
+import {writeBackup} from '../app/backup/backupKinds.ts';
+import {tripForBackup} from '../app/backup/tripBackup.ts';
+import {courthousesOf, presidentialOf} from '../app/places/sites.ts';
+import {makeVisit, sitesWithVisits} from '../app/places/visits.ts';
+import {makeZip, readZip} from '../app/backup/zip.ts';
 import {bytesOf, fingerprint, folder, SAMPLES} from './backups/samples.js';
 
 const name = process.argv[2] ?? '';
@@ -18,7 +18,8 @@ if (!fs.existsSync(saved)) throw new Error(`make ${name}.saved.json first`);
 if (fs.existsSync(file))
   throw new Error(`${name}.zip is there already, and a sample never changes`);
 const {owner, visits, photos, trips, drives} = JSON.parse(fs.readFileSync(saved, 'utf8'));
-const app = f => JSON.parse(fs.readFileSync(new URL(`../app/${f}`, import.meta.url), 'utf8'));
+const app = f =>
+  JSON.parse(fs.readFileSync(new URL(`../app/public/${f}`, import.meta.url), 'utf8'));
 const sites = [
   ...courthousesOf(app('counties.json'), app('courthouses.json')),
   ...presidentialOf(app('counties.json'), app('presidential.json')),

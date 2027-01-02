@@ -9,13 +9,18 @@ import {
   type FriendId,
   type PlaceId,
   type TripId,
-} from '../../app/ids.ts';
-import {friendsAt} from '../../app/places.ts';
-import {planRestore} from '../../app/restore.ts';
-import {saveVisit} from '../../app/store.ts';
-import {shared} from '../../app/state.ts';
-import type {CardActions, FriendsActions, MapActions, TripActions} from '../../app/actions.ts';
-import type {Friend, Visit} from '../../app/types.ts';
+} from '../../app/shared/ids.ts';
+import {friendsAt} from '../../app/places/places.ts';
+import {planRestore} from '../../app/backup/restore.ts';
+import {saveVisit} from '../../app/state/store.ts';
+import {shared} from '../../app/state/state.ts';
+import type {
+  CardActions,
+  FriendsActions,
+  MapActions,
+  TripActions,
+} from '../../app/screens/actions.ts';
+import type {Friend, Visit} from '../../app/shared/types.ts';
 declare const friendId: FriendId;
 declare const name: string;
 declare const friends: FriendsActions;

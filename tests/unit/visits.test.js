@@ -2,9 +2,9 @@
 // or in a file.
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {readVisits} from '../../app/backup.ts';
-import {cleanFriends, planMerge} from '../../app/friends.ts';
-import {cleanVisits, makeVisit, notKept, visitRow} from '../../app/visits.ts';
+import {readVisits} from '../../app/backup/backup.ts';
+import {cleanFriends, planMerge} from '../../app/friends/friends.ts';
+import {cleanVisits, makeVisit, notKept, visitRow} from '../../app/places/visits.ts';
 import {by, early, late, plainFile, visit} from './made-up.js';
 
 const SHAPE = ['visitedOn', 'notes', 'photoIds', 'updatedAt'];

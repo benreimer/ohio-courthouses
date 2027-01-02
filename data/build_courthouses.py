@@ -1,7 +1,7 @@
 """Turn courthouses.txt into courthouses.json and check it against counties.json."""
 import json, pathlib, sys
 here = pathlib.Path(__file__).parent
-counties = json.loads((here.parent / "app/counties.json").read_text())
+counties = json.loads((here.parent / "app/public/counties.json").read_text())
 rows, cur = [], None
 for line in (here / "courthouses.txt").read_text().splitlines():
     if not line or line.startswith("#"):
@@ -67,11 +67,11 @@ for r, c in zip(rows, counties):
 for n, pt in towns.items():
     if not any(inside(pt, c["rings"]) for c in counties): bad.append(f"{n} is outside Ohio")
 towns = sorted([n, *p] for n, p in towns.items())
-(here.parent / "app/towns.json").write_text("[\n" + ",\n".join(json.dumps(t, ensure_ascii=False, separators=(",", ":")) for t in towns) + "\n]\n")
+(here.parent / "app/public/towns.json").write_text("[\n" + ",\n".join(json.dumps(t, ensure_ascii=False, separators=(",", ":")) for t in towns) + "\n]\n")
 print(len(towns), "towns")
 print(len(rows), "counties;", sum(len(r.get("also", [])) for r in rows), "second buildings:", ", ".join(r["county"] for r in rows if "also" in r))
 print("problems:", bad or "none")
 if bad: sys.exit(1)
 out = "[\n" + ",\n".join(json.dumps({k: r[k] for k in ("fips", "main", "also") if k in r}, ensure_ascii=False, separators=(",", ":")) for r in rows) + "\n]\n"
-(here.parent / "app/courthouses.json").write_text(out)
+(here.parent / "app/public/courthouses.json").write_text(out)
 print("courthouses.json", len(out.encode()), "bytes")

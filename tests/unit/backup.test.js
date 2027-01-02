@@ -1,13 +1,13 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {NewerFile, pictureIn, readBackup, readVisits} from '../../app/backup.ts';
-import {FORMAT, writeBackup} from '../../app/backupKinds.ts';
-import {planRestore} from '../../app/restore.ts';
-import {csv} from '../../app/spreadsheet.ts';
-import {sitesWithVisits} from '../../app/visits.ts';
-import {restoredText, unreadable} from '../../app/backupView.ts';
-import {planMerge} from '../../app/friends.ts';
-import {isOwnerId, isPhotoId, newPhotoId, randomHex} from '../../app/ids.ts';
+import {NewerFile, pictureIn, readBackup, readVisits} from '../../app/backup/backup.ts';
+import {FORMAT, writeBackup} from '../../app/backup/backupKinds.ts';
+import {planRestore} from '../../app/backup/restore.ts';
+import {csv} from '../../app/backup/spreadsheet.ts';
+import {sitesWithVisits} from '../../app/places/visits.ts';
+import {restoredText, unreadable} from '../../app/backup/backupView.ts';
+import {planMerge} from '../../app/friends/friends.ts';
+import {isOwnerId, isPhotoId, newPhotoId, randomHex} from '../../app/shared/ids.ts';
 import {
   by,
   bytes,

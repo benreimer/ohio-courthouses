@@ -1,7 +1,7 @@
 // The version number in the menu opens what changed, in a panel on top of the menu.
 import assert from 'node:assert/strict';
 import {it, loseSignal, tempFile, until, VERSION} from './phone.js';
-import {CHANGES} from '../../app/changes.ts';
+import {CHANGES} from '../../app/updates/changes.ts';
 const shown = app => app.$('#whatsnew').isVisible();
 const menuAt = app => app.page.evaluate(() => document.querySelector('#menubox').scrollTop);
 async function open(phone, options) {

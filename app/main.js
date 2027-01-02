@@ -1,10 +1,10 @@
 // Starts the app: the screen first, then the map and the places, then the visits on this phone.
-import {showScreens} from './screens.tsx';
-import {courthousesOf, presidentialOf} from './sites.ts';
-import {shared} from './state.ts';
-import {note} from './note.ts';
-import {clearPhoneCheck} from './store.ts';
-import {updates} from './updates.ts';
+import {showScreens} from './screens/screens.tsx';
+import {courthousesOf, presidentialOf} from './places/sites.ts';
+import {shared} from './state/state.ts';
+import {note} from './state/note.ts';
+import {clearPhoneCheck} from './state/store.ts';
+import {updates} from './updates/updates.ts';
 
 updates.listen(shared.updateReady);
 showScreens();

@@ -1,8 +1,8 @@
 // Looking for a newer version. The browser is a stand-in that says what the test wants.
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-const load = () => import('../../app/updates.ts');
-const words = () => import('../../app/updateView.ts');
+const load = () => import('../../app/updates/updates.ts');
+const words = () => import('../../app/updates/updateView.ts');
 const wait = (ms = 0) => new Promise(ok => setTimeout(ok, ms));
 class Worker extends EventTarget {
   state = 'installing';

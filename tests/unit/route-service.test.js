@@ -3,7 +3,7 @@
 // matter.
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {routeService} from '../../app/routeService.ts';
+import {routeService} from '../../app/routing/routeService.ts';
 const road = (places, ask, patience) => routeService(ask, patience).road(places);
 const A = {lat: 40, lng: -83};
 const B = {lat: 41, lng: -82};

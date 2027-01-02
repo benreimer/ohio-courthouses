@@ -3,10 +3,10 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {realSites, visit} from './made-up.js';
-const numbers = () => import('../../app/numbers.ts');
-const badges = () => import('../../app/badges.ts');
+const numbers = () => import('../../app/numbers/numbers.ts');
+const badges = () => import('../../app/numbers/badges.ts');
 const sites = realSites();
-const trips = JSON.parse(fs.readFileSync(new URL('../../app/trips.json', import.meta.url)));
+const trips = JSON.parse(fs.readFileSync(new URL('../../app/public/trips.json', import.meta.url)));
 const idOf = county => sites.find(s => s.county === county).id;
 // {county: day}
 const been = o => new Map(Object.entries(o).map(([county, day]) => [idOf(county), visit(day)]));

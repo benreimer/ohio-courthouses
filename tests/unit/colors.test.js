@@ -3,8 +3,8 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {COLORS} from '../../app/friends.ts';
-import {COLOR_NAMES} from '../../app/friendsView.ts';
+import {COLORS} from '../../app/friends/friends.ts';
+import {COLOR_NAMES} from '../../app/friends/friendsView.ts';
 const page = fs.readFileSync(new URL('../../app/index.html', import.meta.url), 'utf8');
 const pair = (name, before) =>
   page.match(new RegExp(`${before}${name}[^;}]*?light-dark\\((#\\w{6}),(#\\w{6})\\)`))?.slice(1);

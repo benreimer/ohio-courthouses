@@ -3,10 +3,10 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {sites, visit} from './made-up.js';
-const load = () => import('../../app/tripView.ts');
-const rules = () => import('../../app/trips.ts');
-const places = () => import('../../app/places.ts');
-const list = () => import('../../app/listView.ts');
+const load = () => import('../../app/trips/tripView.ts');
+const rules = () => import('../../app/trips/trips.ts');
+const places = () => import('../../app/places/places.ts');
+const list = () => import('../../app/list/listView.ts');
 // Adams, Van Wert, Delaware, and back
 const loop = {
   id: 'oh-loop-test',
@@ -302,7 +302,7 @@ test('what people are told about a trip', async () => {
 });
 
 /* ---------- the six trips the app comes with ---------- */
-const read = f => JSON.parse(fs.readFileSync(new URL('../../app/' + f, import.meta.url)));
+const read = f => JSON.parse(fs.readFileSync(new URL('../../app/public/' + f, import.meta.url)));
 test('the six trips: every stop is a real county, once, and the five regions cover all 88', () => {
   const real = read('trips.json');
   const codes = read('counties.json').map(c => c.fips);
@@ -353,7 +353,7 @@ test('the six trips: the drives between stops add up to the hours that are shown
   }
 });
 test('the six trips: no drive is shorter than a straight line, or strangely slow or fast', async () => {
-  const {milesBetween} = await import('../../app/distance.ts');
+  const {milesBetween} = await import('../../app/places/distance.ts');
   const at = new Map(read('courthouses.json').map(s => [s.fips, s.main.at]));
   for (const {id, stops} of read('trips.json'))
     stops.forEach(([a, miles, minutes], i) => {

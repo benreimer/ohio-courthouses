@@ -4,13 +4,13 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {by, north, sites, visit} from './made-up.js';
 const load = async () => ({
-  ...(await import('../../app/route.ts')),
-  ...(await import('../../app/routeForm.ts')),
-  ...(await import('../../app/roadLine.ts')),
-  ...(await import('../../app/keptRoads.ts')),
+  ...(await import('../../app/routing/route.ts')),
+  ...(await import('../../app/trips/routeForm.ts')),
+  ...(await import('../../app/routing/roadLine.ts')),
+  ...(await import('../../app/routing/keptRoads.ts')),
 });
-const view = () => import('../../app/routeView.ts');
-const trip = () => import('../../app/tripView.ts');
+const view = () => import('../../app/trips/routeView.ts');
+const trip = () => import('../../app/trips/tripView.ts');
 
 const START = [40, -83];
 const up = (miles, east = 0) => {
@@ -25,7 +25,7 @@ const road = {line: [START, up(40), up(100)], miles: 120, minutes: 150};
 const route = {from: columbus, to: cleveland, miles: 10, unseen: false, road};
 // Adams is 2 miles off at mile 30, Delaware 9 off at mile 80, and Van Wert is 40 off
 const placed = async (visits = []) =>
-  (await import('../../app/places.ts')).placesOf({
+  (await import('../../app/places/places.ts')).placesOf({
     list: 'courthouse',
     sites: sites.map((c, i) => ({
       ...c,
@@ -108,7 +108,7 @@ test('the trip that comes from it runs one way, with the real drive between the 
     ],
     way: {from: columbus, to: cleveland, first: [35.2, 50], line: drive.line},
   });
-  const {stopsOf} = await import('../../app/trips.ts');
+  const {stopsOf} = await import('../../app/trips/trips.ts');
   assert.deepEqual(stopsOf(trip), [
     {id: '39001', n: 1, miles: 35.2, minutes: 50},
     {id: '39041', n: 2, miles: 70.4, minutes: 100},
@@ -324,7 +324,7 @@ test('on the map it follows the road, with its ends marked, and does not lead ba
   assert.equal(s.after, 'Then on to Cleveland: 34 miles, about 50 minutes.');
 });
 test('it can be saved, and comes back from the phone with its road', async () => {
-  const {newSavedTrip, cleanSavedTrips} = await import('../../app/savedTrips.ts');
+  const {newSavedTrip, cleanSavedTrips} = await import('../../app/trips/savedTrips.ts');
   const own = newSavedTrip({trip: await oneWay(), from: '39001', name: 'To the lake', places: []});
   const back = cleanSavedTrips([JSON.parse(JSON.stringify(own))], by).get(own.id);
   assert.deepEqual(back, own);
@@ -335,7 +335,7 @@ test('it can be saved, and comes back from the phone with its road', async () =>
   );
 });
 test('the name that is offered fits, however long the towns are', async () => {
-  const {suggestName} = await import('../../app/savedTripsView.ts');
+  const {suggestName} = await import('../../app/trips/savedTripsView.ts');
   const now = new Date('2026-01-05T12:00:00');
   const give = (name, ...taken) =>
     suggestName(

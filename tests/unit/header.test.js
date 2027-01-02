@@ -1,7 +1,7 @@
 // The line at the top, and the count.
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-const load = () => import('../../app/headerView.ts');
+const load = () => import('../../app/screens/headerView.ts');
 test('the line at the top, the most pressing first', async () => {
   const {topLine} = await load();
   const say = o => {

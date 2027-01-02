@@ -2,9 +2,9 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {fullAddress, severalLink} from '../../app/directions.ts';
-import {milesBetween} from '../../app/distance.ts';
-const read = f => JSON.parse(fs.readFileSync(new URL('../../app/' + f, import.meta.url)));
+import {fullAddress, severalLink} from '../../app/places/directions.ts';
+import {milesBetween} from '../../app/places/distance.ts';
+const read = f => JSON.parse(fs.readFileSync(new URL('../../app/public/' + f, import.meta.url)));
 const counties = read('counties.json');
 const sites = read('courthouses.json');
 const towns = read('towns.json');
@@ -29,8 +29,8 @@ test('all 88 counties, once each, with a courthouse', () => {
   assert.equal(new Set(counties.map(c => c.county)).size, 88);
 });
 test('the number of counties the app counts toward is the number in the list, and every place in it is close enough to start from', async () => {
-  const {OHIO} = await import('../../app/ohio.ts');
-  const {isNearOhio} = await import('../../app/distance.ts');
+  const {OHIO} = await import('../../app/places/ohio.ts');
+  const {isNearOhio} = await import('../../app/places/distance.ts');
   assert.equal(OHIO.counties, counties.length);
   for (const {
     main: {
@@ -119,8 +119,8 @@ test('the 13 counties with a second building have just one', () => {
   );
 });
 test('the cities around Ohio are outside it, close enough to start from, and say which state', async () => {
-  const {AROUND} = await import('../../app/ohio.ts');
-  const {isNearOhio} = await import('../../app/distance.ts');
+  const {AROUND} = await import('../../app/places/ohio.ts');
+  const {isNearOhio} = await import('../../app/places/distance.ts');
   const ohio = counties.flatMap(c => c.rings.map(ring => [c.county, ring]));
   for (const [n, lat, lng] of AROUND) {
     assert.match(n, /^[A-Z][a-z]+( [A-Z][a-z]+)*, (IN|KY|MI|IL|NY|PA|WV)$/);
@@ -203,4 +203,14 @@ test('two of them are close to a courthouse, so check in has to take the closest
     milesBetween(...at.get(id), ...site.get(counties.find(c => c.county === county).fips).main.at);
   assert.ok(far('oh-grant-boyhood-home', 'Brown') < 0.25);
   assert.ok(far('oh-first-ladies', 'Stark') < 0.25);
+});
+test('the scripts that write these files, and read them, know which folder they are in', () => {
+  const data = new URL('../../data/', import.meta.url);
+  const scripts = fs.readdirSync(data).filter(f => f.endsWith('.py'));
+  assert.ok(scripts.length >= 5);
+  for (const f of scripts) {
+    const named = fs.readFileSync(new URL(f, data), 'utf8').match(/["']app\b[^"']*/g) ?? [];
+    assert.ok(named.length, `${f} names a file of the app`);
+    for (const file of named) assert.match(file, /^["']app\/public\/[{}\w]+\.json$/, f);
+  }
 });

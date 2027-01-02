@@ -2,7 +2,7 @@
 // by itself, and the line with Mark visited.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {readBackup} from '../../app/backup.ts';
+import {readBackup} from '../../app/backup/backup.ts';
 import {ANDROID, day, it, pause, tempFile, until} from './phone.js';
 // Franklin County's courthouse, from courthouses.json, and a walk away from it
 const franklin = {latitude: 39.95504, longitude: -82.99933, accuracy: 20};

@@ -2,7 +2,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-const load = async () => (await import('../../app/changes.ts')).CHANGES;
+const load = async () => (await import('../../app/updates/changes.ts')).CHANGES;
 const version = fs
   .readFileSync(new URL('../../app/sw.js', import.meta.url), 'utf8')
   .match(/const VERSION = '([^']+)'/)[1];

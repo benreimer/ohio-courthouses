@@ -17,7 +17,7 @@ beforeEach(async () => {
   jobs = [];
   done = [];
   fits = true;
-  note = (await import('../../app/note.ts')).makeNote(
+  note = (await import('../../app/state/note.ts')).makeNote(
     {
       get: () => ({visits}),
       saveVisit: async (id, v) => {

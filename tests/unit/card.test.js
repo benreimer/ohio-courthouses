@@ -2,7 +2,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {adams, home, visit} from './made-up.js';
-const load = () => import('../../app/cardView.ts');
+const load = () => import('../../app/card/cardView.ts');
 const one = visit('2026-01-02');
 
 test('one line says where things stand, the most pressing first', async () => {

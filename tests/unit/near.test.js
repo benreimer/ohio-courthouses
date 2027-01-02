@@ -2,8 +2,8 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {north} from './made-up.js';
-const load = () => import('../../app/nearView.ts');
-const find = async (...a) => (await import('../../app/location.ts')).findMe(...a);
+const load = () => import('../../app/near/nearView.ts');
+const find = async (...a) => (await import('../../app/near/location.ts')).findMe(...a);
 const wait = ms => new Promise(ok => setTimeout(ok, ms));
 const answers = (latitude, longitude) => ({
   getCurrentPosition: ok =>
@@ -90,7 +90,7 @@ const browser = (navigator, run) => {
   });
 };
 test('whoever asks where the phone is while it is looking gets the same answer', async () => {
-  const {whereAmI} = await import('../../app/location.ts');
+  const {whereAmI} = await import('../../app/near/location.ts');
   let asked = 0;
   const geolocation = {
     getCurrentPosition(ok) {
@@ -109,7 +109,7 @@ const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Version/2
 const PIXEL = 'Mozilla/5.0 (Linux; Android 16; Pixel 10) Chrome/150.0 Mobile Safari/537.36';
 const MAC = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Chrome/150.0 Safari/537.36';
 test('when the app is opened, an iPhone forgets that it would not ask, but not what it allowed', async () => {
-  const {willNotAsk} = await import('../../app/location.ts');
+  const {willNotAsk} = await import('../../app/near/location.ts');
   const hour = 3600_000;
   const say = (state, hoursAgo, userAgent) => {
     const query = state ? async () => ({state}) : () => Promise.reject(new Error('made up'));

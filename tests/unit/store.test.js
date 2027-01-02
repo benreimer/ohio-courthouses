@@ -12,7 +12,7 @@ let n = 0;
 beforeEach(async () => {
   db = fakeDb();
   globalThis.indexedDB = db.indexedDB;
-  store = await import(`../../app/store.ts?${++n}`);
+  store = await import(`../../app/state/store.ts?${++n}`);
 });
 const pic = id => ({id, type: 'image/jpeg', data: jpeg(1).buffer});
 const full = {name: 'QuotaExceededError'};
@@ -103,7 +103,7 @@ test('if the phone drops the database in the background, the save opens it again
 test('one refusal to open is tried again, and a second one is reported', async () => {
   db.refuse = 1;
   assert.deepEqual((await store.loadAll()).visits, []);
-  const again = await import(`../../app/store.ts?${++n}`);
+  const again = await import(`../../app/state/store.ts?${++n}`);
   db.refuse = 99;
   await assert.rejects(again.saveVisit('39001', visit('2026-01-02')), {name: 'UnknownError'});
   db.refuse = 0;
@@ -182,9 +182,11 @@ test('a full phone is told apart from any other trouble', () => {
 });
 test('no other file in the app touches the database', () => {
   const app = new URL('../../app/', import.meta.url);
-  for (const f of fs
-    .readdirSync(app)
-    .filter(f => /\.(html|js|ts|tsx)$/.test(f) && f !== 'store.ts'))
+  const others = fs
+    .readdirSync(app, {recursive: true})
+    .filter(f => /\.(html|js|ts|tsx)$/.test(f) && !/\bstore\.ts$/.test(f));
+  assert.ok(others.length > 100, 'it looks in the folders too');
+  for (const f of others)
     assert.doesNotMatch(
       fs.readFileSync(new URL(f, app), 'utf8'),
       /indexedDB|objectStore|\.transaction\(/,

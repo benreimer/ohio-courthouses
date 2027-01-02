@@ -2,7 +2,7 @@
 import json, math, pathlib
 from urllib.parse import quote
 here = pathlib.Path(__file__).parent
-sites = [s for f in ["courthouses", "presidential"] for s in json.loads((here.parent / f"app/{f}.json").read_text())]
+sites = [s for f in ["courthouses", "presidential"] for s in json.loads((here.parent / f"app/public/{f}.json").read_text())]
 enc = lambda s: quote(s, safe="")
 address = lambda b: f"{b['street']}, {b['city']}, OH {b['zip']}"
 groups = lambda rows, n: [rows[i:i + n] for i in range(0, len(rows), n)]

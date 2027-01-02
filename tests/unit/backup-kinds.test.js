@@ -2,18 +2,18 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {FORMAT, KINDS, upToDate, writeBackup} from '../../app/backupKinds.ts';
-import {newSavedTrip} from '../../app/savedTrips.ts';
-import {tripForBackup} from '../../app/tripBackup.ts';
-import {sitesWithVisits, makeVisit} from '../../app/visits.ts';
-import {readZip} from '../../app/zip.ts';
+import {FORMAT, KINDS, upToDate, writeBackup} from '../../app/backup/backupKinds.ts';
+import {newSavedTrip} from '../../app/trips/savedTrips.ts';
+import {tripForBackup} from '../../app/backup/tripBackup.ts';
+import {sitesWithVisits, makeVisit} from '../../app/places/visits.ts';
+import {readZip} from '../../app/backup/zip.ts';
 import {bytesOf, fingerprint, SAMPLES, savedFile} from '../backups/samples.js';
 import {realSites} from './made-up.js';
 
 const app = f => fs.readFileSync(new URL(`../../app/${f}`, import.meta.url), 'utf8');
 const sites = realSites();
 const byId = new Map(sites.map(s => [s.id, s]));
-const towns = JSON.parse(app('towns.json'));
+const towns = JSON.parse(app('public/towns.json'));
 const textOf = bytes => JSON.parse(new TextDecoder().decode(bytes));
 const HOW = 'README.md has the steps, under "When a backup has to change"';
 
@@ -111,7 +111,7 @@ test('a backup holds everything a saved trip says, apart from when it last chang
 });
 
 test('a backup holds everything the miles of a day say', async () => {
-  const {cleanDrives} = await import('../../app/drives.ts');
+  const {cleanDrives} = await import('../../app/trips/drives.ts');
   const [day] = cleanDrives([{day: '2026-01-02', miles: 5, more: 1}]).values();
   assert.deepEqual(
     Object.keys(day),
@@ -121,7 +121,8 @@ test('a backup holds everything the miles of a day say', async () => {
 });
 
 /* ---------- the freeze ---------- */
-// Formats that are finished, by what is in their file apart from spaces and line breaks.
+// Formats that are finished, by what is in their file apart from spaces, line breaks and the
+// folders that other files are in.
 const FINISHED = {
   'backupFormat1.ts': '2609246c40acc8f7030e9aaf7fff9aeb028664eb0cc95fc207eabd473f31c629',
   'backupFormat2.ts': '33902fc99900f67d0fd347136be685596026e218254472f64863c8c75244f462',
@@ -131,7 +132,8 @@ test('a finished format never changes: people may still have files like it', () 
   const now = Object.fromEntries(
     [...Array(FORMAT - 1)]
       .map((_, i) => `backupFormat${i + 1}.ts`)
-      .map(f => [f, fingerprint(app(f).replace(/\s+/g, ''))]),
+      .map(f => [f, app(`backup/${f}`).replace(/ from '[./\w]*\//g, " from './")])
+      .map(([f, text]) => [f, fingerprint(text.replace(/\s+/g, ''))]),
   );
   assert.deepEqual(
     now,

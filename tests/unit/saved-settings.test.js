@@ -4,7 +4,7 @@ import {test, afterEach} from 'node:test';
 import assert from 'node:assert/strict';
 import {fakeDb} from './fake-db.js';
 import {by, counties, late, me, plainFile, sites} from './made-up.js';
-const load = () => import('../../app/savedSettings.ts');
+const load = () => import('../../app/state/savedSettings.ts');
 const loops = [
   {
     id: 'oh-loop-test',
@@ -147,8 +147,8 @@ test('a custom trip that is open is found again, whatever order the phone gives 
 test('whatever the app saves is a setting on the list, and comes back the same', async () => {
   const db = fakeDb();
   globalThis.indexedDB = db.indexedDB;
-  const store = await import('../../app/store.ts?settings');
-  const {makeShared} = await import('../../app/state.ts');
+  const store = await import('../../app/state/store.ts?settings');
+  const {makeShared} = await import('../../app/state/state.ts');
   const {readSettings, firstSettings} = await load();
   const open = async () => {
     const s = makeShared(store);

@@ -1,7 +1,7 @@
 // When the app looks for the phone by itself, to offer a check in. With a pretend phone and clock.
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-const load = () => import('../../app/lookout.ts');
+const load = () => import('../../app/near/lookout.ts');
 const SPOT = {lat: 40, lng: -83, within: 0.01};
 const MINUTE = 60_000;
 async function setup({checkIn = true, answers = [SPOT], leave = 'prompt'} = {}) {

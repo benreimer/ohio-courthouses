@@ -1,11 +1,17 @@
 import {test, afterEach} from 'node:test';
 import assert from 'node:assert/strict';
-import {askHint, friendLines, nameTakenBy, OWN_FILE, READING} from '../../app/friendsView.ts';
-import {replacedBy, whose} from '../../app/friends.ts';
-import {named} from '../../app/names.ts';
-import * as backupSays from '../../app/backupView.ts';
+import {
+  askHint,
+  friendLines,
+  nameTakenBy,
+  OWN_FILE,
+  READING,
+} from '../../app/friends/friendsView.ts';
+import {replacedBy, whose} from '../../app/friends/friends.ts';
+import {named} from '../../app/shared/names.ts';
+import * as backupSays from '../../app/backup/backupView.ts';
 const {backupMade, keptText, sheetMade} = backupSays;
-import {hand} from '../../app/share.ts';
+import {hand} from '../../app/shared/share.ts';
 const sam = {
   id: 'f-1',
   name: 'Sam',

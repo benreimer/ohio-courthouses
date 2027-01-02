@@ -2,17 +2,23 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import path from 'node:path';
 const app = new URL('../../app/', import.meta.url);
-// The code as these rules read it: without comments, and with every import on
-// one line, however it is laid out.
+// The code as these rules read it: without comments, and with every import on one line, however it
+// is laid out. Files go by their name, whatever folder they are in, because no two have the same
 const oneLine = names => names.replace(/\s+/g, ' ').replace('{ ', '{').replace(/,? \}/, '}');
 const plain = text =>
-  text.replace(/\/\/.*$/gm, '').replace(/^(?:import|export) [^;'"=]*? from /gm, oneLine);
+  text
+    .replace(/\/\/.*$/gm, '')
+    .replace(/^(?:import|export) [^;'"=]*? from /gm, oneLine)
+    .replace(/ from '\.[./\w]*\//g, " from './");
+const paths = fs
+  .readdirSync(app, {recursive: true})
+  .filter(f => /\.(js|tsx?)$/.test(f))
+  .map(f => f.replaceAll('\\', '/'))
+  .sort((a, b) => (path.basename(a) < path.basename(b) ? -1 : 1));
 const code = Object.fromEntries(
-  fs
-    .readdirSync(app)
-    .filter(f => /\.(js|tsx?)$/.test(f))
-    .map(f => [f, plain(fs.readFileSync(new URL(f, app), 'utf8'))]),
+  paths.map(f => [path.basename(f), plain(fs.readFileSync(new URL(f, app), 'utf8'))]),
 );
 // The app's rules, one job to a file, and the other files each may lean on. A new one here is a new
 // job, not more work for an old one.
@@ -70,6 +76,18 @@ const RULES = {
 const lineOf = (f, from) => code[f].match(new RegExp(`^import .*'\\./${from}\\.tsx?'.*$`, 'm'))[0];
 const using = pattern => Object.keys(code).filter(f => pattern.test(code[f]));
 
+test('every file is in a folder, except the three that a phone starts with', () => {
+  assert.deepEqual(
+    fs
+      .readdirSync(app, {withFileTypes: true})
+      .filter(f => f.isFile())
+      .map(f => f.name)
+      .sort(),
+    ['index.html', 'main.js', 'sw.js'],
+  );
+  // the rules below go by a file's name alone
+  assert.equal(Object.keys(code).length, paths.length, 'two files have the same name');
+});
 test('these rules read an import the same way, on one line or on several', () => {
   const lines =
     "import {\n  photo, // to show\n  settled,\n  type Pictures,\n} from './store.ts';\nimport * as phone from './store.ts';\n";
@@ -78,6 +96,12 @@ test('these rules read an import the same way, on one line or on several', () =>
     "import {photo, settled, type Pictures} from './store.ts';\nimport * as phone from './store.ts';\n",
   );
   assert.equal(plain(plain(lines)), plain(lines));
+  // and from any folder
+  assert.equal(plain("import {a} from '../state/store.ts';"), "import {a} from './store.ts';");
+  assert.equal(
+    plain("import {a} from '../../app/state/store.ts';"),
+    "import {a} from './store.ts';",
+  );
 });
 test('only state.ts saves, so no screen can change what is kept behind the others', () => {
   // the others may read a photo, or wait for a save
@@ -365,8 +389,8 @@ test('no file leans on one that leans back on it, counting types too', () => {
 });
 test('a View file only words things: finding the friend a file belongs to is a rule', async () => {
   const rules = {
-    ...(await import('../../app/friends.ts')),
-    ...(await import('../../app/names.ts')),
+    ...(await import('../../app/friends/friends.ts')),
+    ...(await import('../../app/shared/names.ts')),
   };
   for (const name of ['named', 'whose', 'replacedBy'])
     assert.equal(typeof rules[name], 'function', name);

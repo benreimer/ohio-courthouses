@@ -1,8 +1,13 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {buildingFacts, directionsLink, fullAddress, isMapsApp} from '../../app/directions.ts';
-import * as directions from '../../app/directions.ts';
+import {
+  buildingFacts,
+  directionsLink,
+  fullAddress,
+  isMapsApp,
+} from '../../app/places/directions.ts';
+import * as directions from '../../app/places/directions.ts';
 import {
   cleanNear,
   findTowns,
@@ -10,10 +15,10 @@ import {
   milesInWords,
   nearestTown,
   shortMiles,
-} from '../../app/distance.ts';
-import {capitalized} from '../../app/nearView.ts';
+} from '../../app/places/distance.ts';
+import {capitalized} from '../../app/near/nearView.ts';
 import {adams, delaware} from './made-up.js';
-const towns = JSON.parse(fs.readFileSync(new URL('../../app/towns.json', import.meta.url)));
+const towns = JSON.parse(fs.readFileSync(new URL('../../app/public/towns.json', import.meta.url)));
 const COLUMBUS = [39.9612, -82.9988];
 const CLEVELAND = [41.4993, -81.6944];
 
@@ -218,7 +223,7 @@ test('the maps apps to choose from: each has a name to show and a link that open
 // for the middle of the ZIP code
 test('Apple Maps gets the position of a place whose address has no house number', () => {
   const list = JSON.parse(
-    fs.readFileSync(new URL('../../app/presidential.json', import.meta.url), 'utf8'),
+    fs.readFileSync(new URL('../../app/public/presidential.json', import.meta.url), 'utf8'),
   );
   const [hayes, taft] = ['oh-hayes-library', 'oh-taft-home'].map(
     id => list.find(s => s.id === id).main,

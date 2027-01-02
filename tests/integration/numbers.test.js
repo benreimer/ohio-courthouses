@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {day, it, loseSignal, tempFile, until, VERSION} from './phone.js';
 const buildings = JSON.parse(
-  fs.readFileSync(new URL('../../app/courthouses.json', import.meta.url), 'utf8'),
+  fs.readFileSync(new URL('../../app/public/courthouses.json', import.meta.url), 'utf8'),
 );
 const codes = buildings.map(b => b.fips);
 const shown = app => app.$('#numbers').count();

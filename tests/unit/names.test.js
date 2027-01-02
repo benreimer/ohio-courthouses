@@ -1,7 +1,7 @@
 // The names people give to friends and to saved trips.
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {freeName, NAME_LENGTH} from '../../app/names.ts';
+import {freeName, NAME_LENGTH} from '../../app/shared/names.ts';
 
 test('a name that is taken gets a number, and still fits', () => {
   const free = (name, ...taken) =>

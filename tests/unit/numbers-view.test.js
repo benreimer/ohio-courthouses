@@ -3,11 +3,11 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {realSites, visit} from './made-up.js';
-const view = () => import('../../app/numbersView.ts');
-const {badgesOf} = await import('../../app/badges.ts').catch(() => ({}));
-const {numbersOf} = await import('../../app/numbers.ts').catch(() => ({}));
+const view = () => import('../../app/numbers/numbersView.ts');
+const {badgesOf} = await import('../../app/numbers/badges.ts').catch(() => ({}));
+const {numbersOf} = await import('../../app/numbers/numbers.ts').catch(() => ({}));
 const sites = realSites();
-const trips = JSON.parse(fs.readFileSync(new URL('../../app/trips.json', import.meta.url)));
+const trips = JSON.parse(fs.readFileSync(new URL('../../app/public/trips.json', import.meta.url)));
 const some = (n, day = '2026-03-01') => new Map(sites.slice(0, n).map(s => [s.id, visit(day)]));
 const badge = (id, visits) => badgesOf({sites, trips, visits}).find(b => b.id === id);
 

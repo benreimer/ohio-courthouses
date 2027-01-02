@@ -2,12 +2,12 @@
 // finished.
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {EXTRA} from '../../app/findNew.ts';
-import {doneWith} from '../../app/tripView.ts';
-import {choiceLines, noNew} from '../../app/choicesView.ts';
-import {WORDS} from '../../app/listsView.ts';
+import {EXTRA} from '../../app/trips/findNew.ts';
+import {doneWith} from '../../app/trips/tripView.ts';
+import {choiceLines, noNew} from '../../app/trips/choicesView.ts';
+import {WORDS} from '../../app/places/listsView.ts';
 import {sites, visit} from './made-up.js';
-import {placesOf} from '../../app/places.ts';
+import {placesOf} from '../../app/places/places.ts';
 
 const places = (...been) =>
   placesOf({

@@ -2,7 +2,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {sites, visit} from './made-up.js';
-const load = () => import('../../app/places.ts');
+const load = () => import('../../app/places/places.ts');
 const pal = (id, name, color, ...codes) => [
   id,
   {

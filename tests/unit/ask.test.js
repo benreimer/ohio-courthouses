@@ -2,7 +2,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {visit} from './made-up.js';
-const load = () => import('../../app/askView.ts');
+const load = () => import('../../app/ui/askView.ts');
 const pic = n => Array.from({length: n}, (_, i) => `p-abc12${i}`);
 test('removing a visit: says which one, and names everything that goes with it', async () => {
   const {askRemoveVisit} = await load();

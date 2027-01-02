@@ -2,7 +2,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {by, north, realSites, sites, visit} from './made-up.js';
-const load = () => import('../../app/checkIn.ts');
+const load = () => import('../../app/near/checkIn.ts');
 const spot = ([lat, lng], within = 0.01) => ({lat, lng, within});
 // the made-up ones all have their courthouse in the same place
 const apart = sites.map((c, i) => ({...c, main: {...c.main, at: north([40, -83], i * 30)}}));
@@ -40,7 +40,7 @@ test('a phone that only knows roughly where it is can be anywhere, so it is at n
 });
 test('every real place is found at its own position, and no two courthouses are in reach of one spot', async () => {
   const {placeAt, CLOSE} = await load();
-  const {milesBetween} = await import('../../app/distance.ts');
+  const {milesBetween} = await import('../../app/places/distance.ts');
   const all = realSites();
   assert.equal(CLOSE, 0.25);
   for (const c of all) {
@@ -62,7 +62,7 @@ test('a visit is offered there, until you have one of your own', async () => {
   assert.equal(say({byId: new Map()}), undefined, 'before the map has loaded');
 });
 test('why the phone could not be found, and what the switch does then', async () => {
-  const {notFoundNow} = await import('../../app/checkInView.ts');
+  const {notFoundNow} = await import('../../app/near/checkInView.ts');
   const again = 'The app looks again each time you come back to it.';
   assert.deepEqual(
     Object.fromEntries(['refused', 'none', 'far', 'slow', 'lost'].map(w => [w, notFoundNow(w)])),

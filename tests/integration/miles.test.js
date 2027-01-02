@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {day, it, loseSignal, tempFile} from './phone.js';
-const trips = JSON.parse(fs.readFileSync(new URL('../../app/trips.json', import.meta.url)));
+const trips = JSON.parse(fs.readFileSync(new URL('../../app/public/trips.json', import.meta.url)));
 const central = trips.find(t => t.name === 'Central Ohio');
 const miles = async app =>
   (await app.stored('settings'))

@@ -3,10 +3,10 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {north, sites, visit} from './made-up.js';
-const load = () => import('../../app/showing.ts');
-const plain = () => import('../../app/search.ts');
+const load = () => import('../../app/state/showing.ts');
+const plain = () => import('../../app/places/search.ts');
 const placed = async () =>
-  (await import('../../app/places.ts')).placesOf({
+  (await import('../../app/places/places.ts')).placesOf({
     list: 'courthouse',
     sites: sites.map((c, i) => ({
       ...c,

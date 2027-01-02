@@ -2,7 +2,7 @@
 // stops, so the app works it out from the drive times between every two places.
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {bestOrder, EVERY_ORDER} from '../../app/bestOrder.ts';
+import {bestOrder, EVERY_ORDER} from '../../app/routing/bestOrder.ts';
 
 // the same made-up places each time
 function places(n, seed) {

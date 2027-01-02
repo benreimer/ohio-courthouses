@@ -3,11 +3,11 @@
 import {test, beforeEach} from 'node:test';
 import assert from 'node:assert/strict';
 import {fakeDb} from './fake-db.js';
-import {readBackup} from '../../app/backup.ts';
-import {writeBackup} from '../../app/backupKinds.ts';
-import {today} from '../../app/dates.ts';
-import {planRestore} from '../../app/restore.ts';
-import {makeZip} from '../../app/zip.ts';
+import {readBackup} from '../../app/backup/backup.ts';
+import {writeBackup} from '../../app/backup/backupKinds.ts';
+import {today} from '../../app/shared/dates.ts';
+import {planRestore} from '../../app/backup/restore.ts';
+import {makeZip} from '../../app/backup/zip.ts';
 import {
   byAll,
   counties,
@@ -20,8 +20,8 @@ import {
   plainFile,
   visit,
 } from './made-up.js';
-const rules = () => import('../../app/drives.ts');
-const words = () => import('../../app/drivesView.ts');
+const rules = () => import('../../app/trips/drives.ts');
+const words = () => import('../../app/trips/drivesView.ts');
 const drive = (day, miles, updatedAt = early) => ({day, miles, updatedAt});
 const map = (...drives) => new Map(drives.map(d => [d.day, d]));
 
@@ -136,10 +136,10 @@ let n = 0;
 beforeEach(async () => {
   db = fakeDb();
   globalThis.indexedDB = db.indexedDB;
-  store = await import(`../../app/store.ts?drives${++n}`);
+  store = await import(`../../app/state/store.ts?drives${++n}`);
 });
 async function open() {
-  const shared = (await import('../../app/state.ts')).makeShared(store);
+  const shared = (await import('../../app/state/state.ts')).makeShared(store);
   shared.setPlaces({counties, sites: everywhere, towns: [], trips: [loop]});
   await shared.load();
   return shared;

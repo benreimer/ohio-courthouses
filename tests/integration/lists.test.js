@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import {ANDROID, day, it, loseSignal, tempFile, until} from './phone.js';
 import {service} from './roads.js';
 const sites = JSON.parse(
-  fs.readFileSync(new URL('../../app/presidential.json', import.meta.url), 'utf8'),
+  fs.readFileSync(new URL('../../app/public/presidential.json', import.meta.url), 'utf8'),
 );
 const ids = sites.map(s => s.id);
 const setting = async (app, id) => (await app.stored('settings')).find(s => s.id === id)?.value;

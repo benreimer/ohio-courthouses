@@ -2,8 +2,8 @@
 // when the form has changed since. With a pretend finder, and no screen.
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {findTrip} from '../../app/findTrip.ts';
-import {EXTRA, findNew} from '../../app/findNew.ts';
+import {findTrip} from '../../app/trips/findTrip.ts';
+import {EXTRA, findNew} from '../../app/trips/findNew.ts';
 
 const town = (name, lat, lng = -83) => ({lat, lng, town: name, spot: false});
 const [south, north] = [town('South', 40), town('North', 41)];

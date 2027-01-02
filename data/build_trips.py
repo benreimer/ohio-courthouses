@@ -1,7 +1,7 @@
 """Turn trips.txt into trips.json and check it against counties.json."""
 import json, pathlib, sys
 here = pathlib.Path(__file__).parent
-codes = {c["county"]: c["fips"] for c in json.loads((here.parent / "app/counties.json").read_text())}
+codes = {c["county"]: c["fips"] for c in json.loads((here.parent / "app/public/counties.json").read_text())}
 trips, bad = [], []
 for line in (here / "trips.txt").read_text().splitlines():
     if not line or line.startswith("#"):
@@ -24,5 +24,5 @@ if sorted(s[0] for t in trips[1:] for s in t["stops"]) != sorted(codes.values())
     bad.append("the regions don't cover every county once")
 if bad:
     sys.exit("\n".join(bad))
-(here.parent / "app/trips.json").write_text("[\n" + ",\n".join(json.dumps(t, separators=(",", ":")) for t in trips) + "\n]\n")
+(here.parent / "app/public/trips.json").write_text("[\n" + ",\n".join(json.dumps(t, separators=(",", ":")) for t in trips) + "\n]\n")
 print(len(trips), "trips")

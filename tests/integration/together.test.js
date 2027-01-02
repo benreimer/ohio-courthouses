@@ -2,7 +2,7 @@
 // a save that is still going on.
 import assert from 'node:assert/strict';
 import {day, it, tempFile, until} from './phone.js';
-import {readBackup} from '../../app/backup.ts';
+import {readBackup} from '../../app/backup/backup.ts';
 
 it('a visit that turns out not to fit on the phone is not in a backup made at the same moment', async ({
   phone,

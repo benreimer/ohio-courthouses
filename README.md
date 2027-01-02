@@ -12,14 +12,38 @@ Open the address on a phone, add it to the home screen, and use it from the icon
 
 - `app/` is the app
 - `dist/` is what phones load. `npm run build` makes it from `app/`, and it isn't kept in the repository
-- `data/` holds the courthouse, presidential site, county, town and trip lists, and the scripts that check them and write the JSON files in `app/`
+- `data/` holds the courthouse, presidential site, county, town and trip lists, and the scripts that check them and write the JSON files in `app/public/`
 - `tests/types/` holds mix-ups that TypeScript has to refuse. `npm run types` checks them
 - `tests/unit/` checks the rules, storage, the data and the release files, in a few seconds
 - `tests/integration/` runs the whole app at phone size in a browser, in a few minutes. Every one of them also looks for anything covered, cut off, past the side of the screen, or turned off without looking it (`looks.js`), so a new screen is checked as soon as a test opens it. `layout.test.js` is for what that can't see, such as spacing
 
 In the styles, `--l` and `--r` are the space at the sides of the screen, which is wider where a phone keeps some for itself. Use them for anything that reaches an edge. `.bar` is the row with the × that stays at the top of the Menu and the card.
 
-In `app/`, the rules are in a file for each job: `dates.ts`, `names.ts`, `directions.ts`, `visits.ts`, `distance.ts`, `backup.ts` and the files it reads formats with, `restore.ts`, `spreadsheet.ts`, `friends.ts`, `checkIn.ts`, `numbers.ts`, `badges.ts`, `drives.ts`, `lists.ts`, `sites.ts`, `trips.ts`, the files that find a route (below), `savedTrips.ts`, `tripBackup.ts` and `savedSettings.ts`. None of them touches the screen or the phone's storage, and a test keeps each one to its job. The answers people get after saving, restoring or merging are worded in the files that end in `View.ts`, never where things are saved. Every kind of ID is made and checked in `ids.ts`, and the shapes that files share are in `types.ts`, so no two files lean on each other. `state.ts` holds everything the screens share, and the only actions that can change it; it never changes anything where it is, but puts a new copy in its place. `store.ts` writes it to the phone, and only `state.ts` asks it to. Everything is TypeScript, with React for the screen, except the two files that start things: `main.js` starts the app, and `sw.js` keeps a copy of it on the phone. `main.js` does nothing else, and `index.html` only holds the styles and a place for React to draw.
+In `app/`, a folder has everything about one subject: its rules, its words and what draws it. Each folder may only use the ones below it in this list:
+
+| Folder        | What is in it                                                                                                             |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `app/` itself | What a phone starts with: `index.html` with the styles, `main.js` and `sw.js`                                             |
+| `screens/`    | The start screen, the main screen, the trip screens, the menu and the settings, and what connects them to the shared data |
+| `card/`       | The card of a place, with its photos                                                                                      |
+| `numbers/`    | Your numbers, the badges and the miles driven                                                                             |
+| `state/`      | The data that the screens share, and the phone's storage                                                                  |
+| `list/`       | The list of places                                                                                                        |
+| `friends/`    | Friends, and merging their files                                                                                          |
+| `backup/`     | Backup files of every age, restore and the spreadsheet                                                                    |
+| `trips/`      | Pre-built, custom and saved trips                                                                                         |
+| `near/`       | Near me, where the phone is, and the offer to check in                                                                    |
+| `routing/`    | Finding a route                                                                                                           |
+| `map/`        | The map and its layers                                                                                                    |
+| `updates/`    | New versions, and what changed in them                                                                                    |
+| `places/`     | The places to visit, and what is true of them: visits, distances, addresses                                               |
+| `ui/`         | Small parts that any screen can use, such as the box that asks before something is deleted                                |
+| `shared/`     | The shapes of the data, the IDs, dates and names                                                                          |
+| `public/`     | The lists and the icons, which go to phones as they are                                                                   |
+
+`FOLDERS` in `structure.test.js` has the same list, and a test fails if a folder uses one above it. So two folders never lean on each other. No two files have the same name, so below they go by their name alone.
+
+The rules are in a file for each job: `dates.ts`, `names.ts`, `directions.ts`, `visits.ts`, `distance.ts`, `backup.ts` and the files it reads formats with, `restore.ts`, `spreadsheet.ts`, `friends.ts`, `checkIn.ts`, `numbers.ts`, `badges.ts`, `drives.ts`, `lists.ts`, `sites.ts`, `trips.ts`, the files that find a route (below), `savedTrips.ts`, `tripBackup.ts` and `savedSettings.ts`. None of them touches the screen or the phone's storage, and a test keeps each one to its job. The answers people get after saving, restoring or merging are worded in the files that end in `View.ts`, never where things are saved. Every kind of ID is made and checked in `ids.ts`, and the shapes that files share are in `types.ts`, so no two files lean on each other. `state.ts` holds everything the screens share, and the only actions that can change it; it never changes anything where it is, but puts a new copy in its place. `store.ts` writes it to the phone, and only `state.ts` asks it to. Everything is TypeScript, with React for the screen, except the two files that start things: `main.js` starts the app, and `sw.js` keeps a copy of it on the phone. `main.js` does nothing else, and `index.html` only holds the styles and a place for React to draw.
 
 Near me, trips and the making of a custom trip are three kinds of search. `search.ts` lists what a search has to answer: which places, in what order, what to say beside each one, and what to draw on the map. The list, the map and the card only ask those questions, so they never know which kind it is. To add another kind, name it in `Showing` in `types.ts`, write its answers in a file of its own, and draw it on `MainScreen.tsx` or `TripScreens.tsx`. TypeScript points to the two places that need it first: `showing.ts`, and `onTrips` in `trips.ts`, which says whether it is one of the trip screens. If it draws something new, add that to `Drawing` in `search.ts` and to the map.
 
@@ -130,7 +154,7 @@ Last done on January 1, 2027. All 116 IDs worked. Apple Maps was only tried for 
 
 ## Releasing
 
-To release a change, set a new version in both `app/sw.js` (`VERSION`) and `app/index.html` (`app-version`), and say what changed in `app/changes.ts`. The app shows the last five versions when its version number is tapped. `build.mjs` leaves the older ones out of the download, so there is nothing to delete. Versions were 0.0.x until every screen was in React, and that release is 1.0.0. Releases before 0.0.8 were called app-1 to app-7. Phones pick it up the next time the app is opened with a signal.
+To release a change, set a new version in both `app/sw.js` (`VERSION`) and `app/index.html` (`app-version`), and say what changed in `app/updates/changes.ts`. The app shows the last five versions when its version number is tapped. `build.mjs` leaves the older ones out of the download, so there is nothing to delete. Versions were 0.0.x until every screen was in React, and that release is 1.0.0. Releases before 0.0.8 were called app-1 to app-7. Phones pick it up the next time the app is opened with a signal.
 
 Nothing personal belongs in this repository. Tests use made-up visits and public places, and a unit test looks for private details.
 
@@ -143,4 +167,4 @@ Nothing personal belongs in this repository. Tests use made-up visits and public
 - Trips: the stop order, miles and minutes come from [OpenStreetMap](https://www.openstreetmap.org/copyright) roads, through the OSRM and Valhalla route services, in December 2026. Regions follow ServeOhio's county list
 - Custom trips: the roads, miles and minutes come from the same OpenStreetMap data, through the OSRM route service that FOSSGIS runs, when someone asks for one
 
-`data/trips.txt` and `app/trips.json` contain information from OpenStreetMap, © OpenStreetMap contributors, which is made available under the [Open Database License](https://opendatacommons.org/licenses/odbl/) (ODbL). [Its rules](https://www.openstreetmap.org/copyright) ask for that credit and the name of the license wherever the data is used. `Credits.tsx` has the words the app shows: right below the map whenever a road or a trip is on it, on the list of trips, and on the form for a custom one.
+`data/trips.txt` and `app/public/trips.json` contain information from OpenStreetMap, © OpenStreetMap contributors, which is made available under the [Open Database License](https://opendatacommons.org/licenses/odbl/) (ODbL). [Its rules](https://www.openstreetmap.org/copyright) ask for that credit and the name of the license wherever the data is used. `Credits.tsx` has the words the app shows: right below the map whenever a road or a trip is on it, on the list of trips, and on the form for a custom one.

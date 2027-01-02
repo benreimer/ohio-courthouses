@@ -1,12 +1,12 @@
 // Made-up places, visits and backup files for the unit tests.
 import fs from 'node:fs';
-import {courthousesOf, presidentialOf} from '../../app/sites.ts';
-import {makeZip} from '../../app/zip.ts';
-import {readBackup} from '../../app/backup.ts';
-import {makeVisit} from '../../app/visits.ts';
+import {courthousesOf, presidentialOf} from '../../app/places/sites.ts';
+import {makeZip} from '../../app/backup/zip.ts';
+import {readBackup} from '../../app/backup/backup.ts';
+import {makeVisit} from '../../app/places/visits.ts';
 
 const shipped = f =>
-  JSON.parse(fs.readFileSync(new URL(`../../app/${f}`, import.meta.url), 'utf8'));
+  JSON.parse(fs.readFileSync(new URL(`../../app/public/${f}`, import.meta.url), 'utf8'));
 // the 88 courthouses that come with the app, and everywhere there is to visit
 export const realCourthouses = () =>
   courthousesOf(shipped('counties.json'), shipped('courthouses.json'));

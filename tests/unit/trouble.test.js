@@ -2,7 +2,7 @@
 // what to do or what is still safe.
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-const load = () => import('../../app/troubleView.ts');
+const load = () => import('../../app/state/troubleView.ts');
 
 test('a full phone has its own words, and anything else says what to do', async () => {
   const {notSaved, notRestored, notMerged} = await load();

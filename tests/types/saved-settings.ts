@@ -2,9 +2,9 @@
 // in it. Each has to stop "npm run types", because on the phone it would fail without a word.
 // If one of them ever gets past, TypeScript says its mark isn't needed, and that stops
 // it too. Nothing in here is run.
-import {setSetting} from '../../app/store.ts';
-import {firstSettings, readSettings} from '../../app/savedSettings.ts';
-import type {Near, OpenTrip, Reach, SavedSettings} from '../../app/types.ts';
+import {setSetting} from '../../app/state/store.ts';
+import {firstSettings, readSettings} from '../../app/state/savedSettings.ts';
+import type {Near, OpenTrip, Reach, SavedSettings} from '../../app/shared/types.ts';
 declare const near: Near;
 declare const reach: Reach;
 declare const trip: OpenTrip;

@@ -2,7 +2,7 @@
 // With a pretend route finder, and no screen.
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {redoTrip} from '../../app/redoTrip.ts';
+import {redoTrip} from '../../app/trips/redoTrip.ts';
 
 const town = (name, lat) => ({lat, lng: -83, town: name, spot: false});
 const [south, north] = [town('South', 40), town('North', 41)];

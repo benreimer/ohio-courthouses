@@ -9,7 +9,7 @@ import {gzipSync} from 'node:zlib';
 import {fileURLToPath} from 'node:url';
 import os from 'node:os';
 import {make} from '../../build.mjs';
-import {CHANGES} from '../../app/changes.ts';
+import {CHANGES} from '../../app/updates/changes.ts';
 import {fingerprint, SAMPLES} from '../backups/samples.js';
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const app = path.join(root, 'app');
@@ -162,7 +162,7 @@ test('nothing private is here: backup files', () => {
 });
 test('nothing private is here: tests only use public places as a location', () => {
   // Statehouse, Delaware, Cleveland, Findlay, and the towns and courthouses in the app
-  const list = f => JSON.parse(fs.readFileSync(path.join(app, f), 'utf8'));
+  const list = f => JSON.parse(fs.readFileSync(path.join(app, 'public', f), 'utf8'));
   const allowed = [
     '39.9612,-82.9988',
     '40.3,-83.07',

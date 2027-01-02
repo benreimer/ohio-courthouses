@@ -5,11 +5,11 @@ import {fakeDb} from './fake-db.js';
 import {counties, early, jpeg, loop, plainFile, sites, visit} from './made-up.js';
 // before storage is loaded, because backupFile reads photos from it
 globalThis.indexedDB = fakeDb().indexedDB;
-const {makeShared, shared} = await import('../../app/state.ts');
-const store = await import('../../app/store.ts');
-const {backupFile, spreadsheetFile} = await import('../../app/files.ts');
-const {readBackup} = await import('../../app/backup.ts');
-const {notKept} = await import('../../app/visits.ts');
+const {makeShared, shared} = await import('../../app/state/state.ts');
+const store = await import('../../app/state/store.ts');
+const {backupFile, spreadsheetFile} = await import('../../app/state/files.ts');
+const {readBackup} = await import('../../app/backup/backup.ts');
+const {notKept} = await import('../../app/places/visits.ts');
 const pause = () => new Promise(ok => setTimeout(ok, 5));
 const codes = async f => readBackup(await f.arrayBuffer()).data.visits.map(v => v.place);
 const left = () => notKept(shared.get());

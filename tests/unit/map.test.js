@@ -2,8 +2,8 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-const load = () => import('../../app/mapView.ts');
-const read = f => JSON.parse(fs.readFileSync(new URL('../../app/' + f, import.meta.url)));
+const load = () => import('../../app/map/mapView.ts');
+const read = f => JSON.parse(fs.readFileSync(new URL('../../app/public/' + f, import.meta.url)));
 const counties = read('counties.json');
 const close = (a, b, by = 0.01, why) =>
   a.forEach((x, i) => assert.ok(Math.abs(x - b[i]) <= by, `${why ?? ''} ${a} is not ${b}`));
@@ -98,7 +98,7 @@ test('two fingers: spreading them zooms, moving them together slides', async () 
 });
 test('the circle has the distance as its radius, and the map zooms to the part of it in Ohio', async () => {
   const {chart, circle, fitted, HOME} = await load();
-  const {milesBetween} = await import('../../app/distance.ts');
+  const {milesBetween} = await import('../../app/places/distance.ts');
   const ohio = chart(counties);
   const near = {on: true, miles: 50, lat: 39.9612, lng: -82.9988};
   const ring = circle(ohio, near);

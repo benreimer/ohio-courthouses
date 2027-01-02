@@ -1,7 +1,7 @@
 // The most stops in the time there is, on the way from the first place to the last.
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-const load = async () => (await import('../../app/mostStops.ts')).mostStops;
+const load = async () => (await import('../../app/routing/mostStops.ts')).mostStops;
 // made-up drive times between places on a flat map, the same ones each time
 function madeUp(seed) {
   let n = seed;

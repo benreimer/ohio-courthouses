@@ -1,9 +1,9 @@
 # written by the scripts in data/
-app/*.json
+app/public/*.json
 
 # sent to phones just as it is
 app/index.html
-app/manifest.webmanifest
+app/public/manifest.webmanifest
 
 tests/fixtures/
 

@@ -9,9 +9,9 @@ import {
   nextColor,
   oldPhotos,
   planMerge,
-} from '../../app/friends.ts';
-import {shortName, tidyName} from '../../app/names.ts';
-import {mergedText} from '../../app/friendsView.ts';
+} from '../../app/friends/friends.ts';
+import {shortName, tidyName} from '../../app/shared/names.ts';
+import {mergedText} from '../../app/friends/friendsView.ts';
 import {by, file, jpeg, plainFile} from './made-up.js';
 const two = [
   {

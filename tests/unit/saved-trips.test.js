@@ -3,11 +3,11 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {by, loop, saved, sites, visit} from './made-up.js';
-const load = () => import('../../app/savedTrips.ts');
-const words = () => import('../../app/savedTripsView.ts');
-const rules = () => import('../../app/trips.ts');
-const view = () => import('../../app/tripView.ts');
-const places = () => import('../../app/places.ts');
+const load = () => import('../../app/trips/savedTrips.ts');
+const words = () => import('../../app/trips/savedTripsView.ts');
+const rules = () => import('../../app/trips/trips.ts');
+const view = () => import('../../app/trips/tripView.ts');
+const places = () => import('../../app/places/places.ts');
 const placed = async (visits = {}, more = {}) =>
   (await places()).placesOf({
     list: 'courthouse',

@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {listView, rowOf} from '../../app/listView.ts';
-import {EVERYWHERE} from '../../app/search.ts';
+import {listView, rowOf} from '../../app/list/listView.ts';
+import {EVERYWHERE} from '../../app/places/search.ts';
 import {visit} from './made-up.js';
 const place = (id, county, town, more = {}) => ({
   id,

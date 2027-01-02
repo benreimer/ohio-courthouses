@@ -5,16 +5,15 @@ import {fileURLToPath} from 'node:url';
 import fs from 'node:fs';
 import path from 'node:path';
 import {createHash} from 'node:crypto';
-import {CHANGES, SHOWN} from './app/changes.ts';
+import {CHANGES, SHOWN} from './app/updates/changes.ts';
 const {build} = createRequire(import.meta.url)('esbuild');
 const root = path.dirname(fileURLToPath(import.meta.url));
 const app = path.join(root, 'app');
-const COPIED = /\.(json|png|webmanifest)$/;
 // Phones get only the notes they show, so the download doesn't grow with every release
 const latestChanges = {
   name: 'latest-changes',
   setup(b) {
-    b.onLoad({filter: /[\\/]app[\\/]changes\.ts$/}, () => ({
+    b.onLoad({filter: /[\\/]updates[\\/]changes\.ts$/}, () => ({
       contents: `export const CHANGES = ${JSON.stringify(CHANGES.slice(0, SHOWN))};`,
     }));
   },
@@ -44,8 +43,7 @@ export async function make(out = path.join(root, 'dist')) {
   const read = f => fs.readFileSync(path.join(app, f), 'utf8');
   fs.rmSync(out, {recursive: true, force: true});
   fs.mkdirSync(out, {recursive: true});
-  for (const f of fs.readdirSync(app).filter(f => COPIED.test(f)))
-    fs.copyFileSync(path.join(app, f), path.join(out, f));
+  fs.cpSync(path.join(app, 'public'), out, {recursive: true});
   fs.writeFileSync(path.join(out, name), js.contents);
   fs.writeFileSync(
     path.join(out, 'index.html'),

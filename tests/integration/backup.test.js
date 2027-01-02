@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {day, fixture, it, named, pause, statehouse, tempFile, until} from './phone.js';
-import {readBackup} from '../../app/backup.ts';
-import {FORMAT} from '../../app/backupKinds.ts';
+import {readBackup} from '../../app/backup/backup.ts';
+import {FORMAT} from '../../app/backup/backupKinds.ts';
 const open = f => {
   const b = fs.readFileSync(f);
   return readBackup(b.buffer.slice(b.byteOffset, b.byteOffset + b.length));

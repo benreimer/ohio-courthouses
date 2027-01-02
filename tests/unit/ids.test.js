@@ -3,7 +3,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {adams, by, delaware} from './made-up.js';
-const load = () => import('../../app/ids.ts');
+const load = () => import('../../app/shared/ids.ts');
 
 test('a courthouse goes by its county code, and a second building by the code with -2, as on every phone so far', async () => {
   const {courthouse, secondBuilding} = await load();
@@ -31,7 +31,7 @@ test('a county is looked up by a code from a file, whatever that turns out to be
 });
 test('IDs for photos, people and friends are new each time, and look the way the app expects', async () => {
   const {newPhotoId, newOwnerId, newFriendId, isPhotoId, isOwnerId} =
-    await import('../../app/ids.ts');
+    await import('../../app/shared/ids.ts');
   for (const make of [newPhotoId, newOwnerId, newFriendId]) assert.notEqual(make(), make());
   assert.equal(isPhotoId(newPhotoId()), true);
   assert.equal(isOwnerId(newOwnerId()), true);

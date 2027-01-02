@@ -2,10 +2,10 @@
 // started or ended, only which town that is closest to.
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {AROUND} from '../../app/ohio.ts';
+import {AROUND} from '../../app/places/ohio.ts';
 import {saved} from './made-up.js';
-const load = () => import('../../app/tripBackup.ts');
-const roads = () => import('../../app/roadLine.ts');
+const load = () => import('../../app/backup/tripBackup.ts');
+const roads = () => import('../../app/routing/roadLine.ts');
 
 // a spot of someone's own, and another one
 const HOME = [39.9612, -82.9988];

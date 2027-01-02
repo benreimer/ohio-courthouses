@@ -3,9 +3,9 @@
 import {test, beforeEach} from 'node:test';
 import assert from 'node:assert/strict';
 import {fakeDb} from './fake-db.js';
-import {EVERYWHERE} from '../../app/search.ts';
-import {listView, WHOLE_LIST} from '../../app/listView.ts';
-import {placesOf, totals} from '../../app/places.ts';
+import {EVERYWHERE} from '../../app/places/search.ts';
+import {listView, WHOLE_LIST} from '../../app/list/listView.ts';
+import {placesOf, totals} from '../../app/places/places.ts';
 import {
   adams,
   byAll,
@@ -20,8 +20,8 @@ import {
   tomb,
   visit,
 } from './made-up.js';
-const lists = () => import('../../app/lists.ts');
-const words = () => import('../../app/listsView.ts');
+const lists = () => import('../../app/places/lists.ts');
+const words = () => import('../../app/places/listsView.ts');
 const placesIn = (list, visits = [], more = {}) =>
   placesOf({
     sites: everywhere,
@@ -106,14 +106,14 @@ test('each list has its own words, in the same places', async () => {
     assert.doesNotMatch(String(say), /courthouse|county seat/i, key);
 });
 test('on the menu of where to start, a site goes by its name alone, which fills a small phone', async () => {
-  const {startName} = await import('../../app/tripView.ts');
+  const {startName} = await import('../../app/trips/tripView.ts');
   const first = kind => startName(placesIn(kind)[0]);
   assert.equal(first('courthouse'), 'Adams, West Union');
   assert.equal(first('presidential'), home.main.name);
 });
 test('the line at the top, near me and an empty list say what this list is about', async () => {
-  const {topLine} = await import('../../app/headerView.ts');
-  const {foundLine, nearSearch} = await import('../../app/nearView.ts');
+  const {topLine} = await import('../../app/screens/headerView.ts');
+  const {foundLine, nearSearch} = await import('../../app/near/nearView.ts');
   const top = {picking: '', trouble: '', ready: true, at: '', update: false, loose: 0};
   const line = o => topLine({...top, seen: 0, all: 15, together: false, ...o}).text;
   assert.equal(line({list: 'presidential'}), "Tap a dot once you've been there.");
@@ -140,7 +140,7 @@ test('the line at the top, near me and an empty list say what this list is about
   assert.equal(list('todo', [home.id, tomb.id]), 'Every site is visited.');
 });
 test('a trip is on the list that its stops are on', async () => {
-  const {tripsOn} = await import('../../app/trips.ts');
+  const {tripsOn} = await import('../../app/trips/trips.ts');
   const sightseeing = saved({
     id: 't-aaaaaaaaaaaa',
     from: home.id,
@@ -162,7 +162,7 @@ const kept = [];
 beforeEach(async () => {
   globalThis.indexedDB = fakeDb().indexedDB;
   kept.length = 0;
-  const s = await import(`../../app/store.ts?lists${++n}`);
+  const s = await import(`../../app/state/store.ts?lists${++n}`);
   store = {
     ...s,
     setSetting: (id, value) => {
@@ -176,7 +176,7 @@ async function start({settings = {me}, own = [], visits = []} = {}) {
   for (const [id, value] of Object.entries(settings)) await store.setSetting(id, value);
   for (const t of own) await store.saveTrip(t);
   kept.length = 0;
-  const shared = (await import('../../app/state.ts')).makeShared(store);
+  const shared = (await import('../../app/state/state.ts')).makeShared(store);
   shared.setPlaces({counties, sites: everywhere, towns: [], trips: [loop]});
   await shared.load();
   return shared;

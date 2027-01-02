@@ -1,7 +1,7 @@
 """Turn presidential.txt into presidential.json, and check it. The county comes from the position."""
 import json, pathlib, sys
 here = pathlib.Path(__file__).parent
-counties = json.loads((here.parent / "app/counties.json").read_text())
+counties = json.loads((here.parent / "app/public/counties.json").read_text())
 NAMES = "id name town president street city zip at source google web text open".split()
 def inside(pt, rings):
     y, x = pt; hit = False
@@ -28,5 +28,5 @@ if len({s["id"] for s in out}) != len(out): bad.append("an ID is there twice")
 print(len(out), "presidential sites. Problems:", bad or "none")
 if bad: sys.exit(1)
 text = "[\n" + ",\n".join(json.dumps(s, ensure_ascii=False, separators=(",", ":")) for s in out) + "\n]\n"
-(here.parent / "app/presidential.json").write_text(text)
+(here.parent / "app/public/presidential.json").write_text(text)
 print("presidential.json", len(text.encode()), "bytes")

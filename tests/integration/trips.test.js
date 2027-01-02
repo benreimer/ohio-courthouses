@@ -1,7 +1,7 @@
 // The trip screens, and pre-built trips: the list in driving order and the line on the map.
 import assert from 'node:assert/strict';
 import {it, loseSignal, pause, site, statehouse, tempFile, until} from './phone.js';
-import {readBackup} from '../../app/backup.ts';
+import {readBackup} from '../../app/backup/backup.ts';
 const CENTRAL = [
   'Franklin',
   'Madison',

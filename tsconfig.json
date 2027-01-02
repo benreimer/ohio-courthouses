@@ -15,5 +15,5 @@
     "skipLibCheck": true,
     "types": []
   },
-  "include": ["app/*.ts", "app/*.tsx", "tests/types/*.ts"]
+  "include": ["app/**/*.ts", "app/**/*.tsx", "tests/types/*.ts"]
 }

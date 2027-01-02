@@ -2,13 +2,13 @@
 // through those.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {chart} from '../../app/mapView.ts';
-import {AROUND} from '../../app/ohio.ts';
+import {chart} from '../../app/map/mapView.ts';
+import {AROUND} from '../../app/places/ohio.ts';
 import {it, loseSignal, pause, statehouse, tempFile, until} from './phone.js';
 import {service} from './roads.js';
-import {readBackup} from '../../app/backup.ts';
+import {readBackup} from '../../app/backup/backup.ts';
 
-const appFile = f => JSON.parse(fs.readFileSync(new URL(`../../app/${f}`, import.meta.url)));
+const appFile = f => JSON.parse(fs.readFileSync(new URL(`../../app/public/${f}`, import.meta.url)));
 const [towns, courthouses] = ['towns.json', 'courthouses.json'].map(appFile);
 const counties = appFile('counties.json');
 const ohio = chart(

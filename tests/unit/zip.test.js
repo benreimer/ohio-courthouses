@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import {execFileSync, spawnSync} from 'node:child_process';
-import {makeZip, readZip} from '../../app/zip.ts';
+import {makeZip, readZip} from '../../app/backup/zip.ts';
 import {bytes} from './made-up.js';
 const files = [
   ['visits.json', bytes('{"a":1}')],
